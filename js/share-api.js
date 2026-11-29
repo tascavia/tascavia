@@ -143,7 +143,8 @@ export const SHAPES = {
     device: {type: "text", doc: "The device it was made on (its browser's words), empty if not known."},
     added: text("When it was added (ISO date)."),
     lastUsed: {type: "text", req: true, null: true, doc: "When it last signed in (ISO date), or null."},
-    byCode: {type: "bool", doc: "Added with a code approved on another device."}
+    byCode: {type: "bool", doc: "Added with a code approved on another device."},
+    site: {type: "text", doc: "The address it works at (its relying party, a host name), empty if not known: older passkeys learn it when they next sign in. A passkey works only at its own address."}
   },
   recoveryState: {
     made: {type: "text", req: true, null: true, doc: "When the account's recovery codes were made (ISO date), or null: none."},

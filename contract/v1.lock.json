@@ -410,6 +410,9 @@
    },
    "byCode": {
     "type": "bool"
+   },
+   "site": {
+    "type": "text"
    }
   },
   "recoveryState": {
