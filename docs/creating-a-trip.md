@@ -1,6 +1,6 @@
 # Creating a trip file
 
-How to write a good trip for TIMP (Travel in my pocket), as a person or as an AI
+How to write a good trip for Tascavia, as a person or as an AI
 assistant working for one. Every field, and what is valid: [trip-format.md](trip-format.md).
 
 **If you are an AI assistant:** read this page and [trip-format.md](trip-format.md)
@@ -19,7 +19,7 @@ everything in the trip should help them decide what to do next.
 2. **Write the trip** in the format, with the advice below it. Never invent bookings,
    hotels, times or prices: leave out what is not decided, or offer it as an option
    (`"tag": "Optional"`, a note, a `choice`).
-3. **Check it.** TIMP lists every problem with its position
+3. **Check it.** Tascavia lists every problem with its position
    (`days[2].stops[0].lat: must be a number between -90 and 90`), and "Copy for the
    assistant" sends that list back to be fixed. Then look at each day's map for a pin in
    the wrong place.
@@ -32,7 +32,7 @@ everything in the trip should help them decide what to do next.
    walking day 40 km across, means a position is wrong.
 <!-- llms.txt: end -->
 4. **Hand it over**, saying in a few lines what you could not verify (positions,
-   prices, opening hours). The traveller opens TIMP from its Home Screen icon (on an
+   prices, opening hours). The traveller opens Tascavia from its Home Screen icon (on an
    iPhone not from Safari, which keeps another storage) and taps **Paste trip**, or
    **Load a file** for a `.json` file.
 
@@ -110,7 +110,7 @@ moves between hotels, booking codes, five or six phrases. The app lists the stay
 
 ## Updating a trip
 
-- **In a chat**: the traveller sends an outline (TIMP → Plan it with your AI → Change
+- **In a chat**: the traveller sends an outline (Tascavia → Plan it with your AI → Change
   this trip). Answer with the changes only, never the whole file again, with the
   outline's version in `from`.
 - **With the whole file**: start from the latest one; keep the trip `id`, the `version`

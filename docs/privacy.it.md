@@ -1,12 +1,12 @@
 # Informativa sulla privacy
 
-Versione del 27 novembre 2026. [In English](privacy.md).
+Versione del 29 novembre 2026. Tascavia si chiamava TIMP fino al 29 novembre 2026; con il nome non è cambiato altro. [In English](privacy.md).
 
 ## Chi è responsabile
 
 Francesco Falqui, persona fisica, è il titolare del trattamento dei dati personali del
-servizio di TIMP (account, sincronizzazione, condivisione, pubblicazione, chat collegate).
-Per qualsiasi cosa sui tuoi dati scrivi a **privacy@usetimp.com**.
+servizio di Tascavia (account, sincronizzazione, condivisione, pubblicazione, chat collegate).
+Per qualsiasi cosa sui tuoi dati scrivi a **privacy@tascavia.com**.
 
 In breve: senza account i tuoi viaggi restano sul telefono. Un account chiede solo un nome
 che scegli tu e una passkey: niente email, niente password. Niente pubblicità, niente
@@ -23,12 +23,12 @@ europea.
   tuo indirizzo IP: i riquadri della mappa (OpenFreeMap, OpenStreetMap o Google) per la zona
   che guardi; il nome e l'indirizzo di una tappa per trovarne la posizione (Google con una
   chiave, altrimenti OpenStreetMap); un link breve di Google Maps al risolutore di link di
-  TIMP, che non conserva nulla; il mese di un cambio a Frankfurter, mai un importo o un
+  Tascavia, che non conserva nulla; il mese di un cambio a Frankfurter, mai un importo o un
   luogo.
-- Il meteo si chiede al servizio di TIMP con un luogo arrotondato a circa 10 km; il servizio
+- Il meteo si chiede al servizio di Tascavia con un luogo arrotondato a circa 10 km; il servizio
   lo chiede a MET Norway con al massimo un chilometro di precisione e non conserva nulla di
   chi l'ha chiesto.
-- I file dell'app li serve Cloudflare su usetimp.com, che vede il tuo indirizzo IP quando li
+- I file dell'app li serve Cloudflare su tascavia.com, che vede il tuo indirizzo IP quando li
   carica (fino al 26 dicembre 2026 anche GitHub Pages, al vecchio indirizzo dell'app).
 - Un file viaggio che salvi va solo dove lo mandi; le spese private ci finiscono solo se lo
   dici tu.
@@ -70,7 +70,7 @@ altro ti ha condiviso restano nel suo viaggio quando te ne vai, non più legate 
 - Cancellare tutto: Tu → Elimina account, subito. Le copie di sicurezza tengono la storia
   del database fino a 30 giorni, poi sparisce anche da lì.
 - Correggere, limitare o opporti: cambia i tuoi viaggi nell'app, o scrivi a
-  privacy@usetimp.com.
+  privacy@tascavia.com.
 - Fare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it), o
   all'autorità del paese in cui vivi.
 

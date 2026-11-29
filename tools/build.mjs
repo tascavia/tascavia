@@ -6,7 +6,7 @@
 //   node tools/build.mjs --out _site --repo https://github.com/you/your-fork \
 //                        --resolver https://timp-resolve.you.workers.dev \
 //                        --share https://timp-share.you.workers.dev
-//   node tools/build.mjs --out _site --name "TIMP dev" --icons tools/dev-icons …
+//   node tools/build.mjs --out _site --name "Tascavia dev" --icons tools/dev-icons …
 //
 // --resolver is the address of the link resolver (worker/README.md): it goes in
 // js/config.js and in the Content-Security-Policy, the one place it may be reached.
@@ -84,8 +84,8 @@ if(shareUrl){ configure("SHARE_URL", shareUrl); allowConnect(shareUrl); }
 if(movedTo) configure("MOVED_TO", movedTo);
 if(appName){
   const html = contents.get("index.html").toString("utf8");
-  contents.set("index.html", Buffer.from(html.replace("<title>TIMP</title>", `<title>${appName}</title>`)
-    .replace('name="apple-mobile-web-app-title" content="TIMP"', `name="apple-mobile-web-app-title" content="${appName}"`)));
+  contents.set("index.html", Buffer.from(html.replace("<title>Tascavia</title>", `<title>${appName}</title>`)
+    .replace('name="apple-mobile-web-app-title" content="Tascavia"', `name="apple-mobile-web-app-title" content="${appName}"`)));
   for(const name of ["manifest.webmanifest", "manifest-basic.webmanifest"]){
     const manifest = JSON.parse(contents.get(name).toString("utf8"));
     contents.set(name, Buffer.from(JSON.stringify({...manifest, name: appName, short_name: appName}, null, 2) + "\n"));

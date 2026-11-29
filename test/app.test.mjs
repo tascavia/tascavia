@@ -237,7 +237,7 @@ test("the build publishes only the app, stamped with a version", () => {
     assert.ok(manifest.icons.length > 0 && manifest.icons.every(i => i.src.endsWith(`?v=${v}`)), "manifest icons");
     for(const i of manifest.icons) assert.ok(existsSync(join(out, i.src.split("?")[0])), i.src);
     for(const f of ["README.md", "package.json", "tools", "test", "private", ".claude", ".github"]) assert.ok(!existsSync(join(out, f)), f);
-    assert.ok(readFileSync(join(out, "llms.txt"), "utf8").startsWith("# TIMP"), "llms.txt for AI assistants");
+    assert.ok(readFileSync(join(out, "llms.txt"), "utf8").startsWith("# Tascavia"), "llms.txt for AI assistants");
   }finally{
     rmSync(out, {recursive: true, force: true});
   }
@@ -246,12 +246,12 @@ test("the build publishes only the app, stamped with a version", () => {
 test("a second app to try changes: its own name and icons", () => {
   const out = mkdtempSync(join(ROOT, ".build-test-"));
   try{
-    execFileSync(process.execPath, [join(ROOT, "tools/build.mjs"), "--out", out, "--name", "TIMP dev", "--icons", "tools/dev-icons", "--moved-to", "https://usetimp.example/"], {stdio: "pipe"});
-    assert.ok(readFileSync(join(out, "js/config.js"), "utf8").includes(`export const MOVED_TO = "https://usetimp.example";`), "the copy left at an old address");
+    execFileSync(process.execPath, [join(ROOT, "tools/build.mjs"), "--out", out, "--name", "Tascavia dev", "--icons", "tools/dev-icons", "--moved-to", "https://tascavia.example/"], {stdio: "pipe"});
+    assert.ok(readFileSync(join(out, "js/config.js"), "utf8").includes(`export const MOVED_TO = "https://tascavia.example";`), "the copy left at an old address");
     const html = readFileSync(join(out, "index.html"), "utf8");
-    assert.ok(html.includes("<title>TIMP dev</title>") && html.includes('content="TIMP dev"'), "page and Home Screen name");
+    assert.ok(html.includes("<title>Tascavia dev</title>") && html.includes('content="Tascavia dev"'), "page and Home Screen name");
     const manifest = JSON.parse(readFileSync(join(out, "manifest.webmanifest"), "utf8"));
-    assert.equal(manifest.short_name, "TIMP dev");
+    assert.equal(manifest.short_name, "Tascavia dev");
     for(const i of manifest.icons){
       const f = i.src.split("?")[0];
       assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(ROOT, "tools/dev-icons", f.slice(6)))), f);
@@ -276,7 +276,7 @@ test("llms.txt gives a chat assistant the whole format in one page, with valid e
   // It is one complete page: nothing sends the assistant to look for another file.
   assert.ok(!/trip-format\.md|creating-a-trip\.md|demo-trip\.json|ask for it/.test(text), "no pointer to a file the page already contains");
   assert.match(text, /This page is complete/);
-  // Its version at the top: an assistant asked again opens the page again when TIMP names a newer one.
+  // Its version at the top: an assistant asked again opens the page again when Tascavia names a newer one.
   const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
   assert.ok(text.includes(`**Version ${version}.**`), "the version at the top");
   assert.ok(!/## What's new|## What changed, version by version/.test(text), "no history of the format: it is in the reference");

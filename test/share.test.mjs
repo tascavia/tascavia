@@ -5,7 +5,7 @@ import { creationOptions, requestOptions, credentialJSON, hasService, chatReques
 const b64 = s => Buffer.from(s).toString("base64url");
 
 test("passkey options from the service become what the browser takes, and back", () => {
-  const c = creationOptions({challenge: b64("chal"), rp: {id: "frafal.github.io", name: "TIMP"}, user: {id: b64("user-1"), name: "fra", displayName: "fra"},
+  const c = creationOptions({challenge: b64("chal"), rp: {id: "frafal.github.io", name: "Tascavia"}, user: {id: b64("user-1"), name: "fra", displayName: "fra"},
     pubKeyCredParams: [{type: "public-key", alg: -7}], excludeCredentials: [{type: "public-key", id: b64("old")}]});
   assert.equal(Buffer.from(c.challenge).toString(), "chal");
   assert.equal(Buffer.from(c.user.id).toString(), "user-1");

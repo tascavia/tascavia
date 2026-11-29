@@ -12,7 +12,7 @@ export const API = "1";
 
 // The version of the terms of use and of the privacy policy (docs/terms.md,
 // docs/privacy.md): accepted at sign-up, and again by every account when it changes.
-export const TERMS = "2026-11-27";
+export const TERMS = "2026-11-29";
 
 /*
  * A field: {type, req, null, values, of, doc}
@@ -434,6 +434,6 @@ export function openApi(){
         default: {description: "An error.", content: {"application/json": {schema: {$ref: "#/components/schemas/error"}}}}}
     };
   }
-  return {openapi: "3.1.0", info: {title: "TIMP sharing service", version: API}, paths,
+  return {openapi: "3.1.0", info: {title: "Tascavia sharing service", version: API}, paths,
     components: {schemas: Object.fromEntries(Object.entries(SHAPES).map(([k, s]) => [k, object(s)])), securitySchemes: {session: {type: "http", scheme: "bearer"}}}};
 }

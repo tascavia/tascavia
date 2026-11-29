@@ -296,7 +296,7 @@ export function tripSchema(){
   const defs = Object.fromEntries(Object.keys(FIELDS).filter(k => k !== "trip").map(k => [k, def(k)]));
   defs.day.oneOf = [{required: ["stops"]}, {required: ["plans"]}];
   defs.stop.dependentRequired = {lat: ["lng"], lng: ["lat"]};
-  return {$schema: "https://json-schema.org/draft/2020-12/schema", title: "TIMP trip file", ...def("trip"), $defs: defs};
+  return {$schema: "https://json-schema.org/draft/2020-12/schema", title: "Tascavia trip file", ...def("trip"), $defs: defs};
 }
 
 /* ---------- the format in a few lines, for any AI assistant ---------- */
@@ -340,8 +340,8 @@ export function formatBrief(o = {}){
   const kinds = new Set(["trip"]);
   for(const k of Object.keys(FIELDS)) for(const e of Object.entries(FIELDS[k]).filter(shown)) for(const x of [e[1].type, e[1].of]) if(FIELDS[x]) kinds.add(x);
   return [
-    o.tool ? `TIMP trip file, format "${FORMAT}". Give it to create_trip as ONE JSON object: double quotes, no comments, no trailing commas; only these fields, invent none.`
-      : `TIMP trip file, format "${FORMAT}". Answer with ONE JSON object in one code block, minified on one line, then a short line: it is complete, paste it into TIMP. Double quotes, no comments, no trailing commas; only these fields, invent none.`,
+    o.tool ? `Tascavia trip file, format "${FORMAT}". Give it to create_trip as ONE JSON object: double quotes, no comments, no trailing commas; only these fields, invent none.`
+      : `Tascavia trip file, format "${FORMAT}". Answer with ONE JSON object in one code block, minified on one line, then a short line: it is complete, ready to paste. Double quotes, no comments, no trailing commas; only these fields, invent none.`,
     "",
     ...Object.keys(FIELDS).filter(k => kinds.has(k)).map(block),
     "",

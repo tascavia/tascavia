@@ -5,7 +5,7 @@ changing a trip on the way, versions and files.
 
 ## Installing
 
-1. Open <https://usetimp.com>.
+1. Open <https://tascavia.com>.
 2. Install it on the Home Screen:
    - **iPhone**: open the page in Safari (or Chrome), tap Share, then "Add to Home Screen".
    - **Android**: open the browser menu, tap "Install app" or "Add to Home screen".
@@ -114,7 +114,7 @@ reads it on the phone:
 **Android:** once the app is installed, it appears in the Share menu: share a place from
 Google Maps and the form opens already filled in; share an AI assistant's answer, or a
 `.json` file, and the trip or the changes are loaded. (After an update, Android can take
-a day to learn that TIMP accepts files; removing the app and installing it again is
+a day to learn that Tascavia accepts files; removing the app and installing it again is
 immediate.)
 
 **iPhone:** iOS does not let web apps receive shared content. Copy instead, then tap
@@ -175,7 +175,7 @@ Small changes are quicker in the app (+ Add a stop, Edit). For bigger ones, on
 **Trips** open **Plan it with your AI** → **Change this trip**: one button copies a message
 with an outline of the trip, you write what to change, and the assistant answers with
 the changes only, a few lines instead of the whole file. Copy them and tap **Paste** (on
-Android, share the answer to TIMP): the app applies them as a new version, and Undo is
+Android, share the answer to Tascavia): the app applies them as a new version, and Undo is
 one tap in History.
 
 When a new trip from an assistant has a problem, the app lists each one with its

@@ -1,12 +1,12 @@
 # Privacy policy
 
-Version of 27 November 2026. [In italiano](privacy.it.md).
+Version of 29 November 2026. Tascavia was called TIMP until 29 November 2026; nothing else changed with the name. [In italiano](privacy.it.md).
 
 ## Who is responsible
 
-Francesco Falqui, a private person, is the controller of the personal data of TIMP's
+Francesco Falqui, a private person, is the controller of the personal data of Tascavia's
 service (accounts, sync, sharing, publishing, linked chats). Write to
-**privacy@usetimp.com** for anything about your data.
+**privacy@tascavia.com** for anything about your data.
 
 In short: without an account your trips stay on your phone. An account needs only a name
 you choose and a passkey: no email, no password. No ads, no tracking, nothing sold. Your
@@ -20,11 +20,11 @@ trips are encrypted where they are kept, in the European Union.
 - Your phone asks other services only for what a feature needs, and they see your IP
   address: the map tiles (OpenFreeMap, OpenStreetMap or Google) for the area you look at;
   a stop's name and address to find its position (Google with a key, otherwise
-  OpenStreetMap); a Google Maps short link to TIMP's link resolver, which keeps nothing;
+  OpenStreetMap); a Google Maps short link to Tascavia's link resolver, which keeps nothing;
   the month of an exchange rate from Frankfurter, never an amount or a place.
-- The weather is asked of TIMP's service with a place rounded to about 10 km; the service
+- The weather is asked of Tascavia's service with a place rounded to about 10 km; the service
   asks MET Norway with at most a kilometre of precision and keeps nothing about who asked.
-- The app's files are served by Cloudflare at usetimp.com, which sees your IP address when
+- The app's files are served by Cloudflare at tascavia.com, which sees your IP address when
   they load (until 26 December 2026 also by GitHub Pages, at the app's old address).
 - A trip file you save goes only where you send it; private expenses go in it only if you
   say so.
@@ -66,7 +66,7 @@ their trip after you leave, no longer linked to you.
 - Delete everything: You → Delete account, at once. Backups keep the database's history
   for up to 30 days, then it is gone from them too.
 - Correct, restrict or object: change your trips in the app, or write to
-  privacy@usetimp.com.
+  privacy@tascavia.com.
 - Complain to the Italian supervisory authority, the Garante per la protezione dei dati
   personali (garanteprivacy.it), or to the one where you live.
 

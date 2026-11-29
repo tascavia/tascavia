@@ -1,9 +1,9 @@
 ---
 name: create-trip-file
-description: Create or update a trip file (.json) for TIMP, the "Travel in my pocket" web app, from an itinerary, notes, bookings or a conversation. Use when the user wants to turn a trip plan into a file they can load on their phone, asks for a "trip file", a "pocket guide", a "TIMP" or "travel in my pocket" file, or wants to change, extend or fix an existing trip file.
+description: Create or update a trip file (.json) for Tascavia, the travel web app, from an itinerary, notes, bookings or a conversation. Use when the user wants to turn a trip plan into a file they can load on their phone, asks for a "trip file", a "pocket guide", a "Tascavia" or "travel in my pocket" file, or wants to change, extend or fix an existing trip file.
 ---
 
-# Create a trip file for TIMP (Travel in my pocket)
+# Create a trip file for Tascavia
 
 The instructions for this task are the same for every assistant and live in the
 project's documentation, so that they exist in one place only. Read them before
@@ -36,8 +36,8 @@ The rules for working in this repository are in `AGENTS.md`.
 This skill may have been installed on its own. In that case get the two documents
 from the project page before you start, and do not write the file from memory:
 
-- <https://github.com/Frafal/TIMP/blob/main/docs/creating-a-trip.md>
-- <https://github.com/Frafal/TIMP/blob/main/docs/trip-format.md>
+- <https://github.com/tascavia/tascavia/blob/main/docs/creating-a-trip.md>
+- <https://github.com/tascavia/tascavia/blob/main/docs/trip-format.md>
 
 If you cannot reach them, ask the user to attach them. Without Node, the user checks
 the file by loading it in the app, which lists every problem with its position.
