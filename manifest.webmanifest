@@ -1,7 +1,7 @@
 {
-  "name": "TIMP",
-  "short_name": "TIMP",
-  "description": "Travel in my pocket: a pocket travel guide that works offline. The app is public, your trip stays on your phone.",
+  "name": "Tascavia",
+  "short_name": "Tascavia",
+  "description": "Tascavia: a pocket travel guide that works offline. The app is public, your trip stays on your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,17 +1,17 @@
-# TIMP (Travel in my pocket): how to write a trip
+# Tascavia: how to write a trip
 
-> For AI assistants asked to plan a trip for TIMP, the app that shows it on the
-> traveller's phone day by day, even offline (https://usetimp.com/). A trip is ONE JSON object in the
+> For AI assistants asked to plan a trip for Tascavia, the app that shows it on the
+> traveller's phone day by day, even offline (https://tascavia.com/). A trip is ONE JSON object in the
 > format below; the app refuses it whole if one rule is broken, so follow it exactly and
 > invent no fields. This page is complete: do not look for other files. The same format
-> as a JSON Schema: https://usetimp.com/trip.schema.json
+> as a JSON Schema: https://tascavia.com/trip.schema.json
 
-**Version 4.19.0.** Remember it: when a message from TIMP names a newer version,
+**Version 4.19.0.** Remember it: when a message from Tascavia names a newer version,
 open this page again.
 
-**Linked to TIMP?** If you have TIMP's tools (`list_trips`, `get_trip`, `create_trip`,
+**Linked to Tascavia?** If you have Tascavia's tools (`list_trips`, `get_trip`, `create_trip`,
 `change_trip`…), use them, not JSON in the chat: they work on the trips of the
-traveller's account. Without them, the traveller can link you: in TIMP, You → Your AI.
+traveller's account. Without them, the traveller can link you: in Tascavia, You → Your AI.
 
 Write for someone standing in a street abroad, phone in one hand, often offline:
 everything in the trip should help them decide what to do next.
@@ -25,12 +25,12 @@ everything in the trip should help them decide what to do next.
 2. **Write the trip** in the format, with the advice below it. Never invent bookings,
    hotels, times or prices: leave out what is not decided, or offer it as an option
    (`"tag": "Optional"`, a note, a `choice`).
-3. **Check it.** TIMP lists every problem with its position
+3. **Check it.** Tascavia lists every problem with its position
    (`days[2].stops[0].lat: must be a number between -90 and 90`), and "Copy for the
    assistant" sends that list back to be fixed. Then look at each day's map for a pin in
    the wrong place.
 4. **Hand it over**, saying in a few lines what you could not verify (positions,
-   prices, opening hours). The traveller opens TIMP from its Home Screen icon (on an
+   prices, opening hours). The traveller opens Tascavia from its Home Screen icon (on an
    iPhone not from Safari, which keeps another storage) and taps **Paste trip**, or
    **Load a file** for a `.json` file.
 
@@ -39,7 +39,7 @@ A trip holds hotels and dates: it is private, for the traveller only.
 ## The format
 
 ```text
-TIMP trip file, format "travel-in-my-pocket/2". Answer with ONE JSON object in one code block, minified on one line, then a short line: it is complete, paste it into TIMP. Double quotes, no comments, no trailing commas; only these fields, invent none.
+Tascavia trip file, format "travel-in-my-pocket/2". Answer with ONE JSON object in one code block, minified on one line, then a short line: it is complete, ready to paste. Double quotes, no comments, no trailing commas; only these fields, invent none.
 
 trip:
   format (required): "travel-in-my-pocket/2"
@@ -173,7 +173,7 @@ moves between hotels, booking codes, five or six phrases. The app lists the stay
 
 ## Updating a trip
 
-- **In a chat**: the traveller sends an outline (TIMP → Plan it with your AI → Change
+- **In a chat**: the traveller sends an outline (Tascavia → Plan it with your AI → Change
   this trip). Answer with the changes only, never the whole file again, with the
   outline's version in `from`.
 - **With the whole file**: start from the latest one; keep the trip `id`, the `version`
@@ -183,7 +183,7 @@ moves between hotels, booking codes, five or six phrases. The app lists the stay
 The changes, in their format:
 
 ```text
-To change an existing trip, answer with ONE JSON object in one code block, minified on a single line, then one short line saying it is complete and ready to paste into TIMP; format "travel-in-my-pocket/changes", listing only what changes:
+To change an existing trip, answer with ONE JSON object in one code block, minified on a single line, then one short line saying it is complete and ready to paste into Tascavia; format "travel-in-my-pocket/changes", listing only what changes:
 
 {"format": "travel-in-my-pocket/changes", "trip": "<the trip id>", "from": "<the version in the outline>", "changes": [ … ]}
 

@@ -1,6 +1,6 @@
 // llms.txt: everything an AI assistant needs to write a trip, in one plain text page
-// published with the app (https://usetimp.com/llms.txt). Without an account it
-// is how a chat (Claude, ChatGPT, Gemini…) plans a trip for TIMP: it must work at the
+// published with the app (https://tascavia.com/llms.txt). Without an account it
+// is how a chat (Claude, ChatGPT, Gemini…) plans a trip for Tascavia: it must work at the
 // first read.
 //
 // Chat assistants read one page when given a link; they do not clone the repository. The
@@ -53,7 +53,7 @@ function forOnePage(md){
     .replace(/\n{3,}/g, "\n\n");
 }
 
-export function llmsText({root = ROOT, site = "https://usetimp.com/", resolver = ""} = {}){
+export function llmsText({root = ROOT, site = "https://tascavia.com/", resolver = ""} = {}){
   const version = JSON.parse(read(root, "package.json")).version;
   const guide = forOnePage(read(root, "docs/creating-a-trip.md"));
   // The guide's steps first, then the format, then its advice; the format of changes goes
@@ -73,20 +73,20 @@ open web addresses, ask the link resolver of this site, one link at a time:
 It answers with JSON: \`title\`, \`address\`, \`lat\`, \`lng\`, \`type\` (each only when
 known) and \`link\`. Put them in the stop as they are. It keeps nothing.
 ` : "";
-  return `# TIMP (Travel in my pocket): how to write a trip
+  return `# Tascavia: how to write a trip
 
-> For AI assistants asked to plan a trip for TIMP, the app that shows it on the
+> For AI assistants asked to plan a trip for Tascavia, the app that shows it on the
 > traveller's phone day by day, even offline (${site}). A trip is ONE JSON object in the
 > format below; the app refuses it whole if one rule is broken, so follow it exactly and
 > invent no fields. This page is complete: do not look for other files. The same format
 > as a JSON Schema: ${site}trip.schema.json
 
-**Version ${version}.** Remember it: when a message from TIMP names a newer version,
+**Version ${version}.** Remember it: when a message from Tascavia names a newer version,
 open this page again.
 
-**Linked to TIMP?** If you have TIMP's tools (\`list_trips\`, \`get_trip\`, \`create_trip\`,
+**Linked to Tascavia?** If you have Tascavia's tools (\`list_trips\`, \`get_trip\`, \`create_trip\`,
 \`change_trip\`…), use them, not JSON in the chat: they work on the trips of the
-traveller's account. Without them, the traveller can link you: in TIMP, You → Your AI.
+traveller's account. Without them, the traveller can link you: in Tascavia, You → Your AI.
 
 ${steps}
 

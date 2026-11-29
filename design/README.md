@@ -1,6 +1,6 @@
-# TIMP's design system
+# Tascavia's design system
 
-How TIMP looks and behaves, for every screen and every component, today in the web
+How Tascavia looks and behaves, for every screen and every component, today in the web
 app and tomorrow in native ones. The rules are written as behaviour, not as CSS, so a
 native app can follow them too.
 
@@ -100,21 +100,27 @@ they may only go down (198 on 25 November).
 
 ## Brand
 
-The logo is the app's icon (`icons/icon.svg`, its source; the PNGs are made from it).
+The icon (`icons/icon.svg`, its source; the PNGs are made from it) and the logo, the icon
+with the word beside it (`icons/logo.svg` on light grounds, `icons/logo-dark.svg` on dark
+ones). The name: *tasca*, the pocket, and *via*, the way.
 
 - **BR1** A stitched pocket with the trip's things in it (a map, a boarding pass, a
   passport): what the trip keeps, its history, and what is travelled together, sharing.
-  "timp" in Inter Bold, drawn as paths, very readable; the pin over its i in the accent.
+  On the pocket the way, sewn: a running stitch as fine as the pocket's own, from a rust
+  knot, and the needle hanging from its thread. No word on the icon: it reads at every size.
+  The logo adds "tascavia" in Inter Bold, drawn as paths, its i dotted with the rust knot;
+  the Welcome screen shows it.
 - **BR2** Its colours are tokens (`brand`): a deep bottle teal for the ground, close to the
   app's ink so the icon sits with its black buttons, the deeper pocket, the cream of the
-  word and the stitching; the same in both themes. Inside the app the days and places keep
+  stitching and of the word on dark grounds (ink on light ones); the same in both themes. Inside the app the days and places keep
   their own colours.
 - **BR3** Full bleed, never a frame: iOS and Android round it. The logo centred, the same
   ground above and below (and on both sides); the maskable icon keeps the pocket inside
-  Android's safe circle; TIMP dev adds an ink DEV band (`tools/dev-icons`,
+  Android's safe circle; Tascavia dev adds an ink DEV band (`tools/dev-icons`,
   made the same way).
 - PNGs: `rsvg-convert -w 512 icons/icon.svg -o icons/icon-512.png` (192, 180 for
-  `apple-touch-icon.png`), and `icons/icon-maskable.svg` for `icon-maskable-512.png`.
+  `apple-touch-icon.png`), and `icons/icon-maskable.svg` for `icon-maskable-512.png`. Until
+  29 November 2026 the app was TIMP and the word on the pocket was "timp".
 
 ## The line of the day
 
@@ -232,7 +238,7 @@ moment (a message that passes, with Undo when there is one).
 
 ## The weather
 
-A signal like the others (W1–W5), from MET Norway through TIMP's service (`js/weather.js`).
+A signal like the others (W1–W5), from MET Norway through Tascavia's service (`js/weather.js`).
 
 - **WX1** The day's head says the day's weather next to sunrise and sunset: the sign of the
   worst sky from 8:00 to 20:00 and the lowest and highest temperature, in °C ("14–19°");
@@ -378,7 +384,7 @@ An expense outside the stops (`openExpenseEditor`), the same parts.
 ## Welcome and You
 
 Welcome is the first screen, with no trip (`renderWelcome`); You is the account and this
-phone's settings (`renderMe`). TIMP's business: your travel agent is your AI.
+phone's settings (`renderMe`). Tascavia's business: your travel agent is your AI.
 
 - **WL1** The headline, on one line in every language (smaller when it is longer): "Your AI
   is your travel agent."; one short line under it; the name and icon small above.
@@ -387,7 +393,7 @@ phone's settings (`renderMe`). TIMP's business: your travel agent is your AI.
 - **WL3** The account as two plain buttons right under it, Create account and Sign in, no
   text (only with the service; signed in, Welcome is not shown).
 - **WL4** The rest in one quiet row of text buttons: See an example · Load a file · Paste trip.
-- **WL5** Keep it on your Home Screen only when TIMP is not installed, this phone's steps
+- **WL5** Keep it on your Home Screen only when Tascavia is not installed, this phone's steps
   first, the other phone's folded ("Other phones").
 - **YO1** You: the account first, as its card and rows.
 - **YO2** This phone's settings as rows with their value, opened in place, one at a time:

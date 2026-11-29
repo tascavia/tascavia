@@ -3,7 +3,7 @@
 Instructions for AI coding agents working in this repository. People: start from
 [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-TIMP (Travel in my pocket) is a static web app (a PWA, no framework, no build step to
+Tascavia is a static web app (a PWA, no framework, no build step to
 run it) that shows a day-by-day travel guide on a phone and works offline. The app is
 public; each trip is a private JSON file on the traveller's device. Every change is a
 version of the trip, like a Git commit, and copies changed apart are joined.

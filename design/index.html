@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TIMP design system</title>
-<meta name="description" content="TIMP's design system: tokens, the line of the day, components and rules, drawn with the app's own styles.">
+<title>Tascavia design system</title>
+<meta name="description" content="Tascavia's design system: tokens, the line of the day, components and rules, drawn with the app's own styles.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/tokens.css">
@@ -14,7 +14,7 @@
 <body class="ds">
 <header class="ds-top">
   <div>
-    <p class="ds-eyebrow">Travel in my pocket</p>
+    <p class="ds-eyebrow">Tascavia</p>
     <h1>The design system</h1>
   </div>
   <div class="vt" role="group" aria-label="Theme">
@@ -23,7 +23,7 @@
   </div>
 </header>
 <main class="ds-main">
-  <p class="ds-lead">How TIMP looks and behaves, on every screen, today in the web app and
+  <p class="ds-lead">How Tascavia looks and behaves, on every screen, today in the web app and
   tomorrow in native ones. Everything on this page is drawn with the app's own styles
   (<code>css/tokens.css</code>, <code>css/app.css</code>): what you see here is what a
   traveller sees. The rules, in words: <a href="README.md">design/README.md</a>. The
@@ -51,14 +51,17 @@
 
   <section id="brand">
     <h2>Brand</h2>
-    <p>The logo is the app's icon: a stitched pocket with the trip's things in it, what the
-    trip keeps (its history) and what is travelled together (sharing); "timp" in Inter Bold,
-    the pin over its i. Full bleed: the phone rounds it.</p>
-    <div class="ds-brand"><img src="../icons/icon.svg" width="128" height="128" alt="TIMP's logo"><img src="../icons/icon.svg" width="60" height="60" alt=""><img src="../icons/icon.svg" width="32" height="32" alt=""></div>
+    <p>The icon: a stitched pocket with the trip's things in it, what the trip keeps (its
+    history) and what is travelled together (sharing); on the pocket the way, sewn from a
+    rust knot, the needle hanging from its thread (<i>tasca</i>, the pocket; <i>via</i>, the
+    way). Full bleed: the phone rounds it. The logo adds the word, its i dotted with the
+    rust knot.</p>
+    <div class="ds-brand"><img src="../icons/icon.svg" width="128" height="128" alt="Tascavia's icon"><img src="../icons/icon.svg" width="60" height="60" alt=""><img src="../icons/icon.svg" width="32" height="32" alt=""></div>
+    <div class="ds-brand"><img src="../icons/logo.svg" width="283" height="80" alt="Tascavia's logo" style="background:#f7f7f8;padding:12px;border-radius:12px"><img src="../icons/logo-dark.svg" width="283" height="80" alt="" style="background:#0f1113;padding:12px;border-radius:12px"></div>
     <div class="ds-swatches">
       <div class="ds-sw"><i style="background:var(--brand-teal)"></i><span><b>brand-teal</b><small>the icon's ground</small></span></div>
       <div class="ds-sw"><i style="background:var(--brand-pocket)"></i><span><b>brand-pocket</b><small>the pocket</small></span></div>
-      <div class="ds-sw"><i style="background:var(--brand-cream)"></i><span><b>brand-cream</b><small>"timp", the stitching</small></span></div>
+      <div class="ds-sw"><i style="background:var(--brand-cream)"></i><span><b>brand-cream</b><small>the stitching, the word on dark grounds</small></span></div>
     </div>
   </section>
 
@@ -338,13 +341,13 @@
     <h2>A phone by code</h2>
     <p>A phone without a passkey of the account shows a code (LK1); a device signed in
     approves it, after a warning and after seeing who asks, with its passkey (LK2).</p>
-    <section class="moved" aria-label="The copy at an old address (MO1)"><h2>TIMP has moved to usetimp.com</h2>
+    <section class="moved" aria-label="The copy at an old address (MO1)"><h2>TIMP is now Tascavia, at tascavia.com</h2>
       <p>This address works until 26 December 2026. Your trips and your account move in a minute.</p>
-      <div class="acts"><a class="btn primary" href="#link">Open usetimp.com</a><button type="button" class="tbtn">How to move</button></div></section>
+      <div class="acts"><a class="btn primary" href="#link">Open tascavia.com</a><button type="button" class="tbtn">How to move</button></div></section>
     <div class="ds-row"><div class="ds-phone">
       <div class="sheet ds-sheet"><div class="sheet-form">
         <div class="sheet-head"><h2>Add this phone</h2><button type="button" class="iconbtn" aria-label="Close">×</button></div>
-        <ol class="steps"><li>On a phone where you are signed in to TIMP: You → Passkeys and devices → Approve another phone.</li><li>Type this code there.</li></ol>
+        <ol class="steps"><li>On a phone where you are signed in to Tascavia: You → Passkeys and devices → Approve another phone.</li><li>Type this code there.</li></ol>
         <p class="lcode">K7PQ-4XMR</p>
         <p class="foot">This phone: iPhone · Safari · the code works 9 more minutes.</p>
         <p class="foot">Waiting for the approval…</p>
@@ -352,7 +355,7 @@
     </div><div class="ds-phone">
       <div class="sheet ds-sheet"><div class="sheet-form">
         <div class="sheet-head"><h2>Approve a phone</h2><button type="button" class="iconbtn" aria-label="Close">×</button></div>
-        <div class="warns"><b>Only a code shown on one of your own phones.</b> TIMP never asks you for it: whoever's phone shows it gets into your account and sees all your trips.</div>
+        <div class="warns"><b>Only a code shown on one of your own phones.</b> Tascavia never asks you for it: whoever's phone shows it gets into your account and sees all your trips.</div>
         <div class="field"><label for="ds-approve">The code on the other phone</label><input id="ds-approve" type="text" value="K7PQ-4XMR"></div>
         <div class="chat"><span class="who"><b>iPhone · Safari</b><small>asked at 17:40</small></span></div>
         <p class="foot">Is it the phone in your hand? If not, close this.</p>

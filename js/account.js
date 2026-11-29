@@ -36,7 +36,7 @@ export function accountError(e){
  */
 // The terms of use and the privacy policy, in the app's language (docs/terms.md,
 // docs/privacy.md and their Italian twins), opened apart from the app.
-export const legalUrl = name => `${REPO_URL || "https://github.com/Frafal/TIMP"}/blob/main/docs/${name}${getLang() === "it" ? ".it" : ""}.md`;
+export const legalUrl = name => `${REPO_URL || "https://github.com/tascavia/tascavia"}/blob/main/docs/${name}${getLang() === "it" ? ".it" : ""}.md`;
 const legalLink = (name, label) => `<a href="${esc(legalUrl(name))}" target="_blank" rel="noopener">${esc(label)}</a>`;
 // A sentence of the strings with the two documents as links in it.
 const agreeText = key => esc(t(key, {terms: "\u0001", privacy: "\u0002"})).replace("\u0001", legalLink("terms", t("termsWord"))).replace("\u0002", legalLink("privacy", t("privacyWord")));
@@ -290,7 +290,7 @@ export async function openDevices({toast, save, handle}){
     }
     if(keep){
       const day = new Date().toISOString().slice(0, 10);
-      await save(new File([codesText()], `timp-recovery-codes-${handle}-${day}.txt`, {type: "text/plain"}), t("recoveryTitle"));
+      await save(new File([codesText()], `tascavia-recovery-codes-${handle}-${day}.txt`, {type: "text/plain"}), t("recoveryTitle"));
       return;
     }
     if(add) busy(add, async () => {

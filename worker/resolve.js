@@ -1,4 +1,4 @@
-// TIMP link resolver: a Google Maps link in, what a stop of a trip file needs out.
+// Tascavia link resolver: a Google Maps link in, what a stop of a trip file needs out.
 //
 //   GET /?url=https://maps.app.goo.gl/AbCd…
 //   → {"title": "…", "address": "…", "lat": 41.89, "lng": 12.49, "type": "sight", "link": "…"}
@@ -22,7 +22,7 @@ import { typeFrom } from "../js/trip.js";
 const SHORT = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\/[\w-]+(\?[\w=&%.-]*)?$/i;
 const FULL = /^https:\/\/(www\.)?google\.[a-z.]{2,6}\/maps[/?]|^https:\/\/maps\.google\.[a-z.]{2,6}\//i;
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
-const AGENT = "TIMP link resolver (https://github.com/Frafal/TIMP)";
+const AGENT = "Tascavia link resolver (https://github.com/tascavia/tascavia)";
 
 /**
  * Follows a Google Maps link to the place. `get` is fetch, or a stand-in in tests.
@@ -94,7 +94,7 @@ export default {
     if(request.method === "OPTIONS") return new Response(null, {headers: {...HEADERS, "access-control-allow-methods": "GET"}});
     if(request.method !== "GET") return reply({error: "Use GET."}, 405);
     const link = new URL(request.url).searchParams.get("url");
-    if(!link) return reply({usage: "GET ?url=<a Google Maps link>", about: "https://github.com/Frafal/TIMP/tree/main/worker"});
+    if(!link) return reply({usage: "GET ?url=<a Google Maps link>", about: "https://github.com/tascavia/tascavia/tree/main/worker"});
     try{
       return reply(await resolve(link.trim()));
     }catch(e){

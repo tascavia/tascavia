@@ -4,6 +4,23 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.0.0
+
+- **TIMP is now Tascavia**: *tasca*, the pocket, and *via*, the way. The app is at
+  **https://tascavia.com**; at usetimp.com the app says where it went and helps to move,
+  as the move of November did (with an account, a phone by code approves the new address;
+  each trip only on that phone, saved as a file). usetimp.com works until 31 May 2027. The
+  repository is github.com/tascavia/tascavia (the old address redirects).
+- **A new icon and a logo**: the same pocket with the trip's things, and on it the way,
+  sewn from a rust knot, the needle hanging from its thread; no word on the icon, so it
+  reads at every size. The logo adds "tascavia", its i dotted with the rust knot: on the
+  Welcome screen, light and dark. TIMP dev is Tascavia dev, with its DEV band.
+- **The terms and the privacy policy of 29 November 2026**: the new name and the new
+  contacts (privacy@, hello@tascavia.com); nothing else changed. Every account is asked to
+  accept them again.
+- The trip files keep their format (`travel-in-my-pocket/2`): every file saved before loads
+  as it did, and chats that know the format need nothing new.
+
 ## 4.19.0
 
 - **Alternatives open like stops**: in a group, each option is a stop of its own: a tap on

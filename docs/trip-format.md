@@ -13,7 +13,7 @@ out by the app from the content. How to write a *good* trip is in
 - Check a file: `node tools/validate-trip.mjs --map my-trip.json`
 - The same rules as a JSON Schema, for tools and AI assistants that can follow one:
   `trip.schema.json`, published next to the app (for example
-  https://usetimp.com/trip.schema.json).
+  https://tascavia.com/trip.schema.json).
 
 The checker, the schema and the app are all made from one table in
 [`js/trip.js`](../js/trip.js) (`FIELDS`): what passes the checker loads in the app.
@@ -356,7 +356,7 @@ or with a version the phone does not have, they apply to the trip as it is.
 <!-- llms.txt: skip -->
 ## The old format
 
-Files in `travel-in-my-pocket/1` (TIMP 1.0 to 2.4) still load: the app converts them
+Files in `travel-in-my-pocket/1` (Tascavia 1.0 to 2.4) still load: the app converts them
 once, as a new version made from the old one. Map settings of the old format
 (`places` colours, `glyph`, `mapZones`, `mapImages`, `zoneNames`, `mapSplitKm`,
 `mapLabel`) are dropped; the app works them out now.

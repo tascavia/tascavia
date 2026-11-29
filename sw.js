@@ -69,6 +69,8 @@ const FILES = [
   "icons/icon-maskable-512.png",
   "icons/icon-maskable.svg",
   "icons/icon.svg",
+  "icons/logo-dark.svg",
+  "icons/logo.svg",
   "examples/demo-trip.json"
 ];
 
