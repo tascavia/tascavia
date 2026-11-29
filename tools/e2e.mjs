@@ -1604,6 +1604,7 @@ function fakeService(){
   const recovery = new Map();                   // recovery code → {who, used}
   const terms = new Map();                      // handle → the terms accepted (null: made before they were asked)
   const links = new Map(), linked = new Map(), byCode = new Set(); // a phone by code: requests; per account, the newest phone in; its passkeys
+  const sites = new Map();  // a passkey's address, when not this one's (made at an old address)
   // What a new passkey signs, as the service asks it (sign-up, recovery, one more, a phone by code).
   const creation = (handle, data, exclude = []) => {
     const id = "c" + ++n, challenge = b64("challenge-" + id);
@@ -1801,7 +1802,7 @@ function fakeService(){
     if(path.startsWith("/v1/account/passkeys") || path.startsWith("/v1/account/sessions")){
       if(!who) return no(401, "sign in first");
       const token = String(headers.authorization || "").replace("Bearer ", "");
-      const mine = () => [...keys].filter(([, h]) => h === who).map(([id]) => ({id, device: "", added: "2026-11-19T00:00:00.000Z", lastUsed: null, byCode: byCode.has(id)}));
+      const mine = () => [...keys].filter(([, h]) => h === who).map(([id]) => ({id, device: "", added: "2026-11-19T00:00:00.000Z", lastUsed: null, byCode: byCode.has(id), site: sites.get(id) || "localhost"}));
       if(path === "/v1/account/passkeys" && method === "GET") return ok({passkeys: mine()});
       if(path === "/v1/account/sessions" && method === "GET")
         return ok({sessions: [...sessions].filter(([, h]) => h === who).map(([tk]) => ({id: "s-" + tk, device: headers["user-agent"] || "", since: "2026-11-20T08:00:00.000Z", current: tk === token}))});
@@ -1869,7 +1870,7 @@ function fakeService(){
     }
     return no(404, "not found");
   };
-  handler.state = {trips, privs, groups, chat, calls, refuse, deleted, invites, members, flags, sessions, recovery, pubs, terms, keys, links, linked};
+  handler.state = {trips, privs, groups, chat, calls, refuse, deleted, invites, members, flags, sessions, recovery, pubs, terms, keys, links, linked, sites};
   return handler;
 }
 
@@ -2365,10 +2366,17 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await toastSays(/already has a passkey of your account/);
     assert.equal([...service.sessions.values()].filter(h => h === "fra").length, 1, "the old session ended with the new one");
     // A device without one (its passkeys gone): added, recent sign-in, no question.
+    // The one it had was made at an old address: the list says so (only of that one).
+    for(const [id, h] of service.keys) if(h === "fra") service.sites.set(id, "old.example");
     await page("WebAuthn.clearCredentials", {authenticatorId});
     await run(`document.querySelector("dialog.sheet[open] [data-add-key]").click();`);
     await toastSays(/Passkey added/);
     await until("two passkeys", `document.querySelectorAll("dialog.sheet[open] [data-keys] .chat").length === 2`);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.sheet[open] [data-keys] .chat .who")].map(w => w.lastElementChild.textContent);`),
+      ["works only at old.example, the old address", "never used to sign in"]);
+    assert.equal(await run(`return document.getElementById("toast").matches(":popover-open");`), true, "the toast over the sheet");
+    const icon = await run(`const c = getComputedStyle(document.querySelector("dialog.sheet[open] [data-add-key] svg")); return [c.width, c.height];`);
+    assert.deepEqual(icon, ["22px", "22px"], "the fingerprint the size of a letter");
     // The older one taken off, asked first.
     await run(`document.querySelector("dialog.sheet[open] [data-remove-key]").click();`);
     await answer("Remove this passkey?");

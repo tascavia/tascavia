@@ -191,12 +191,18 @@ function toast(text, action){
     ? `<button type="button" class="act">${esc(action.label)}</button><button type="button" class="x" aria-label="${esc(t("close"))}">×</button>`
     : "");
   $toast.hidden = false;
+  onTop();
   if(action){
     pendingOffer = {text, action};
     $toast.querySelector(".act").onclick = () => { pendingOffer = null; $toast.hidden = true; action.run(); };
     $toast.querySelector(".x").onclick = () => { pendingOffer = null; $toast.hidden = true; };
   }
   toastFor(action ? OFFER_MS : TOAST_MS);
+}
+// Over an open sheet too: the toast goes to the top layer, above whatever was shown there
+// before it (a sheet covers anything that is not).
+function onTop(){
+  try{ if($toast.matches(":popover-open")) $toast.hidePopover(); $toast.showPopover(); }catch(e){ /* no popovers: under the sheet, as before */ }
 }
 function toastFor(ms){
   clearTimeout(toastTimer);
@@ -1347,15 +1353,20 @@ function howToMove(){
   const u = movedHost(), lang = getLang();
   const only = S.records.filter(r => !r.public && !(r.share && r.share.id && !r.share.gone));
   const dlg = openSheet({id: "move-title", title: t("moveTitle", {u}), body: `
-    ${S.account ? `<h3 class="trip-group">${esc(t("moveAccount", {h: S.account.handle}))}</h3>
+    ${S.account ? `<div data-move-account><h3 class="trip-group">${esc(t("moveAccount", {h: S.account.handle}))}</h3>
       <ol class="steps"><li>${esc(t("moveStep1", {u}))}</li><li>${esc(t("moveStep2"))}</li><li>${esc(t("moveStep3"))}</li></ol>
-      <button type="button" class="btn primary" data-approve>${esc(t("moveApprove"))}</button>` : ""}
+      <button type="button" class="btn primary" data-approve>${esc(t("moveApprove"))}</button></div>` : ""}
     ${only.length ? `<h3 class="trip-group">${esc(t("moveOnlyHere"))}</h3>
       ${only.map(r => `<div class="chat"><span class="who"><b>${esc(r.trip.title)}</b><small>${esc(datesOf(r, lang))}</small></span><button type="button" class="tbtn" data-save="${esc(r.id)}">${esc(t("saveHistory"))}</button></div>`).join("")}
       <p class="foot">${esc(t("moveLoadThere", {u}))}</p>` : ""}
     ${!S.account && !only.length ? `<p class="foot">${esc(t("moveNothing", {u}))}</p>` : ""}`});
   dlg.addEventListener("click", e => {
-    if(e.target.closest("[data-approve]")) return openApprove({toast});
+    // Approved: said here, where the person is looking, with what is left to do there.
+    if(e.target.closest("[data-approve]")) return openApprove({toast, onDone(){
+      const box = dlg.querySelector("[data-move-account]");
+      if(box) box.outerHTML = `<div class="moved-done" role="status"><h3>${esc(t("moveDoneHead"))}</h3><p>${esc(t("moveDoneText", {u}))}</p>
+        <a class="btn primary" href="${esc(MOVED_TO)}/" target="_blank" rel="noopener">${esc(t("movedOpen", {u}))}</a></div>`;
+    }});
     const save = e.target.closest("[data-save]"), rec = save && S.records.find(r => r.id === save.dataset.save);
     if(rec) saveFile(rec, {history: true});
   });
