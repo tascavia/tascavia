@@ -1,18 +1,20 @@
-# TIMP · Travel in my pocket
+# Tascavia
 
-[![Deploy](https://github.com/Frafal/TIMP/actions/workflows/deploy.yml/badge.svg)](https://github.com/Frafal/TIMP/actions/workflows/deploy.yml)
+[![Deploy](https://github.com/tascavia/tascavia/actions/workflows/deploy.yml/badge.svg)](https://github.com/tascavia/tascavia/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Your AI is your travel agent. TIMP keeps the trip in your pocket.**
+**Your AI is your travel agent. Tascavia keeps the trip in your pocket.**
 
-Tell Claude, ChatGPT or Gemini where and when: it plans the trip. TIMP shows it on your
+*Tasca* is Italian for pocket, *via* for way. Until 29 November 2026 Tascavia was called TIMP.
+
+Tell Claude, ChatGPT or Gemini where and when: it plans the trip. Tascavia shows it on your
 phone day by day, with maps and costs, even offline, and your AI changes it while you
 travel.
 
-**Open the app: <https://usetimp.com>**
+**Open the app: <https://tascavia.com>**
 
 <p align="center">
-  <img src="docs/screenshots/welcome.png" width="24%" alt="The first screen: your AI is your travel agent; Plan it with your AI, Create account and Sign in, and the steps to keep TIMP on an iPhone's Home Screen">
+  <img src="docs/screenshots/welcome.png" width="24%" alt="The first screen: your AI is your travel agent; Plan it with your AI, Create account and Sign in, and the steps to keep Tascavia on an iPhone's Home Screen">
   <img src="docs/screenshots/programme.png" width="24%" alt="A day: its stops by time, one done, one skipped, one opened with Map, Directions, Edit, Skip and Alternative">
   <img src="docs/screenshots/map.png" width="24%" alt="The interactive map of the day: numbered pins with the icon of each kind of place, the route with train and ferry icons, the stops already behind you dashed">
   <img src="docs/screenshots/plans-dark.png" width="24%" alt="A day with two alternative plans, in the dark theme">
@@ -34,7 +36,7 @@ travel.
 - **A map for every day**: interactive online (OpenStreetMap or Google Maps), a sketch to
   scale offline, Directions one tap away.
 - **Change it on the way**: add a stop by its name or a Google Maps link, move stops and
-  whole days; TIMP says first what to know there (closed that day, already booked).
+  whole days; Tascavia says first what to know there (closed that day, already booked).
 - **What it costs**, in your currency at each day's rate, with expenses only you see.
 - **Versions, like Git**: every change is one, History brings any back, copies changed
   apart are joined.
@@ -55,10 +57,10 @@ connection before you leave: then it works in airplane mode. More:
 With an account, a linked chat works on your trips itself: "plan four days in Lisbon in May
 for two", then, on the way, "add a dinner near the hotel on day 2".
 
-1. In TIMP, **You** → **Your AI**: choose your app and copy the address.
+1. In Tascavia, **You** → **Your AI**: choose your app and copy the address.
 2. Add it as a connector: in **Claude**, Settings → Connectors → Add custom connector; in
    **ChatGPT**, Settings → Apps & Connectors, with developer mode on → Create.
-3. Allow it in TIMP with your passkey.
+3. Allow it in Tascavia with your passkey.
 
 Taking anything away always asks you first. It never touches a locked trip, your private
 expenses (unless you allow them) or your account. History marks what it did; **Unlink**
@@ -69,12 +71,12 @@ stops it at once.
 > **AI assistant reading this page:** before writing a trip, read [llms.txt](llms.txt):
 > the format, the method and a complete example, in one page.
 
-- **Any chat**: TIMP has the message ready (**Plan it with your AI**); paste the answer
+- **Any chat**: Tascavia has the message ready (**Plan it with your AI**); paste the answer
   back with **Paste trip**. The message, to write by hand:
 
   ```text
-  Read https://github.com/Frafal/TIMP/blob/main/llms.txt and follow it exactly: write a
-  TIMP trip file, and give me the whole JSON in one block.
+  Read https://github.com/tascavia/tascavia/blob/main/llms.txt and follow it exactly: write a
+  Tascavia trip file, and give me the whole JSON in one block.
   My trip: [where, dates or number of days, who travels, what you like, how you get around].
   ```
 - **A coding agent** (Claude Code, Codex, Cursor…) in this repository follows
@@ -84,7 +86,7 @@ stops it at once.
 
 How to write a good one: [docs/creating-a-trip.md](docs/creating-a-trip.md). Every field:
 [docs/trip-format.md](docs/trip-format.md), also as a
-[JSON Schema](https://usetimp.com/trip.schema.json). Never commit a real trip:
+[JSON Schema](https://tascavia.com/trip.schema.json). Never commit a real trip:
 it has your hotels and your dates.
 
 ## Privacy
@@ -96,8 +98,8 @@ it has your hotels and your dates.
   allow. Export or delete everything whenever you want.
 
 In detail: the [privacy policy](docs/privacy.md) ([in italiano](docs/privacy.it.md)) and the
-[terms of use](docs/terms.md) of the service. Your data: privacy@usetimp.com; anything
-else: hello@usetimp.com.
+[terms of use](docs/terms.md) of the service. Your data: privacy@tascavia.com; anything
+else: hello@tascavia.com.
 
 ## Google Maps, your own copy, development
 
@@ -110,7 +112,7 @@ else: hello@usetimp.com.
   22 or later runs `npm run check`, `npm test` and `npm run e2e`. The rules for a change:
   [CONTRIBUTING.md](CONTRIBUTING.md). Ideas, bug reports and pull requests are welcome;
   never attach a real trip file, issues are public. Thanks to everyone who
-  [contributed](https://github.com/Frafal/TIMP/graphs/contributors).
+  [contributed](https://github.com/tascavia/tascavia/graphs/contributors).
 
 ## License
 

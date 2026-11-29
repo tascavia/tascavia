@@ -824,7 +824,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     // For an assistant that opens no link: the same, with the format itself.
     await tap("copy-prompt-full");
     const full = await run(`return window.__copied;`);
-    assert.match(full, /TIMP trip file, format "travel-in-my-pocket\/2"/);
+    assert.match(full, /Tascavia trip file, format "travel-in-my-pocket\/2"/);
     assert.ok(!full.includes("llms.txt"));
     assert.match(last(full), /^My trip: \[where/);
     // Changing the open trip: the message carries the trip itself. The sheet keeps its height.
@@ -873,7 +873,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(STUB_COPY);
     await run(`document.querySelector("[data-act='copy-errors']").click(); await new Promise(r => setTimeout(r, 100));`);
     const copied = await run(`return window.__copied;`);
-    assert.match(copied, /following the TIMP format/);
+    assert.match(copied, /following the Tascavia format/);
     assert.match(copied, /- days\[0\]\.stops\[0\]\.title: /);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Copied/);
     // The corrected answer, pasted with the assistant's words around it.
@@ -908,7 +908,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await paste(JSON.stringify({...wrong, trip: "gone-trip"}));
     assert.equal(await text("#app .errbox b"), "These changes are for a trip that is not on this phone");
     await run(`${STUB_COPY} document.querySelector('[data-act="copy-errors"]').click(); await new Promise(r => setTimeout(r, 100));`);
-    assert.match(await run(`return window.__copied;`), /^The trip “gone-trip” is no longer on my phone\. Give me the whole trip file in the TIMP format, .* minified on a single line, then tell me it is ready to paste into TIMP\.$/);
+    assert.match(await run(`return window.__copied;`), /^The trip “gone-trip” is no longer on my phone\. Give me the whole trip file in the Tascavia format, .* minified on a single line, then tell me it is ready to paste into Tascavia\.$/);
     const right = {format: "travel-in-my-pocket/changes", trip: "demo-lisbon", changes: [
       {add: {day: "2027-05-14", stop: {time: "16:00", title: "Ginjinha bar", type: "food", lat: 38.7139, lng: -9.1375}}},
       {update: {day: "2027-05-14", stop: "se", set: {tag: "Free entry"}}}
@@ -1559,22 +1559,22 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 }).then(() => { const api = fakeService(); return withApp(ctx => accountSteps({...ctx, service: api.state}), {api, host: "localhost"}); }).then(() => withApp(async ({run, until, blocked}) => {
   // The copy left at the old address (MO1-MO2): where the app went, and how to move what is only here.
-  await step("the copy at an old address: says where TIMP went, on Welcome and Trips; how to move a trip that is only on this phone", async () => {
+  await step("the copy at an old address: says where Tascavia went, on Welcome and Trips; how to move a trip that is only on this phone", async () => {
     await until("the card", `document.querySelector(".welcome .moved h2")`);
-    assert.equal(await run(`return document.querySelector(".moved h2").textContent;`), "TIMP has moved to usetimp.example");
-    assert.equal(await run(`return document.querySelector(".moved a.btn").getAttribute("href");`), "https://usetimp.example/");
+    assert.equal(await run(`return document.querySelector(".moved h2").textContent;`), "TIMP is now Tascavia, at tascavia.example");
+    assert.equal(await run(`return document.querySelector(".moved a.btn").getAttribute("href");`), "https://tascavia.example/");
     await run(`document.querySelector('[data-act="demo"]').click();`);
     await until("the example loaded", `document.querySelector(".stop")`);
     await run(`location.hash = "#trips";`);
     await until("the card on Trips, with the trip", `document.querySelector("#app .moved") && document.querySelector(".tripcard")`);
     await run(`document.querySelector('[data-act="how-to-move"]').click();`);
     await until("how to move", `document.querySelector('dialog[aria-labelledby="move-title"] [data-save]')`);
-    assert.equal(await run(`return document.getElementById("move-title").textContent;`), "Move to usetimp.example");
+    assert.equal(await run(`return document.getElementById("move-title").textContent;`), "Move to tascavia.example");
     assert.deepEqual(await run(`return [...document.querySelectorAll('dialog[aria-labelledby="move-title"] .chat b')].map(b => b.textContent);`), ["Lisbon in my pocket (example)"], "the trip only here, to save");
     assert.equal(await run(`return !!document.querySelector('dialog[aria-labelledby="move-title"] [data-approve]');`), false, "no account here: nothing to approve");
     assert.deepEqual(blocked(), []);
   });
-}, {moved: "https://usetimp.example"})).then(() => {
+}, {moved: "https://tascavia.example"})).then(() => {
   console.log(`e2e: OK (${passed} checks)`);
 }).catch(e => {
   // Why, even when it failed before the first step (a step says its own failure).
@@ -1608,7 +1608,7 @@ function fakeService(){
   const creation = (handle, data, exclude = []) => {
     const id = "c" + ++n, challenge = b64("challenge-" + id);
     challenges.set(id, {challenge, handle, ...data});
-    return {challengeId: id, publicKey: {challenge, rp: {id: "localhost", name: "TIMP"}, user: {id: b64("u-" + handle), name: handle, displayName: handle},
+    return {challengeId: id, publicKey: {challenge, rp: {id: "localhost", name: "Tascavia"}, user: {id: b64("u-" + handle), name: handle, displayName: handle},
       pubKeyCredParams: [{type: "public-key", alg: -7}], ...(exclude.length ? {excludeCredentials: exclude} : {}),
       authenticatorSelection: {residentKey: "required", userVerification: "required"}, attestation: "none"}};
   };
@@ -1906,7 +1906,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // Kept on the phone: still signed in after a reload.
     await reload();
     await until("the terms to accept", `document.querySelector("dialog.sheet[open] [data-accept]")`, 15000);
-    assert.match(await text("dialog.sheet[open] p"), /^Before you go on: read TIMP's terms of use and privacy policy\./);
+    assert.match(await text("dialog.sheet[open] p"), /^Before you go on: read Tascavia's terms of use and privacy policy\./);
     await run(`document.querySelector("dialog.sheet[open] [data-accept]").click();`);
     await until("accepted", `!document.querySelector("dialog.sheet[open]")`);
     assert.equal(service.terms.get("fra"), TERMS);
@@ -2009,7 +2009,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return location.hash;`), "", "the request leaves the address");
     await run(`location.hash = "#authorize=req-0123456789abcdef";`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
-    assert.equal(await text("dialog.ask #ask-title"), "Connect Claude to TIMP?");
+    assert.equal(await text("dialog.ask #ask-title"), "Connect Claude to Tascavia?");
     assert.equal(await text("dialog.ask h3"), "Claude will be able to, as @fra:");
     assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask li")].map(li => li.textContent);`), ["read your trips and those shared with you", "change your trips and those you can edit"]);
     assert.equal(await text("dialog.ask p"), "Then you go back to claude.ai.");
@@ -2411,7 +2411,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector("dialog.sheet[open] [data-copy-codes]").click();`);
     await until("copied", `/^Codes copied/.test(document.getElementById("toast").textContent)`);
     const copied = await run(`return window.__copied;`);
-    assert.ok(codes.every(c => copied.includes(c)) && /^TIMP: recovery codes of @fra/.test(copied), "every code copied");
+    assert.ok(codes.every(c => copied.includes(c)) && /^Tascavia: recovery codes of @fra/.test(copied), "every code copied");
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
     // Signed out, and the phone's passkeys lost.
     service.sessions.set("tok-old-tablet", "fra");
@@ -2447,7 +2447,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("the devices", `document.querySelector("dialog.sheet[open] [data-approve]")`);
     await run(`document.querySelector("dialog.sheet[open] [data-approve]").click();`);
     await until("the approval", `document.querySelector('${sheet("approve-title")} #approve-code')`);
-    assert.match(await text(`${sheet("approve-title")} .warns`), /^Only a code shown on one of your own phones\. TIMP never asks you for it/);
+    assert.match(await text(`${sheet("approve-title")} .warns`), /^Only a code shown on one of your own phones\. Tascavia never asks you for it/);
     assert.equal(await run(`return document.querySelector('${sheet("approve-title")} [type=submit]').disabled;`), true, "nothing to approve before seeing who asks");
     await run(`const i = document.getElementById("approve-code"); i.value = "wxyz 2345"; i.dispatchEvent(new Event("input"));`);
     await until("who asks", `document.querySelector('${sheet("approve-title")} [data-asker] .who b')`);

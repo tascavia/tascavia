@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for wanting to improve TIMP (Travel in my pocket). This page explains how the
+Thank you for wanting to improve Tascavia. This page explains how the
 project is put together and what a change needs before it can be merged.
 
 ## What the project promises
@@ -24,8 +24,8 @@ merged, however useful it is otherwise.
 ## Run it
 
 ```bash
-git clone https://github.com/Frafal/TIMP.git
-cd TIMP
+git clone https://github.com/tascavia/tascavia.git
+cd Tascavia
 python3 -m http.server 4173
 ```
 
@@ -208,7 +208,7 @@ in `js/config.js` is empty, as it is in this repository.
 
 Work goes on `develop`; `main` holds only releases. Every push to `develop` is checked
 (`.github/workflows/deploy.yml`) and, where the repository has a copy to try changes on,
-published there ("TIMP dev": `--name` and `--icons tools/dev-icons`, its own service). A
+published there ("Tascavia dev": `--name` and `--icons tools/dev-icons`, its own service). A
 release is a pull request from `develop` to `main`, merged with a merge commit, then a
 tag `vX.Y.Z` on `main`, which is published to GitHub Pages: checks, tests and the browser run again, then `tools/build.mjs`
 fills in `js/config.js` from the repository's variables (`RESOLVER_URL`, `SHARE_URL`;

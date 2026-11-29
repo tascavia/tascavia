@@ -25,7 +25,7 @@ test("a short link becomes name, address, position and kind of place", async () 
   assert.deepEqual(out, {link: SHORT, title: "Via Roma, 12", address: "Via Roma, 12, 00184 Roma RM", lat: 41.8902, lng: 12.4922, type: "museum"});
   const osm = new URL(net.asked[1].url);
   assert.equal(osm.searchParams.get("q"), "Via Roma, 12, 00184 Roma RM", "the address, not the name twice");
-  assert.match(net.asked[1].opts.headers["user-agent"], /TIMP/, "OpenStreetMap's rules: say who asks");
+  assert.match(net.asked[1].opts.headers["user-agent"], /Tascavia/, "OpenStreetMap's rules: say who asks");
   assert.equal(net.asked[0].opts.redirect, "manual", "redirects are read, not followed blindly");
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "travel-in-my-pocket",
-  "version": "4.19.0",
+  "version": "5.0.0",
   "description": "A pocket travel guide that works offline. The app is public, your trip stays on your phone.",
   "author": "Francesco Falqui",
   "private": true,
@@ -21,7 +21,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Frafal/TIMP.git"
+    "url": "git+https://github.com/tascavia/tascavia.git"
   },
-  "homepage": "https://usetimp.com/"
+  "homepage": "https://tascavia.com/"
 }

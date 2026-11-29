@@ -171,5 +171,5 @@ test("for a chat linked through the service, the briefs say which tool takes the
     assert.match(brief.split("\n")[0], new RegExp(tool));
     assert.doesNotMatch(brief, /paste|code block/i);
   }
-  assert.match(changesBrief().split("\n")[0], /paste into TIMP/);
+  assert.match(changesBrief().split("\n")[0], /paste into Tascavia/);
 });

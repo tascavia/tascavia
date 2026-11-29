@@ -324,7 +324,7 @@ async function openRecord(rec){
   S.openStops.clear();
   S.openCosts.clear();
   applyLang();
-  document.title = rec ? rec.trip.title : "TIMP";
+  document.title = rec ? rec.trip.title : "Tascavia";
   await loadRates();
 }
 
@@ -568,7 +568,7 @@ function showHistory(id){
 // version brought back, no deleting, until it is unlocked. Ticks and private expenses
 // are not the trip's version: they stay free. On the account, the lock is the
 // service's (its owner's, for everyone); on this phone only, this phone's.
-// A trip opened from someone's page ("Open in TIMP") is read only, as a locked trip, for
+// A trip opened from someone's page ("Open in Tascavia") is read only, as a locked trip, for
 // good: it is theirs. To change it, "Use as a base" makes a copy.
 const isLocked = rec => !!(rec && (rec.locked || rec.public || (rec.share && !rec.share.gone && rec.share.locked)));
 // What a locked trip says when something would change it: its own words for a trip of someone else's.
@@ -1300,7 +1300,7 @@ function pasteTrip(any = false){
 const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const phoneOs = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios"
   : /Android/.test(navigator.userAgent) ? "android" : "";
-// Adding TIMP to the Home Screen (WL5, YO3): this phone's steps; the other phone's folded.
+// Adding Tascavia to the Home Screen (WL5, YO3): this phone's steps; the other phone's folded.
 function installSteps(){
   const os = phoneOs(), step = k => `<li>${rich(t(k))}</li>`;
   const mine = os === "ios" ? ["installIos"] : os === "android" ? ["installAndroid"] : ["installIos", "installAndroid"];
@@ -1363,7 +1363,7 @@ function howToMove(){
 
 function renderWelcome(){
   return `<section class="welcome">${movedCard()}
-    <div class="brand"><img src="icons/icon.svg" width="64" height="64" alt="TIMP"><small>Travel in my pocket</small></div>
+    <div class="brand"><img class="on-light" src="icons/logo.svg" width="198" height="56" alt="Tascavia"><img class="on-dark" src="icons/logo-dark.svg" width="198" height="56" alt="Tascavia"></div>
     <div class="say"><h1>${esc(t("welcomeHead"))}</h1><p>${esc(t("welcomeLine"))}</p></div>
     ${errorBox()}
     <button type="button" class="btn primary big" data-act="assistant">${esc(t("planWithAi"))}</button>
@@ -1429,7 +1429,7 @@ function renderMe(){
     ${meRow("map", t("mapProvider"), S.useGoogle ? "Google Maps" : "OpenStreetMap", mapSettings())}
     ${installed() ? "" : meRow("install", t("installTitle"), "", installSteps())}
   </div>
-  <section class="sec about"><p class="foot">TIMP · Travel in my pocket${S.version ? " · " + esc(t("version", {v: S.version})) : ""}${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
+  <section class="sec about"><p class="foot">Tascavia${S.version ? " · " + esc(t("version", {v: S.version})) : ""}${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
     <p class="foot">${esc(t("wxCredit"))}</p>
     ${hasService() ? `<p class="foot"><a href="${esc(legalUrl("privacy"))}" target="_blank" rel="noopener">${esc(t("legalPrivacy"))}</a> · <a href="${esc(legalUrl("terms"))}" target="_blank" rel="noopener">${esc(t("legalTerms"))}</a></p>` : ""}
     ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
@@ -1584,7 +1584,7 @@ async function exportMyData(){
   try{
     const data = await exportAccount();
     const day = new Date().toISOString().slice(0, 10);
-    const file = new File([JSON.stringify(data, null, 2)], `timp-account-${S.account.handle}-${day}.json`, {type: "application/json"});
+    const file = new File([JSON.stringify(data, null, 2)], `tascavia-account-${S.account.handle}-${day}.json`, {type: "application/json"});
     if(await handOver(file, t("exportData"))) toast(t("exportDone"));
   }catch(e){ toast(accountError(e)); }
 }
@@ -1649,7 +1649,7 @@ function accountRecover(){
 
 const pageError = e => e && e.status === 410 ? t("publicGone") : e && e.status === 404 ? t("publicMissing") : accountError(e);
 
-// "Open in TIMP" (#public=<page>): someone's published trip on this phone, read only, as
+// "Open in Tascavia" (#public=<page>): someone's published trip on this phone, read only, as
 // its page shows it now (opened again, brought up to date). An id of its own, so it never
 // meets a trip of this phone's; never sent to the account: it is theirs.
 async function openPublic(page){
@@ -3452,5 +3452,5 @@ async function start(){
 }
 
 start().catch(e => {
-  $app.innerHTML = `<div class="errbox" role="alert"><b>TIMP</b><ul><li>${esc(String(e && e.message || e))}</li></ul></div>`;
+  $app.innerHTML = `<div class="errbox" role="alert"><b>Tascavia</b><ul><li>${esc(String(e && e.message || e))}</li></ul></div>`;
 });

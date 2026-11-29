@@ -2,16 +2,18 @@ name: Deploy
 
 # Two copies of the app, checked the same way. Work goes on develop; main gets only
 # releases, through a pull request from develop, and a tag on main publishes them.
-# - every push to develop: the copy to try changes on ("TIMP dev", its own name, icons and
+# - every push to develop: the copy to try changes on ("Tascavia dev", its own name, icons and
 #   sharing service), a Cloudflare Worker of static files named timp-dev. Only when the
 #   repository variable DEV_SHARE_URL (its service) and the secrets CLOUDFLARE_API_TOKEN
 #   (Workers Scripts, edit) and CLOUDFLARE_ACCOUNT_ID are set: a fork without them skips it.
 # - a release, a tag vX.Y.Z on main: the real one, on GitHub Pages. One-time setup:
 #   Settings → Pages → Source: "GitHub Actions"; Environments → github-pages: allow the
-#   tags "v*". With the repository variable SITE_URL (https://usetimp.com), the real one is
-#   at that address too, a Cloudflare Worker of static files named timp (the environment
+#   tags "v*". With the repository variable SITE_URL (https://tascavia.com), the real one is
+#   at that address too, a Cloudflare Worker of static files named tascavia (the environment
 #   `production`: tags "v*", its own CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID), and the
-#   copy on GitHub Pages says the app went there (tools/build.mjs --moved-to).
+#   copy on GitHub Pages says the app went there (tools/build.mjs --moved-to). With
+#   OLD_SITE_URL (https://usetimp.com, the app's address as TIMP), the Worker timp there
+#   gets that copy too: it says where the app went and helps to move.
 
 on:
   push:
@@ -54,8 +56,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Build, as TIMP dev
-        run: node tools/build.mjs --out _dev --name "TIMP dev" --icons tools/dev-icons --repo "${{ github.server_url }}/${{ github.repository }}" --resolver "${{ vars.RESOLVER_URL }}" --share "${{ vars.DEV_SHARE_URL }}"
+      - name: Build, as Tascavia dev
+        run: node tools/build.mjs --out _dev --name "Tascavia dev" --icons tools/dev-icons --repo "${{ github.server_url }}/${{ github.repository }}" --resolver "${{ vars.RESOLVER_URL }}" --share "${{ vars.DEV_SHARE_URL }}"
       - name: Publish
         run: npx --yes wrangler@4.157.0 deploy --name timp-dev --assets _dev --compatibility-date 2026-11-01
 
@@ -69,6 +71,7 @@ jobs:
     environment: production
     env:
       SITE_URL: ${{ vars.SITE_URL }}
+      OLD_SITE_URL: ${{ vars.OLD_SITE_URL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -96,7 +99,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
         run: |
-          npx --yes wrangler@4.157.0 deploy --name timp --assets _app --domain "${SITE_URL#https://}" --compatibility-date 2026-11-01
+          npx --yes wrangler@4.157.0 deploy --name tascavia --assets _app --domain "${SITE_URL#https://}" --compatibility-date 2026-11-01
           # The new version reaches Cloudflare's edge within seconds, not at once.
           want=$(grep -o 'const VERSION = "[^"]*"' _app/sw.js)
           for i in $(seq 1 24); do
@@ -105,6 +108,21 @@ jobs:
             sleep 5
           done
           echo "$SITE_URL still answers: $got"; exit 1
+      - name: At OLD_SITE_URL, the copy that says where the app went
+        if: env.SITE_URL != '' && env.OLD_SITE_URL != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx --yes wrangler@4.157.0 deploy --name timp --assets _site --domain "${OLD_SITE_URL#https://}" --compatibility-date 2026-11-01
+          want=$(grep -o 'const VERSION = "[^"]*"' _site/sw.js)
+          for i in $(seq 1 24); do
+            got=$(curl -fsS "$OLD_SITE_URL/sw.js" | grep -o 'const VERSION = "[^"]*"' || true)
+            if [ "$got" = "$want" ]; then echo "$OLD_SITE_URL: $got"; exit 0; fi
+            sleep 5
+          done
+          echo "$OLD_SITE_URL still answers: $got"; exit 1
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

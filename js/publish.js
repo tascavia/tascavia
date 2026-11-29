@@ -1,6 +1,6 @@
 // What of a trip may be published: the copy that leaves for a page anyone with the link
 // can read, and what was found in it for the traveller to review first. One function,
-// `publishable`, so that every way out (the page, "Open in TIMP", "Use as a base") gives
+// `publishable`, so that every way out (the page, "Open in Tascavia", "Use as a base") gives
 // the same copy. No DOM, no network.
 //
 // Never in the copy: private expenses, the Google Maps key, the version and its history,

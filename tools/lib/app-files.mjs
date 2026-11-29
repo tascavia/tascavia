@@ -13,7 +13,7 @@ const JUNK = /(^|\/)\.DS_Store$/;
 // Published with the app, but not needed to run it offline. MapLibre draws only the
 // interactive map, which needs a connection anyway: kept out of the install (1.6 MB),
 // it is downloaded the first time a map is opened. The design system's pages (design/)
-// are published for people who build TIMP, not for travellers: never kept offline.
+// are published for people who build Tascavia, not for travellers: never kept offline.
 const NOT_PRECACHED = /(^|\/)(LICENSE|README\.md)$|^sw\.js$|^vendor\/maplibre\/|^design\//;
 
 function walk(dir, root){
