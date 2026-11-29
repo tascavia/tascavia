@@ -409,6 +409,7 @@ button.crow{cursor:pointer}
 /* the stop form (ST1–ST8): what, found; when, at a glance; the rest a row each, opened in
    place; what to know before it goes there; the actions always at the bottom */
 .tbtn{display:inline-flex;align-items:center;gap:var(--sp-2);justify-self:start;min-height:var(--touch);padding:0 var(--sp-1);border:0;background:none;color:var(--ink);font:600 var(--fs-m) var(--f-body);cursor:pointer}
+.tbtn > svg{width:22px;height:22px;flex:none}
 .tbtn.quiet{color:var(--muted);font-weight:500}
 .sheet .local{justify-self:start;display:flex;align-items:center;min-height:var(--touch);padding:0;border:0;background:none;color:var(--muted);font:400 var(--fs-m) var(--f-body);text-align:start;cursor:pointer}
 .hits{display:grid;gap:var(--sp-2)}
@@ -538,7 +539,7 @@ button.crow{cursor:pointer}
 /* toast */
 /* Centred with left and right, not with a transform: a transform would give the text
    only half the screen to wrap in. */
-#toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));margin-inline:auto;width:fit-content;max-width:520px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:var(--bg);font-size:.9rem;line-height:1.35;padding:8px 8px 8px 16px;border-radius:14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+#toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));margin-inline:auto;width:fit-content;max-width:520px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:var(--bg);font-size:.9rem;line-height:1.35;padding:8px 8px 8px 16px;border-radius:14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.25);top:auto;margin-block:0;border:0;overflow:visible}
 #toast .msg{flex:1 1 auto;min-width:0;padding-block:4px}
 #toast:not(:has(button)){padding-right:16px}
 #toast .act{border:0;background:var(--bg);color:var(--ink);font:600 .85rem var(--f-body);padding:8px 14px;border-radius:999px;cursor:pointer;flex:0 0 auto;min-height:36px;white-space:nowrap}
@@ -605,6 +606,8 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .chat .who small{font:500 .74rem var(--f-mono);color:var(--muted)}
 .sheet .passkey{display:grid;place-items:center;gap:6px;text-align:center;padding:6px 0 2px;color:var(--muted);font:400 .86rem var(--f-body)}
 .sheet .passkey svg{width:44px;height:44px;color:var(--ink)}
+.sheet .moved-done{display:grid;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.sheet .moved-done h3{margin:0}
 /* accepting the terms at sign-up: a box, the sentence with its two links */
 .sheet .agree{display:flex;gap:var(--sp-3);align-items:flex-start;font-size:var(--fs-m);color:var(--muted)}
 .sheet .agree input{width:20px;height:20px;min-height:0;padding:0;margin:1px 0 0;flex:none;accent-color:var(--ink)}

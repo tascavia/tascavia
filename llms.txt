@@ -6,7 +6,7 @@
 > invent no fields. This page is complete: do not look for other files. The same format
 > as a JSON Schema: https://tascavia.com/trip.schema.json
 
-**Version 5.0.0.** Remember it: when a message from Tascavia names a newer version,
+**Version 5.0.1.** Remember it: when a message from Tascavia names a newer version,
 open this page again.
 
 **Linked to Tascavia?** If you have Tascavia's tools (`list_trips`, `get_trip`, `create_trip`,

@@ -4,6 +4,18 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.0.1
+
+- **Moving says it is done**: at the old address, once the new app is approved, How to move
+  says so and what is left there (Create the passkey; the trips come by themselves), instead
+  of showing its steps again. The short messages at the bottom are shown over an open sheet
+  too: before, an open sheet covered them.
+- **Each passkey says if it belongs to an old address**: a passkey works only at the address
+  it was made at, so after a move the list said "Android · Chrome" twice. Now one made at
+  usetimp.com says "works only at usetimp.com, the old address" (the service learns it when
+  the passkey is made, or the next time it signs in).
+- The fingerprint of "Add a passkey on this device" is the size of a letter again.
+
 ## 5.0.0
 
 - **TIMP is now Tascavia**: *tasca*, the pocket, and *via*, the way. The app is at

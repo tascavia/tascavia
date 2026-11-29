@@ -238,7 +238,7 @@ export async function openDevices({toast, save, handle}){
     for(const box of [$("[data-keys]"), $("[data-sessions]")]) box.removeAttribute("aria-busy");
     $("[data-keys]").innerHTML = keys.map((k, i) => `
       <div class="chat" data-key="${esc(k.id)}">
-        <span class="who"><b>${esc(deviceName(k.device) || t("passkeyN", {n: i + 1}))}</b><small>${esc(t(k.byCode ? "passkeyByCode" : "passkeyAdded", {d: when(k.added)}))}</small><small>${esc(k.lastUsed ? t("chatsUsed", {d: when(k.lastUsed)}) : t("passkeyUnused"))}</small></span>
+        <span class="who"><b>${esc(deviceName(k.device) || t("passkeyN", {n: i + 1}))}</b><small>${esc(t(k.byCode ? "passkeyByCode" : "passkeyAdded", {d: when(k.added)}))}</small><small>${esc(k.lastUsed ? t("chatsUsed", {d: when(k.lastUsed)}) : t("passkeyUnused"))}</small>${k.site && k.site !== location.hostname ? `<small>${esc(t("passkeyElsewhere", {u: k.site}))}</small>` : ""}</span>
         ${keys.length > 1 ? `<button type="button" class="tbtn danger" data-remove-key="${esc(k.id)}">${esc(t("passkeyRemove"))}</button>` : ""}
       </div>`).join("") + (keys.length === 1 ? `<p class="foot">${esc(t("passkeyLast"))}</p>` : "");
     $("[data-sessions]").innerHTML = devices.map(d => `
