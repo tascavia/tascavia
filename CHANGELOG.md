@@ -18,6 +18,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **The terms and the privacy policy of 29 November 2026**: the new name and the new
   contacts (privacy@, hello@tascavia.com); nothing else changed. Every account is asked to
   accept them again.
+- **A shared link shows today's words**: the address sent in a chat shows the name, "Your AI
+  is your travel agent" and the icon (Open Graph), no longer the description of before.
 - The trip files keep their format (`travel-in-my-pocket/2`): every file saved before loads
   as it did, and chats that know the format need nothing new.
 
