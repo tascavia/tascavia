@@ -314,7 +314,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **TM2** No List | Map in the bar.
 - **TM3** Three sizes, fixed: the heading's room (the list does not move), half the screen,
   most of it. A tap goes to the next (from the third, closed); dragged down, bigger; up,
-  smaller; arrows the same. Kept. The box moves; the map inside takes its height at the end.
+  smaller; arrows the same. Kept. Between sizes at once (the stop read stays at its line, M10).
 
 ## A stop's form
 
@@ -428,7 +428,7 @@ motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask 
 Never vibration, never bounces, never a swipe to change day (V5).
 
 - **TM4** The map opens downwards from under the days and closes back up (a reveal of the
-  box, `clip-path`); between sizes its box moves.
+  box, `clip-path`: nothing below it moves meanwhile).
 - **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back.
 - **TM7** A tick pops.

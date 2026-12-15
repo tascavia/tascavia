@@ -877,9 +877,9 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 /* The day as a map (M2–M7): the stage under the bar, the list scrolling under it. Always
    light (R11): the map's own tokens. */
 .mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));background:var(--map-bg);color-scheme:light;border-bottom:1px solid var(--line-strong);box-shadow:0 10px 18px -10px color-mix(in srgb,var(--map-ink) 70%,transparent)}
-/* The map in a box of its size (TM3): the box moves between sizes, the map inside keeps its
-   own height until the end (resizing the map every frame made the page lag). */
-.mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden;transition:height var(--dur-expand) var(--ease)}
+/* The map in a box of its size (TM3), changed at once (resizing the map every frame made the
+   page lag, and the list must keep the stop read at its line, M10). */
+.mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden}
 .mapstage .live{height:100%;border-radius:var(--r-none)}
 /* The tab under the days (TM1): closed, "Map" to pull it down; open, at the map's bottom edge
    with the day's title (the map covers the heading) and which of the three sizes. */

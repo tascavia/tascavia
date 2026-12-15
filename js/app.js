@@ -2323,8 +2323,7 @@ const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: red
 const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
 
 // To size `n`: opened from closed, the map drawn there and revealed downwards; closed, it
-// goes back up first; between sizes the box moves (the map inside is never resized frame by
-// frame: it made the page lag), the map takes its new height at the end and frames the day.
+// goes back up first (a reveal: nothing below it moves meanwhile); between sizes at once.
 function setMapSize(n){
   n = Math.max(0, Math.min(3, n));
   const was = S.ui.mapSize;
@@ -2346,18 +2345,14 @@ function setMapSize(n){
     box.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}).finished.then(go, go);
     return;
   }
-  const h = mapHeight(n), slot = document.getElementById("live-slot"), grow = n > was;
+  // Between sizes, at once (M10): the stop read stays at its line, under the map's edge;
+  // the map inside takes its new height and frames the day again.
+  const h = mapHeight(n), slot = document.getElementById("live-slot");
   done();
   const grip = $app.querySelector("[data-map]");
   if(grip) grip.outerHTML = mapGrip(grip.querySelector(".mg-t") ? grip.querySelector(".mg-t").textContent : "");
-  const fit = () => { if(slot) slot.style.height = h + "px"; if(live){ live.handle.refresh(); live.handle.fit(null); } };
-  if(grow) fit();
-  // The list follows the map's edge (M10): the browser's scroll anchoring would hold the
-  // stop read where it is on the screen, under the growing map. Off while it moves.
-  const root = document.documentElement;
-  root.style.overflowAnchor = "none";
-  box.style.setProperty("--mh", h + "px");
-  setTimeout(() => { if(!grow) fit(); root.style.overflowAnchor = ""; }, ms("expand") + 20);
+  keepReading(() => { box.style.setProperty("--mh", h + "px"); if(slot) slot.style.height = h + "px"; });
+  if(live){ live.handle.refresh(); live.handle.fit(null); }
   refocus("[data-map]");
 }
 // The tab: a tap goes to the next size (from the third, closed); dragged down, bigger;
