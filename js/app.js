@@ -15,7 +15,7 @@ import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
 import { openSheet, copyText } from "./sheet.js";
-import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan } from "./edit.js";
+import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
 import { convert, monthsFor, formatMoney, formatRate, symbolOf, homeOf, currencies, currencyName } from "./money.js";
 import { keptRates, fetchMonth } from "./rates.js";
@@ -149,7 +149,11 @@ const S = {
   account: null,          // the sharing service's account on this phone ({id, handle, …}), or null
   sync: "",               // "", "busy", "ok", "partial", "offline", "error": the last sync with the service
   syncErrors: new Map(),  // trip id → why it did not sync (the others did), until the next sync
-  syncedAt: 0,            // when a sync last went through (kept: said as soon as the app opens)
+  syncedAt: 0,            // when the trips last agreed with the account (kept: said as soon as the app opens)
+  syncDir: null,          // while syncing: {up, down}, sending and receiving (SY5)
+  stamps: {all: "-", trips: {}},   // the account's stamps as last seen (route stamp, SY4)
+  seenAt: new Map(),      // trip (this phone's id) → when it last agreed with the account (kept)
+  stale: new Set(),       // the service's ids of trips with something new there, fetched when opened (SY8; kept)
   hidden: new Set(),      // trips of the account taken off this phone only: not downloaded again
   drafts: {},             // what the traveller wrote for an assistant: {new: "…", "edit:<trip id>": "…"}
   openDetails: new Set(), // folded sections opened (data-keep), kept open when the page is drawn again
@@ -325,6 +329,8 @@ async function openRecord(rec){
     followNewIds();
     saveState();   // the marks of before into the set, once
     await store.setKV("active", rec.id);
+    // Something new on the account for it, not fetched yet (SY8): now that it is open.
+    if(rec.share && rec.share.id && S.stale.has(rec.share.id) && !rec.share.gone) syncSoon(0, new Set([rec.share.id]));
   }else{
     await store.delKV("active");
   }
@@ -678,7 +684,7 @@ function editDay(){
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
   openDayEditor({day: d, number: i + 1, canDelete: tr.days.length > 1, goes,
     cities: [...new Set(tr.days.map(x => x.city).filter(Boolean))], before: i ? tr.days[i - 1].stay : undefined,
-    onSave: set => applyEdit(tr => ({trip: updateDay(tr, d.date, set)}), "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
+    onSave: (set, plans = {}) => applyEdit(tr => ({trip: Object.entries(plans).reduce((t1, [id, name]) => renamePlan(t1, d.date, id, name), updateDay(tr, d.date, set))}), "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
     onDelete: () => applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
       .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
       .catch(err => toast(String(err.message || err)))});
@@ -1138,7 +1144,7 @@ const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function drawMeButton(r){
   const b = document.getElementById("me-btn");
   const u = hasService() && S.account;
-  b.innerHTML = u ? `<span>${esc(u.handle.slice(0, 1).toUpperCase())}</span>` : PERSON;
+  b.innerHTML = u ? `<span>${esc(u.handle.slice(0, 1).toUpperCase())}</span><i class="sdir" aria-hidden="true"></i>` : PERSON;
   b.classList.toggle("signed", !!u);
   // On You, the circle is the way back (no Back link: the bar is there, or nothing else is).
   const here = r.name === "me";
@@ -1444,12 +1450,15 @@ function syncedWhen(at){
 function syncState(){
   if(!hasService() || !S.account) return null;
   const when = S.syncedAt ? syncedWhen(S.syncedAt) : t("syncNever"), waiting = S.records.some(unsent);
-  if(S.sync === "busy") return {kind: "busy", text: t("syncBusy")};
+  if(S.sync === "busy"){
+    const d = S.syncDir || {}, dir = d.up && d.down ? "both" : d.down ? "down" : d.up ? "up" : "";
+    return {kind: "busy", dir, text: t(dir === "up" ? "syncSending" : dir === "down" ? "syncReceiving" : "syncBusy")};
+  }
   if(!S.online) return {kind: "wait", text: waiting ? t("syncOfflineWaiting") : `${t("syncOffline")} · ${when}`};
   if(S.sync === "error") return {kind: "err", text: `${t("syncError")} · ${when}`};
   if(S.sync === "partial") return {kind: "err", text: t("syncPartial", {n: S.syncErrors.size})};
   // Online, a change goes within seconds (syncSoon): said as on its way.
-  if(waiting) return {kind: "busy", text: t("syncWaiting")};
+  if(waiting) return {kind: "busy", dir: "up", text: t("syncWaiting")};
   if(S.sync === "ok") return {kind: "ok", text: when};
   return {kind: "idle", text: when};
 }
@@ -1460,21 +1469,78 @@ function showSync(){
   const b = document.getElementById("me-btn"), st = syncState();
   if(!b) return;
   if(st) b.dataset.sync = st.kind; else delete b.dataset.sync;
+  if(st && st.dir) b.dataset.dir = st.dir; else delete b.dataset.dir;
   // On You it is the way back, and You says it in words.
   const said = st && !b.classList.contains("on") ? " · " + st.text : "";
   if(b.dataset.label) b.setAttribute("aria-label", b.dataset.label + said);
   if(b.dataset.tip) b.title = b.dataset.tip + said;
-  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector("span").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; });
+  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector("span").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; x.dataset.dir = (st && st.dir) || ""; });
+  // Each trip's card on Trips: when it last agreed with the account.
+  document.querySelectorAll("[data-seen]").forEach(x => { const r = S.records.find(y => y.id === x.dataset.seen); if(r) x.textContent = seenText(r); });
   document.querySelectorAll('[data-act="sync"]').forEach(x => { x.disabled = S.sync === "busy"; });
 }
 
-function forgetSynced(){ S.syncedAt = 0; store.delKV("share:syncedAt").catch(() => {}); }
+function forgetSynced(){
+  S.syncedAt = 0; S.seenAt = new Map(); S.stamps = {all: "-", trips: {}}; S.stale = new Set();
+  for(const k of ["syncedAt", "seen", "stamps", "stale"]) store.delKV("share:" + k).catch(() => {});
+}
+
+// When the trips last agreed with the account, kept on the phone: at once after a sync,
+// at most once a minute after a check that found nothing (a check every 20 seconds).
+let seenKept = 0;
+function keepSeen(now = false){
+  if(!now && Date.now() - seenKept < 60000) return;
+  seenKept = Date.now();
+  store.setKV("share:syncedAt", S.syncedAt).catch(() => {});
+  store.setKV("share:seen", Object.fromEntries(S.seenAt)).catch(() => {});
+  store.setKV("share:stamps", S.stamps).catch(() => {});
+  store.setKV("share:stale", [...S.stale]).catch(() => {});
+}
+
+// Has anything arrived? (SY4) Asked every 20 seconds while the app is open and in sight,
+// and at once when it comes back: the stamp of all the trips; the same, a few bytes, and
+// the trips agree with the account; another, the trips whose stamp moved are synced (and
+// those with something to send). A trip new on the account, or gone from it: all.
+const CHECK_EVERY = 20000;
+let checking = false;
+async function checkStamps(){
+  if(!hasService() || !S.account || !S.online || syncing || checking || document.visibilityState !== "visible") return;
+  checking = true;
+  try{
+    const known = S.stamps, st = await serviceApi().stamp(known.all);
+    // The terms, once a session, as after a sync (the app may open with a check only).
+    if(!termsAsked){ termsAsked = true; checkTerms(); }
+    if(!st.trips){
+      const now = Date.now();
+      for(const r of S.records) if(r.share && r.share.id && !r.share.gone && !unsent(r) && !S.stale.has(r.share.id)) S.seenAt.set(r.id, now);
+      if(S.sync !== "partial" && S.sync !== "error") { S.sync = "ok"; S.syncedAt = now; }
+      keepSeen();
+      showSync();
+      if(S.records.some(unsent)) syncSoon(0);
+      return;
+    }
+    S.stamps = st;
+    if(known.all === "-"){ syncNow("all"); return; }
+    // Fetched now: the open trip, and a trip new on the account (to show it); the others
+    // wait, marked, until they are opened (SY8): the check stays light.
+    const ids = Object.keys(st.trips), was = known.trips || {};
+    const changed = ids.filter(id => was[id] !== st.trips[id]), open = S.rec && S.rec.share && S.rec.share.id;
+    const now = new Set(changed.filter(id => id === open || !(id in was)));
+    for(const id of changed) if(!now.has(id)) S.stale.add(id);
+    keepSeen(true);
+    if(now.size || S.records.some(unsent)) syncNow(now);
+    else showSync();
+  }catch(e){
+    if(e && e.status === 401) { S.account = null; render(); }
+  }finally{ checking = false; }
+}
+setInterval(checkStamps, CHECK_EVERY);
 
 // On Trips and You, signed in: whether the trips agree with the account, and Sync now.
 function syncLine(){
   const st = syncState();
   if(!st) return "";
-  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}"><i aria-hidden="true"></i><span>${esc(st.text)}</span></small>` +
+  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><i aria-hidden="true"></i><span>${esc(st.text)}</span></small>` +
     `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button>` +
     (S.hidden.size ? `<button type="button" class="btn small" data-act="unhide">${esc(t("hiddenBack", {n: S.hidden.size}))}</button>` : "") + `</span></section>`;
 }
@@ -1511,8 +1577,13 @@ function renderMe(){
 // Trips go to the service and come from it (js/sync.js): those of this phone, those of
 // the same account made on another phone, those shared with this account. One sync at
 // a time; one asked for meanwhile runs after it.
-let syncing = null, syncAgain = false, syncTimer = 0;
-const syncSoon = (ms = 1500) => { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); };
+// What a sync goes through (SY6): "all" (the app opened, Sync now, the connection back),
+// "unsent" (after a change here: only the trips with something to send), or a set of
+// the service's trip ids (their stamp moved: something arrived). Asked while one runs:
+// the next one goes through all that was asked.
+let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
+const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
+const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
 async function keepSynced(next, from){
   // Marked here while it synced: joined with what came, and sent at the next sync.
@@ -1532,40 +1603,46 @@ function followNewIds(){
   if(next !== S.state){ S.state = next; saveState(); }
 }
 
-function syncNow(){
+function syncNow(scope = "all"){
   if(!hasService() || !S.account || !S.online) return Promise.resolve();
-  if(syncing){ syncAgain = true; return syncing; }
+  if(syncing){ syncAgain = joinScope(syncAgain, scope); return syncing; }
   S.sync = "busy";
+  // Which way (SY5): up when this phone has something to send; down once the service has
+  // something this phone has not, or when the stamps said so.
+  const inScope = rec => scope === "all" || (scope === "unsent" ? unsent(rec) : !!(rec.share && scope.has(rec.share.id)) || unsent(rec));
+  S.syncDir = {up: S.records.some(r => inScope(r) && unsent(r)), down: scope instanceof Set};
   showSync();
   syncing = (async () => {
     // What the screen shows of the trips: a new version, or ticks come from another phone or
     // the group (their marks), redraws it.
     const shownNow = () => canonical(S.records.map(r => [r.id, r.trip.version.id, r.share && r.share.head, r.priv && r.priv.marks || null, r.group || null]));
-    const before = shownNow();
+    const before = shownNow(), openWas = S.rec && S.rec.trip.version.id, openId = S.rec && S.rec.id;
     try{
-      const api = serviceApi(), remote = await api.list();
+      const api = serviceApi(), remote = await api.list(), arrived = new Set();
       for(const r of remote){
         if(S.hidden.has(r.id) || S.records.some(x => x.share && x.share.id === r.id)) continue;
         const trip = await api.version(r.id, r.head);
         const here = S.records.find(x => x.id === trip.id);
         // The same trip, on this phone already (from a file): linked, then joined below.
-        if(here && !here.share){ await keepSynced({...here, share: {id: r.id, role: r.role}}); continue; }
+        if(here && !here.share){ await keepSynced({...here, share: {id: r.id, role: r.role}}); arrived.add(here.id); continue; }
         if(here) continue;   // another trip with the same id: it stays on the service
         await versions.put(trip);
         const rec = {id: trip.id, trip, importedAt: Date.now(), fileName: "", exported: trip.version.id, share: {id: r.id, role: r.role, head: r.head}};
         await store.putTrip(rec);
         S.records.push(rec);
+        arrived.add(rec.id);
       }
       // One trip that does not go (refused, or the service failing on it) does not stop
       // the others: it says why on its card, and is tried again at the next sync.
-      const errors = new Map();
-      for(const rec of [...S.records]){
-        // Gone from the account, or someone else's published trip: never sent.
-        if((rec.share && rec.share.gone) || rec.public) continue;
+      const errors = scope === "all" ? new Map() : new Map([...S.syncErrors].filter(([id]) => !S.records.some(r => r.id === id && inScope(r))));
+      // A trip that just came from the account goes through the rest too (its group, my set).
+      const todo = S.records.filter(rec => !(rec.share && rec.share.gone) && !rec.public && (inScope(rec) || arrived.has(rec.id)));
+      if(todo.some(rec => { const x = remote.find(r => rec.share && r.id === rec.share.id); return x && x.head !== rec.share.head; })){ S.syncDir = {...S.syncDir, down: true}; showSync(); }
+      const one = async rec => {
         const remoteOf = remote.find(r => rec.share && r.id === rec.share.id) || null;
         // Deleted from the account on another phone, or no longer shared with this
         // account: the copy here stays, on this phone only, and is not sent again.
-        if(rec.share && rec.share.id && !remoteOf){ await keepSynced({...rec, share: {...rec.share, gone: true}}); continue; }
+        if(rec.share && rec.share.id && !remoteOf){ await keepSynced({...rec, share: {...rec.share, gone: true}}); return; }
         try{
           let next = rec;
           if(remoteOf && remoteOf.locked){
@@ -1587,17 +1664,30 @@ function syncNow(){
           // Its page, if its owner published it: said on the card, kept for the Share sheet.
           if(remoteOf && canonical(remoteOf.publication || null) !== canonical((next.share && next.share.publication) || null)) next = {...next, share: {...next.share, publication: remoteOf.publication || null}};
           if(next !== rec) await keepSynced(next, rec);
+          if(!errors.has(rec.id)) S.seenAt.set(rec.id, Date.now());
         }catch(e){
           if(!e || e.status === 0 || e.status === 401) throw e;   // offline, or signed out: all of it waits
           errors.set(rec.id, String(e.message || e).slice(0, 160));
         }
-      }
+      };
+      // Four at a time: a sync of many trips no longer waits for each in turn.
+      for(let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(one));
+      // What the stamps are now, this phone's own changes in them: the next check finds
+      // only what others send (one call, a few hundred bytes).
+      try{
+        const fresh = await api.stamp("-"), done = new Set(todo.map(r => r.share && r.share.id).filter(Boolean));
+        for(const id of Object.keys(fresh.trips || {})) if(!done.has(id) && S.stamps.trips && S.stamps.trips[id] && S.stamps.trips[id] !== fresh.trips[id]) S.stale.add(id);
+        for(const id of done) S.stale.delete(id);
+        S.stamps = fresh;
+      }catch(e){}
       S.syncErrors = errors;
       // A new phone: nothing open yet, the trips just arrived: one is opened, so they show.
       if(!S.rec && S.records.length) await openRecord(S.records[S.records.length - 1]);
       S.sync = errors.size ? "partial" : "ok";
       S.syncedAt = Date.now();
-      store.setKV("share:syncedAt", S.syncedAt).catch(() => {});
+      keepSeen(true);
+      // The open trip changed by someone else (another phone, a person, a chat): said once.
+      if(S.rec && S.rec.id === openId && openWas && S.rec.trip.version.id !== openWas) toast(t("tripArrived", {t: S.rec.trip.title}));
       if(!termsAsked){ termsAsked = true; checkTerms(); }
     }catch(e){
       S.sync = e && e.status === 0 ? "offline" : "error";
@@ -1607,7 +1697,8 @@ function syncNow(){
       showSync();
       const after = shownNow();
       if(after !== before || route().name === "trips" || !document.querySelector(".stop, .tripcard")) renderKeepingFocus();
-      if(syncAgain){ syncAgain = false; syncSoon(500); }
+      S.syncDir = null;
+      if(syncAgain){ const again = syncAgain; syncAgain = null; syncSoon(500, again); }
     }
   })();
   return syncing;
@@ -1847,6 +1938,9 @@ function dateRange(tr, lang){
   try{ return f.formatRange(a, b); }catch(e){ return f.format(a) + " – " + f.format(b); }
 }
 
+// When a trip on the account last agreed with it (SY7), or that it has something to send.
+const seenText = r => unsent(r) ? t("seenWaiting") : r.share && S.stale.has(r.share.id) ? t("seenStale") : S.seenAt.has(r.id) ? syncedWhen(S.seenAt.get(r.id)) : t("syncNever");
+
 // A trip's card (TR1, TR2): a tap opens the trip; its state in signals, only what there
 // is to know; ⋯ opens its sheet, where everything else is.
 const sig = (level, svg, text, name) => `<span class="sig ${level}" data-${name}>${svg}<span>${esc(text)}</span></span>`;
@@ -1868,7 +1962,8 @@ function tripCard(r, current, lang){
   return `<div class="tripcard${current ? " current" : ""}">
     <button type="button" class="open" data-act="open" data-id="${esc(r.id)}">${when ? `<span class="when${w.phase === "now" ? "" : " later"}">${esc(when)}</span>` : ""}<b>${esc(r.trip.title)}</b>` +
       `<span class="d">${esc(datesOf(r, lang))} · ${esc(t("daysCount", {n: r.trip.days.length}))}${r.public ? ` · <span data-public-badge>${esc(t("publicBadge", {h: r.public.by}))}</span>` : ""}</span>` +
-      (signs ? `<span class="sigline">${signs}</span>` : "") + `</button>
+      (signs ? `<span class="sigline">${signs}</span>` : "") +
+      (S.account && r.share && r.share.id && !r.share.gone && !r.public ? `<span class="seen" data-seen="${esc(r.id)}">${esc(seenText(r))}</span>` : "") + `</button>
     <button type="button" class="iconbtn more" data-act="trip-menu" data-id="${esc(r.id)}" aria-label="${esc(t("tripMore", {t: r.trip.title}))}">${DOTS}</button></div>`;
 }
 
@@ -3374,12 +3469,12 @@ window.addEventListener("hashchange", () => {
 // The path is the one at the time of the tap: the page may have been redrawn since.
 document.addEventListener("click", e => { if(S.menuFor && !e.composedPath().includes($app)) closeMenu(); });
 window.addEventListener("resize", () => { markTail(); fitHeadline(); });
-window.addEventListener("online", () => { S.online = true; retryRates(); render(); syncSoon(200); });
+window.addEventListener("online", () => { S.online = true; retryRates(); render(); setTimeout(checkStamps, 200); });
 // Back in the app after a while, on the day itself: the list goes to now again (R14).
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "hidden"){ hiddenAt = Date.now(); return; }
-  syncSoon(800);
+  checkStamps();
   if(hiddenAt && Date.now() - hiddenAt > 5 * 60000){ render(); goToNow(); }
 });
 window.addEventListener("offline", () => { S.online = false; render(); });
@@ -3478,8 +3573,11 @@ async function start(){
     S.account = ((await shareSession()) || {}).user || null;
     const hidden = await store.getKV("share:hidden");
     if(Array.isArray(hidden)) S.hidden = new Set(hidden);
-    const at = await store.getKV("share:syncedAt");
+    const at = await store.getKV("share:syncedAt"), seen = await store.getKV("share:seen"), st = await store.getKV("share:stamps"), stale = await store.getKV("share:stale");
+    if(st && typeof st.all === "string" && st.trips && typeof st.trips === "object") S.stamps = st;
+    if(Array.isArray(stale)) S.stale = new Set(stale);
     if(typeof at === "number") S.syncedAt = at;
+    if(seen && typeof seen === "object") S.seenAt = new Map(Object.entries(seen).filter(([, v]) => typeof v === "number"));
   }
   {
     const drafts = await store.getKV("drafts");
@@ -3529,7 +3627,8 @@ async function start(){
   if(chat) answerChatApp(chat);
   if(invite) takeInvite(invite);
   if(pageLink) (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page);
-  syncNow();
+  // Known stamps: only what changed for the open trip comes (SY8); a first time, everything.
+  if(S.stamps.all === "-") syncNow(); else { S.sync = "busy"; showSync(); checkStamps().finally(() => { if(S.sync === "busy" && !syncing) { S.sync = "ok"; showSync(); } }); }
 }
 
 start().catch(e => {

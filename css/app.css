@@ -576,6 +576,13 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .sync-line small[data-kind="busy"] i{background:none;border:2px solid var(--sync-c);border-right-color:transparent;animation:syncturn 1s linear infinite}
 .me-btn[data-sync]::before{content:"";position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:var(--r-full);border:2px solid var(--bg);background:var(--sync-c,var(--line-strong));box-sizing:border-box}
 .me-btn[data-sync="busy"]::before{inset:-5px;width:auto;height:auto;border:2px solid var(--sync-c);border-right-color:transparent;border-bottom-color:transparent;background:none;animation:syncturn 1s linear infinite}
+/* Which way (SY5): an arrow on the circle while it syncs, up sending, down receiving. */
+.me-btn .sdir{display:none}
+.me-btn[data-sync="busy"][data-dir] .sdir{display:grid;place-items:center;position:absolute;right:-6px;bottom:-6px;width:17px;height:17px;border-radius:var(--r-full);border:2px solid var(--bg);background:var(--accent);color:var(--on-accent);font:800 11px/1 var(--f-body);font-style:normal;box-sizing:border-box}
+.me-btn[data-dir="up"] .sdir::before{content:"↑"}
+.me-btn[data-dir="down"] .sdir::before{content:"↓"}
+.me-btn[data-dir="both"] .sdir::before{content:"⇅"}
+.tripcard .seen{display:block;margin-top:var(--sp-1);font:500 var(--fs-xs) var(--f-mono);color:var(--muted)}
 @keyframes syncturn{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion: reduce){ .me-btn[data-sync="busy"]::before,.sync-line small[data-kind="busy"] i{animation:none;border-style:dotted;border-color:var(--sync-c)} }
 .acct{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 14px;flex-wrap:wrap}

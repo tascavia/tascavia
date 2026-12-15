@@ -4,6 +4,7 @@
 //
 // Needs Chrome or Chromium on this computer (see tools/lib/browser.mjs).
 
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { withApp } from "./lib/browser.mjs";
@@ -1041,6 +1042,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`document.querySelector("#day-notes [data-note-remove]").click(); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
     assert.deepEqual(await run(`const h = document.querySelector(".dayline [data-notes]"); if(h && h.getAttribute("aria-expanded") === "false") h.click(); await new Promise(r => setTimeout(r, 100)); return [...document.querySelectorAll(".dayline li .tx")].map(d => d.textContent).slice(-1);`), ["Tram 15 from Praça da Figueira"]);
     assert.equal(await run(`return [...document.querySelectorAll(".dayline li .tx")].some(d => d.textContent === "Pastéis before ten");`), false, "taken away");
+    // Day 3 has two plans: their names in its form, one renamed (P8).
+    await run(`location.hash = "#day-3";`);
+    await until("day 3", `document.querySelector('[data-plan="cascais"]')`);
+    await run(`document.querySelector("[data-day-edit]").click();`);
+    await until("the plans' names", `document.querySelectorAll("dialog.sheet[open] [data-plan-name]").length === 2`);
+    await run(`document.querySelector('[data-plan-name="cascais"]').value = "Cascais by the sea"; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await text('[data-plan="cascais"]'), "Cascais by the sea");
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /Day saved · version/);
     // Day 4 slept elsewhere than day 3: its night in one tap (DY3), not saved here.
     await run(`location.hash = "#day-4";`);
     await until("day 4", `document.querySelector(".dayhead h1") && document.querySelector(".dayhead h1").textContent === "Porto in a day"`);
@@ -1742,6 +1751,18 @@ function fakeService(){
       if(what === "members" && method === "GET") return ok({members: [{handle: who, role: "owner"}, ...[...(members.get(id) || [])].map(([u, r]) => ({id: "u-" + u, handle: u, role: r}))]});
       return no(404, "not found");
     }
+    // Has anything arrived? (route stamp): each trip's stamp from what an app fetches again.
+    if(method === "GET" && path.startsWith("/v1/stamp/")){
+      if(!who) return no(401, "sign in first");
+      const mine = [...trips.values()].filter(t => t.owner === who || (members.get(t.id) || new Map()).has(who)).sort((x, y) => x.id < y.id ? -1 : 1);
+      const st = {};
+      const h = v => createHash("sha256").update(JSON.stringify(v)).digest("base64url").slice(0, 12);
+      for(const t of mine) st[t.id] = h([t.head, t.locked || false, [...(members.get(t.id) || new Map())], groups.get(t.id) ? [...groups.get(t.id).people] : null,
+        groups.get(t.id) ? groups.get(t.id).marks : null, (privs.get(who + "|" + t.id) || {}).rev || 0, pubs.get(t.id) || null]);
+      const all = h(st);
+      calls.pop();   // asked every few seconds: not among the calls the steps look at
+      return ok(path === "/v1/stamp/" + all ? {all} : {all, trips: st});
+    }
     const m = path.match(/^\/v1\/trips(?:\/([^/]+)(?:\/(push|private|versions|group)(?:\/([^/]+))?)?)?$/);
     if(m && !who) return no(401, "sign in first");
     if(m && method === "GET" && !m[1]) return ok({trips: [...trips.values()].filter(t => t.owner === who || (members.get(t.id) || new Map()).has(who))
@@ -1950,7 +1971,11 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.match(await text(".sync-line small[data-sync-text]"), /^Synced at \d\d:\d\d$/);
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    // Each trip's card says when it last agreed with the account (SY7).
+    assert.match(await text(".tripcard [data-seen]"), /^Synced at \d\d:\d\d$/);
+    // Back in the app: has anything arrived? The stamp moved, the trip comes, no Sync pressed (SY4).
+    await run(`document.dispatchEvent(new Event("visibilitychange"));`);
+    await until("arrived", `[...document.querySelectorAll("#toast")].some(x => /updated/.test(x.textContent))`, 15000);
     await run(`location.hash = "#day-1";`);
     await until("the other phone's stop", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent.includes("Added on the other phone"))`, 15000);
     await run(`location.hash = "#trips";`);
@@ -2092,8 +2117,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return ${demoCard}.querySelector("[data-sync-error]").textContent;`), "Not synced");
     assert.equal(await run(sheetSays("demo-lisbon", ".unsaved")), "Not synced: server: something went wrong. It will try again.", "why, in its sheet");
     assert.equal(await text(".sync-line small[data-sync-text]"), "1 trip(s) not synced: see the cards below");
-    const failedAt = service.calls.indexOf("POST /v1/trips");
-    assert.ok(failedAt >= 0 && service.calls.indexOf("GET /v1/trips/t-other/private") > failedAt, "the other trip was still synced after it: " + service.calls.join(", "));
+    // Trips sync side by side now: the other one went all the way all the same.
+    assert.ok(service.calls.includes("POST /v1/trips") && service.calls.includes("GET /v1/trips/t-other/private"), "the other trip was still synced: " + service.calls.join(", "));
     // The service works again: the next sync takes it, the card says nothing more.
     service.refuse.clear();
     await run(`document.querySelector('[data-act="sync"]').click();`);
