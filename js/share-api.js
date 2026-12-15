@@ -231,6 +231,10 @@ export const ROUTES = {
   me: {method: "GET", path: "/v1/me", auth: true, answer: "user", doc: "The signed-in account."},
   acceptTerms: {method: "POST", path: "/v1/me/terms", auth: true, body: {terms: text("The version accepted: the current one (TERMS).")}, answer: "user", doc: "The account accepts the current terms of use and privacy policy."},
   trips: {method: "GET", path: "/v1/trips", auth: true, answer: {trips: {type: "list", of: "tripSummary", req: true}}, doc: "The user's trips and those shared with them, newest change first."},
+  stamp: {method: "GET", path: "/v1/stamp/:known", auth: true, answer: {
+      all: text("One stamp for all of the user's trips: it changes when anything of any of them does."),
+      trips: {type: "any", doc: "Only when `all` is not the one known: trip id → its stamp, which changes with a new version, the lock, the people, the group's ticks or choices, the user's personal set, the page published."}},
+    doc: "Asked every few seconds while the app is open: has anything arrived? `known` is the `all` the phone has (\"-\" at first); the same: only `all` comes back, a few bytes. Then the phone syncs the trips whose stamp changed."},
   createTrip: {method: "POST", path: "/v1/trips", auth: true, body: {trip: {type: "any", req: true, doc: "A trip file with its version, as the app keeps it."}}, answer: "pushResult", doc: "A trip sent for the first time (again: a push)."},
   trip: {method: "GET", path: "/v1/trips/:id", auth: true, answer: "tripSummary", doc: "One trip."},
   deleteTrip: {method: "DELETE", path: "/v1/trips/:id", auth: true, answer: "ok", doc: "The owner deletes a trip, for everyone."},

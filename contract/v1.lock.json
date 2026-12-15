@@ -789,6 +789,20 @@
     }
    }
   },
+  "stamp": {
+   "method": "GET",
+   "path": "/v1/stamp/:known",
+   "auth": true,
+   "answer": {
+    "all": {
+     "type": "text",
+     "req": true
+    },
+    "trips": {
+     "type": "any"
+    }
+   }
+  },
   "createTrip": {
    "method": "POST",
    "path": "/v1/trips",

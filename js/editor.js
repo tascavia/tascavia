@@ -669,7 +669,8 @@ export function openMoveDay(o){
  *   before               the night of the day before, offered when this one differs (DY3)
  *   goes                 {stops, done, priv}: what deleting it takes, for the question
  *   canDelete            false for the only day of a trip
- *   onSave(set)          the fields as filled in; an empty one is removed
+ *   onSave(set, plans)   the fields as filled in; an empty one is removed. plans: on a day
+ *                        with alternative plans, {id: name} of those renamed (P8)
  *   onDelete()           remove the day and its stops
  */
 // A note of the day in the form: its text, and ✕ to take it away.
@@ -708,6 +709,7 @@ export function openDayEditor(o){
         ${field("day-stay-address", t("fStayAddress"), stay.address, t("fStayAddress"))}
         <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
         ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {n: o.number - 1, s: before.name}))}</button>` : ""}`)}
+      ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}">`).join("")) : ""}
       ${row("notes", t("fNotes"), `<ol class="notes-l" id="day-notes">${(d.notes || []).map(noteRow).join("")}</ol>
         <button type="button" class="tbtn" data-note-add>${esc(t("fNoteAdd"))}</button>`)}
       ${o.canDelete ? dangerRow(t("deleteDay")) : ""}
@@ -719,6 +721,7 @@ export function openDayEditor(o){
     const notes = [...dlg.querySelectorAll("#day-notes textarea")].filter(x => x.value.trim()).length;
     rowValue(dlg, "stay", val("day-stay"));
     rowValue(dlg, "notes", notes ? count(notes, "notesOne", "notesMany") : "");
+    if(d.plans) rowValue(dlg, "plans", [...dlg.querySelectorAll("[data-plan-name]")].map(x => x.value.trim()).filter(Boolean).join(" · "));
     dlg.querySelectorAll("[data-city]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.city === val("day-city"))));
     const same = $("[data-same-night]");
     if(same) same.hidden = val("day-stay") === before.name && val("day-stay-address") === (before.address || "") && val("day-stay-note") === (before.note || "");
@@ -776,13 +779,16 @@ export function openDayEditor(o){
       else nextStay = name;
     }
     const same = JSON.stringify(nextStay) === JSON.stringify(d.stay);
+    // The plans' names (P8): only those changed, never empty.
+    const plans = Object.fromEntries([...dlg.querySelectorAll("[data-plan-name]")].map(x => [x.dataset.planName, x.value.trim()])
+      .filter(([id, name]) => name && name !== (d.plans.find(pl => pl.id === id) || {}).name));
     dlg.close();
     o.onSave({
       city: val("day-city"),
       title: val("day-title"),
       ...(same ? {} : {stay: nextStay}),
       notes: [...dlg.querySelectorAll("#day-notes textarea")].map(x => x.value.trim()).filter(Boolean)
-    });
+    }, plans);
   });
   refresh();
 }

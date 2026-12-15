@@ -4,6 +4,23 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.2.0
+
+- **Changes arrive by themselves**: with the app open, every 20 seconds (and at once when you
+  come back to it) Tascavia asks the account whether anything arrived: a few bytes when
+  nothing did. A change on the trip you have open, from another of your phones, a person
+  you share it with or your AI, comes within about 20 seconds, without pressing Sync. In
+  the background it asks nothing.
+- **Only the trip you have open is fetched**: another trip with something new says so on
+  its card ("New changes: they come when you open it") and is fetched when you open it,
+  so a trip under way is never changed behind you. Your own changes always go at once.
+- **You see which way it goes**: green and still when in step; an arrow on the circle while
+  it syncs, ↑ sending your changes, ↓ receiving; "«Trip» updated" when the open trip
+  changed. Each trip's card on Trips says when it last agreed with the account.
+- **Faster**: after a change only the trips with something to send go, four at a time;
+  before, every trip, one after the other.
+- **A day's plans can be renamed**: the day's form has their names ("Plans").
+
 ## 5.1.0
 
 - **You see at once whether your trips are synced**: with an account, the circle of you at

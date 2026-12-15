@@ -201,6 +201,7 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   group's, when I joined Ticks for everyone), nothing else of the group.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
+- **P8** A day's plans are renamed in the day's form ("Plans": a field each).
 
 ## What the group sees
 
@@ -418,16 +419,30 @@ phone's settings (`renderMe`). Tascavia's business: your travel agent is your AI
 With an account, the trips go to it by themselves; the traveller must see at once where
 they are, above all when the app opens.
 
-- **SY1** The circle of you carries a sign: turning (syncing, or a change on its way: it
-  goes within seconds), green (synced), amber (offline: the changes wait), red (it did not
-  work, or a trip was refused), grey (not synced yet since the app opened). Its words go
-  with the circle's name for screen readers. On You it is only the way back.
+- **SY1** The circle of you carries a sign: green, still (in step with the account: checked
+  every 20 seconds), turning with an arrow while it syncs (SY5), amber (offline: the changes
+  wait), red (it did not work, or a trip was refused), grey (not synced yet since the app
+  opened). Its words go with the circle's name for screen readers. On You it is only the
+  way back.
 - **SY2** In words, with the same sign, on You under the account and on Trips: "Synced at
   14:52" (another day: "Synced on Dec 14, 22:10"), "Syncing…", "Offline: your changes go
   when the connection is back", "Sync did not work: it will try again · Synced at …";
   Sync now beside it.
 - **SY3** The time of the last sync is kept on the phone: said as soon as the app opens,
   before the first sync ends; forgotten at sign-out.
+- **SY4** Has anything arrived? While the app is open and in sight, every 20 seconds, and at
+  once when it comes back: one call, a few bytes when nothing changed (the account's
+  stamps). Never in the background.
+- **SY5** Which way: ↑ on the circle while sending my changes ("Sending your changes…"), ↓
+  while receiving ("Changes arriving…"), ⇅ both. The open trip changed by someone else:
+  "«Trip» updated", once.
+- **SY6** After a change here, only the trips with something to send go, four at a time;
+  Sync now and a first opening go through all.
+- **SY7** Each trip's card on Trips says when it last agreed with the account ("Synced at
+  18:47"), or "Changes to send".
+- **SY8** Only the open trip is fetched by the checks: another trip with something new is
+  marked on its card ("New changes: they come when you open it") and fetched when opened. A
+  trip new on the account comes at once, to be listed. My changes always go at once.
 
 ## Costs, your AI, devices
 
