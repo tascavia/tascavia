@@ -3522,14 +3522,15 @@ window.addEventListener("hashchange", () => {
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
   S.importError = null; S.menuFor = null;
-  // From one day to another: the new one is drawn at once, then slides in from its side
+  // From one day to another: the new one is drawn at once, then comes in from its side
   // (TM8), on every phone; with less motion, at once only.
   const to = route(), from = lastRoute;
   lastRoute = to;
   render();
   if(!reveal() && !goToNow()) scrollToY(0);
   if(ms("enter") && from && from.name === "day" && to.name === "day" && from.i !== to.i)
-    $app.animate([{opacity: 0, transform: `translateX(${to.i > from.i ? 8 : -8}%)`}, {opacity: 1, transform: "none"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
+    // Revealed from its side, never moved: nothing wider than the screen meanwhile.
+    $app.animate([{opacity: 0, clipPath: to.i > from.i ? "inset(0 0 0 16%)" : "inset(0 16% 0 0)"}, {opacity: 1, clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
 });
 let lastRoute = null;
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
