@@ -197,8 +197,8 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
 - **P5** The group moves after me: mine stays; if the group comes to mine, or mine is
   deleted, the difference goes by itself.
 - **P6** Ticks and skips are mine too, on all my phones; a published page sees the
-  group's plan only; a chat I linked reads my own ticks and skips (where I have been),
-  never anyone else's.
+  group's plan only; a chat I linked reads my ticks and skips as my phones show them (the
+  group's, when I joined Ticks for everyone), nothing else of the group.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
 

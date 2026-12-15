@@ -597,3 +597,33 @@ test("a file with its history: another phone gets every version before it; a ver
   assert.equal((await phoneB.get(v2.id, v1.version.id)).title, v1.title, "the forged one did not replace it");
   assert.equal(trip.version.id, v2.version.id, "the trip, to load as any file");
 });
+
+test("an Info section whose lines two phones removed apart goes; one line removed on each, others left, stays", async () => {
+  const base = await ensureVersion(demo()), sec = base.info.find(s => s.items.length === 2);
+  const without = (t, label) => ({...t, info: t.info.map(s => s.title === sec.title ? {...s, items: s.items.filter(i => i.label !== label)} : s)});
+  const a = await commit(without(base, sec.items[0].label), base), b = await commit(without(base, sec.items[1].label), base);
+  const m = mergeTrips(base, a, b);
+  assert.equal(m.info.some(s => s.title === sec.title), false, "both removals kept: no lines, no section");
+  assert.equal(m.info.length, base.info.length - 1, "the other sections as they were");
+  assert.deepEqual(canonical(mergeTrips(base, b, a)), canonical(m));
+  assert.ok(validateTrip(m).ok);
+  // One phone removes a line, the other adds one: the section stays with the new line.
+  const c = await commit({...base, info: base.info.map(s => s.title === sec.title ? {...s, items: [...s.items, {label: "New", text: "x"}]} : s)}, base);
+  assert.deepEqual(mergeTrips(base, a, c).info.find(s => s.title === sec.title).items.map(i => i.label), [sec.items[1].label, "New"]);
+});
+
+test("moves that would leave a day without stops: removed on a side, the day goes; kept by both, one stop stays; never in two places", async () => {
+  const L = "2027-05-17", D1 = "2027-05-14", D2 = "2027-05-15";
+  const two = demo(); const last = two.days.find(d => d.date === L); last.stops = last.stops.slice(0, 2);
+  const base = await ensureVersion(two), [s1, s2] = base.days.find(d => d.date === L).stops;
+  const moved = (t, s, to) => updateStop(t, {date: L, plan: null, id: s.id}, s, {date: to, plan: null}).trip;
+  const where = (t, id) => t.days.filter(d => d.stops && d.stops.some(s => s.id === id)).map(d => d.date);
+  const a = await commit(removeDay(moved(base, s1, D1), L), base), b = await commit(moved(base, s2, D2), base);
+  const m = mergeTrips(base, a, b);
+  assert.deepEqual([where(m, s1.id), where(m, s2.id), m.days.some(d => d.date === L)], [[D1], [D2], false]);
+  assert.deepEqual(canonical(mergeTrips(base, b, a)), canonical(m));
+  const a2 = await commit(moved(base, s1, D1), base), m2 = mergeTrips(base, a2, b);
+  assert.deepEqual([where(m2, s1.id).length, where(m2, s2.id).length], [1, 1], "each once");
+  assert.ok(m2.days.find(d => d.date === L).stops.length === 1 && validateTrip(m2).ok, "the day keeps one");
+  assert.deepEqual(canonical(mergeTrips(base, b, a2)), canonical(m2));
+});
