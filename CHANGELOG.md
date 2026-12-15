@@ -12,13 +12,24 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   you share it with or your AI, comes within about 20 seconds, without pressing Sync. In
   the background it asks nothing.
 - **Only the trip you have open is fetched**: another trip with something new says so on
-  its card ("New changes: they come when you open it") and is fetched when you open it,
-  so a trip under way is never changed behind you. Your own changes always go at once.
+  its card ("New changes") and is fetched when you open it, so a trip under way is never
+  changed behind you. Your own changes always go at once.
 - **You see which way it goes**: green and still when in step; an arrow on the circle while
   it syncs, ↑ sending your changes, ↓ receiving; "«Trip» updated" when the open trip
-  changed. Each trip's card on Trips says when it last agreed with the account.
+  changed. The time of the last sync is said once, at the top of Trips; a card speaks only
+  of its own ("To send", "New changes", "Updated 3 days ago").
 - **Faster**: after a change only the trips with something to send go, four at a time;
   before, every trip, one after the other.
+- **The map is pulled down from under the days**: a tab under the row of days, always in
+  the same place, within reach of a thumb; no more List | Map at the end of the bar (the
+  days have the whole row). Three sizes, fixed: the first takes the day's heading's room
+  and the list does not move, then half the screen, then most of it; a tap goes to the
+  next, a drag down or up does too. Open, the tab says the day's title, which the map
+  covers. "Larger map" is gone.
+- **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
+  unfolds what it has to say, a tick pops, another day slides in from its side, a message
+  rises; short (at most 280 ms) and never in the way. With Reduce motion everything is at
+  once, as before. On iPhones the day's slide needs iOS 18; before it changes at once.
 - **A day's plans can be renamed**: the day's form has their names ("Plans").
 
 ## 5.1.0

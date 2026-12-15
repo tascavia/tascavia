@@ -1,3 +1,7 @@
+/* The theme's switch on this page (the app's List | Map switch, gone in 5.2.0, had these). */
+.vt{flex:none;display:flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--surface)}
+.vt button{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+.vt button[aria-pressed="true"]{background:var(--sel);color:var(--ink)}
 /* The design system's page (design/index.html): only its own frame. Everything it shows
    of the app is drawn by the app's styles, with its tokens. */
 body.ds{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-base)/1.55 var(--f-body)}

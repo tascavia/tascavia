@@ -75,13 +75,10 @@ const SIG_ICON = {
 };
 const ROUTE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 13.5V8.5a3 3 0 013-3h5.5M10 3l2.5 2.5L10 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SELECTOR = '<svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const LIST = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
 const MAPICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const INFO = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const SEARCH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const LOCATE = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 9.5L17 3l-6.5 14-1.6-5.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-const FRAME = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-const SHRINK = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 3v4H3M13 3v4h4M17 13h-4v4M3 13h4v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CLOSE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 // The parts of the day (design/README.md, T2): the sun on its arc, rising to setting;
 // after it, the moon. One family of signs, drawn here once.
@@ -130,7 +127,7 @@ const S = {
                           // priv: the traveller's private expenses (js/private.js), outside the versions
   rec: null,              // the open one
   state: {done: {}, skipped: {}, plans: {}},
-  ui: {mapOpen: false, mapView: "live", expandAll: false, route: true, costsOpen: false, costView: "sum", costCur: "", tripSort: "date"},
+  ui: {mapOpen: false, mapSize: 0, mapView: "live", expandAll: false, route: true, costsOpen: false, costView: "sum", costCur: "", tripSort: "date"},
   tripSearch: "",         // what the traveller looks for among their trips (Trips page)
   langPref: "auto",       // "auto" follows the trip, or a language chosen on this device
   theme: document.documentElement.dataset.theme || "auto",   // set early by js/theme.js
@@ -1119,14 +1116,8 @@ function renderStrip(r){
     sb.title = t("search");
     sb.setAttribute("aria-expanded", "false");
   }
-  // List | Map, on a day (M2), at the end of the row of days. Elsewhere it keeps its place,
-  // unseen: the bar never changes its size from one page to another.
-  const vt = document.getElementById("view-toggle"), onDay = r.name === "day";
-  vt.classList.toggle("off", !onDay);
-  if(onDay) vt.removeAttribute("aria-hidden"); else vt.setAttribute("aria-hidden", "true");
-  vt.setAttribute("aria-label", t("dayView"));
-  const away = onDay ? "" : ' tabindex="-1"';
-  vt.innerHTML = `<button type="button" data-view-list aria-pressed="${!S.ui.mapOpen}" aria-label="${esc(t("viewList"))}"${away}>${LIST}</button><button type="button" data-map aria-pressed="${S.ui.mapOpen}" aria-label="${esc(t("viewMap"))}"${away}>${MAPICON}</button>`;
+  // The map is pulled down from under the days (TM1), on the day itself: the row of days
+  // has the whole width.
   $days.setAttribute("aria-label", t("tripDays"));
   $days.innerHTML = `<a class="dchip info" href="#info"${r.name === "info" ? ' aria-current="page"' : ""}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
     const dp = dateParts(d.date, lang), cur = r.name === "day" && r.i === i;
@@ -1474,9 +1465,9 @@ function showSync(){
   const said = st && !b.classList.contains("on") ? " · " + st.text : "";
   if(b.dataset.label) b.setAttribute("aria-label", b.dataset.label + said);
   if(b.dataset.tip) b.title = b.dataset.tip + said;
-  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector("span").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; x.dataset.dir = (st && st.dir) || ""; });
+  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector(".stx").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; x.dataset.dir = (st && st.dir) || ""; });
   // Each trip's card on Trips: when it last agreed with the account.
-  document.querySelectorAll("[data-seen]").forEach(x => { const r = S.records.find(y => y.id === x.dataset.seen); if(r) x.textContent = seenText(r); });
+  document.querySelectorAll("[data-seen]").forEach(x => { const r = S.records.find(y => y.id === x.dataset.seen); if(r){ x.textContent = seenText(r); x.hidden = !x.textContent; } });
   document.querySelectorAll('[data-act="sync"]').forEach(x => { x.disabled = S.sync === "busy"; });
 }
 
@@ -1540,7 +1531,7 @@ setInterval(checkStamps, CHECK_EVERY);
 function syncLine(){
   const st = syncState();
   if(!st) return "";
-  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><i aria-hidden="true"></i><span>${esc(st.text)}</span></small>` +
+  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><span class="sdot" aria-hidden="true"></span><span class="stx">${esc(st.text)}</span></small>` +
     `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button>` +
     (S.hidden.size ? `<button type="button" class="btn small" data-act="unhide">${esc(t("hiddenBack", {n: S.hidden.size}))}</button>` : "") + `</span></section>`;
 }
@@ -1938,8 +1929,15 @@ function dateRange(tr, lang){
   try{ return f.formatRange(a, b); }catch(e){ return f.format(a) + " – " + f.format(b); }
 }
 
-// When a trip on the account last agreed with it (SY7), or that it has something to send.
-const seenText = r => unsent(r) ? t("seenWaiting") : r.share && S.stale.has(r.share.id) ? t("seenStale") : S.seenAt.has(r.id) ? syncedWhen(S.seenAt.get(r.id)) : t("syncNever");
+// What a card on Trips has of its own to say about the account (SY7): changes to send, new
+// ones there, or how long since it last agreed when more than a day; else nothing (the
+// time is said once, at the top).
+function seenText(r){
+  if(unsent(r)) return t("seenWaiting");
+  if(r.share && S.stale.has(r.share.id)) return t("seenStale");
+  const at = S.seenAt.get(r.id), days = at ? Math.floor((Date.now() - at) / 864e5) : 0;
+  return days >= 1 ? t("seenOld", {t: new Intl.RelativeTimeFormat(getLang(), {numeric: "auto"}).format(-days, "day")}) : "";
+}
 
 // A trip's card (TR1, TR2): a tap opens the trip; its state in signals, only what there
 // is to know; ⋯ opens its sheet, where everything else is.
@@ -1963,7 +1961,7 @@ function tripCard(r, current, lang){
     <button type="button" class="open" data-act="open" data-id="${esc(r.id)}">${when ? `<span class="when${w.phase === "now" ? "" : " later"}">${esc(when)}</span>` : ""}<b>${esc(r.trip.title)}</b>` +
       `<span class="d">${esc(datesOf(r, lang))} · ${esc(t("daysCount", {n: r.trip.days.length}))}${r.public ? ` · <span data-public-badge>${esc(t("publicBadge", {h: r.public.by}))}</span>` : ""}</span>` +
       (signs ? `<span class="sigline">${signs}</span>` : "") +
-      (S.account && r.share && r.share.id && !r.share.gone && !r.public ? `<span class="seen" data-seen="${esc(r.id)}">${esc(seenText(r))}</span>` : "") + `</button>
+      (S.account && r.share && r.share.id && !r.share.gone && !r.public ? `<span class="seen" data-seen="${esc(r.id)}"${seenText(r) ? "" : " hidden"}>${esc(seenText(r))}</span>` : "") + `</button>
     <button type="button" class="iconbtn more" data-act="trip-menu" data-id="${esc(r.id)}" aria-label="${esc(t("tripMore", {t: r.trip.title}))}">${DOTS}</button></div>`;
 }
 
@@ -2280,15 +2278,17 @@ function effectiveView(){
 // The day as a map (M2–M7): a stage on top of the list, which scrolls under it. The lines
 // always (M4); two controls, you and the whole day (M5); a row of zones on a day with
 // more than one. Offline, the sketch, in scale.
-function mapStage(zs, color, view, gone, paint){
+function mapStage(zs, color, view, gone, paint, dayTitle = ""){
   const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
   const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].q) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
   if(view === "live"){
     // Larger or smaller (the choice kept): the day is framed again, whole.
-    const big = !!S.ui.mapBig;
-    return `<section class="mapstage${big ? " big" : ""}" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div id="live-slot"></div>` +
-      `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button><button type="button" class="mbtn" data-map-size aria-pressed="${big}" aria-label="${esc(t("mapLarger"))}" title="${esc(t(big ? "mapSmaller" : "mapLarger"))}">${big ? SHRINK : FRAME}</button></div>` +
-      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</section>`;
+    // One of three sizes (TM3), the map inside at its own height: changing size moves a
+    // box, not the map, which is fitted once at the end.
+    const h = mapHeight(S.ui.mapSize);
+    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${h}px"><div id="live-slot" style="height:${h}px"></div>` +
+      `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
+      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapGrip(dayTitle)}</section>`;
   }
   let o = `<section class="mapstage sketch" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><p class="off">${esc(t("offlineMap"))}</p>`;
   zs.forEach(z => {
@@ -2301,22 +2301,74 @@ function mapStage(zs, color, view, gone, paint){
     }
     o += `<div class="zone"><div class="zhead"><span class="zname">${esc(zoneTitle(z))}</span>${zoneLink(z)}</div>${zoneSVG(z, zoneTitle(z), gone, true, paint)}</div>`;
   });
-  return o + `</section>`;
+  return o + mapGrip(dayTitle) + `</section>`;
 }
 
-// The map larger or smaller, without drawing it again: the stage grows, the map follows
-// it and frames the whole day once it has its new size.
-function resizeMap(b){
-  S.ui.mapBig = !S.ui.mapBig;
-  saveUi();
-  const stage = b.closest(".mapstage");
-  b.setAttribute("aria-pressed", String(S.ui.mapBig));
-  b.title = t(S.ui.mapBig ? "mapSmaller" : "mapLarger");
-  b.innerHTML = S.ui.mapBig ? SHRINK : FRAME;
-  // At once, not animated: growing the stage every frame made the page lag.
-  keepReading(() => stage.classList.toggle("big", S.ui.mapBig));
-  if(live){ live.handle.refresh(); live.handle.fit(null); }
+// The map pulled down from under the days (TM1, TM3): closed, the day's heading's room (the
+// list does not move), half the screen, most of it; three sizes, no more. The tab under it
+// says which, and the day's title while the map covers the heading.
+const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
+let headRoom = 0;
+function mapHeight(n){
+  const vh = window.innerHeight || 700;
+  return n === 1 ? Math.max(120, headRoom || 150) : n === 2 ? Math.min(420, Math.round(vh * .42)) : Math.min(720, Math.round(vh * .7));
 }
+function mapGrip(title){
+  const n = S.ui.mapSize;
+  return `<button type="button" class="mapgrip${n ? " open" : ""}" data-map data-size="${n}" aria-pressed="${n > 0}" aria-label="${esc(t("mapTab", {s: t(SIZES[n])}))}">` +
+    (n ? `<span class="mg-t">${esc(title)}</span>` : `<span class="mg-t">${MAPICON}<span>${esc(t("viewMap"))}</span></span>`) +
+    `<span class="mg-bar" aria-hidden="true"></span><span class="mg-dots" aria-hidden="true">${[1, 2, 3].map(k => `<span${k <= n ? ' class="on"' : ""}></span>`).join("")}</span></button>`;
+}
+const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
+
+// To size `n`: opened from closed, the map drawn there and revealed downwards; closed, it
+// goes back up first; between sizes the box moves (the map inside is never resized frame by
+// frame: it made the page lag), the map takes its new height at the end and frames the day.
+function setMapSize(n){
+  n = Math.max(0, Math.min(3, n));
+  const was = S.ui.mapSize;
+  if(n === was) return;
+  const head = $app.querySelector(".dayhead");
+  if(was === 0 && head){ const line = $app.querySelector(".dayline"); headRoom = head.offsetHeight + (line ? line.offsetHeight + 12 : 0); }
+  const box = $app.querySelector(".mapstage:not(.sketch) .mapbox");
+  const done = () => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); };
+  if(was === 0 || !box){
+    keepReading(() => { done(); render(); });
+    const b = $app.querySelector(".mapstage:not(.sketch) .mapbox");
+    if(b && ms("enter")) b.animate([{clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
+    refocus("[data-map]");
+    return;
+  }
+  if(n === 0){
+    const go = () => { keepReading(() => { done(); render(); }); refocus("[data-map]"); };
+    if(!ms("enter")) return go();
+    box.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}).finished.then(go, go);
+    return;
+  }
+  const h = mapHeight(n), slot = document.getElementById("live-slot"), grow = n > was;
+  done();
+  const grip = $app.querySelector("[data-map]");
+  if(grip) grip.outerHTML = mapGrip(grip.querySelector(".mg-t") ? grip.querySelector(".mg-t").textContent : "");
+  const fit = () => { if(slot) slot.style.height = h + "px"; if(live){ live.handle.refresh(); live.handle.fit(null); } };
+  if(grow) fit();
+  // The list follows the map's edge (M10): the browser's scroll anchoring would hold the
+  // stop read where it is on the screen, under the growing map. Off while it moves.
+  const root = document.documentElement;
+  root.style.overflowAnchor = "none";
+  box.style.setProperty("--mh", h + "px");
+  setTimeout(() => { if(!grow) fit(); root.style.overflowAnchor = ""; }, ms("expand") + 20);
+  refocus("[data-map]");
+}
+// The tab: a tap goes to the next size (from the third, closed); dragged down, bigger;
+// up, smaller; arrows the same.
+let gripY = null, gripStep = 0;
+document.addEventListener("pointerdown", e => { if(e.target.closest(".mapgrip")){ gripY = e.clientY; gripStep = 0; } });
+document.addEventListener("pointerup", e => { if(gripY === null) return; const d = e.clientY - gripY; gripY = null; gripStep = Math.abs(d) > 24 ? Math.sign(d) : 0; });
+document.addEventListener("keydown", e => {
+  if(!e.target.closest || !e.target.closest(".mapgrip")) return;
+  if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); setMapSize(S.ui.mapSize + (e.key === "ArrowDown" ? 1 : -1)); }
+});
 
 // The stop read first stays at its line while what is above the list changes: the map
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
@@ -2815,15 +2867,19 @@ function renderDay(i){
 
   let wanted = null;
   // The day as a map (M2): the map takes the heading's place, the list scrolls under it.
-  const mapMode = S.ui.mapOpen && zs.length > 0;
+  const mapMode = S.ui.mapSize > 0 && zs.length > 0;
   if(mapMode){
-    html = mapStage(zs, color, view, gone, paint);
+    html = mapStage(zs, color, view, gone, paint, `${t("day")} ${i + 1} · ${d.title || city || dp.long}`);
     // Skipping a stop changes the route: the map is drawn again.
     const skippedNow = list.map((s, k) => isSkipped(k) ? k : -1).filter(k => k >= 0).join(",");
     // The lines are not in the key: hiding them keeps the map, its zoom and its place.
     if(view === "live") wanted = {key: [S.rec.id, S.rec.trip.version.id, i, pid || "", googleKey(), lang, skippedNow].join("|"), zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
   }
-  if(!mapMode) html += dayLine(d, pid, list, all);
+  if(!mapMode){
+    html += dayLine(d, pid, list, all);
+    // Closed: the tab under the days, to pull the map down (a day with places only).
+    if(zs.length) html = mapGrip("") + html;
+  }
   if(d.plans){
     // Who goes with each plan, of those who show it (G2): theirs, or the day's.
     const goes = chosenPlan(d), shown = (S.rec.group && S.rec.group.shown) || [];
@@ -2913,11 +2969,6 @@ $strip.addEventListener("click", e => {
   if(e.target.closest("#search-btn")){ if(searching()) closeSearch(); else openSearchHere(); return; }
   // The circle of you closes the search too, on its way to You.
   if(e.target.closest("#me-btn")) closeSearch(false);
-  const b = e.target.closest("#view-toggle button");
-  if(!b) return;
-  const map = b.hasAttribute("data-map") ? !S.ui.mapOpen : false;
-  if(S.ui.mapOpen !== map) keepReading(() => { S.ui.mapOpen = map; saveUi(); render(); });
-  refocus(map || b.hasAttribute("data-map") ? "#view-toggle [data-map]" : "#view-toggle [data-view-list]");
 });
 
 // The next stop's bar (V3): at the bottom, within reach of a thumb, only while the next
@@ -3083,7 +3134,7 @@ $app.addEventListener("click", e => {
   // Any tap outside the open ⋯ menu closes it first (its own button toggles it below).
   if(S.menuFor && !e.target.closest(".menu") && !e.target.closest("[data-more]")) hideMenu();
   // On the map, a stop's number shows its pin (M3).
-  const num = S.ui.mapOpen && live && e.target.closest(".stops .nb[data-pin]");
+  const num = S.ui.mapSize > 0 && live && e.target.closest(".stops .nb[data-pin]");
   if(num){ live.handle.focus(+num.dataset.pin); pickStop(+num.dataset.pin); return; }
   const group = e.target.closest("[data-group]");
   if(group){
@@ -3107,6 +3158,9 @@ $app.addEventListener("click", e => {
     saveState();
     render();
     refocus(`[data-tick="${CSS.escape(id)}"]`);
+    // Ticked: its sign pops (TM7).
+    const now = S.state.done[id] && ms("expand") && $app.querySelector(`[data-tick="${CSS.escape(id)}"] svg`);
+    if(now) now.animate([{transform: "scale(.6)"}, {transform: "scale(1.15)", offset: .6}, {transform: "scale(1)"}], {duration: ms("expand"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
     return;
   }
   const skip = e.target.closest("[data-skip]");
@@ -3216,8 +3270,8 @@ $app.addEventListener("click", e => {
   const findPos = e.target.closest("[data-find-pos]");
   if(findPos){ findPositions(findPos.dataset.findPos || null); return; }
   if(e.target.closest("[data-map]")){
-    keepReading(() => { S.ui.mapOpen = !S.ui.mapOpen; saveUi(); render(); });
-    refocus("[data-map]");
+    const step = gripStep; gripStep = 0;
+    setMapSize(step ? S.ui.mapSize + step : S.ui.mapSize === 3 ? 0 : S.ui.mapSize + 1);
     return;
   }
   // The lines between the stops on both maps: shown or hidden, remembered.
@@ -3239,8 +3293,6 @@ $app.addEventListener("click", e => {
   const fit = e.target.closest("[data-fit]");
   if(fit){ if(live) live.handle.fit(fit.dataset.fit === "" ? null : +fit.dataset.fit); return; }
   if(e.target.closest("[data-locate]")){ if(live) live.handle.locate(); return; }
-  const size = e.target.closest("[data-map-size]");
-  if(size){ resizeMap(size); return; }
   const plan = e.target.closest("[data-plan]");
   if(plan){
     const r = route();
@@ -3357,7 +3409,7 @@ document.addEventListener("selectionchange", () => { if(hold && hold.fired) clea
 
 function showOnMap(idx){
   try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-  if(!S.ui.mapOpen){ S.ui.mapOpen = true; saveUi(); render(); }
+  if(!S.ui.mapSize) setMapSize(2);
   const box = document.querySelector(".mapstage");
   if(!box) return;
   pickStop(idx);
@@ -3369,10 +3421,22 @@ function showOnMap(idx){
   });
 }
 
+// A stop opened or closed (TM6): what it has to say unfolds from its title, and folds back
+// before the list is drawn again.
 function toggleStop(id){
-  S.openStops.set(id, !isOpen(id));
-  render();
-  refocus(`[data-open="${CSS.escape(id)}"]`);
+  const card = () => { const b = $app.querySelector(`[data-open="${CSS.escape(id)}"]`); return b && b.closest(".stop"); };
+  const opening = !isOpen(id), was = card(), xp = was && was.querySelector(".xpand");
+  const draw = () => {
+    S.openStops.set(id, opening);
+    render();
+    refocus(`[data-open="${CSS.escape(id)}"]`);
+    const x = opening && ms("expand") && card() && card().querySelector(".xpand");
+    if(x){ const h = x.offsetHeight; x.animate([{height: "0px", opacity: 0, overflow: "hidden"}, {height: h + "px", opacity: 1, overflow: "hidden"}], {duration: ms("expand"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}); }
+  };
+  if(!opening && xp && ms("expand")){
+    const h = xp.offsetHeight;
+    xp.animate([{height: h + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}).finished.then(draw, draw);
+  }else draw();
 }
 
 // The ⋯ menu opens upwards when there is no room below it (the + button is there).
@@ -3462,9 +3526,21 @@ window.addEventListener("hashchange", () => {
   const pageLink = publicLink(location.hash);
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
-  S.importError = null; S.menuFor = null; render();
-  if(!reveal() && !goToNow()) scrollToY(0);
+  S.importError = null; S.menuFor = null;
+  // From one day to another: the new one slides in from its side (TM8), where the browser
+  // can (View Transitions: Safari 18, Chrome); elsewhere, or with less motion, at once.
+  const to = route(), from = lastRoute;
+  lastRoute = to;
+  const draw = () => { render(); if(!reveal() && !goToNow()) scrollToY(0); };
+  if(document.startViewTransition && ms("enter") && from && from.name === "day" && to.name === "day" && from.i !== to.i){
+    const html = document.documentElement;
+    html.dataset.way = to.i > from.i ? "next" : "back";
+    html.classList.add("vt-day");   // named only while it runs: no other effect on the page
+    const vt = document.startViewTransition(draw);
+    vt.finished.finally(() => html.classList.remove("vt-day"));
+  }else draw();
 });
+let lastRoute = null;
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
 document.addEventListener("click", e => { if(S.menuFor && !e.composedPath().includes($app)) closeMenu(); });
@@ -3612,7 +3688,7 @@ async function start(){
     await store.putTrip(rec);
     await versions.put(ready);
   }
-  if(ui && typeof ui === "object") S.ui = {mapOpen: !!ui.mapOpen, mapBig: !!ui.mapBig, mapView: ui.mapView === "schema" ? "schema" : "live", expandAll: !!ui.expandAll, route: ui.route !== false,
+  if(ui && typeof ui === "object") S.ui = {mapOpen: !!ui.mapOpen, mapSize: [0, 1, 2, 3].includes(ui.mapSize) ? ui.mapSize : ui.mapOpen ? (ui.mapBig ? 3 : 2) : 0, mapView: ui.mapView === "schema" ? "schema" : "live", expandAll: !!ui.expandAll, route: ui.route !== false,
     costsOpen: !!ui.costsOpen, costView: ui.costView === "receipt" ? "receipt" : "sum", costCur: typeof ui.costCur === "string" ? ui.costCur : "", tripSort: ["date", "name", "recent"].includes(ui.tripSort) ? ui.tripSort : "date"};
   if(typeof key === "string") S.deviceKey = key;
   syncThemeColor();
@@ -3621,6 +3697,7 @@ async function start(){
   const chat = chatRequestId(location.hash), invite = inviteToken(location.hash), pageLink = publicLink(location.hash);
   if(chat || invite || pageLink) history.replaceState(null, "", location.pathname + location.search);
   render();
+  lastRoute = route();
   goToNow();
   setupServiceWorker();
   takeSharedPlace();
