@@ -432,8 +432,7 @@ Never vibration, never bounces, never a swipe to change day (V5).
 - **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back.
 - **TM7** A tick pops.
-- **TM8** Another day slides in from its side, next or back (View Transitions: Safari 18,
-  Chrome; elsewhere at once).
+- **TM8** Another day is drawn at once and slides in from its side, next or back.
 - **TM9** A message rises from the bottom.
 
 ## Sync
