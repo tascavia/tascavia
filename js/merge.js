@@ -190,23 +190,59 @@ function mergeMovedStops(days, base, ours, theirs, joinStop, aWins){
   }
   if(!moves.length) return days;
   const lists = new Set(days.flatMap(d => d.plans ? d.plans.map(p => placeOf(d.date, p.id)) : [placeOf(d.date, null)]));
-  const drop = new Set(), put = new Map();
-  for(const mv of moves){
-    if(!lists.has(mv.to)) continue;          // its day or plan is gone: left where the lists put it
-    for(const p of mv.elsewhere) drop.add(p + "\n" + mv.id);
-    put.set(mv.to + "\n" + mv.id, mv.stop);
-  }
-  const update = (stops, place, plain) => {
+  const active = moves.filter(mv => lists.has(mv.to));   // its day or plan gone: left where the lists put it
+  // Where each stop goes: where it was moved, or (`keep`) a day it would leave empty.
+  const build = () => {
+    const drop = new Set(), put = new Map();
+    for(const mv of active){
+      const at = mv.keep || mv.to;
+      for(const p of [mv.to, ...mv.elsewhere]) if(p !== at) drop.add(p + "\n" + mv.id);
+      put.set(at + "\n" + mv.id, mv.stop);
+    }
+    return {drop, put};
+  };
+  const placed = new Set(days.flatMap(d => (d.plans ? d.plans.flatMap(p => p.stops) : d.stops).map(s => s.id)));
+  // A list after the moves; null: a plain day left with no stop and none to bring back.
+  const update = (stops, place, plain, {drop, put}) => {
     const out = stops.filter(s => !drop.has(place + "\n" + s.id)).map(s => put.get(place + "\n" + s.id) || s);
     for(const [k, stop] of put){
       const [p, id] = k.split("\n");
       if(p === place && !out.some(s => s.id === id)) out.splice(insertIndex(out, stop.time), 0, stop);
     }
-    return plain && !out.length ? stops : out;      // a plain day keeps its last stop
+    if(!plain || out.length) return out;
+    // A plain day keeps a stop. Not the one moved away (it would be in two places): one a
+    // side still has here and the join has nowhere, its removal undone, as the lists do
+    // when both sides' removals would leave a day empty.
+    const back = new Map();
+    for(const side of [A, B]) for(const [id, at] of side)
+      if(at.has(place) && !placed.has(id) && !drop.has(place + "\n" + id) && !back.has(id)) back.set(id, at.get(place));
+    if(!back.size) return null;
+    const kept = [];
+    for(const s of [...back.keys()].sort().map(id => back.get(id))) kept.splice(insertIndex(kept, s.time), 0, s);
+    return kept;
   };
-  return days.map(d => d.plans
-    ? {...d, plans: d.plans.map(p => ({...p, stops: update(p.stops, placeOf(d.date, p.id), false)}))}
-    : {...d, stops: update(d.stops, placeOf(d.date, null), true)});
+  // A plain day the moves would leave with nothing: removed on a side, it goes (that side
+  // took its last stop elsewhere and the day away); kept by both, one stop moved out of it
+  // stays there (the first by id: the same on every phone), never in two places.
+  const has = (t, date) => t.days.some(d => d.date === date);
+  const gone = new Set();
+  for(let round = 0; round <= active.length; round++){
+    const now = build();
+    let again = false;
+    for(const d of days){
+      if(d.plans || gone.has(d.date)) continue;
+      const place = placeOf(d.date, null);
+      if(update(d.stops, place, true, now) !== null) continue;
+      if(!has(ours, d.date) || !has(theirs, d.date)){ gone.add(d.date); continue; }
+      const mv = active.find(x => !x.keep && x.elsewhere.includes(place));
+      if(mv){ mv.keep = place; again = true; }
+    }
+    if(!again) break;
+  }
+  const last = build();
+  return days.filter(d => !gone.has(d.date)).map(d => d.plans
+    ? {...d, plans: d.plans.map(p => ({...p, stops: update(p.stops, placeOf(d.date, p.id), false, last)}))}
+    : {...d, stops: update(d.stops, placeOf(d.date, null), true, last) || d.stops});
 }
 
 // A stop id that each side has in one place only (and the common version in one place,
@@ -410,7 +446,7 @@ export function mergeTrips(base0, ours0, theirs0){
   const days = m.list(d => d.date, (z, a, b) => m.fields(z, a, b, {stops, plans, notes: texts}), {nonEmpty: true});
   const expenses = m.list(x => x.id, (z, a, b) => m.fields(z, a, b));
   // The Info page: sections by title, their lines by label.
-  const items = m.list(i => i.label, (z, a, b) => m.fields(z, a, b), {nonEmpty: true});
+  const items = m.list(i => i.label, (z, a, b) => m.fields(z, a, b));
   const info = m.list(x => x.title, (z, a, b) => m.fields(z, a, b, {items}));
 
   const trip = m.fields(base ? strip(base) : undefined, strip(ours), strip(theirs), {days, expenses, info});
@@ -418,5 +454,9 @@ export function mergeTrips(base0, ours0, theirs0){
   trip.days = oneStopOnePlace(trip.days, base, ours, theirs, joinStop, aWins);
   trip.days = plainWhenOne(withoutEmptyPlans(keepTimeOrder(trip.days, ours, theirs)));
   trip.days.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
+  // An Info section whose lines the two sides removed apart, none left: both removals kept,
+  // and the section goes (a side cannot leave one without lines: it removes the section).
+  // History brings it back. A day is not dropped this way: it keeps a stop (above).
+  if(Array.isArray(trip.info)){ trip.info = trip.info.filter(x => x.items.length); if(!trip.info.length) delete trip.info; }
   return trip;
 }
