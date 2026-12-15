@@ -33,7 +33,7 @@
     <a href="#principles">Principles</a><a href="#brand">Brand</a><a href="#colour">Colour</a><a href="#type">Type</a>
     <a href="#space">Space, shape, motion</a><a href="#line">The line of the day</a>
     <a href="#stop">A stop</a><a href="#groups">Alternatives</a><a href="#day">The day</a>
-    <a href="#time">Time</a><a href="#today">On the day</a><a href="#map">The map</a><a href="#signals">Signals</a><a href="#search">Search</a><a href="#stopform">A stop's form</a><a href="#dayform">A day's form</a><a href="#sheets">Sheets</a><a href="#link">A phone by code</a><a href="#trips">Trips</a><a href="#group">The group</a>
+    <a href="#time">Time</a><a href="#today">On the day</a><a href="#map">The map</a><a href="#signals">Signals</a><a href="#search">Search</a><a href="#stopform">A stop's form</a><a href="#dayform">A day's form</a><a href="#sheets">Sheets</a><a href="#link">A phone by code</a><a href="#trips">Trips</a><a href="#sync">Sync</a><a href="#group">The group</a>
     <a href="#a11y">Accessibility</a>
   </nav>
 
@@ -378,6 +378,19 @@
         <nav class="me-list" aria-label="Lisbon in my pocket"><button type="button">Share</button><button type="button">History<span class="val">14 versions</span></button><button type="button">Save the file</button><button type="button">Lock</button></nav>
         <nav class="me-list" aria-label="Delete"><button type="button" class="danger">Delete…</button></nav>
       </div></div>
+    </div></div>
+  </section>
+
+  <section id="sync">
+    <h2>Sync</h2>
+    <p>Where the trips are with the account, from the moment the app opens: a sign on the
+    circle of you (turning: syncing or changes on their way; green: synced; amber: offline,
+    changes waiting; red: it did not work), in words on You and Trips with the time of the
+    last sync, kept on the phone (SY1–SY3).</p>
+    <div class="ds-row"><div class="ds-phone">
+      <div class="ds-row" style="gap:var(--sp-6);align-items:center"><a class="me-btn signed" href="#sync" data-sync="busy" aria-label="You · Syncing…" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="ok" aria-label="You · Synced at 14:52" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="wait" aria-label="You · Offline: your changes go when the connection is back" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="err" aria-label="You · Sync did not work: it will try again" style="position:relative"><span>F</span></a></div>
+      <section class="sync-line"><small data-kind="ok"><i aria-hidden="true"></i><span>Synced at 14:52</span></small><span class="acts"><button type="button" class="btn small">Sync now</button></span></section>
+      <section class="sync-line"><small data-kind="wait"><i aria-hidden="true"></i><span>Offline: your changes go when the connection is back</span></small></section>
     </div></div>
   </section>
 

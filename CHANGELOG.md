@@ -4,6 +4,31 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.1.0
+
+- **You see at once whether your trips are synced**: with an account, the circle of you at
+  the top carries a sign from the moment the app opens: turning while it syncs (or a change
+  is on its way), green once synced, amber offline (your changes wait), red when it did not
+  work. You and Trips say it in words, with the time: "Synced at 14:52". The time of the
+  last sync is kept on the phone, so it shows before the first sync of the day ends.
+- **Your AI knows where you have been**: the trip given to an assistant marks the stops you
+  ticked as done or skipped, so it can plan what is left. Only yours, never anyone
+  else's.
+- **A group of alternatives can be renamed**: change any of its options, and the "Group"
+  field renames the whole choice ("Afternoon" for "Pomeriggio"). A name the day already
+  gives another choice is refused.
+- **The line of the day is right with alternatives**: behind you, a group's line turns to
+  dots like the stops'; a group whose chosen option is at another time than its first is
+  shown where the day goes to it, so the numbers stay in order (6, 7, 8, not 6, 9, 7).
+- **The map moves under your finger at its bottom too**: between the names of the places
+  in a day, a drag moved the list under the map; now it moves the map, and a drag on those
+  names or on the map's buttons moves nothing.
+- **Joins that lost a change, found by the weekly random test**: a stop moved on one
+  phone and given a closing day on the other kept only one of the closing days; a day's
+  plan made again on one phone (its plans removed but one, then a plan added) was taken
+  for a new plan, and a stop moved into another plan on the other phone went back. Both
+  joined as they should now (60,000 random cases).
+
 ## 5.0.1
 
 - **Moving says it is done**: at the old address, once the new app is approved, How to move

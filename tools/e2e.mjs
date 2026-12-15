@@ -1944,6 +1944,11 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     t.head = later.version.id;
     await run(`location.hash = "#trips";`);
     await until("synced", `document.querySelector('[data-sync="ok"]')`, 15000);
+    // Said at once, on the circle of you and in words (SY1–SY3), and kept for the next opening.
+    assert.equal(await run(`return document.getElementById("me-btn").dataset.sync;`), "ok");
+    assert.match(await run(`return document.getElementById("me-btn").getAttribute("aria-label");`), /· Synced at \d\d:\d\d$/);
+    assert.match(await text(".sync-line small[data-sync-text]"), /^Synced at \d\d:\d\d$/);
+    assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
     await run(`document.querySelector('[data-act="sync"]').click();`);
     await run(`location.hash = "#day-1";`);
@@ -2086,7 +2091,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("said on its card", `${demoCard} && ${demoCard}.querySelector("[data-sync-error]")`, 15000);
     assert.equal(await run(`return ${demoCard}.querySelector("[data-sync-error]").textContent;`), "Not synced");
     assert.equal(await run(sheetSays("demo-lisbon", ".unsaved")), "Not synced: server: something went wrong. It will try again.", "why, in its sheet");
-    assert.equal(await text(".sync-line small[data-sync]"), "1 trip(s) not synced: see the cards below");
+    assert.equal(await text(".sync-line small[data-sync-text]"), "1 trip(s) not synced: see the cards below");
     const failedAt = service.calls.indexOf("POST /v1/trips");
     assert.ok(failedAt >= 0 && service.calls.indexOf("GET /v1/trips/t-other/private") > failedAt, "the other trip was still synced after it: " + service.calls.join(", "));
     // The service works again: the next sync takes it, the card says nothing more.

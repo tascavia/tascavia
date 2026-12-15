@@ -169,7 +169,7 @@ function movesOf(base, side){
 // A stop moved on one side and changed (or moved elsewhere) on the other: one stop,
 // where the move took it (the winner's place when both moved it), with both changes.
 // The lists alone would keep it where it was, changed, and where it went (#1).
-function mergeMovedStops(days, base, ours, theirs, merger, aWins){
+function mergeMovedStops(days, base, ours, theirs, joinStop, aWins){
   const Z = placesOf(base), A = placesOf(ours), B = placesOf(theirs);
   const ma = movesOf(Z, A), mb = movesOf(Z, B);
   const moves = [];
@@ -186,7 +186,7 @@ function mergeMovedStops(days, base, ours, theirs, merger, aWins){
       [left, right] = x ? [x.stop, still] : [still, y.stop];
     }
     const elsewhere = [m.from, x && x.to, y && y.to].filter(p => p && p !== to);
-    moves.push({id: m.id, to, elsewhere, stop: merger.fields(original, left, right)});
+    moves.push({id: m.id, to, elsewhere, stop: joinStop(original, left, right)});
   }
   if(!moves.length) return days;
   const lists = new Set(days.flatMap(d => d.plans ? d.plans.map(p => placeOf(d.date, p.id)) : [placeOf(d.date, null)]));
@@ -214,7 +214,7 @@ function mergeMovedStops(days, base, ours, theirs, merger, aWins){
 // common version (the winner's when both did), or, without a common place, the
 // winner's; with both sides' changes. The lists alone can keep it twice: brought back
 // on both sides (History → Restore) and moved on one.
-function oneStopOnePlace(days, base, ours, theirs, merger, aWins){
+function oneStopOnePlace(days, base, ours, theirs, joinStop, aWins){
   const Z = base ? placesOf(base) : new Map(), A = placesOf(ours), B = placesOf(theirs), M = placesOf({days});
   const fix = new Map();
   for(const [id, at] of M){
@@ -224,7 +224,7 @@ function oneStopOnePlace(days, base, ours, theirs, merger, aWins){
     const [pa] = a.keys(), [pb] = b.keys(), pz = z ? [...z.keys()][0] : null;
     const keep = pa === pz ? pb : pb === pz ? pa : (aWins ? pa : pb);
     const place = at.has(keep) ? keep : [...at.keys()].sort()[0];
-    fix.set(id, {place, stop: merger.fields(z ? z.get(pz) : undefined, a.get(pa), b.get(pb))});
+    fix.set(id, {place, stop: joinStop(z ? z.get(pz) : undefined, a.get(pa), b.get(pb))});
   }
   if(!fix.size) return days;
   const update = (stops, place, plain) => {
@@ -293,6 +293,52 @@ function alignShapes(trips){
   return out;
 }
 
+// A plan a side made again: its plans removed but one (the day plain), then a plan added,
+// which makes the stops left its first plan, with a new id. That plan is the one of the
+// common version that holds most of its stops, when the side no longer has it: the common
+// version and the other side call it by the new id too (the side that made it again is
+// left as it is: joined with an untouched copy, it comes back the same), so the join sees
+// one plan with both sides' changes, not two. Both sides made it again: the smaller new
+// id. Copies only when an id changes.
+function alignPlans(trips){
+  const [base] = trips;
+  if(!base) return trips;
+  let out = null;
+  for(const bd of base.days){
+    if(!bd.plans) continue;
+    const dayOf = (t, k) => (out ? out[k] : t) && (out ? out[k] : t).days.find(x => x.date === bd.date);
+    // For each side, which plan of the common version each of its new plans is.
+    const made = new Map();     // common plan id → new ids
+    for(let k = 1; k < trips.length; k++){
+      const d = dayOf(trips[k], k);
+      if(!d || !d.plans) continue;
+      const mine = new Set(d.plans.map(p => p.id));
+      const gone = bd.plans.filter(p => !mine.has(p.id)), fresh = d.plans.filter(p => !bd.plans.some(q => q.id === p.id));
+      const pairs = [];
+      for(const f of fresh) for(const g of gone){
+        const ids = new Set(g.stops.map(x => x.id)), n = f.stops.filter(x => ids.has(x.id)).length;
+        if(n) pairs.push({f: f.id, g: g.id, n});
+      }
+      // The best pairs first (most stops in common, then by id): each plan once.
+      pairs.sort((x, y) => y.n - x.n || (x.g < y.g ? -1 : x.g > y.g ? 1 : x.f < y.f ? -1 : 1));
+      const used = new Set();
+      for(const {f, g} of pairs) if(!used.has("f" + f) && !used.has("g" + g)){ used.add("f" + f); used.add("g" + g); made.set(g, [...(made.get(g) || []), f]); }
+    }
+    if(!made.size) continue;
+    out = out || trips.map(t => t && JSON.parse(JSON.stringify(t)));
+    for(const [g, fs] of made){
+      const to = [...fs].sort()[0];
+      for(let k = 0; k < out.length; k++){
+        const d = dayOf(out[k], k);
+        // A list with the plan and the new id already, apart: left alone, never two of one id.
+        if(!d || !d.plans || (d.plans.some(p => p.id === to) && d.plans.some(p => p.id === g))) continue;
+        for(const p of d.plans) if(p.id === g || (p.id !== to && fs.includes(p.id))) p.id = to;
+      }
+    }
+  }
+  return out || trips;
+}
+
 // Every list of stops, by day and plan.
 function listsOf(trip){
   const out = new Map();
@@ -350,13 +396,16 @@ function plainWhenOne(days){
 export function mergeTrips(base0, ours0, theirs0){
   const aWins = String(ours0.version.id) > String(theirs0.version.id);
   const base1 = base0 && uniqueStopIds(base0).trip;
-  const [base, ours, theirs] = alignShapes([base1, uniqueStopIds(ours0, base1).trip, uniqueStopIds(theirs0, base1).trip]);
+  const [base, ours, theirs] = alignPlans(alignShapes([base1, uniqueStopIds(ours0, base1).trip, uniqueStopIds(theirs0, base1).trip]));
   const m = makeMerger(aWins);
   const strip = t => { const {version, ...rest} = t; return rest; };
 
   // Texts in a list (a day's notes, a place's closing days): each one an item.
   const texts = m.list(t => t, (z, a) => a);
-  const stops = m.list(s => s.id, (z, a, b) => m.fields(z, a, b, {closed: texts}), {nonEmpty: true});
+  // A stop's fields, its closing days as a list: the same join where the lists put it and
+  // where a move takes it (a day added on each side, one moving it: both kept).
+  const joinStop = (z, a, b) => m.fields(z, a, b, {closed: texts});
+  const stops = m.list(s => s.id, joinStop, {nonEmpty: true});
   const plans = m.list(p => p.id, (z, a, b) => m.fields(z, a, b, {stops}), {nonEmpty: true});
   const days = m.list(d => d.date, (z, a, b) => m.fields(z, a, b, {stops, plans, notes: texts}), {nonEmpty: true});
   const expenses = m.list(x => x.id, (z, a, b) => m.fields(z, a, b));
@@ -365,8 +414,8 @@ export function mergeTrips(base0, ours0, theirs0){
   const info = m.list(x => x.title, (z, a, b) => m.fields(z, a, b, {items}));
 
   const trip = m.fields(base ? strip(base) : undefined, strip(ours), strip(theirs), {days, expenses, info});
-  if(base) trip.days = mergeMovedStops(trip.days, base, ours, theirs, m, aWins);
-  trip.days = oneStopOnePlace(trip.days, base, ours, theirs, m, aWins);
+  if(base) trip.days = mergeMovedStops(trip.days, base, ours, theirs, joinStop, aWins);
+  trip.days = oneStopOnePlace(trip.days, base, ours, theirs, joinStop, aWins);
   trip.days = plainWhenOne(withoutEmptyPlans(keepTimeOrder(trip.days, ours, theirs)));
   trip.days.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
   return trip;

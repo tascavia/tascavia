@@ -21,6 +21,20 @@ test("the outline is a few lines per day with every stop's id, far shorter than 
   assert.ok(text.length * 3 < JSON.stringify(trip).length, `${text.length} vs ${JSON.stringify(trip).length}`);
 });
 
+test("the outline says which stops the traveller did or skipped, and nothing without their marks", () => {
+  const trip = loaded(), d3 = trip.days.find(d => d.date === D3), plan = d3.plans[1];
+  const marks = {done: {[`${D1}||${ID("se")}`]: 1, [`${D3}|${plan.id}|${plan.stops[0].id}`]: 1}, skipped: {[`${D1}||${ID("castelo")}`]: 1}, chosen: {}, plans: {}};
+  const text = outline(trip, null, marks);
+  assert.match(text, /"done" and "skipped" are the traveller's own ticks/);
+  assert.match(text, new RegExp(`\\[${ID("se")}\\] 11:00 Lisbon Cathedral \\(done, sight`));
+  assert.match(text, new RegExp(`\\[${ID("castelo")}\\] [0-9:]+ [^\\n]*\\(skipped, `));
+  assert.match(text, new RegExp(`\\[${plan.stops[0].id}\\] [^\\n]*\\(done`));
+  // A mark of another plan or day does not stray.
+  assert.equal(text.match(/\(done/g).length, 2);
+  assert.ok(!outline(trip).includes("done"));
+  assert.ok(!outline(trip, null, {done: {}, skipped: {}}).includes("ticks"));
+});
+
 test("add, update, move and remove apply in order, as one new trip; ids of before still name their stops", () => {
   // A trip from before, and an outline from before: "se" is the stop's id of before.
   const res = applyChanges(demo(), changes([
