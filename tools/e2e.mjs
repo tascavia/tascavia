@@ -64,8 +64,10 @@ await withApp(async ({run, until, reload, blocked}) => {
   // What is done and skipped, without the day's cost after it.
   const progress = () => run(`const p = document.querySelector(".progress").cloneNode(true); const c = p.querySelector(".daycost"); if(c) c.remove(); return p.textContent.replace(/ · $/, "");`);
   const click = (sel, i = 0) => run(`document.querySelectorAll(${JSON.stringify(sel)})[${i}].click(); await new Promise(r => setTimeout(r, 60));`);
-  // The map view (M2), and the phone without a connection (the sketch, M6).
-  const mapOn = () => run(`if(document.querySelector("[data-map]").getAttribute("aria-pressed") !== "true") document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 80));`);
+  // The map pulled down to a size (TM1, TM3: 0 closed, 1–3), its tab tapped until there; and
+  // the phone without a connection (the sketch, M6).
+  const mapTo = n => run(`for(let k = 0; k < 4; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; g.click(); await new Promise(r => setTimeout(r, 380)); } await new Promise(r => setTimeout(r, 80));`);
+  const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
 
   await step("welcome: your AI as the main action, the headline on one line; the example trip opens on its first day", async () => {
@@ -100,8 +102,8 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.deepEqual(await run(`return [...document.querySelector(".stop.open .chg").children].map(b => b.textContent);`), ["Edit", "Skip", "+ Alternative"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.
-    await run(`document.querySelector(".stop.open .when").click(); await new Promise(r => setTimeout(r, 60));`);
-    assert.equal(await count(".stop.open"), 0);
+    await run(`document.querySelector(".stop.open .when").click();`);
+    await until("folded and closed (TM6)", `document.querySelectorAll(".stop.open").length === 0`, 2000);
     // Not on a link: it leaves for the map, the card stays as it is.
     assert.equal(await count(".desc.clamp"), all);
   });
@@ -208,7 +210,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 
   await step("offline, the map is the sketch by itself (M6): done stops dashed, skipped ones off the route", async () => {
-    await click("[data-map]");
+    await mapTo(2);
     assert.equal(await count("[data-view], [data-route]"), 0, "no view and no lines to choose (M4, M6)");
     await offline(true);
     await until("the sketch", `document.querySelector(".mapsvg")`);
@@ -246,7 +248,7 @@ await withApp(async ({run, until, reload, blocked}) => {
       assert.equal(await run(`return window.scrollY - window.__y;`), 0, "closing the form does not scroll the page");
     }
     await run(`window.scrollTo(0, 0);`);
-    await click("[data-map]");
+    await mapTo(0);
   });
 
   await step("what was ticked and skipped survives a reload", async () => {
@@ -282,7 +284,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await offline(false);
     await until("the map", `document.querySelectorAll(".live .tvpin").length === 2`);
     assert.deepEqual(await run(`return [...document.querySelectorAll(".live .tvpin")].map(e => e.getAttribute("aria-label")).sort();`), ["Boat", "Train"]);
-    await click("[data-map]");
+    await mapTo(0);
   });
 
   await step("a journey without a pin shows its icon in the list", async () => {
@@ -313,21 +315,30 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.ok(fills.every(f => /^#[0-9a-f]{6}$/.test(f)), fills.join(" "));
     assert.notEqual(fills[0], fills[2], "a sight and a view have different colours");
     assert.equal(await count(".dayhead"), 0, "the map takes the heading's place (M2)");
-    await click("[data-map]");
+    await mapTo(0);
   });
 
   await step("the map: the lines always there, two controls, a tap on a pin brings its stop under the map (M3–M5)", async () => {
     await mapOn();
     const lines = `+(document.querySelector(".live .canvas") || {dataset: {}}).dataset.legs`;
     await until("the lines", `${lines} > 0 && document.querySelectorAll(".live .pin").length === 5`);
-    assert.deepEqual(await run(`return [...document.querySelectorAll(".mctl button")].map(b => b.getAttribute("aria-label"));`), ["My position", "Larger map"]);
-    // Larger and back, the same map, the whole day framed again; the choice is kept.
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".mctl button")].map(b => b.getAttribute("aria-label"));`), ["My position"]);
+    // The tab under the map: the day's title, which size (TM1, TM3); no switch in the bar.
+    assert.equal(await count("#view-toggle"), 0);
+    assert.deepEqual(await run(`const g = document.querySelector("[data-map]"); return [g.getAttribute("aria-label"), g.querySelector(".mg-t").textContent, g.querySelectorAll(".mg-dots .on").length];`), ["The map: half", "Day 1 · Baixa and Alfama on foot", 2]);
+    // The first size takes the heading's room: the heading goes, the list hardly moves (TM3).
+    await mapTo(0);
+    const top0 = await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`);
+    await mapTo(1);
+    assert.equal(await count(".dayhead"), 0);
+    assert.ok(Math.abs(await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`) - top0) < 40, "the list stays about where it was");
+    await mapTo(0); await mapTo(2);
+    // Larger and back, the same map, the whole day framed again; the size is kept.
     await run(`window.__canvas = document.querySelector(".live .maplibregl-canvas"); window.__h = document.querySelector(".mapstage").offsetHeight;`);
-    await run(`document.querySelector("[data-map-size]").click(); await new Promise(r => setTimeout(r, 450));`);
-    assert.equal(await run(`return document.querySelector("[data-map-size]").getAttribute("aria-pressed");`), "true");
+    await mapTo(3);
     assert.ok(await run(`return document.querySelector(".mapstage").offsetHeight > window.__h + 50;`), "larger");
     assert.equal(await run(`return document.querySelector(".live .maplibregl-canvas") === window.__canvas;`), true, "not drawn again");
-    await run(`document.querySelector("[data-map-size]").click(); await new Promise(r => setTimeout(r, 450));`);
+    await mapTo(0); await mapTo(2);
     assert.equal(await run(`return document.querySelector(".mapstage").offsetHeight;`), await run(`return window.__h;`));
     assert.equal(await count(".live .maplibregl-ctrl-zoom-in"), 0, "zoom is with the fingers");
     // Scrolled down the list: larger and smaller push the list, the stop read first stays
@@ -338,15 +349,15 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`window.scrollTo(0, 0); const li = document.querySelectorAll(".stops > li")[1], m = document.querySelector(".mapstage").getBoundingClientRect().bottom; window.scrollBy(0, li.getBoundingClientRect().top - m + 10); await new Promise(r => setTimeout(r, 200));`);
     const before = await run(read);
     assert.equal(before[0], await run(`return document.querySelectorAll(".stops > li")[1].querySelector(".tt").textContent;`), "scrolled to the second stop");
-    for(const size of ["larger", "smaller"]){
-      await run(`document.querySelector("[data-map-size]").click(); await new Promise(r => setTimeout(r, 300));`);
+    for(const size of [3, 2]){
+      await run(`document.querySelector("[data-map]").dispatchEvent(new KeyboardEvent("keydown", {key: "${size === 3 ? "ArrowDown" : "ArrowUp"}", bubbles: true})); await new Promise(r => setTimeout(r, 350));`);
       const after = await run(read);
       assert.equal(after[0], before[0], `${size}: the same stop first under the map`);
       assert.ok(Math.abs(after[1] - before[1]) <= 1, `${size}: at the same line (${before[1]} → ${after[1]})`);
     }
     // List | Map the same: the stop read first stays at its line, under the bar or the map.
     for(const view of ["list", "map"]){
-      await run(`document.querySelector("#view-toggle [data-${view === "list" ? "view-list" : "map"}]").click(); await new Promise(r => setTimeout(r, 300));`);
+      await mapTo(view === "list" ? 0 : 2);
       const after = await run(read);
       assert.equal(after[0], before[0], `${view}: the same stop first`);
       assert.ok(Math.abs(after[1] - before[1]) <= 1, `${view}: at the same line (${before[1]} → ${after[1]})`);
@@ -371,13 +382,13 @@ await withApp(async ({run, until, reload, blocked}) => {
       assert.ok(await run(`return ${gap} < 1;`), "still under the bar at " + y);
     }
     await run(`window.scrollTo(0, 0);`);
-    await click("[data-map]");
+    await mapTo(0);
   });
 
   await step("holding a stop's number shows it on the map; a tap does nothing", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 200));`);
     await until("day 1", `document.querySelector('.nb[data-pin="2"]')`);
-    if(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed") === "true";`)) await click("[data-map]");
+    await mapTo(0);
     const press = (ms) => run(`const nb = document.querySelector('.nb[data-pin="2"]'); const r = nb.getBoundingClientRect(); const o = {bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerType: "touch"};
       nb.dispatchEvent(new PointerEvent("pointerdown", o)); await new Promise(res => setTimeout(res, ${ms})); nb.dispatchEvent(new PointerEvent("pointerup", o)); await new Promise(res => setTimeout(res, 100));`);
     // While the finger is down nothing can be selected; after a tap, all as before.
@@ -389,7 +400,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await press(700);
     assert.equal(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed");`), "true", "a hold opens it");
     // Held, the stop's name does it too; the tap that ends the hold does not open the stop.
-    await click("[data-map]");
+    await mapTo(0);
     const open0 = await count(".stop.open");
     await run(`const b = document.querySelectorAll(".stop .tt .tap")[2]; const r = b.getBoundingClientRect(); const o = {bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerType: "touch"}; b.dispatchEvent(new PointerEvent("pointerdown", o)); await new Promise(res => setTimeout(res, 700)); b.dispatchEvent(new PointerEvent("pointerup", o)); b.click(); await new Promise(res => setTimeout(res, 200));`);
     assert.equal(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed");`), "true", "held, the name opens the map");
@@ -402,7 +413,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await press(700);
     assert.equal(await run(`return [...document.querySelectorAll(".mapsvg .badge.hit")].map(b => b.dataset.idx).join();`), "2");
     await offline(false);
-    await click("[data-map]");
+    await mapTo(0);
   });
 
   await step("Directions start from the stop before; the first of a day from where the night was spent", async () => {
@@ -429,11 +440,11 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await bg(), dark);
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-map]")`);
-    await run(`document.querySelector("[data-map]").click();`);
+    await mapTo(2);
     await until("the map", `document.querySelector(".live .maplibregl-map")`);
     assert.equal(await run(`return document.querySelector(".live.dark");`), null, "the map is not darkened");
     assert.equal(await run(`return getComputedStyle(document.querySelector(".live")).colorScheme;`), "light");
-    await click("[data-map]");
+    await mapTo(0);
     await run(`location.hash = "#me";`);
     await until("the trips page", `document.querySelector('[data-theme-choice="auto"]')`);
     await click('[data-theme-choice="auto"]');
@@ -728,7 +739,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     const openLiveMap = async () => {
       await run(`location.hash = "#day-1";`);
       await until("day 1", `document.querySelector("[data-map]")`);
-      await run(`if(document.querySelector("[data-map]").getAttribute("aria-pressed") !== "true") document.querySelector("[data-map]").click();`);
+      await mapTo(2);
     };
 
     await run(`location.hash = "#me";`);
@@ -771,7 +782,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("no key", `document.querySelector('[data-map-status="statusNoKey"]')`);
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-map]")`);
-    if(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed") === "true";`)) await click("[data-map]");
+    await mapTo(0);
   });
 
   await step("a hostile trip file cannot run code or add elements", async () => {
@@ -1144,7 +1155,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelector(".stops .picked .local").textContent;`), "Antiga Confeitaria de Belém");
     assert.ok(await run(`return !!document.querySelector('.stops .picked a[aria-label="Reviews on TheFork"]');`));
     assert.equal(await run(`return new URL([...document.querySelectorAll(".stops .picked .maplink")].find(a => a.textContent.startsWith("Directions")).href).searchParams.get("origin");`), "Mosteiro dos Jerónimos");
-    await click("[data-map]");
+    await mapTo(0);
     // Booked: the warning goes, Booked shows; the closing day stays until the stop moves.
     await run(`document.querySelector('[data-edit="${ID("pasteis", "2027-05-15")}"]').click();`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-local")`);
@@ -1971,8 +1982,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.match(await text(".sync-line small[data-sync-text]"), /^Synced at \d\d:\d\d$/);
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
-    // Each trip's card says when it last agreed with the account (SY7).
-    assert.match(await text(".tripcard [data-seen]"), /^Synced at \d\d:\d\d$/);
+    // In step: the time once, at the top; a card says nothing of its own (SY7).
+    assert.equal(await run(`return document.querySelector(".tripcard [data-seen]").hidden;`), true);
     // Back in the app: has anything arrived? The stamp moved, the trip comes, no Sync pressed (SY4).
     await run(`document.dispatchEvent(new Event("visibilitychange"));`);
     await until("arrived", `[...document.querySelectorAll("#toast")].some(x => /updated/.test(x.textContent))`, 15000);

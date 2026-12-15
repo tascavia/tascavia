@@ -568,12 +568,12 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .sync-line small{display:inline-flex;align-items:center;gap:var(--sp-2);font:500 .78rem var(--f-mono);color:var(--muted)}
 /* Where the trips are with the account (SY1–SY3): the same sign on the circle of you and
    beside the words. ok: green; busy: turning; wait (offline): amber; err: red; idle: grey. */
-.sync-line small i{flex:none;width:10px;height:10px;border-radius:var(--r-full);background:var(--sync-c,var(--line-strong))}
+.sync-line small .sdot{flex:none;width:10px;height:10px;border-radius:var(--r-full);background:var(--sync-c,var(--line-strong))}
 [data-sync="ok"],[data-kind="ok"]{--sync-c:var(--ok)}
 [data-sync="wait"],[data-kind="wait"]{--sync-c:var(--warn)}
 [data-sync="err"],[data-kind="err"]{--sync-c:var(--err)}
 [data-sync="busy"],[data-kind="busy"]{--sync-c:var(--accent)}
-.sync-line small[data-kind="busy"] i{background:none;border:2px solid var(--sync-c);border-right-color:transparent;animation:syncturn 1s linear infinite}
+.sync-line small[data-kind="busy"] .sdot{background:none;border:2px solid var(--sync-c);border-right-color:transparent;animation:syncturn 1s linear infinite}
 .me-btn[data-sync]::before{content:"";position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:var(--r-full);border:2px solid var(--bg);background:var(--sync-c,var(--line-strong));box-sizing:border-box}
 .me-btn[data-sync="busy"]::before{inset:-5px;width:auto;height:auto;border:2px solid var(--sync-c);border-right-color:transparent;border-bottom-color:transparent;background:none;animation:syncturn 1s linear infinite}
 /* Which way (SY5): an arrow on the circle while it syncs, up sending, down receiving. */
@@ -582,9 +582,10 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .me-btn[data-dir="up"] .sdir::before{content:"↑"}
 .me-btn[data-dir="down"] .sdir::before{content:"↓"}
 .me-btn[data-dir="both"] .sdir::before{content:"⇅"}
+.tripcard .seen[hidden]{display:none}
 .tripcard .seen{display:block;margin-top:var(--sp-1);font:500 var(--fs-xs) var(--f-mono);color:var(--muted)}
 @keyframes syncturn{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion: reduce){ .me-btn[data-sync="busy"]::before,.sync-line small[data-kind="busy"] i{animation:none;border-style:dotted;border-color:var(--sync-c)} }
+@media (prefers-reduced-motion: reduce){ .me-btn[data-sync="busy"]::before,.sync-line small[data-kind="busy"] .sdot{animation:none;border-style:dotted;border-color:var(--sync-c)} }
 .acct{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 14px;flex-wrap:wrap}
 .acct .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 1rem var(--f-display);flex:none}
 .acct .who{display:grid;gap:2px;flex:1 1 140px;min-width:0}
@@ -843,10 +844,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .triptitle b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:650 var(--fs-xl)/1.15 var(--f-display);letter-spacing:-.02em}
 .triptitle .sel{flex:none;width:9px;height:13px;color:var(--muted)}
 .triptitle small{font:500 var(--fs-s)/1.3 var(--f-body);color:var(--muted)}
-.vt{flex:none;display:flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--surface)}
-.vt button{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
-.vt button[aria-pressed="true"]{background:var(--sel);color:var(--ink)}
-.vt svg{width:17px;height:17px}
 .strip .me-btn{width:36px;height:36px;margin-top:0}
 #days{gap:var(--sp-1);padding:var(--sp-1) 0 26px;margin-bottom:-24px}
 .dchip{flex:0 0 auto;min-width:var(--touch);display:grid;justify-items:center;gap:var(--sp-1);position:relative;padding:var(--sp-2) var(--sp-3) var(--sp-3);border-radius:var(--r-s);color:var(--muted);text-decoration:none;transition:background-color var(--dur-state) var(--ease)}
@@ -879,8 +876,25 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 
 /* The day as a map (M2–M7): the stage under the bar, the list scrolling under it. Always
    light (R11): the map's own tokens. */
-.mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));height:min(38dvh,360px);background:var(--map-bg);color-scheme:light;border-bottom:1px solid var(--line-strong);box-shadow:0 10px 18px -10px color-mix(in srgb,var(--map-ink) 70%,transparent)}
-.mapstage #live-slot,.mapstage .live{height:100%;border-radius:var(--r-none)}
+.mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));background:var(--map-bg);color-scheme:light;border-bottom:1px solid var(--line-strong);box-shadow:0 10px 18px -10px color-mix(in srgb,var(--map-ink) 70%,transparent)}
+/* The map in a box of its size (TM3), changed at once (resizing the map every frame made the
+   page lag, and the list must keep the stop read at its line, M10). */
+.mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden}
+.mapstage .live{height:100%;border-radius:var(--r-none)}
+/* The tab under the days (TM1): closed, "Map" to pull it down; open, at the map's bottom edge
+   with the day's title (the map covers the heading) and which of the three sizes. */
+.mapgrip{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);width:100%;min-height:var(--touch);padding:0 var(--sp-4);border:0;border-top:1px solid var(--line);background:var(--bg);
+  color:var(--muted);font:600 var(--fs-s) var(--f-body);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+.mapgrip:not(.open){position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;width:auto;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  margin-top:calc(-1 * var(--sp-5));margin-bottom:var(--sp-3);border-top:0;border-bottom:1px solid var(--line)}
+.mapgrip .mg-t{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapgrip.open .mg-t{display:block;color:var(--ink)}
+.mapgrip svg{width:16px;height:16px;flex:none}
+.mapgrip .mg-bar{flex:none;width:36px;height:5px;border-radius:var(--r-full);background:var(--line-strong)}
+.mapgrip .mg-dots{display:inline-flex;gap:4px;flex:none}
+.mapgrip .mg-dots span{width:6px;height:6px;border-radius:var(--r-full);background:var(--line)}
+.mapgrip .mg-dots span.on{background:var(--accent)}
+.mapstage.sketch .mapgrip{border-top:0;border-radius:var(--r-m);background:var(--surface)}
 .mapstage.sketch{position:static;height:auto;margin-inline:0;margin-top:0;padding:var(--sp-4);border-radius:var(--r-m);display:grid;gap:var(--sp-4);background:var(--surface);color-scheme:normal;border-bottom:0;box-shadow:none}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
@@ -904,8 +918,6 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
    to the end of the row. The toggle is no taller than the days: the bar keeps one size. */
 .drow{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
 .drow #days{flex:1 1 auto;min-width:0}
-.vt.off{display:none}
-.mapstage.big{height:min(72dvh,720px)}
 
 /* Search in the bar (S1–S6): the field in the title's place, ✕ for the lens, the circle
    of you; the results in a panel fixed under the bar, scrolling on its own. */
@@ -938,3 +950,26 @@ html{touch-action:pan-x pan-y}
 /* A part of the day (T2): the sun on its arc, then its name, on one line. */
 .when .tm.part{display:inline-flex;align-items:center;gap:var(--sp-2)}
 .when .tm.part svg{width:24px;height:14px;flex:none}
+
+/* Motion that says what happened (TM5–TM9): short, with the design system's durations
+   (tokens.css: 1 ms with Reduce motion); never in the way of the next tap. */
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop-in{from{opacity:0;transform:scale(.96)}}
+@keyframes toast-in{from{opacity:0;transform:translateY(14px)}}
+.sheet[open]{animation:rise var(--dur-enter) var(--ease)}
+.sheet[open]::backdrop,.ask[open]::backdrop{animation:fade var(--dur-enter) var(--ease)}
+.ask[open]{animation:pop-in var(--dur-state) var(--ease)}
+#toast:popover-open{animation:toast-in var(--dur-enter) var(--ease)}
+/* Another day slides in from its side (View Transitions, where there are). */
+html.vt-day #app{view-transition-name:day}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-old(day),::view-transition-new(day){animation-duration:var(--dur-enter);animation-timing-function:var(--ease)}
+::view-transition-old(day){animation-name:day-out}
+::view-transition-new(day){animation-name:day-in}
+@keyframes day-out{to{opacity:0;transform:translateX(-10%)}}
+@keyframes day-in{from{opacity:0;transform:translateX(10%)}}
+html[data-way="back"]::view-transition-old(day){animation-name:day-out-back}
+html[data-way="back"]::view-transition-new(day){animation-name:day-in-back}
+@keyframes day-out-back{to{opacity:0;transform:translateX(10%)}}
+@keyframes day-in-back{from{opacity:0;transform:translateX(-10%)}}

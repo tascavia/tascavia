@@ -287,17 +287,16 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 - **M1** The same sign in the list and on the map: a station, the stop's number in its
   kind's colour; done or skipped, empty and grey; chosen, larger, with a ring.
-- **M2** A view of the day (List | Map at the end of the row of days, on a day only:
-  elsewhere the days run to the end of the row; the bar keeps one size), not a panel: the map takes the
-  heading's place, right under the bar from the start, and stays there, still, while
-  the list scrolls under it.
+- **M2** The map is pulled down from under the days (TM1), on a day only: it takes the
+  heading's place, right under the bar, and stays there, still, while the list scrolls
+  under it. The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
   map. A stop's number in the list shows its pin; held, the number or the stop's name
   opens the map on it.
 - **M4** The lines are always there: full ahead, dots where you have been.
-- **M5** Two controls: my position (asked of the phone only then; it stays on the
-  phone), and larger or smaller (the choice kept, at once, not animated), which frames
-  the whole day again and pushes the list down: the stop looked at stays under the map.
+- **M5** One control on the map: my position (asked of the phone only then; it stays on
+  the phone). Its size is the tab's (TM3): each frames the whole day again and pushes the
+  list: the stop looked at stays under the map.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
   place: a row of their names, a tap shows that one. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
@@ -307,8 +306,15 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.
 - **M10** Under the bar, the map has an edge and a shadow: the list slides under it.
-  Larger or smaller, List or Map: the list is pushed, never covered, and the stop read
+  Another size, opened or closed: the list is pushed, never covered, and the stop read
   first stays at its line, just under the map or the bar.
+- **TM1** A tab under the days, always in the same place: closed it says "Map"; open, it is
+  the map's bottom edge and says the day's title (the map covers the heading) and the
+  size, as three dots.
+- **TM2** No List | Map in the bar.
+- **TM3** Three sizes, fixed: the heading's room (the list does not move), half the screen,
+  most of it. A tap goes to the next (from the third, closed); dragged down, bigger; up,
+  smaller; arrows the same. Kept. Between sizes at once (the stop read stays at its line, M10).
 
 ## A stop's form
 
@@ -414,6 +420,22 @@ phone's settings (`renderMe`). Tascavia's business: your travel agent is your AI
   policy, both linked), required. When they change, or for an account made before them, a
   sheet asks once a session, not over another sheet: Accept, Not now.
 
+## Motion
+
+Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-enter` 280 ms,
+`--ease`), only where it says what happened; never in the way of the next tap. With Reduce
+motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
+Never vibration, never bounces, never a swipe to change day (V5).
+
+- **TM4** The map opens downwards from under the days and closes back up (a reveal of the
+  box, `clip-path`: nothing below it moves meanwhile).
+- **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
+- **TM6** A stop unfolds what it has to say from its title, and folds it back.
+- **TM7** A tick pops.
+- **TM8** Another day slides in from its side, next or back (View Transitions: Safari 18,
+  Chrome; elsewhere at once).
+- **TM9** A message rises from the bottom.
+
 ## Sync
 
 With an account, the trips go to it by themselves; the traveller must see at once where
@@ -438,10 +460,10 @@ they are, above all when the app opens.
   "«Trip» updated", once.
 - **SY6** After a change here, only the trips with something to send go, four at a time;
   Sync now and a first opening go through all.
-- **SY7** Each trip's card on Trips says when it last agreed with the account ("Synced at
-  18:47"), or "Changes to send".
+- **SY7** The time is said once, at the top of Trips (and on You). A trip's card speaks only
+  of its own: "To send", "New changes", or "Updated 3 days ago" when more than a day.
 - **SY8** Only the open trip is fetched by the checks: another trip with something new is
-  marked on its card ("New changes: they come when you open it") and fetched when opened. A
+  marked on its card ("New changes") and fetched when opened. A
   trip new on the account comes at once, to be listed. My changes always go at once.
 
 ## Costs, your AI, devices
