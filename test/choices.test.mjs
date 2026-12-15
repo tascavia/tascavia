@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/choices.js";
 import { oldStopId } from "../js/ids.js";
-import { addAlternative, chooseOption, removeStop, moveGroup, choosePlan, updateStop, leaveGroup } from "../js/edit.js";
+import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup } from "../js/edit.js";
 import { applyChanges, outline, CHANGES } from "../js/changes.js";
 import { validateTrip } from "../js/trip.js";
 import { diffTrips } from "../js/diff.js";
@@ -61,6 +61,21 @@ test("choosing another option, removing options, moving one or the whole group",
   const away = updateStop(t, {date: D1, plan: null, id: n(1)}, leaveGroup(casa), {date: D2, plan: null}).trip;
   assert.equal(stopsOf(away, D2).find(s => s.id === n(1)).choice, undefined);
   assert.equal(groupsIn(stopsOf(away, D1)).get("Lunch").length, 2);
+});
+
+test("a group renamed: every option, the chosen one kept; never to a name the day has", () => {
+  const t = withLunch(), at = {date: D1, plan: null};
+  const out = renameGroup(t, at, "Lunch", "  Pranzo ");
+  assert.deepEqual(groupsIn(stopsOf(out, D1)).get("Pranzo").map(s => s.id).sort(), [ID("lunch"), n(1), n(2)].sort());
+  assert.equal(groupsIn(stopsOf(out, D1)).has("Lunch"), false);
+  assert.equal(chosenIn(groupsIn(stopsOf(out, D1)).get("Pranzo")).id, chosenIn(groupsIn(stopsOf(t, D1)).get("Lunch")).id);
+  assert.equal(stopsOf(t, D1).find(s => s.id === n(1)).choice, "Lunch");   // the trip given untouched
+  assert.equal(validateTrip(out).errors.length, 0);
+  assert.deepEqual(renameGroup(t, at, "Lunch", "Lunch"), t, "the same name: nothing changes");
+  const two = addAlternative(t, {date: D1, plan: null, id: ID("se")}, {title: "On foot", time: "10:00"}, "Morning", n(3)).trip;
+  assert.throws(() => renameGroup(two, at, "Lunch", "Morning"), /already has a group/);
+  assert.throws(() => renameGroup(t, at, "Lunch", " "), /needs a name/);
+  assert.throws(() => renameGroup(t, at, "Dinner", "Cena"), /no group/);
 });
 
 test("a name for a new group: lunch or dinner from the time of a place to eat, never one the list has", () => {

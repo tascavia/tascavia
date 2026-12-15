@@ -181,6 +181,19 @@ export function moveGroup(trip, {date, plan}, name, to){
   return out;
 }
 
+// The group `name` of a day (or of one of its plans) called `to`: every option of it. A
+// name another group of the list has is refused: the two would become one.
+export function renameGroup(trip, {date, plan}, name, to){
+  const out = clone(trip);
+  const list = listIn(out, date, plan), next = String(to || "").trim();
+  if(!next) throw new Error("the group needs a name");
+  if(next === name) return out;
+  if(list.some(s => groupOf(s) === next)) throw new Error(`the day already has a group "${next}"`);
+  if(!list.some(s => groupOf(s) === name)) throw new Error(`no group ${name}`);
+  for(const s of list) if(groupOf(s) === name) s.choice = next;
+  return out;
+}
+
 // The plan `id` chosen for the day, for everyone: the others not.
 export function choosePlan(trip, date, id){
   const out = clone(trip);

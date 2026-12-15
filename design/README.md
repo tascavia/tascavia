@@ -134,6 +134,9 @@ line changes colour at an interchange that shows the means and the times.
   order", booked), skipped (a dash; the name struck through; the route leaves it out).
 - **Stations**: to do (the kind's colour), done or skipped (empty, grey), to choose
   (dashed, no number), without a position (crossed, no number; a tap finds it).
+- **A group of alternatives** is a station like the others: drawn where the day goes to
+  it (its chosen option's place, so the numbers stay in order; still to choose, where its
+  first option is), and behind you its line turns to dots too.
 
 **One colour, one meaning, per shape.** Accent: now and the main action. City: the line.
 Kind of place: the station. Ink: text, and done. Yellow, green, red: attention, in
@@ -193,8 +196,11 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   says which the day goes with, and who can edit chooses it for everyone.
 - **P5** The group moves after me: mine stays; if the group comes to mine, or mine is
   deleted, the difference goes by itself.
-- **P6** Ticks and skips are mine too, on all my phones; a linked chat and a published
-  page see the group's plan only.
+- **P6** Ticks and skips are mine too, on all my phones; a published page sees the
+  group's plan only; a chat I linked reads my own ticks and skips (where I have been),
+  never anyone else's.
+- **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
+  a name the day already gives another group is refused.
 
 ## What the group sees
 
@@ -292,7 +298,9 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   phone), and larger or smaller (the choice kept, at once, not animated), which frames
   the whole day again and pushes the list down: the stop looked at stays under the map.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
-  place: a row of their names, a tap shows that one.
+  place: a row of their names, a tap shows that one. On the map, a finger moves the map
+  or nothing, never the list: between the names it is the map's, on a name or a control
+  it stays still.
 - **M6** Offline, the sketch by itself, in scale.
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
@@ -404,6 +412,22 @@ phone's settings (`renderMe`). Tascavia's business: your travel agent is your AI
 - **YO5** Signing up asks to accept the terms: a box (16 or older, terms of use, privacy
   policy, both linked), required. When they change, or for an account made before them, a
   sheet asks once a session, not over another sheet: Accept, Not now.
+
+## Sync
+
+With an account, the trips go to it by themselves; the traveller must see at once where
+they are, above all when the app opens.
+
+- **SY1** The circle of you carries a sign: turning (syncing, or a change on its way: it
+  goes within seconds), green (synced), amber (offline: the changes wait), red (it did not
+  work, or a trip was refused), grey (not synced yet since the app opened). Its words go
+  with the circle's name for screen readers. On You it is only the way back.
+- **SY2** In words, with the same sign, on You under the account and on Trips: "Synced at
+  14:52" (another day: "Synced on Dec 14, 22:10"), "Syncing…", "Offline: your changes go
+  when the connection is back", "Sync did not work: it will try again · Synced at …";
+  Sync now beside it.
+- **SY3** The time of the last sync is kept on the phone: said as soon as the app opens,
+  before the first sync ends; forgotten at sign-out.
 
 ## Costs, your AI, devices
 

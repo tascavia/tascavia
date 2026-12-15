@@ -15,7 +15,7 @@ import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
 import { openSheet, copyText } from "./sheet.js";
-import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, leaveGroup, choosePlan } from "./edit.js";
+import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
 import { convert, monthsFor, formatMoney, formatRate, symbolOf, homeOf, currencies, currencyName } from "./money.js";
 import { keptRates, fetchMonth } from "./rates.js";
@@ -149,6 +149,7 @@ const S = {
   account: null,          // the sharing service's account on this phone ({id, handle, …}), or null
   sync: "",               // "", "busy", "ok", "partial", "offline", "error": the last sync with the service
   syncErrors: new Map(),  // trip id → why it did not sync (the others did), until the next sync
+  syncedAt: 0,            // when a sync last went through (kept: said as soon as the app opens)
   hidden: new Set(),      // trips of the account taken off this phone only: not downloaded again
   drafts: {},             // what the traveller wrote for an assistant: {new: "…", "edit:<trip id>": "…"}
   openDetails: new Set(), // folded sections opened (data-keep), kept open when the page is drawn again
@@ -899,13 +900,18 @@ function editStop(stopId){
   const ref = {date: d.date, plan: here.planId, id: stop.id};
   // What the traveller paid there for themselves: the form shows the first one.
   const paid = atStop(privOf(), d.date, stop.id)[0] || null;
+  // An option of a group: the group's name can be changed in the form, for all of them.
+  const g = groupOf(stop), mates = g ? groupsIn(list).get(g) : null;
   openStopEditor({...editorBase(), money: moneyOptions(), dayIndex: here.dayIndex, planId: here.planId, stop,
     privateCost: paid && {cost: paid.cost, currency: paid.currency},
-    onSave: async ({stop: next, date, plan, newDay, priv: cost}) => {
+    group: mates ? {name: g, others: mates.filter(x => x !== stop).map(x => x.title)} : undefined,
+    onSave: async ({stop: next, date, plan, newDay, priv: cost, group: name}) => {
       // An option of a group moved to another day or plan: only it (it leaves the group),
       // or the whole group?
-      const g = groupOf(stop), moved = date !== ref.date || (plan || null) !== (ref.plan || null);
+      const moved = date !== ref.date || (plan || null) !== (ref.plan || null);
       const options = g && moved ? groupsIn(list).get(g) : null;
+      const rename = mates && name && name !== g ? name : null;
+      if(rename && !moved && list.some(x => groupOf(x) === rename)){ toast(t("groupTaken", {g: rename})); return; }
       let how = "one";
       if(options){
         how = await ask({title: t("altMoveTitle", {s: stop.title, g}), text: t("altMoveText"),
@@ -915,14 +921,17 @@ function editStop(stopId){
       await applyEdit(tr => {
         if(how === "all"){
           const there = updateStop(tr, ref, next).trip;
-          const out = moveGroup(withDay(there, newDay), ref, g, {date, plan});
+          const grouped = moveGroup(withDay(there, newDay), ref, g, {date, plan});
+          const out = rename ? renameGroup(grouped, {date, plan}, g, rename) : grouped;
           const marks = options.map(o => ({date: ref.date, plan: ref.plan, from: o.id, to: o.id, toDate: date, toPlan: plan}));
           const priv = setAtStop(followStops(privOf(), marks), out, cost ? ownerNow() : "", {date, stop: ref.id, title: next.title}, cost, paid && paid.id);
           return {trip: out, marks, priv};
         }
         const leaving = options ? leaveGroup(next) : next;
         const out = updateStop(withDay(tr, newDay), ref, leaving, {date, plan});
-        const trip1 = options ? tidyIn(out.trip, ref) : out.trip;
+        const kept = options ? tidyIn(out.trip, ref) : out.trip;
+        // Not moved: the name, if changed, for the whole group (moved alone, it leaves it).
+        const trip1 = rename && !options ? renameGroup(kept, ref, g, rename) : kept;
         const marks = [{date: ref.date, plan: ref.plan, from: ref.id, to: out.ref.id, toDate: date, toPlan: plan}];
         const priv = setAtStop(followStops(privOf(), marks), trip1, cost ? ownerNow() : "", {date, stop: out.ref.id, title: next.title}, cost, paid && paid.id);
         return {trip: trip1, marks, priv};
@@ -1134,14 +1143,17 @@ function drawMeButton(r){
   // On You, the circle is the way back (no Back link: the bar is there, or nothing else is).
   const here = r.name === "me";
   b.href = here ? "#" : "#me";
-  b.setAttribute("aria-label", here ? t("back") : t("meTitle") + (u ? " · @" + u.handle : ""));
-  b.title = here ? t("back") : t("meTitle");
+  b.dataset.label = here ? t("back") : t("meTitle") + (u ? " · @" + u.handle : "");
+  b.dataset.tip = here ? t("back") : t("meTitle");
+  b.setAttribute("aria-label", b.dataset.label);
+  b.title = b.dataset.tip;
   b.classList.toggle("on", here);
   // Without the bar it goes on the page itself, top right.
   const float = !trip();
   b.classList.toggle("float", float);
   if(float && b.parentElement !== document.body) document.body.appendChild(b);
   if(!float && b.parentElement === document.body) document.querySelector(".strip .tbar").appendChild(b);
+  showSync();
 }
 
 // The bar of days: an edge once the page has scrolled under it, and a fade on each side
@@ -1230,7 +1242,7 @@ function openAssistant(){
 // in the chat: a newer one tells it to read the guide again. Only on a published copy.
 const appVersion = () => (/^\d+\.\d+\.\d+/.exec(S.version) || [""])[0];
 const versionLine = () => appVersion() ? "\n\n" + t("aiVersion", {v: appVersion(), url: llmsUrl()}) : "";
-const aiEditMessage = () => changesBrief() + "\n\n" + outline(S.rec.trip, privOf()) + versionLine() + "\n\n" + t("aiEditPrompt") +
+const aiEditMessage = () => changesBrief() + "\n\n" + outline(S.rec.trip, privOf(), S.state) + versionLine() + "\n\n" + t("aiEditPrompt") +
   "\n" + t("aiEditLine", {x: (S.drafts["edit:" + S.rec.id] || "").trim() || t("aiEditPh")});
 
 // What the traveller writes for an assistant stays on the phone (a draft per new trip,
@@ -1413,10 +1425,56 @@ function accountSection(){
     </nav>`;
 }
 
-// On Trips, signed in: whether the trips agree with the account, and Sync now.
+// Trips with something this phone has not sent yet: a version, ticks, private expenses.
+const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id
+  || (r.share.role !== "read" && r.share.head !== r.trip.version.id)
+  || canonical(r.priv || null) !== canonical(r.share.privBase || null)
+  || !!(r.share.groupPending && ["done", "skipped"].some(k => Object.keys(r.share.groupPending[k] || {}).length)));
+
+// When the last sync went through, in words: the time today, else the day too.
+function syncedWhen(at){
+  const d = new Date(at), today = new Date().toDateString() === d.toDateString();
+  const time = new Intl.DateTimeFormat(getLang(), {hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).format(d);
+  return today ? t("syncedToday", {t: time}) : t("syncedOn", {t: new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short"}).format(d) + ", " + time});
+}
+
+// Where the trips are with the account (SY1–SY3), from the moment the app opens: syncing,
+// synced (and when), waiting (offline, or changes to send), or not working. kind: busy,
+// ok, wait, err, idle (not synced yet since the app opened).
+function syncState(){
+  if(!hasService() || !S.account) return null;
+  const when = S.syncedAt ? syncedWhen(S.syncedAt) : t("syncNever"), waiting = S.records.some(unsent);
+  if(S.sync === "busy") return {kind: "busy", text: t("syncBusy")};
+  if(!S.online) return {kind: "wait", text: waiting ? t("syncOfflineWaiting") : `${t("syncOffline")} · ${when}`};
+  if(S.sync === "error") return {kind: "err", text: `${t("syncError")} · ${when}`};
+  if(S.sync === "partial") return {kind: "err", text: t("syncPartial", {n: S.syncErrors.size})};
+  // Online, a change goes within seconds (syncSoon): said as on its way.
+  if(waiting) return {kind: "busy", text: t("syncWaiting")};
+  if(S.sync === "ok") return {kind: "ok", text: when};
+  return {kind: "idle", text: when};
+}
+
+// The circle at the top right says it (SY1): a sign on it, the words for screen readers
+// and on a long look (title); You and Trips say it in words.
+function showSync(){
+  const b = document.getElementById("me-btn"), st = syncState();
+  if(!b) return;
+  if(st) b.dataset.sync = st.kind; else delete b.dataset.sync;
+  // On You it is the way back, and You says it in words.
+  const said = st && !b.classList.contains("on") ? " · " + st.text : "";
+  if(b.dataset.label) b.setAttribute("aria-label", b.dataset.label + said);
+  if(b.dataset.tip) b.title = b.dataset.tip + said;
+  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector("span").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; });
+  document.querySelectorAll('[data-act="sync"]').forEach(x => { x.disabled = S.sync === "busy"; });
+}
+
+function forgetSynced(){ S.syncedAt = 0; store.delKV("share:syncedAt").catch(() => {}); }
+
+// On Trips and You, signed in: whether the trips agree with the account, and Sync now.
 function syncLine(){
-  if(!hasService() || !S.account) return "";
-  return `<section class="sync-line"><small data-sync="${esc(S.sync)}">${esc(t({busy: "syncBusy", ok: "syncOk", partial: "syncPartial", offline: "syncOffline", error: "syncError"}[S.sync] || "signedIn", {n: S.syncErrors.size}))}</small>` +
+  const st = syncState();
+  if(!st) return "";
+  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}"><i aria-hidden="true"></i><span>${esc(st.text)}</span></small>` +
     `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button>` +
     (S.hidden.size ? `<button type="button" class="btn small" data-act="unhide">${esc(t("hiddenBack", {n: S.hidden.size}))}</button>` : "") + `</span></section>`;
 }
@@ -1432,6 +1490,7 @@ function renderMe(){
   <h1>${esc(t("meTitle"))}</h1>
   ${errorBox()}
   ${accountSection()}
+  ${syncLine()}
   <h2 class="part">${esc(t("settings"))}</h2>
   <div class="srows">
     ${meRow("lang", t("language"), lang, langPicker())}
@@ -1477,6 +1536,7 @@ function syncNow(){
   if(!hasService() || !S.account || !S.online) return Promise.resolve();
   if(syncing){ syncAgain = true; return syncing; }
   S.sync = "busy";
+  showSync();
   syncing = (async () => {
     // What the screen shows of the trips: a new version, or ticks come from another phone or
     // the group (their marks), redraws it.
@@ -1536,12 +1596,15 @@ function syncNow(){
       // A new phone: nothing open yet, the trips just arrived: one is opened, so they show.
       if(!S.rec && S.records.length) await openRecord(S.records[S.records.length - 1]);
       S.sync = errors.size ? "partial" : "ok";
+      S.syncedAt = Date.now();
+      store.setKV("share:syncedAt", S.syncedAt).catch(() => {});
       if(!termsAsked){ termsAsked = true; checkTerms(); }
     }catch(e){
       S.sync = e && e.status === 0 ? "offline" : "error";
       if(e && e.status === 401){ S.account = null; }
     }finally{
       syncing = null;
+      showSync();
       const after = shownNow();
       if(after !== before || route().name === "trips" || !document.querySelector(".stop, .tripcard")) renderKeepingFocus();
       if(syncAgain){ syncAgain = false; syncSoon(500); }
@@ -1586,7 +1649,7 @@ async function accountActions(what){
   if(what === "devices") again(await openDevices({toast, save: handOver, handle: S.account.handle}));
   else if(what === "chats") again(await openLinkedApps(toast));
   else if(what === "export") exportMyData();
-  else if(what === "signout"){ await signOut(); S.account = null; S.sync = ""; termsAsked = false; render(); toast(t("signedOut")); }
+  else if(what === "signout"){ await signOut(); S.account = null; S.sync = ""; forgetSynced(); termsAsked = false; render(); toast(t("signedOut")); }
   else if(what === "delete") removeAccount();
 }
 
@@ -1610,7 +1673,7 @@ async function removeAccount(){
   try{ if(!(await deleteAccount(handle))) return; }
   catch(e){ toast(accountError(e)); return; }
   for(const rec of S.records.filter(r => r.share)){ const {share, ...rest} = rec; await keepSynced(rest); }
-  S.account = null; S.sync = ""; S.syncErrors = new Map(); S.hidden.clear();
+  S.account = null; S.sync = ""; S.syncErrors = new Map(); S.hidden.clear(); forgetSynced();
   await store.delKV("share:hidden").catch(() => {});
   render();
   toast(t("accountDeleted"));
@@ -2488,8 +2551,11 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
       continue;
     }
     if(drawn.has(g)) continue;
-    drawn.add(g);
     const options = groups.get(g), chosen = chosenIn(options), others = options.filter(o => o !== chosen);
+    // Chosen: the group sits where the day goes to it, its number's place (an option at
+    // another time would put it out of order); still to choose, where its first option is.
+    if(chosen && s !== chosen) continue;
+    drawn.add(g);
     // Chosen only for me (P3): marked, the group's named.
     const theirs = options.find(o => o.theirs);
     // Who goes where, of those who show it (G2, G7).
@@ -2500,6 +2566,8 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // Where the group sits in the day: the chosen option's place, or the next stop's.
     const at = all.indexOf(s), nx = list.findIndex(x => all.indexOf(x) > at), slot = chosen ? list.indexOf(chosen) : nx < 0 ? list.length : nx;
     const gid = "grp-" + (++uid);
+    // Behind now, like the stops before the next one: its line dotted (R14).
+    const behind = now.today && (now.next < 0 || slot < now.next) ? " past" : "";
     // Its options, a choice to make: one tap chooses (R1), asking first on a shared trip (A9).
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
@@ -2509,13 +2577,13 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
       // costs leave it out until one is chosen.
-      html += `<li class="group pending"><div class="ghead"><div class="rail"><span class="nb q" role="img" aria-label="${esc(t("altPendingSig"))}"></span></div><div class="body">` +
+      html += `<li class="group pending${behind}"><div class="ghead"><div class="rail"><span class="nb q" role="img" aria-label="${esc(t("altPendingSig"))}"></span></div><div class="body">` +
         `${options[0].time ? `<p class="when">${timeHTML(options[0].time)}</p>` : ""}<h2 class="tt"><span class="gname">${esc(g)}</span></h2>` +
         `<p class="where">${esc(t("altOptions", {n: options.length}))}${groupRange(options)}</p><p class="sigline">${sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")})}</p></div></div>${options_}</li>`;
     }else if(opened){
-      html += `<li class="group open"><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
+      html += `<li class="group open${behind}"><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
     }else{
-      html += `<li class="group${slot === now.next ? " next" : ""}"><p class="gh"><b>${esc(g)}</b>${mark(chosen)}</p>${stopEl(chosen, slot, {group: g, chosen: true}, "div")}` +
+      html += `<li class="group${slot === now.next ? " next" : ""}${behind}"><p class="gh"><b>${esc(g)}</b>${mark(chosen)}</p>${stopEl(chosen, slot, {group: g, chosen: true}, "div")}` +
         (chosen.mine ? `<p class="theirs">${esc(t("altTheirsLine", {s: theirs ? optionLabel(theirs) : t("altPendingSig")}))}${theirs && at_(theirs).length ? " · " + esc(namesShort(at_(theirs))) : ""}</p>` : "") +
         (elsewhere.length ? `<p class="theirs">${esc(t("groupElsewhere", {who: namesShort(elsewhere)}))}</p>` : "") +
         `<button type="button" class="alts-line" data-group="${esc(key)}" aria-expanded="false" aria-label="${esc(t("altOthers", {s: others.map(o => o.title).join(", ")}))}"><span class="plus" aria-hidden="true">+${others.length}</span><span class="names" aria-hidden="true">${esc(others.map(o => o.title).join(" · "))}</span></button></li>`;
@@ -3410,6 +3478,8 @@ async function start(){
     S.account = ((await shareSession()) || {}).user || null;
     const hidden = await store.getKV("share:hidden");
     if(Array.isArray(hidden)) S.hidden = new Set(hidden);
+    const at = await store.getKV("share:syncedAt");
+    if(typeof at === "number") S.syncedAt = at;
   }
   {
     const drafts = await store.getKV("drafts");

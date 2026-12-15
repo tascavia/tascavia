@@ -565,7 +565,19 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .acct.me .av{width:64px;height:64px;font-size:1.6rem}
 .acct .av svg{width:24px;height:24px}
 .sync-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
-.sync-line small{font:500 .78rem var(--f-mono);color:var(--muted)}
+.sync-line small{display:inline-flex;align-items:center;gap:var(--sp-2);font:500 .78rem var(--f-mono);color:var(--muted)}
+/* Where the trips are with the account (SY1–SY3): the same sign on the circle of you and
+   beside the words. ok: green; busy: turning; wait (offline): amber; err: red; idle: grey. */
+.sync-line small i{flex:none;width:10px;height:10px;border-radius:var(--r-full);background:var(--sync-c,var(--line-strong))}
+[data-sync="ok"],[data-kind="ok"]{--sync-c:var(--ok)}
+[data-sync="wait"],[data-kind="wait"]{--sync-c:var(--warn)}
+[data-sync="err"],[data-kind="err"]{--sync-c:var(--err)}
+[data-sync="busy"],[data-kind="busy"]{--sync-c:var(--accent)}
+.sync-line small[data-kind="busy"] i{background:none;border:2px solid var(--sync-c);border-right-color:transparent;animation:syncturn 1s linear infinite}
+.me-btn[data-sync]::before{content:"";position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:var(--r-full);border:2px solid var(--bg);background:var(--sync-c,var(--line-strong));box-sizing:border-box}
+.me-btn[data-sync="busy"]::before{inset:-5px;width:auto;height:auto;border:2px solid var(--sync-c);border-right-color:transparent;border-bottom-color:transparent;background:none;animation:syncturn 1s linear infinite}
+@keyframes syncturn{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion: reduce){ .me-btn[data-sync="busy"]::before,.sync-line small[data-kind="busy"] i{animation:none;border-style:dotted;border-color:var(--sync-c)} }
 .acct{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 14px;flex-wrap:wrap}
 .acct .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 1rem var(--f-display);flex:none}
 .acct .who{display:grid;gap:2px;flex:1 1 140px;min-width:0}
@@ -780,6 +792,7 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .group .theirs{margin:0;padding:0 var(--sp-4) var(--sp-3) calc(var(--sp-3) + var(--rail) + var(--sp-4));font-size:var(--fs-s);color:var(--muted)}
 .group.pending{border:1.5px dashed var(--line-strong)}
 .group.pending::before{background:repeating-linear-gradient(to bottom,var(--c) 0 6px,transparent 6px 11px);opacity:.6}
+.stops > .group.past::before{background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center top/var(--line-w) 7px repeat-y;opacity:1}
 .ghead{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);column-gap:var(--sp-4);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-3)}
 .ghead .rail{display:grid;justify-items:center;align-content:start;padding-top:19px}
 .ghead .gname{font-weight:600}
@@ -865,7 +878,10 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
 .mbtn svg{width:19px;height:19px}
-.mapstage .zchips{position:absolute;left:var(--sp-4);bottom:var(--sp-4);right:calc(var(--touch) + var(--sp-6));z-index:2;display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.mapstage .zchips{position:absolute;left:var(--sp-4);bottom:var(--sp-4);right:calc(var(--touch) + var(--sp-6));z-index:2;display:flex;flex-wrap:wrap;gap:var(--sp-2);pointer-events:none}
+/* Between the chips is the map: a finger there moves the map, not the list under it. */
+.mapstage .zchips > *{pointer-events:auto}
+.mapstage .zchip,.mapstage .mbtn{touch-action:none}
 .mapstage .zchip{min-height:36px;padding:0 var(--sp-4);border:0;border-radius:var(--r-full);background:var(--map-card);color:var(--map-ink);font:600 var(--fs-s) var(--f-body);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
 .mapstage + .stops,.mapstage + .seg{margin-top:var(--sp-2)}
 .stops .picked{box-shadow:0 0 0 2px var(--ink);box-shadow:0 0 0 2px var(--ink),0 8px 20px -12px color-mix(in srgb,var(--ink) 35%,transparent);border-color:transparent}

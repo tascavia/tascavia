@@ -57,6 +57,9 @@ const formActions = go => `<div class="sheet-actions fixed"><span class="grow"><
  *                               `template` gives the day, time and kind to start from
  *   template                    {time, type}: the new stop's fields to start from
  *   onSave(…, group)            with an alternative, the group's name as written
+ *   group                       {name, others}: the stop changed is an option of the group
+ *                               `name`, with the options `others` (their titles): its name
+ *                               can be changed here, for every option; onSave gets `group`
  */
 export function openStopEditor(o){
   let dlg;
@@ -75,6 +78,9 @@ export function openStopEditor(o){
   };
   const s0 = o.stop || o.template || {};
   const alt = !editing && o.alternative ? o.alternative : null;
+  // An option of a group, changed: the group's name, for all its options.
+  const grp = editing && o.group ? {group: o.group.name, fixed: false, of: s0.title, others: o.group.others} : null;
+  const named = alt || grp;
   const closed0 = Array.isArray(s0.closed) ? s0.closed : [];
   const tripCurrency = o.trip.currency || "";
   // Two costs at most: what the trip pays there, and what only the traveller pays.
@@ -149,10 +155,10 @@ export function openStopEditor(o){
       <div class="hits" data-hits hidden></div>
       <div class="live mini" data-hit-map hidden><div class="msg">${esc(t("mapLoading"))}</div></div>
     </div>
-    ${alt ? `<div class="field">
+    ${named ? `<div class="field">
       <label for="stop-group">${esc(t("fGroup"))}</label>
-      <input id="stop-group" type="text" required value="${esc(alt.group)}"${alt.fixed ? " readonly" : ""}>
-      <p class="foot">${esc(t("fGroupHelp", {s: [alt.of, ...(alt.others || [])].join(", ")}))}</p>
+      <input id="stop-group" type="text" required maxlength="60" value="${esc(named.group)}"${named.fixed ? " readonly" : ""}>
+      <p class="foot">${esc(t(grp ? "fGroupHelpAll" : "fGroupHelp", {s: (grp ? named.others : [named.of, ...(named.others || [])]).join(", ")}))}</p>
     </div>` : ""}
 
     <div class="field">
@@ -557,7 +563,7 @@ export function openStopEditor(o){
     const newDay = day.isNew ? (day.city ? {date: day.date, city: day.city} : {date: day.date}) : null;
     o.onSave({stop, date: day.date, plan: day.plans ? $("#stop-plan").value : null, newDay,
       priv: priv ? {cost: priv.cost, currency: priv.currency !== tripCurrency ? priv.currency : undefined} : null,
-      ...(alt ? {group: $("#stop-group").value.trim() || alt.group} : {})});
+      ...(named ? {group: $("#stop-group").value.trim() || named.group} : {})});
   });
 
   fillPlans();
