@@ -61,24 +61,31 @@ export const isChanges = data => isObj(data) && data.format === CHANGES;
 /**
  * The trip in a few lines per day, for an assistant asked to change it: dates, cities,
  * titles, and each stop's id, time, title, kind, way of travelling and cost; then the
- * expenses, and the traveller's private ones when `priv` has any. Descriptions and
+ * expenses, and the traveller's private ones when `priv` has any; with `marks` (their
+ * ticks: {done, skipped}), each stop they did or skipped says so. Descriptions and
  * positions stay out: the assistant does not need them to say what to change.
  */
-export function outline(trip, priv = null){
-  const stop = (s, list) => {
+export function outline(trip, priv = null, marks = null){
+  // The traveller's own ticks and skips (js/private.js, "date|plan|id"): where they have
+  // been, and what they let go.
+  const mark = (d, p, s) => !marks || !s.id ? null : marks.done && marks.done[`${d.date}|${p || ""}|${s.id}`] ? "done"
+    : marks.skipped && marks.skipped[`${d.date}|${p || ""}|${s.id}`] ? "skipped" : null;
+  const stop = (s, list, d, p) => {
     const g = groupOf(s), inGroup = g && groupsIn(list).has(g);
-    const extra = [s.type, inGroup && `${g}: ${s.chosen === true ? "chosen" : "option"}`, s.travel && "by " + s.travel, s.booking && "booking " + s.booking, s.closed && "closed " + s.closed.join(" "),
+    const extra = [mark(d, p, s), s.type, inGroup && `${g}: ${s.chosen === true ? "chosen" : "option"}`, s.travel && "by " + s.travel, s.booking && "booking " + s.booking, s.closed && "closed " + s.closed.join(" "),
       s.cost !== undefined && `cost ${s.cost}${s.currency ? " " + s.currency : ""}`, s.lat === undefined && "no position"].filter(Boolean);
     return `[${s.id}] ${s.time ? s.time + " " : ""}${s.title}${extra.length ? " (" + extra.join(", ") + ")" : ""}`;
   };
   const stay = d => !d.stay ? "" : ` · night: ${typeof d.stay === "string" ? d.stay : d.stay.name}`;
   const n = trip.days.length;
   const lines = [`Trip "${trip.title}", id ${trip.id}${trip.version ? `, version ${trip.version.id}` : ""}, ${n} day${n === 1 ? "" : "s"}${trip.currency ? `, costs in ${trip.currency}` : ""}.`];
+  if(marks && ["done", "skipped"].some(k => marks[k] && Object.keys(marks[k]).length))
+    lines.push(`"done" and "skipped" are the traveller's own ticks: where they have been, and what they let go.`);
   for(const d of trip.days){
     lines.push("", `${d.date}${d.city ? " · " + d.city : ""}${d.title ? " · " + d.title : ""}${stay(d)}`);
     for(const n of d.notes || []) lines.push(`  note: ${n}`);
-    if(d.plans) for(const p of d.plans){ lines.push(`  plan [${p.id}] ${p.name}${p.chosen === true ? " (chosen)" : ""}:`); p.stops.forEach(s => lines.push("    " + stop(s, p.stops))); }
-    else d.stops.forEach(s => lines.push("  " + stop(s, d.stops)));
+    if(d.plans) for(const p of d.plans){ lines.push(`  plan [${p.id}] ${p.name}${p.chosen === true ? " (chosen)" : ""}:`); p.stops.forEach(s => lines.push("    " + stop(s, p.stops, d, p.id))); }
+    else d.stops.forEach(s => lines.push("  " + stop(s, d.stops, d, null)));
   }
   if(trip.expenses && trip.expenses.length){
     lines.push("", "Expenses outside the stops:");
