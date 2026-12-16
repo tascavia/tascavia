@@ -29,7 +29,7 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
   unfolds what it has to say, a tick pops, another day slides in from its side, a message
   rises; short (at most 280 ms) and never in the way. With Reduce motion everything is at
-  once, as before. On iPhones the day's slide needs iOS 18; before it changes at once.
+  once, as before.
 - **A day's plans can be renamed**: the day's form has their names ("Plans").
 
 ## 5.1.0

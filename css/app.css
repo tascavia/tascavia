@@ -961,15 +961,3 @@ html{touch-action:pan-x pan-y}
 .sheet[open]::backdrop,.ask[open]::backdrop{animation:fade var(--dur-enter) var(--ease)}
 .ask[open]{animation:pop-in var(--dur-state) var(--ease)}
 #toast:popover-open{animation:toast-in var(--dur-enter) var(--ease)}
-/* Another day slides in from its side (View Transitions, where there are). */
-html.vt-day #app{view-transition-name:day}
-::view-transition-old(root),::view-transition-new(root){animation:none}
-::view-transition-old(day),::view-transition-new(day){animation-duration:var(--dur-enter);animation-timing-function:var(--ease)}
-::view-transition-old(day){animation-name:day-out}
-::view-transition-new(day){animation-name:day-in}
-@keyframes day-out{to{opacity:0;transform:translateX(-10%)}}
-@keyframes day-in{from{opacity:0;transform:translateX(10%)}}
-html[data-way="back"]::view-transition-old(day){animation-name:day-out-back}
-html[data-way="back"]::view-transition-new(day){animation-name:day-in-back}
-@keyframes day-out-back{to{opacity:0;transform:translateX(10%)}}
-@keyframes day-in-back{from{opacity:0;transform:translateX(-10%)}}
