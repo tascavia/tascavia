@@ -323,6 +323,11 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   another kind (Google's key, the language of its names): with Google, each map made is a
   billed load, and moving, zooming or drawing on it is not. Far away (another city, another
   trip): a jump, never a flight (a flight loads the tiles of every zoom on the way).
+  Drawn as little as possible, and counted in the tests: the day's pins and lines drawn
+  again only when what they show changed (not for a version that changed a description,
+  a sync, a stop opened, the page drawn again); a tick changes only the dashes; the map's
+  size changes only at rest (before the drawer grows, after it shrinks), never while it
+  moves.
 - **M10** Under the bar, the map has an edge and a shadow: the list slides under it.
   Another size, opened or closed: the list is pushed, never covered, and the stop read
   first stays at its line, just under the map or the bar.

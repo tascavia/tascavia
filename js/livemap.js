@@ -222,7 +222,9 @@ async function drawOsm(canvas, onPick){
   };
   map.on("style.load", addRoute);
   if(map.isStyleLoaded()) addRoute();
+  let marked = null;   // what is dashed, as text: the same again is not set again
   const draw = d => {
+    marked = null;
     for(const x of [...pins, ...marks]) x.m.remove();
     ({zones, color, paint} = d);
     route = routeOf(zones);
@@ -262,11 +264,15 @@ async function drawOsm(canvas, onPick){
   map.on("idle", () => { canvas.dataset.ready = "1"; });
   const mark = fn => {
     gone = fn;
+    const now = route.map(leg => +legGone(leg, gone)).join("") + "|" + pins.map(p => +pinGone(p.pt, gone)).join("");
+    if(now === marked) return false;
+    marked = now;
     say();
     const src = map.getSource("route");
     if(src) src.setData(lines());
     marks.forEach(k => k.el.classList.toggle("gone", legGone(k.leg, gone)));
     pins.forEach(p => p.el.classList.toggle("gone", pinGone(p.pt, gone)));
+    return true;
   };
   // Framed in the part seen: `hidden` pixels at the bottom are under the drawer's edge.
   const fit = (zi, hidden = 0) => {
@@ -296,7 +302,8 @@ async function drawOsm(canvas, onPick){
   // Its new height (`dh` taller below, or shorter): resized keeping its centre, then moved so
   // that its top stays where it was, and drawn again at once (an emptied canvas shows for a
   // frame otherwise, black on an iPhone).
-  const stretch = dh => { map.resize(); if(dh) map.panBy([0, dh / 2], {animate: false}); map.redraw(); };
+  // `dh` null: the same height, the map only put back on the page (drawn again, the same).
+  const stretch = dh => { if(dh !== null) map.resize(); if(dh) map.panBy([0, dh / 2], {animate: false}); map.redraw(); };
   return {draw, fit, mark, showRoute, focus, locate, stretch, destroy: () => map.remove()};
 }
 
@@ -343,7 +350,9 @@ async function drawGoogle(canvas, key, onPick, at){
   // Google has no dashed lines: a dashed leg is an invisible line that repeats a short stroke.
   const solid = leg => ({strokeOpacity: leg.bridge ? 0.55 : 0.75, strokeWeight: leg.bridge ? 3 : 4, icons: []});
   const dashed = leg => ({strokeOpacity: 0, strokeWeight: leg.bridge ? 3 : 4, icons: [{icon: {path: "M 0,-1 0,1", strokeOpacity: 0.55, strokeWeight: leg.bridge ? 3 : 4, scale: 1.5}, offset: "0", repeat: "13px"}]});
+  let marked = null;
   const draw = d => {
+    marked = null;
     drawn.forEach(x => x.setMap(null));
     drawn.length = legs.length = pins.length = marks.length = 0;
     info.close();
@@ -395,9 +404,13 @@ async function drawGoogle(canvas, key, onPick, at){
     gm.event.addListenerOnce(map, "idle", () => { if(map.getZoom() > 16) map.setZoom(16); });
   };
   const mark = gone => {
+    const now = legs.map(l => +legGone(l, gone)).join("") + "|" + pins.map(p => +pinGone(p.pt, gone)).join("");
+    if(now === marked) return false;
+    marked = now;
     legs.forEach(l => l.line.setOptions(legGone(l, gone) ? dashed(l) : solid(l)));
     marks.forEach(m => m.el.classList.toggle("gone", legGone(m.leg, gone)));
     pins.forEach(p => p.el.classList.toggle("gone", pinGone(p.pt, gone)));
+    return true;
   };
   const showRoute = on => {
     routeOn = on;
@@ -422,7 +435,7 @@ async function drawGoogle(canvas, key, onPick, at){
     if(map.getZoom() < 15) map.setZoom(15);
   };
   // Google resizes by itself, keeping the centre: moved the same way.
-  const stretch = dh => { if(dh) map.panBy(0, dh / 2); };
+  const stretch = dh => { if(dh) map.panBy(0, dh / 2); };   // its tiles are elements: nothing to draw again
   return {draw, fit, mark, showRoute, focus, locate, stretch, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); if(me) me.setMap(null); }};
 }
 
@@ -438,8 +451,12 @@ async function drawGoogle(canvas, key, onPick, at){
  *   painter in js/geo.js; without it, `color`); frame: the day framed again (another day,
  *   plan or trip), else the view stays where it is. Far away: a jump, never a flight.
  * setRoute hides or shows the lines (and the travel icons on them); setMarks dashes what
- *   is behind.
+ *   is behind: given after show, for the day shown (set again only when it changed).
  */
+/** What the maps did since the page opened, for the tests (design/README.md, M11): maps
+ * made, days drawn, sizes changed, dashes set. */
+export const counted = {maps: 0, draws: 0, resizes: 0, marks: 0};
+
 export function createLiveMap({googleKey, onNotice, onPick = null, seen = null}){
   const el = document.createElement("div");
   el.className = "live";
@@ -451,9 +468,15 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
   const keepTop = () => {
     const h = el.offsetHeight;
     if(!impl || !h) return;
-    impl.stretch(drawnH ? h - drawnH : 0);
+    if(h !== drawnH) counted.resizes++;
+    impl.stretch(h === drawnH ? null : drawnH ? h - drawnH : 0);
     drawnH = h;
   };
+  // What was drawn, as text: the same day again (a version that changed something else, a
+  // sync) is not drawn again; with Google, its pins and lines stay as they are.
+  let shape = "";
+  const draw = d => { shape = JSON.stringify([d.zones, d.color]); counted.draws++; impl.draw(d); };
+  const mark = () => { if(impl.mark(gone)) counted.marks++; };
   let gone = () => false;   // which stops are done or skipped; kept so a map that loads late still shows them
   let routeOn = true, pending = null;   // the same for the lines, and a pin to show once drawn
 
@@ -477,9 +500,10 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
       if(msg) msg.remove();
       canvas = fresh;
       impl = made;
-      if(data){ impl.draw(data); impl.fit(null, hidden()); }
+      counted.maps++;
+      if(data){ draw(data); impl.fit(null, hidden()); }
       drawnH = el.offsetHeight;
-      impl.mark(gone);
+      mark();
       impl.showRoute(routeOn);
       if(pending !== null){ impl.focus(pending); pending = null; }
     }catch(e){
@@ -495,10 +519,15 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
 
   const handle = {
     el,
-    show: (d, {frame = true} = {}) => { data = d; if(impl){ impl.draw(d); impl.mark(gone); if(frame) impl.fit(null, hidden()); } },
+    show: (d, {frame = true} = {}) => {
+      data = d;
+      if(!impl) return;
+      if(JSON.stringify([d.zones, d.color]) !== shape) draw(d);
+      if(frame) impl.fit(null, hidden());
+    },
     fit: zi => { if(impl) impl.fit(zi, hidden()); },
     refresh: keepTop,
-    setMarks: fn => { gone = fn; if(impl) impl.mark(gone); },
+    setMarks: fn => { gone = fn; if(impl) mark(); },
     setRoute: on => { if(on !== routeOn){ routeOn = on; if(impl) impl.showRoute(on); } },
     // Shows the pin of the stop at `idx` in the day's list, now or once the map is drawn.
     focus: idx => { if(impl) impl.focus(idx); else pending = idx; },

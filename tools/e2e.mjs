@@ -283,6 +283,31 @@ await withApp(async ({run, until, reload, blocked}) => {
     await mapTo(0);
   });
 
+  await step("the map is drawn as little as possible (M11): one map; the day drawn again only when what it shows changed; its size changed only at rest", async () => {
+    const stats = `const {counted} = await import(new URL("js/livemap.js", document.baseURI).href); return {...counted};`;
+    const delta = async (s0, what) => { const s1 = await run(stats); return Object.fromEntries(Object.keys(s1).map(k => [k, s1[k] - s0[k]])); };
+    await mapTo(2);
+    await until("the map", `document.querySelector(".live .canvas[data-ready]")`, 20000);
+    let s0 = await run(stats);
+    // A stop opened and closed, the page drawn again twice: nothing drawn, dashed or resized.
+    await run(`document.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 0, resizes: 0, marks: 0});
+    // A tick: only the dashes; again: back.
+    s0 = await run(stats);
+    const id = await run(`return [...document.querySelectorAll(".stops > li.stop:not(.done):not(.skipped)")].find(li => li.querySelector(".nb[data-pin]")).querySelector("[data-tick]").dataset.tick;`);
+    for(let k = 0; k < 2; k++) await run(`document.querySelector('[data-tick="${id}"]').click(); await new Promise(r => setTimeout(r, 60));`);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 0, resizes: 0, marks: 2});
+    // Another day and back: drawn twice, on the same map.
+    s0 = await run(stats);
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 400)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 2, resizes: 0, marks: 2});
+    // Larger and back: its size changed twice, before growing and after shrinking, never while moving.
+    s0 = await run(stats);
+    await mapTo(3);
+    await mapTo(2);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 0, resizes: 2, marks: 0});
+  });
+
   await step("what was ticked and skipped survives a reload", async () => {
     await reload();
     await until("the stops", `document.querySelectorAll(".stop").length === 6`);
@@ -1381,6 +1406,24 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`const st = await import(new URL("js/store.js", location.href)); await st.delKV("home");`);
     // Open all again, for the steps below.
     if(await run(`return document.querySelector("[data-expand]") && document.querySelector("[data-expand]").getAttribute("aria-pressed") !== "true";`)) await click("[data-expand]");
+  });
+
+  await step("a new version that changes only a description leaves the map as it was drawn (M11)", async () => {
+    const stats = `const {counted} = await import(new URL("js/livemap.js", document.baseURI).href); return {...counted};`;
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector(".stops")`);
+    await mapTo(2);
+    await until("the map", `document.querySelector(".live .canvas[data-ready]")`, 20000);
+    // Saved once first: the form writes the stop's position as it keeps it.
+    const describe = `const b = document.querySelector("[data-open]"); if(b.getAttribute("aria-expanded") !== "true") b.click(); await new Promise(r => setTimeout(r, 300));
+      document.querySelector(".stop.open [data-edit]").click(); await new Promise(r => setTimeout(r, 200));
+      document.getElementById("stop-text").value += " Drawn once."; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`;
+    await run(describe);
+    const s0 = await run(stats);
+    await run(describe);
+    const s1 = await run(stats);
+    assert.deepEqual([s1.maps - s0.maps, s1.draws - s0.draws, s1.resizes - s0.resizes], [0, 0, 0]);
+    await mapTo(0);
   });
 
   await step("private expenses: by a stop or alone, out of the versions; a mistake moves with one tap; a file carries them only if asked", async () => {

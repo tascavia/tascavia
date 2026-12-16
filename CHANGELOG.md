@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.2.2
+
+- **The map is drawn as little as possible**: the day's pins and lines are drawn again only
+  when what they show changed; a change that does not touch the map (a description, a new
+  version from a sync, a stop opened, the page drawn again) leaves it as it is, and a tick
+  changes only its dashes. Before, every one of them drew the pins and lines again, and the
+  OpenStreetMap map was resized each time. Lighter on the phone, and with Google Maps the
+  pins and lines are set only when needed. Counted in the tests.
+
 ## 5.2.1
 
 From the first tries of 5.2.0 on an iPhone.
