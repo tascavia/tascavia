@@ -489,9 +489,9 @@ button.crow{cursor:pointer}
 .dhead{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:48px;padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--ink);font:600 var(--fs-base) var(--f-body);text-align:start;cursor:pointer}
 .dhead > span:first-child{flex:none}
 .dhead .v{flex:1 1 0;text-align:right;margin-left:auto;min-width:0;color:var(--muted);font-weight:400;font-size:var(--fs-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dhead::after{content:"+";flex:none;color:var(--muted);font-weight:400}
-.dhead.set::after{content:"›"}
-.dhead[aria-expanded="true"]::after{content:"−"}
+/* Its chevron, as the history's and the costs': down, turned over when the row is open. */
+.dhead::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 4px;border:solid var(--muted);border-width:0 1.8px 1.8px 0;border-radius:1px;transform:rotate(45deg);transition:transform var(--dur-state) var(--ease)}
+.dhead[aria-expanded="true"]::after{transform:translateY(4px) rotate(225deg)}
 .dhead.danger{color:var(--err)}
 .dhead.danger::after{content:none}
 .dbody{display:grid;gap:var(--sp-3);padding:0 var(--sp-4) var(--sp-4)}
@@ -916,9 +916,13 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
   background:var(--bg);border-bottom:1px solid var(--line);font:600 var(--fs-s)/1.2 var(--f-body);color:var(--muted)}
 .dayrow .dr-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dayrow .dr-done > span[aria-hidden],.dayrow .dr-map > span:first-child{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
-.dayrow .dr-map{display:grid;justify-items:center;gap:3px}
+.dayrow .dr-map{display:grid;justify-items:center;padding-bottom:var(--sp-2)}
 .dayrow .dr-map svg{width:16px;height:16px}
-.dayrow .dr-map .ml-bar{width:36px;height:4px}
+/* The drawer's one dash (TM10, TM11): 9.5 px over the row's bottom (8.5 inside its border), the lip's middle when
+   moved down by the drawer's height; a move only, drawn by the graphics chip. Offline the
+   sketch has no drawer: no dash. */
+.dayrow .dr-map .ml-bar{position:absolute;left:50%;bottom:8.5px;margin-left:-22px;pointer-events:none;transform:translateY(var(--dash,0px))}
+.dayrow:has(+ .mapstage.sketch) .ml-bar{display:none}
 .dayrow .dr-done{justify-self:end}
 .dayrow .dr-done svg{width:13px;height:13px}
 .dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -926,6 +930,14 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 /* The map right under the row: the page's gap taken back. */
 .mapstage{top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px) + var(--touch))}
 .dayrow + .mapstage{margin-top:calc(-1 * var(--sp-4))}
+/* Nearly shut, the drawer keeps its own height: the page's grid would stretch it (its
+   margin is negative), and its bottom, the line the list is kept at, would hop. */
+.mapstage:not(.sketch){align-self:start}
+/* Shutting, the page's gap after the drawer goes with it (--shut on what follows, 0 open to
+   1 at nothing): at nothing the drawer takes no room, as when it is not there, so nothing
+   hops when it leaves or comes (TM11). */
+.mapstage:not(.sketch) + *{margin-top:calc(-1 * var(--sp-4) * var(--shut,0))}
+.mapstage:not(.sketch) + :is(.stops,.seg){margin-top:calc(var(--sp-2) - var(--sp-4) * var(--shut,0))}
 /* The map's lip (TM11): a band under the map with a dash; its touch reaches 20 px down over
    the list (a tap there is passed on), never up over the map. */
 .maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}

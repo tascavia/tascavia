@@ -393,11 +393,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await count("#view-toggle"), 0);
     const row = `const r = document.querySelector(".dayrow"); return [r.querySelector("[data-map]").getAttribute("aria-label"), r.querySelector(".dr-t").textContent, r.querySelector(".dr-map") ? r.querySelector(".dr-map").textContent : "", r.querySelector(".dr-done .sr").textContent];`;
     assert.deepEqual(await run(row), ["The map: half", "Day 1 of 4", "List", "3/6 done"]);
-    assert.equal(await count(".dayrow .dr-map .ml-bar"), 0, "open, the dash is the lip's");
+    // One dash for the drawer (TM10): the row's, moved down onto the lip's middle while open.
+    const dash = `const d = document.querySelector(".ml-bar").getBoundingClientRect(), l = document.querySelector("[data-lip]"), r = document.querySelector(".dayrow").getBoundingClientRect();
+      return [document.querySelectorAll(".ml-bar").length, l ? Math.round(d.top + d.height / 2 - (l.getBoundingClientRect().top + l.getBoundingClientRect().height / 2)) : null, d.bottom <= r.bottom];`;
+    assert.deepEqual(await run(dash), [1, 0, false], "open: on the lip");
     assert.equal(await run(`const l = document.querySelector("[data-lip]"), m = document.querySelector(".mapbox"); return l.getAttribute("aria-valuetext") + " " + (l.getBoundingClientRect().top >= m.getBoundingClientRect().bottom - 1);`), "half true");
     await mapTo(0);
     assert.deepEqual(await run(row), ["The map: closed", "Day 1 of 4", "Map", "3/6 done"]);
-    assert.equal(await count(".dayrow .dr-map .ml-bar"), 1, "a dash under Map: it can be pulled down");
+    assert.deepEqual(await run(dash), [1, null, true], "shut: the same dash under Map, in the row: it can be pulled down");
     await mapTo(2);
     // The drawer pushes the heading and the list down by its height, exactly (TM11); its
     // sizes are the same on every day, whatever the day's places (TM3).
@@ -489,6 +492,17 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "1", "a short pull: the first size");
     // Shut by a drag and opened again, the map shows the same as before: its top kept.
     assert.equal(await run(`return ${pinsAt};`), pinsOpen, "the map where it was");
+    await mapTo(2);
+    // Shut, at the top and scrolled: the drawer's last frame and the page without it are one,
+    // the list does not hop as it leaves (the page's gap closes with it, TM11).
+    for(const y of [0, 300]){
+      if(await run(`return document.querySelector("[data-map]").dataset.size;`) === "0") await mapTo(2);
+      const hop = await run(`window.scrollTo(0, ${y}); await new Promise(r => setTimeout(r, 200)); const tops = []; let go = true;
+        const f = () => { tops.push([document.querySelector(".dayhead").getBoundingClientRect().top, !!document.querySelector(".mapstage:not(.sketch)")]); if(go) requestAnimationFrame(f); };
+        requestAnimationFrame(f); document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 800)); go = false;
+        const i = tops.findIndex(t => !t[1]); return i > 0 ? Math.abs(tops[i][0] - tops[i - 1][0]) : -1;`);
+      assert.ok(hop >= 0 && hop < 4, `scrolled ${y}: the last step is ${hop} px (it hopped 12)`);
+    }
     await mapTo(2);
     await run(`window.scrollTo(0, 0); document.getElementById("room").remove();`);
     // A pin: no card on the map; its stop comes up under the map, marked, and the pin is chosen.
@@ -601,12 +615,16 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`document.querySelector("dialog.sheet[open]").close(); await new Promise(r => setTimeout(r, 50));`);
     assert.equal(await opened(true), "stop-title", "a mouse: the name ready");
     await until("the form", `document.querySelector("dialog.sheet[open]")`);
-    // A row opened in one motion; the one opened before closes in one too (TM6).
-    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-type"]'); h.click(); return d.querySelector("#row-type").getAnimations().length;`), 1);
-    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-cost"]').click(); return [d.querySelector("#row-type").getAnimations().length, d.querySelector("#row-cost").getAnimations().length];`).then(String), "1,1");
+    // A row opened (TM6): the sheet takes its new shape at once and moves to it (a move,
+    // nothing laid out again while it moves), the row fading in; the one open before closes.
     await run(`await new Promise(r => setTimeout(r, 350));`);
+    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-type"]').click(); return d.querySelector("#row-type").getAnimations().length;`), 1, "it fades in");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open]").getAnimations().every(a => !a.effect.getKeyframes().some(k => k.height));`), true, "no height moves");
+    await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [true, false], "one row at a time");
-    await run(`document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click(); await new Promise(r => setTimeout(r, 350));`);
+    // Taller than the screen, the form scrolls inside: it does not move, the row fades in.
+    await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
+    await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
@@ -1176,6 +1194,13 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Edit day: a new title and a note, the stops untouched.
     await run(`document.querySelector("[data-day-edit]").click();`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
+    // A shorter sheet: a row opened, it takes its new shape at once and moves up to it from
+    // where its top was (a move only); closed, it moves down, its own colour under it (TM6).
+    const move = `await new Promise(r => setTimeout(r, 350)); const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-notes"]').click();
+      const a = d.getAnimations().find(a => /translateY/.test(a.effect.getKeyframes()[0].transform || "")); return a ? [a.effect.getKeyframes()[0].transform.startsWith("translateY(-"), / 0px [0-9]+px 0px 0px/.test(a.effect.getKeyframes()[0].boxShadow)] : null;`;
+    assert.deepEqual(await run(move), [false, false], "opened: from lower down");
+    assert.deepEqual(await run(move), [true, true], "closed: from higher up, filled under");
+    await run(`await new Promise(r => setTimeout(r, 350));`);
     assert.equal(await run(`return document.getElementById("day-city").value;`), "Lisboa");
     // The trip's cities as chips, the day's own pressed (DY1); the night as the day before's: nothing to offer (DY3).
     assert.deepEqual(await run(`return [...document.querySelectorAll("[data-city]")].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"));`), ["Lisboa:true", "Sintra:false", "Porto:false"]);

@@ -338,12 +338,14 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **TM10** The days are a calendar: the weekday and the calendar's day, the month written
   where it changes (a published page with its dates hidden: the day of the trip). Under
   them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
-  dash under it while the map is shut and "List" while it is open (the dash is then the
-  lip's, under the map), what is done of the program shown ("✓ 2/6"). The heading loses
+  dash under it while the map is shut and "List" while it is open, what is done of the
+  program shown ("✓ 2/6"). One dash for the drawer: the row's, moved down by the drawer's
+  height, so that it goes with the drawer and lies on the lip while the map is open; it
+  never goes and comes back (a move only, light). The heading loses
   its date line and the count. All of the row is the map's tab: a tap opens the map (the
   first size), and always closes it; pulled down, it opens and follows the finger. Its element stays the same
   while the drawer opens (Safari sends a finger's moves to the element it touched).
-- **TM11** Under the map, its lip: a 24 px band with a dash, never on the map (its chips,
+- **TM11** Under the map, its lip: a 24 px band with the row's dash on it, never on the map (its chips,
   credits and pins keep their taps). The map and its lip are one drawer, from nothing to
   the largest size: dragged (by the lip, or by the row while shut), it follows the finger
   both ways and pushes the list, the stop read kept at its line; let go, it glides to the
@@ -374,8 +376,9 @@ Adding a stop and changing one: the same sheet (`js/editor.js`).
   and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
   part of the day (a choice of two, T1); a day with plans, its plan. A row of
   chips wider than the sheet fades at the edge it goes on past, never cut clean.
-- **ST3** The rest, a row each with its value ("+" when empty), opened in place, one at a
-  time: kind, how you get there, booking, cost, closed on, description, position; Delete
+- **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
+  over when it opens, as the history's and the costs' (one sign for every fold), opened in
+  place, one at a time: kind, how you get there, booking, cost, closed on, description, position; Delete
   last, red, asking.
 - **ST4** The actions always at the bottom; the main one says what it does: "Add to day
   2", "Add to a new day 5", "Save", "Move to day 3".
@@ -472,7 +475,9 @@ Never vibration, never bounces, never a swipe to change day (V5).
 
 **Light, for every phone.** A motion costs little: opacity and position are drawn by the
 phone's graphics chip, a height asks the page to be laid out at every frame. So heights
-move only where a thing opens in place, for 200 ms, and each motion is one element. On a
+move only where a thing opens in place in the page, for 200 ms, one element; a sheet never
+changes height while it moves: it takes its new shape at once and moves to it (a sheet's
+height moving stuttered on iPhones and on Android, 5.2.2). On a
 phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
 eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
 place only fades in, a page, a sheet and a message only fade; the map's drawer
@@ -484,6 +489,8 @@ Every motion of the app, in one place (the rules after it say why):
 |---|---|---|---|
 | The map's drawer, by a tap or a key | its height glides, the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
 | The map's drawer, by a finger | follows the finger both ways; let go, glides to the next size that way | as above, from where it was let go | TM11 |
+| The page under the drawer | follows it to the pixel: nearly shut, the drawer takes no more room than when it is not there (the page's gap after it closes with it), so nothing hops as it leaves or comes | with the drawer | TM11 |
+| The drawer's dash | goes down and up with the drawer, from under "Map" onto the lip: one dash, never two | with the drawer | TM10 |
 | A stop unfolded or folded | its card's height, from one to the other; its description's colour along | `--dur-expand`, `--ease` | TM6 |
 | What the trip costs (Info) | its body's height and opacity | `--dur-expand`, `--ease` | TM6 |
 | A sheet | rises from the bottom, the page dims | `--dur-enter`, `--ease` | TM5 |
@@ -494,7 +501,8 @@ Every motion of the app, in one place (the rules after it say why):
 | A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
 | The day's line (its notes) opened or closed | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
 | A group of alternatives opened or closed | its card's height, from one to the other | `--dur-expand`, `--ease` | TM6 |
-| A row of a sheet opened (another one closes) | both heights at once, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A row of a sheet opened or closed (one open at a time) | the sheet takes its new shape at once and moves to it from where its top was (its own colour under it while it moves); the row opened fades in. Taller than the screen, the row only fades in | `--dur-expand`, `--ease` | TM6 |
+| "Map" and "List" in the day's row | change as the drawer starts to move, fading in | `--dur-state` | TM10 |
 | Light (few frames) | what opens in place, a page, a sheet, a message: a fade only | `--dur-state`, `--ease` | Light |
 
 - **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the

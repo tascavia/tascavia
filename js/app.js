@@ -2329,25 +2329,26 @@ function mapStage(zs, color, view, gone, paint){
 }
 
 // The day's row (TM10), fixed under the days: the day of the trip; "Map" with a dash under
-// it while the map is shut, "List" while it is open (the dash is then the lip's, under the
-// map); what is done of the program shown. All of it is the map's tab (a button over the
+// it while the map is shut, "List" while it is open; what is done of the program shown. One
+// dash for the drawer: the row's, moved down by the drawer's height (--dash), so that open
+// it lies on the lip, and it never goes nor comes back. All of it is the map's tab (a button over the
 // row): a tap opens the map, and always closes it; pulled down, it opens and follows the
 // finger. A day without places: the row, no map.
 const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
 function dayRow(i, done, total, places){
   const open = places && S.ui.mapSize > 0;
   const left = `<span class="dr-t">${esc(t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
-  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span>${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span>${open ? "" : `<span class="ml-bar"></span>`}</span>`;
+  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span data-list="${open}">${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span><span class="ml-bar"></span></span>`;
   const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
   const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
-  return `<div class="dayrow${open ? " open" : ""}">${left}${mid}${right}${tab}</div>`;
+  return `<div class="dayrow${open ? " open" : ""}"${open ? ` style="--dash:${stageOf(S.ui.mapSize)}px"` : ""}>${left}${mid}${right}${tab}</div>`;
 }
-// The map's lip (TM11): a band under the map, never on it, with a dash; dragged, the map
+// The map's lip (TM11): a band under the map, never on it, the row's dash on it; dragged, the map
 // follows (half, most, smaller, closed). Its touch reaches down over the list, never up over
 // the map: a tap there is the list's (passed on), only a drag is the lip's.
 function mapLip(h){
   const n = S.ui.mapSize;
-  return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"><span class="ml-bar"></span></div>`;
+  return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"></div>`;
 }
 // Three sizes, the same on every day (TM3): about a third, half and most of the screen's
 // steady height (Safari's bars coming and going do not change them: 100svh, measured once
@@ -2372,8 +2373,7 @@ function mapHeight(n){
 function markSize(){
   const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
   if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
-  const mid = $app.querySelector(".dayrow .dr-map");
-  if(mid) mid.innerHTML = `<span>${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}</span>${n ? "" : `<span class="ml-bar"></span>`}`;
+  markLabel(n > 0);
   if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
 }
 
@@ -2387,22 +2387,35 @@ function setMapSize(n){
   if(!S.ui.mapSize && !openDrawer()) return;
   settle(n);
 }
+// "Map" or "List" in the row: changed as the drawer starts to move, not when it ends, and
+// fading in (a change of state, opacity only).
+function markLabel(open){
+  const el = $app.querySelector(".dayrow .dr-map > span:first-child");
+  if(!el || el.dataset.list === String(open)) return;
+  el.dataset.list = String(open);
+  el.innerHTML = `${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}`;
+  if(ms("state")) el.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
+}
 const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
 const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
 const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 // The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
 let stageAt = 0;
-function setStage(t){
+function setStage(t, at){
   stageAt = t;
-  const b = box(), l = $app.querySelector("[data-lip]");
+  const b = box(), l = $app.querySelector("[data-lip]"), row = $app.querySelector(".dayrow");
   keepReading(() => {
     b.style.setProperty("--mh", Math.max(0, t - LIP_H) + "px");
+    // The one dash goes down with the drawer: in the row shut, on the lip open.
+    if(row) row.style.setProperty("--dash", t + "px");
     if(l) l.style.height = Math.min(LIP_H, t) + "px";
     // Its shadow and edge come with it: nothing dark under the row while it is thin; the
     // map shows as it grows (a thin strip of it is only a colour, light on a dark page).
-    b.parentElement.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
+    const open = Math.min(1, t / 96), next = b.parentElement.nextElementSibling;
+    b.parentElement.style.setProperty("--open", open.toFixed(2));
+    if(next) next.style.setProperty("--shut", (1 - open).toFixed(2));
     b.style.setProperty("--seen", Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2));
-  });
+  }, at);
 }
 const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
 // The map inside at `h`, its top where it was (the map keeps it, js/livemap.js).
@@ -2424,6 +2437,9 @@ function openDrawer(){
     const fresh = $app.querySelector(".dr-tab");
     if(tab && fresh) fresh.replaceWith(tab);
     markSize();
+    // "List" comes in as the drawer starts, as "Map" does as it closes.
+    const label = $app.querySelector(".dayrow .dr-map > span:first-child");
+    if(label && ms("state")) label.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
     if(box()) setStage(0);
   });
   if(!box()){ sizeIs(1); return false; }
@@ -2435,30 +2451,31 @@ let moving = false, renderAfter = false;
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
 const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
-async function settle(n){
+async function settle(n, at = reading()){
   moving = true;
   busy(true);
+  markLabel(n > 0);
   const slot = document.getElementById("live-slot");
   const was = renderAfter;   // a page drawn again was put off while a finger dragged
   if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
-  await glide(stageH(), stageOf(n));
+  await glide(stageH(), stageOf(n), at);
   moving = false;
   renderAfter = false;
-  if(!n){ keepReading(() => { sizeIs(0); render(); }); refocus("[data-map]"); return; }
+  if(!n){ keepReading(() => { sizeIs(0); render(); }, at); refocus("[data-map]"); return; }
   sizeCanvas(mapHeight(n));
   sizeIs(n);
   busy(false);
   if(was) keepReading(render);
 }
-function glide(from, to){
+function glide(from, to, at){
   const d = Math.round((ms("enter") || 0) * Math.min(1, .45 + Math.abs(to - from) / 500));
-  if(!d || from === to){ setStage(to); return Promise.resolve(); }
+  if(!d || from === to){ setStage(to, at); return Promise.resolve(); }
   return new Promise(done => {
     let t0 = 0;
     const step = now => {
       t0 = t0 || now;   // from the first frame: its time can be before this call's
       const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
-      setStage(Math.round(from + (to - from) * e));
+      setStage(Math.round(from + (to - from) * e), at);
       if(k < 1) requestAnimationFrame(step); else done();
     };
     requestAnimationFrame(step);
@@ -2482,14 +2499,14 @@ document.addEventListener("pointermove", e => {
     if(Math.abs(drag.dy) < 10) return;
     if($app.querySelector(".mapstage.sketch") || (!S.ui.mapSize && !openDrawer())){ drag = null; return; }
     drag.moved = true;
-    drag.t0 = stageH(); drag.base = drag.dy;
+    drag.t0 = stageH(); drag.base = drag.dy; drag.at = reading();
     busy(true);
     sizeCanvas(mapHeight(3));
   }
   if(!drag.frame) drag.frame = requestAnimationFrame(() => {
     if(!drag) return;
     drag.frame = 0;
-    setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)));
+    setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)), drag.at);
   });
 });
 function letGo(e){
@@ -2503,7 +2520,7 @@ function letGo(e){
   const n = d.dir > 0 ? sizes.find(k => stageOf(k) >= t - 1) ?? 3
     : d.dir < 0 ? [...sizes].reverse().find(k => stageOf(k) <= t + 1) ?? 0
     : sizes.reduce((b, k) => Math.abs(stageOf(k) - t) < Math.abs(stageOf(b) - t) ? k : b, 0);
-  settle(n);
+  settle(n, d.at);
 }
 document.addEventListener("pointerup", letGo);
 // The phone took the gesture (iOS): the drawer settles where it was going.
@@ -2525,14 +2542,23 @@ document.addEventListener("keydown", e => {
 // The stop read first stays at its line while what is above the list changes: the map
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
-function keepReading(change){
-  const line = () => { const st = $app.querySelector(".mapstage:not(.sketch)") || $app.querySelector(".dayrow"); return st ? st.getBoundingClientRect().bottom : barBottom(); };
-  const stops = () => [...$app.querySelectorAll(".stops > li")];
-  const from = line(), i = scrollTop() > 0 ? stops().findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
-  const gap = i >= 0 ? stops()[i].getBoundingClientRect().top - from : 0;
+// The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
+function readLine(){
+  const st = $app.querySelector(".mapstage:not(.sketch)"), el = st || $app.querySelector(".dayrow");
+  return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
+}
+// The stop read first and how far under the line it is. A motion of the drawer takes it once,
+// as it starts, and puts it back there at every frame: measured again at each, a phone's
+// rounding of every scroll would add up.
+function reading(){
+  const from = readLine(), all = [...$app.querySelectorAll(".stops > li")];
+  const i = scrollTop() > 0 ? all.findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
+  return {i, gap: i >= 0 ? all[i].getBoundingClientRect().top - from : 0};
+}
+function keepReading(change, at = reading()){
   change();
-  const li = i >= 0 && stops()[i];
-  if(li) scrollToY(Math.max(0, scrollTop() + li.getBoundingClientRect().top - line() - gap));
+  const li = at.i >= 0 && $app.querySelectorAll(".stops > li")[at.i];
+  if(li) scrollToY(Math.max(0, scrollTop() + li.getBoundingClientRect().top - readLine() - at.gap));
 }
 
 // A stop chosen on the map (M3): its card, just under the map, marked.

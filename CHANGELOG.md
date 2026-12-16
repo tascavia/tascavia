@@ -4,6 +4,24 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.2.3
+
+- **The map's dash, one for the whole drawer**: the dash under "Map" now goes down with the
+  map as it opens and lies on its lower edge, and comes back up with it as it closes. Before,
+  one dash vanished and another appeared a little higher and narrower: a small hop at the end
+  of every opening and closing.
+- **"Map" and "List" change as the map starts to move**, fading in; before, "Map" came back
+  only once the map had closed, a beat late.
+- **The rows of a form open and close smoothly**, on iPhones and on Android: the day's notes,
+  plans and where you sleep, the stop's parts, passkeys and devices. The sheet no longer
+  changes height at every frame (that stuttered): it takes its new shape at once and glides
+  to it, and the row fades in. Lighter on every phone.
+- **One sign for every fold**: a form's rows have the chevron of the history and of the costs,
+  turned over when open (before: "+", "›" and "−").
+- **The list no longer hops when the map has closed**: the drawer, nearly shut, still kept
+  the page's gap under it, and gave it back at once as it left; now the gap closes with it.
+  The same at the start of opening.
+
 ## 5.2.2
 
 - **The map is drawn as little as possible**: the day's pins and lines are drawn again only
