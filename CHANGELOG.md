@@ -20,6 +20,9 @@ From the first tries of 5.2.0 on an iPhone.
 - **Search marks every word you typed** ("pr gyoz": both "Pr" in Pranzo and "Gyoz" in
   Gyoza), and a mark no longer splits its word ("Pr anzo").
 - **The last stop of the day, done, keeps its circle**: it lost its outline.
+- **"Choose" in its place**: on the option you are looking at, "Choose" stands at the end
+  of its name's line, on its own, no longer squeezed among the name's marks; who chose an
+  option is said once, under its name ("Chosen by ugo"), without the circles beside it.
 
 ## 5.2.0
 

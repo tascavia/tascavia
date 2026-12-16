@@ -817,6 +817,10 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .who{display:inline-flex;gap:2px;margin-left:var(--sp-2);vertical-align:middle}
 .who i{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:var(--r-full);border:1px solid var(--line-strong);background:var(--chip);color:var(--ink);font:600 var(--fs-xs)/1 var(--f-body);font-style:normal}
 .stop .by{margin:0;font-size:var(--fs-s);color:var(--muted)}
+/* "Choose" on the option looked at: at the end of its name's line (P1). */
+.ttline{display:flex;align-items:center;gap:var(--sp-3)}
+.ttline > .tt{flex:1 1 auto;min-width:0}
+.ttline > .btn{flex:none}
 .gtag{margin-left:var(--sp-2);font:600 var(--fs-xs) var(--f-body);color:var(--muted)}
 .group .theirs{margin:0;padding:0 var(--sp-4) var(--sp-3) calc(var(--sp-3) + var(--rail) + var(--sp-4));font-size:var(--fs-s);color:var(--muted)}
 .group.pending{border:1.5px dashed var(--line-strong)}

@@ -186,11 +186,12 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   day has the stop's number in its circle, the others an empty one: the number moves to the
   one looked at. Its description
   opens, the numbers, the line, the map, "✓ done" and the costs follow it; nothing is
-  saved or sent. "Choose" on it, and the one chosen checked ("Chosen"), a tap on which
+  saved or sent. "Choose" on it, at the end of its name's line (never inside the name,
+  nothing else beside it), and the one chosen checked ("Chosen"), a tap on which
   goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
   everyone, the safe answer first. A tap on the option's name opens it like any stop
   (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
-  the day. Who goes there under its name (G2).
+  the day. Who chose it under its name, in words ("Chosen by ugo", G2).
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
   read only or locked, only for me at once, said with Undo; the group's own option
   again, back to it; my own again, nothing.
@@ -220,16 +221,17 @@ On a shared trip, each person decides what the others see of their own choices (
   others: "Where I go" and "Ticks for everyone". Unticked to start. Never a question at
   each choice or tick.
 - **G2** Where I go: the options and plans I chose only for me are seen by the trip's
-  people: their circles beside each option and plan; mine says "You and ugo"; following
-  the group, a line says who goes elsewhere.
+  people: under each option "Chosen by ugo" (one line, no circles: said once), their
+  circles on each plan; mine says "You and ugo"; following the group, a line says who goes
+  elsewhere.
 - **G3** Ticks for everyone: a stop ticked or skipped is so for whoever ticked the box
   too, with who made it under it (said to a screen reader). Who did not keeps their own.
 - **G4** Seen by the trip's people only: never a linked chat, a published page, a file.
 - **G5** Unticked or off the trip: my choices leave at once; ticks made for everyone stay
   the group's.
 - **G6** Without an account, nothing of this.
-- **G7** Many people: three circles, then "+N"; two names, then "+N"; every name said, and
-  all of them in an opened option's line.
+- **G7** Many people: three circles (a plan), then "+N"; two names, then "+N"; every name
+  said, and all of them in an option's line.
 
 ## Signals and warnings
 

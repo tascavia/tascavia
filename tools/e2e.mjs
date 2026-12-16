@@ -2360,6 +2360,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // Its circle shows it (G3); "Choose", read only, is only for me at once.
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
+    // "Choose" at the end of the option's name line, not inside the name.
+    assert.deepEqual(await run(`const b = document.querySelector("[data-look-choose]"); return [b.parentElement.className, !!b.closest(".tt")];`), ["ttline", false]);
     assert.equal(mine(), null, "looking saves nothing");
     await run(`document.querySelector("[data-look-choose]").click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
@@ -2451,10 +2453,11 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("ugo's tick", `document.querySelector('[data-tick="${key(first)}"]') && document.querySelector('[data-tick="${key(first)}"]').getAttribute("aria-pressed") === "true"`, 15000);
     assert.equal(await run(`return document.querySelector('[data-tick="${key(first)}"]').closest(".stop").querySelector(".by").textContent;`), "ugo");
     assert.match(await run(`return document.querySelector('[data-tick="${key(first)}"]').getAttribute("aria-label");`), /, by ugo$/);
-    // Opened: ugo's circle beside his option, his name in its line (G7); closed: where he goes.
+    // Opened: who chose his option, in its line (G2, G7); closed: where he goes.
     if(!(await run(`return !!document.querySelector(".group.open");`))) await run(`document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 100));`);
-    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".who").getAttribute("aria-label");`), "ugo");
-    assert.match(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), /ugo$/);
+    // Who chose it, said once, in words under its name: no circles beside it.
+    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), "Chosen by ugo");
+    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelectorAll(".who").length;`), 0);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return [...document.querySelectorAll(".group .theirs")].map(p => p.textContent).join();`), "Elsewhere: ugo", "where ugo goes (G2)");
     // Mine: to the group, with my name (none under it, here).
@@ -2824,7 +2827,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // The option in the day has the stop's number; the others an empty circle (P1).
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts [data-choose]')].map(r => [r.classList.contains("nb"), /^\\d+$/.test(r.textContent)]);`), [[false, false], [true, true]]);
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
-      [["Lunch in AlfamaChosen", "false"], ["Casa ExemploChoose", "true"]]);
+      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]]);
     assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
     await new Promise(r => setTimeout(r, 400));
     assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "looking chose nothing");
