@@ -61,12 +61,12 @@ async function step(name, fn){
 await withApp(async ({run, until, reload, blocked}) => {
   const count = sel => run(`return document.querySelectorAll(${JSON.stringify(sel)}).length;`);
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
-  // What is done and skipped, without the day's cost after it.
-  const progress = () => run(`const p = document.querySelector(".progress").cloneNode(true); const c = p.querySelector(".daycost"); if(c) c.remove(); return p.textContent.replace(/ · $/, "");`);
+  // What is done (in the day's row) and skipped (in the heading), without the day's cost.
+  const progress = () => run(`const q = (document.querySelector(".progress") || document.createElement("p")).cloneNode(true); const c = q.querySelector(".daycost"); if(c) c.remove(); return [document.querySelector(".dayrow .dr-done .sr").textContent, q.textContent.replace(/^ · | · $/g, "")].filter(Boolean).join(" · ");`);
   const click = (sel, i = 0) => run(`document.querySelectorAll(${JSON.stringify(sel)})[${i}].click(); await new Promise(r => setTimeout(r, 60));`);
-  // The map pulled down to a size (TM1, TM3: 0 closed, 1–3), its tab tapped until there; and
-  // the phone without a connection (the sketch, M6).
-  const mapTo = n => run(`for(let k = 0; k < 4; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; g.click(); await new Promise(r => setTimeout(r, 380)); } await new Promise(r => setTimeout(r, 80));`);
+  // The map to a size (TM3, TM10: 0 closed, 1–3): the day's row tapped to open or close it,
+  // its arrows between sizes; and the phone without a connection (the sketch, M6).
+  const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 380)); } await new Promise(r => setTimeout(r, 80));`);
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
 
@@ -76,6 +76,10 @@ await withApp(async ({run, until, reload, blocked}) => {
     await click('[data-act="demo"]');
     await until("the stops", `document.querySelectorAll(".stop").length === 6`);
     assert.equal(await run(`return document.documentElement.lang;`), "en");
+    // The days as a calendar (TM10): the calendar's day, the month where it changes; the day
+    // of the trip in the day's row.
+    assert.deepEqual(await run(`return [[...document.querySelectorAll(".dchip:not(.info) .n")].map(n => n.textContent), [...document.querySelectorAll("#days .dmonth")].map(m => m.textContent)];`), [["14", "15", "16", "17"], ["May"]]);
+    assert.equal(await text(".dayrow .dr-t"), "Day 1 of 4");
   });
 
   await step("the bar of days gets an edge once the page scrolls under it", async () => {
@@ -200,7 +204,10 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 
   await step("done and skipped are separate, and done wins", async () => {
-    await click("[data-tick]", 0);
+    // Ticked: the circle pops with a ring going out of it (TM7).
+    assert.equal(await run(`document.querySelectorAll("[data-tick]")[0].click(); return document.querySelectorAll(".tick.ring").length;`), 1);
+    await new Promise(r => setTimeout(r, 350));
+    assert.equal(await count(".tick.ring"), 0);
     assert.equal(await progress(), "1/6 done · 1 skipped");
     assert.equal(await run(`return !!document.querySelector(".stop.done [data-skip]");`), false);
     await click(".stop.skipped [data-tick]");
@@ -290,9 +297,16 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("a journey without a pin shows its icon in the list", async () => {
     await run(`location.hash = "#day-3";`);
     await until("day 3", `document.querySelector('[data-plan="cascais"]')`);
+    // Another plan looked at, the map open: its pins and line drawn (G3), without a version.
+    await mapTo(2);
+    const pins = `[...document.querySelectorAll(".live .pin")].map(p => p.getAttribute("aria-label")).join("|")`;
+    await until("the pins", `document.querySelectorAll(".live .pin").length > 0`, 20000);
+    const sintra = await run(`return ${pins};`);
     await click('[data-plan="cascais"]');
     assert.equal(await run(`return document.querySelector(".stop .tvchip").getAttribute("aria-label");`), "Train");
+    await until("Cascais's pins", `document.querySelectorAll(".live .pin").length > 0 && ${pins} !== ${JSON.stringify(sintra)}`, 20000);
     await click('[data-plan="sintra"]');
+    await mapTo(0);
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelectorAll(".stop").length === 6`);
   });
@@ -323,9 +337,15 @@ await withApp(async ({run, until, reload, blocked}) => {
     const lines = `+(document.querySelector(".live .canvas") || {dataset: {}}).dataset.legs`;
     await until("the lines", `${lines} > 0 && document.querySelectorAll(".live .pin").length === 5`);
     assert.deepEqual(await run(`return [...document.querySelectorAll(".mctl button")].map(b => b.getAttribute("aria-label"));`), ["My position"]);
-    // The tab under the map: the day's title, which size (TM1, TM3); no switch in the bar.
+    // The day's row is the map's tab (TM10): open, the day's title and what is done, the size
+    // said; the lip under the map (TM11), never on it. Closed: the day of the trip and "Map".
     assert.equal(await count("#view-toggle"), 0);
-    assert.deepEqual(await run(`const g = document.querySelector("[data-map]"); return [g.getAttribute("aria-label"), g.querySelector(".mg-t").textContent, g.querySelectorAll(".mg-dots .on").length];`), ["The map: half", "Day 1 · Baixa and Alfama on foot", 2]);
+    const row = `const r = document.querySelector(".dayrow"); return [r.querySelector("[data-map]").getAttribute("aria-label"), r.querySelector(".dr-t").textContent, r.querySelector(".dr-map") ? r.querySelector(".dr-map").textContent : "", r.querySelector(".dr-done .sr").textContent];`;
+    assert.deepEqual(await run(row), ["The map: half", "Baixa and Alfama on foot", "", "3/6 done"]);
+    assert.equal(await run(`const l = document.querySelector("[data-lip]"), m = document.querySelector(".mapbox"); return l.getAttribute("aria-valuetext") + " " + (l.getBoundingClientRect().top >= m.getBoundingClientRect().bottom - 1);`), "half true");
+    await mapTo(0);
+    assert.deepEqual(await run(row), ["The map: closed", "Day 1 of 4", "Map", "3/6 done"]);
+    await mapTo(2);
     // The first size takes the heading's room: the heading goes, the list hardly moves (TM3).
     await mapTo(0);
     const top0 = await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`);
@@ -343,7 +363,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await count(".live .maplibregl-ctrl-zoom-in"), 0, "zoom is with the fingers");
     // Scrolled down the list: larger and smaller push the list, the stop read first stays
     // just under the map at the same line, never covered (M10).
-    const read = `const st = document.querySelector(".mapstage:not(.sketch)"), m = (st || document.querySelector(".strip")).getBoundingClientRect().bottom, li = [...document.querySelectorAll(".stops > li")].find(l => l.getBoundingClientRect().bottom > m + 1); return li && [li.querySelector(".tt").textContent, Math.round(li.getBoundingClientRect().top - m)];`;
+    const read = `const st = document.querySelector(".mapstage:not(.sketch)"), m = (st || document.querySelector(".dayrow")).getBoundingClientRect().bottom, li = [...document.querySelectorAll(".stops > li")].find(l => l.getBoundingClientRect().bottom > m + 1); return li && [li.querySelector(".tt").textContent, Math.round(li.getBoundingClientRect().top - m)];`;
     // Room to scroll, as a long day on a phone has.
     await run(`document.head.insertAdjacentHTML("beforeend", '<style id="room">.stops{padding-bottom:150vh}</style>');`);
     await run(`window.scrollTo(0, 0); const li = document.querySelectorAll(".stops > li")[1], m = document.querySelector(".mapstage").getBoundingClientRect().bottom; window.scrollBy(0, li.getBoundingClientRect().top - m + 10); await new Promise(r => setTimeout(r, 200));`);
@@ -362,6 +382,24 @@ await withApp(async ({run, until, reload, blocked}) => {
       assert.equal(after[0], before[0], `${view}: the same stop first`);
       assert.ok(Math.abs(after[1] - before[1]) <= 1, `${view}: at the same line (${before[1]} → ${after[1]})`);
     }
+    // Dragged by its lip (TM11): the map follows the finger and pushes the list, the stop read
+    // first kept at its line; let go, the size nearest. A tap just under the lip is the list's.
+    const drag = dy => run(`const l = document.querySelector("[data-lip]"), r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 8;
+      const ev = (type, yy) => l.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 7, isPrimary: true, clientX: x, clientY: yy}));
+      ev("pointerdown", y); for(let k = 1; k <= 6; k++){ ev("pointermove", y + ${dy} * k / 6); await new Promise(r => requestAnimationFrame(r)); } ev("pointerup", y + ${dy}); await new Promise(r => setTimeout(r, 300));`);
+    await drag(160);
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "3", "dragged down: larger");
+    let after = await run(read);
+    assert.equal(after[0], before[0], "dragged: the same stop first under the map");
+    assert.ok(Math.abs(after[1] - before[1]) <= 1, `dragged: at the same line (${before[1]} → ${after[1]})`);
+    await drag(-160);
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2", "dragged up: smaller");
+    after = await run(read);
+    assert.ok(after[0] === before[0] && Math.abs(after[1] - before[1]) <= 1, `back: at the same line (${before[1]} → ${after[1]})`);
+    assert.equal(await run(`const l = document.querySelector("[data-lip]"), r = l.getBoundingClientRect(), x = r.left + 30, y = r.bottom + 12, under = document.elementFromPoint(x, y);
+      let got = null; const take = e => { got = e.target; e.preventDefault(); e.stopPropagation(); }; document.addEventListener("click", take, true);
+      l.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, pointerId: 8, clientX: x, clientY: y})); l.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, pointerId: 8, clientX: x, clientY: y}));
+      document.removeEventListener("click", take, true); return !!got && !l.contains(got) && under === l;`), true, "a tap under the lip goes to the list");
     await run(`window.scrollTo(0, 0); document.getElementById("room").remove();`);
     // A pin: no card on the map; its stop comes up under the map, marked, and the pin is chosen.
     await run(`document.querySelector('.live .pin[aria-label="Miradouro de Santa Luzia"]').click(); await new Promise(r => setTimeout(r, 300));`);
@@ -372,9 +410,9 @@ await withApp(async ({run, until, reload, blocked}) => {
     // A stop's number, in the list under the map: its pin.
     await run(`document.querySelector('.stops .nb[data-pin="0"]').click(); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".live .pin.sel").getAttribute("aria-label");`), "Praça do Comércio");
-    // The map is right under the bar, and stays there while the list scrolls (M2): it
-    // does not move, not even at the start.
-    const gap = `Math.abs(document.querySelector(".mapstage").getBoundingClientRect().top - document.querySelector(".strip").getBoundingClientRect().bottom)`;
+    // The day's row right under the bar and the map right under the row, staying there while
+    // the list scrolls (M2, TM10): they do not move, not even at the start.
+    const gap = `Math.abs(document.querySelector(".mapstage").getBoundingClientRect().top - document.querySelector(".dayrow").getBoundingClientRect().bottom) + Math.abs(document.querySelector(".dayrow").getBoundingClientRect().top - document.querySelector(".strip").getBoundingClientRect().bottom)`;
     await run(`window.scrollTo(0, 0); await new Promise(r => setTimeout(r, 150));`);
     assert.ok(await run(`return ${gap} < 1;`), "under the bar from the start");
     for(const y of [8, 40, 400]){
@@ -2232,7 +2270,11 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector(".alts-line").click();`);
     await until("the options", `document.querySelector('.opts [role="radio"]')`);
     const casa = await run(`return [...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Casa Exemplo")).querySelector('[role="radio"]').dataset.choose;`);
+    // Its circle shows it (G3); "Choose", read only, is only for me at once.
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
+    await until("looked at", `document.querySelector("[data-look-choose]")`);
+    assert.equal(mine(), null, "looking saves nothing");
+    await run(`document.querySelector("[data-look-choose]").click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
     assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null, "nothing asked: read only has one answer");
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
@@ -2249,7 +2291,9 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // The group's own again, opened: my choice goes, without a question.
     await run(`document.querySelector(".alts-line").click();`);
     await until("the options", `document.querySelector('.opts [role="radio"]')`);
-    await run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Alfama")).querySelector('[role="radio"]').click(); await new Promise(r => setTimeout(r, 200));`);
+    await run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Alfama")).querySelector('[role="radio"]').click(); await new Promise(r => setTimeout(r, 150));`);
+    assert.equal(await run(`return document.querySelector("[data-look-choose]").textContent;`), "Choose", "the group's own: looked at first");
+    await run(`document.querySelector("[data-look-choose]").click(); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".you");`), null);
     // My own trip, shared with ugo who can edit: asked, for everyone or only for me.
     const [id, t] = [...service.trips].find(([, x]) => x.localId === "demo-lisbon");
@@ -2267,7 +2311,9 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`location.hash = "#day-1";`);
     // Its lunch, open as Ugo's was (the same day and group).
     await until("its lunch", `document.title.includes("Lisbon") && [...document.querySelectorAll('.opts > .stop')].some(o => o.querySelector(".tt").textContent.includes("Casa"))`, 15000);
-    await run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Casa")).querySelector('[role="radio"]').click();`);
+    const look = name => run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("${name}")).querySelector('[role="radio"]').click(); await new Promise(r => setTimeout(r, 150));`);
+    const choose = () => run(`document.querySelector("[data-look-choose]").click();`);
+    await look("Casa"); await choose();
     await until("asked", `document.querySelector("dialog.ask[open]")`);
     assert.equal(await text("dialog.ask[open] h2"), "Lunch: Casa Exemplo?");
     assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask[open] [data-answer]")].map(b => b.textContent);`), ["Cancel", "Only for me", "For everyone"]);
@@ -2276,10 +2322,12 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("mine", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
     assert.equal(t.head, next.version.id, "no new version");
     // Then for everyone: a new version, and my difference gone.
-    await run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Casa")).querySelector('[role="radio"]').click(); await new Promise(r => setTimeout(r, 300));`);
-    assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null, "mine already: nothing to choose");
-    await run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Alfama")).querySelector('[role="radio"]').click(); await new Promise(r => setTimeout(r, 200));`);
-    await run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Casa")).querySelector('[role="radio"]').click();`);
+    await look("Casa");
+    assert.equal(await run(`return document.querySelectorAll("[data-look-choose]").length;`), 0, "mine already: nothing to choose");
+    // The group's own, chosen: my difference goes, nothing asked; then Casa for everyone.
+    await look("Alfama"); await choose(); await new Promise(r => setTimeout(r, 200));
+    assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null);
+    await look("Casa"); await choose();
     await until("asked", `document.querySelector("dialog.ask[open]")`);
     await run(`document.querySelector('dialog.ask[open] [data-answer="all"]').click();`);
     await until("for everyone", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
@@ -2343,6 +2391,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`location.hash = "#day-1";`);
     await until("its day", `document.querySelector(".stop")`);
     assert.equal(await run(`return !document.querySelector("[data-add-stop]");`), true, "nothing to add");
+    // Its dates not published: the days by the day of the trip, no month.
+    assert.deepEqual(await run(`return [[...document.querySelectorAll(".dchip:not(.info) .n")].map(n => n.textContent), document.querySelectorAll("#days .dmonth").length];`), [["1", "2", "3", "4"], 0]);
     assert.match(await text(".dayline [data-locked]"), /^This trip is @fra's, read only/);
     // On Trips, apart, with its month only (its dates were not published).
     await run(`location.hash = "#trips";`);
@@ -2679,32 +2729,51 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("opened like a stop", `[...document.querySelectorAll('.opts > .stop.open')].some(o => o.textContent.includes("Casa Exemplo") && o.querySelector(".xpand"))`);
     assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "opening it chose nothing");
     const casa = lunchOf(trip).find(s => s.title === "Casa Exemplo").id;
+    // Its circle shows it in the day (G3): opened, "Choose" on it, the chosen one checked;
+    // the day's numbers follow it; nothing saved, nothing sent.
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
+    await until("looked at", `document.querySelector('[data-look-choose="${casa}"]')`);
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
+      [["Lunch in AlfamaChosen", "false"], ["Casa ExemploChoose", "true"]]);
+    assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
+    await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "looking chose nothing");
+    // Two quick looks: the last one shown, still nothing saved; the chosen one again: no look.
+    await run(`document.querySelector('[data-choose="${lunch}"]').click(); document.querySelector('[data-choose="${casa}"]').click();`);
+    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').getAttribute("aria-checked");`), "true");
+    await run(`document.querySelector('[data-look-choose="${casa}"]').click();`);
     await until("chosen", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
     trip = await tripNow();
     assert.deepEqual(lunchOf(trip).filter(s => s.chosen).map(s => s.title), ["Casa Exemplo"]);
-    // The first again, with a tap on it; then closed, the chosen one can be ticked.
+    assert.equal(await run(`return document.querySelectorAll("[data-look-choose]").length;`), 0, "chosen: the look ends");
+    // The first again: looked at, chosen; then closed, the chosen one can be ticked.
     await until("still open", `document.querySelector('[role="radio"][data-choose="${lunch}"]')`);
     await run(`document.querySelector('[role="radio"][data-choose="${lunch}"]').click();`);
+    await until("looked at", `document.querySelector('[data-look-choose="${lunch}"]')`);
+    await run(`document.querySelector('[data-look-choose="${lunch}"]').click();`);
     await until("chosen again", `/Lunch: Lunch in Alfama chosen/.test(document.getElementById("toast").textContent)`);
     trip = await tripNow();
     assert.deepEqual(lunchOf(trip).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"]);
-    // Two quick taps, the second before the first is saved: the second stays, its circle at once.
-    await run(`document.querySelector('[role="radio"][data-choose="${casa}"]').click(); document.querySelector('[role="radio"][data-choose="${lunch}"]').click();`);
-    assert.equal(await run(`return document.querySelector('[role="radio"][data-choose="${lunch}"]').getAttribute("aria-checked");`), "true", "the circle at once");
-    await new Promise(r => setTimeout(r, 1500));
-    assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "the last tap stays");
-    assert.equal(await run(`return document.querySelector('[role="radio"][data-choose="${lunch}"]').getAttribute("aria-checked");`), "true");
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     await run(`document.querySelector('[data-tick="2027-05-14||${lunch}"]').click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return document.querySelector('[data-tick="2027-05-14||${lunch}"]').getAttribute("aria-pressed");`), "true", "and ticked");
-    // Day 3 has two plans: looking at the second, it can be chosen for everyone.
+    // Day 3 has two plans: the second looked at (G3), its stops not to tick, "Choose" at the
+    // row's end; another day and back, the look is gone; looked at again and chosen.
     await run(`location.hash = "#day-3";`);
     await until("day 3", `document.querySelectorAll("[data-plan]").length === 2`);
     assert.equal(await run(`return document.querySelector(".plan-note");`), null, "the day goes with the first: nothing to say");
     await run(`document.querySelectorAll("[data-plan]")[1].click();`);
-    await until("the note", `document.querySelector("[data-plan-choose]")`);
-    assert.match(await run(`return document.querySelector(".plan-note").textContent;`), /^The day goes with “Sintra”Choose “Cascais.*” for everyone$/);
+    await until("looked at", `document.querySelector(".plans [data-plan-choose]")`);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-plan]")].map(b => [b.getAttribute("aria-pressed"), b.classList.contains("looked"), !!b.querySelector(".ck")]);`), [["false", false, true], ["true", true, false]]);
+    assert.ok(await run(`return [...document.querySelectorAll(".stop [data-tick]")].every(b => b.disabled);`), "a plan looked at is not ticked");
+    assert.equal(await run(`return document.querySelectorAll("[data-skip]").length;`), 0);
+    await run(`location.hash = "#day-2";`);
+    await until("day 2", `document.querySelectorAll(".stop").length === 7`);
+    await run(`location.hash = "#day-3";`);
+    await until("day 3, the plan chosen", `document.querySelector('[data-plan][aria-pressed="true"]') === document.querySelectorAll("[data-plan]")[0] && !document.querySelector("[data-plan-choose]")`);
+    assert.deepEqual((await tripNow()).days[2].plans.filter(p => p.chosen).map(p => p.id), trip.days[2].plans.filter(p => p.chosen).map(p => p.id), "looking chose nothing");
+    await run(`document.querySelectorAll("[data-plan]")[1].click();`);
+    await until("looked at", `document.querySelector(".plans [data-plan-choose]")`);
     await run(`document.querySelector("[data-plan-choose]").click();`);
     await until("plan chosen", `/The day goes with “Cascais/.test(document.getElementById("toast").textContent)`);
     trip = await tripNow();

@@ -182,18 +182,25 @@ A group of alternatives is one card: the option chosen, "+N" and the others' nam
 opened, every option a stop of its own, its circle in place of the number. A shared trip has two layers, never more: the group's
 plan, in the trip, and mine, only where I differ, on all my phones and nobody else's.
 
-- **P1** An option's circle chooses it; a question gives its reach. On a shared trip it
-  asks: Cancel · Only for me · For everyone, the safe answer first. A tap on the option
-  opens it like any stop (R1): its signals, description, cost, Map and Directions, Edit;
-  never Skip, it is not in the day. Who goes there under its name (G2).
+- **P1** An option's circle shows it in the day, on this phone only (G3): its description
+  opens, the numbers, the line, the map, "✓ done" and the costs follow it; nothing is
+  saved or sent. "Choose" on it, and the one chosen checked ("Chosen"), a tap on which
+  goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
+  everyone, the safe answer first. A tap on the option's name opens it like any stop
+  (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
+  the day. Who goes there under its name (G2).
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
   read only or locked, only for me at once, said with Undo; the group's own option
   again, back to it; my own again, nothing.
 - **P3** Mine is marked: the circle of you and "Only you" (never the circle alone, A8);
   under it, quietly, "The group: …". Opened, the group's option says "The group's". The
   number, the line, the map, the next stop and the costs follow mine.
-- **P4** A plan the same way: the one I look at is mine, on all my phones; the day's line
-  says which the day goes with, and who can edit chooses it for everyone.
+- **P4** A plan the same way: a tap on it shows it here (its stops not ticked nor skipped,
+  no next stop's bar), "Choose" at the end of the plans' row; the plan I go with is
+  checked. Mine only for me: "The day goes with …" says the group's. The plans in one
+  row, sideways when long, the one shown in sight.
+- **G3** Looking lasts while on the day: another day, or the app opened again, and it is
+  what was chosen again. Never in the trip, never in my marks, never read by a chat.
 - **P5** The group moves after me: mine stays; if the group comes to mine, or mine is
   deleted, the difference goes by itself.
 - **P6** Ticks and skips are mine too, on all my phones; a published page sees the
@@ -287,16 +294,16 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 - **M1** The same sign in the list and on the map: a station, the stop's number in its
   kind's colour; done or skipped, empty and grey; chosen, larger, with a ring.
-- **M2** The map is pulled down from under the days (TM1), on a day only: it takes the
-  heading's place, right under the bar, and stays there, still, while the list scrolls
-  under it. The row of days has the whole width.
+- **M2** The map opens from the day's row (TM10), on a day only: it takes the heading's
+  place, right under the row, and stays there, still, while the list scrolls under it.
+  The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
   map. A stop's number in the list shows its pin; held, the number or the stop's name
   opens the map on it.
 - **M4** The lines are always there: full ahead, dots where you have been.
 - **M5** One control on the map: my position (asked of the phone only then; it stays on
-  the phone). Its size is the tab's (TM3): each frames the whole day again and pushes the
-  list: the stop looked at stays under the map.
+  the phone). Its size is the row's and the lip's (TM3): each frames the whole day again
+  and pushes the list: the stop looked at stays under the map.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
   place: a row of their names, a tap shows that one. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
@@ -308,13 +315,23 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **M10** Under the bar, the map has an edge and a shadow: the list slides under it.
   Another size, opened or closed: the list is pushed, never covered, and the stop read
   first stays at its line, just under the map or the bar.
-- **TM1** A tab under the days, always in the same place: closed it says "Map"; open, it is
-  the map's bottom edge and says the day's title (the map covers the heading) and the
-  size, as three dots.
 - **TM2** No List | Map in the bar.
 - **TM3** Three sizes, fixed: the heading's room (the list does not move), half the screen,
-  most of it. A tap goes to the next (from the third, closed); dragged down, bigger; up,
-  smaller; arrows the same. Kept. Between sizes at once (the stop read stays at its line, M10).
+  most of it (a stop's row of the list always left). Kept. Arrows on the row or the lip
+  step them; between sizes at once (the stop read stays at its line, M10).
+- **TM10** The days are a calendar: the weekday and the calendar's day, the month written
+  where it changes (a published page with its dates hidden: the day of the trip). Under
+  them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"; the title
+  while the map covers the heading), "Map" while closed, what is done of the program
+  shown ("✓ 2/6"). The heading loses its date line and the count. All of the row is the
+  map's tab: a tap opens the map (the first size), and always closes it; pulled down, it
+  opens and follows the finger.
+- **TM11** Under the map, its lip: a 24 px band with a dash, never on the map (its chips,
+  credits and pins keep their taps). Dragged, the map follows the finger and pushes the
+  list, the stop read kept at its line; let go, the size nearest; up past the first,
+  closed. Its touch reaches 20 px down over the list: a tap there is the list's. The map
+  is resized twice per drag, not at every move (at the start to the largest, its top
+  kept; at the end to the size chosen, framed again).
 
 ## A stop's form
 
@@ -427,13 +444,14 @@ Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-ente
 motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
 Never vibration, never bounces, never a swipe to change day (V5).
 
-- **TM4** The map opens downwards from under the days and closes back up (a reveal of the
+- **TM4** The map opens downwards from the day's row and closes back up (a reveal of the
   box, `clip-path`: nothing below it moves meanwhile).
 - **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back.
-- **TM7** A tick pops.
+- **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** Another day is drawn at once and comes in from its side, next or back (revealed,
-  never moved: nothing is wider than the screen meanwhile).
+  never moved: nothing is wider than the screen meanwhile); Info the same, the first of
+  the days. Trips and You rise a little into place; back from them, the page fades in.
 - **TM9** A message rises from the bottom.
 
 ## Sync

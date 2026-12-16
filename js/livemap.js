@@ -278,7 +278,10 @@ async function drawOsm(canvas, zones, color, paint, onPick){
     if(onPick) select(p.pt);
     else if(!p.m.getPopup().isOpen()) p.m.togglePopup();
   };
-  return {fit, mark, showRoute, focus, locate, refresh: () => map.resize(), destroy: () => map.remove()};
+  // The canvas `dh` taller below (TM11): resized keeping its centre, then moved so that its
+  // top stays where it was.
+  const stretch = dh => { map.resize(); map.panBy([0, dh / 2], {animate: false}); };
+  return {fit, mark, showRoute, focus, locate, stretch, refresh: () => map.resize(), destroy: () => map.remove()};
 }
 
 async function drawGoogle(canvas, zones, color, key, paint, onPick){
@@ -392,7 +395,9 @@ async function drawGoogle(canvas, zones, color, key, paint, onPick){
     map.setCenter(pos);
     if(map.getZoom() < 15) map.setZoom(15);
   };
-  return {fit, mark, showRoute, focus, locate, refresh: () => {}, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); }};
+  // Google resizes by itself, keeping the centre: moved the same way.
+  const stretch = dh => map.panBy(0, dh / 2);
+  return {fit, mark, showRoute, focus, locate, stretch, refresh: () => {}, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); }};
 }
 
 /**
@@ -448,6 +453,7 @@ export function createLiveMap({zones, color, googleKey, route = true, paint = nu
     el,
     fit: zi => { if(impl) impl.fit(zi); },
     refresh: () => { if(impl) impl.refresh(); },
+    stretch: dh => { if(impl) impl.stretch(dh); },
     setMarks: fn => { gone = fn; if(impl) impl.mark(gone); },
     setRoute: on => { if(on !== routeOn){ routeOn = on; if(impl) impl.showRoute(on); } },
     // Shows the pin of the stop at `idx` in the day's list, now or once the map is drawn.

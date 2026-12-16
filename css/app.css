@@ -36,9 +36,9 @@ button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
 .strip .gutter{overflow:hidden}
 #days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;padding:2px 0 26px;margin-bottom:-24px}
 /* the list of days fades out on a side when there is more to scroll that way */
-#days.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
-#days.more-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
-#days.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+#days.more-l,.plans .seg.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
+#days.more-r,.plans .seg.more-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
+#days.more-l.more-r,.plans .seg.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 #days::-webkit-scrollbar{display:none}
 /* No scroll bars anywhere (page, forms, fields): pages scroll with a finger, a wheel or
    the keyboard all the same, and an always visible bar was only in the way. */
@@ -77,6 +77,19 @@ h1{font:700 1.4rem/1.25 var(--f-display);margin:0;text-wrap:balance}
 .seg button{flex:1 1 auto;min-width:0;border:0;background:none;color:var(--muted);font:600 .8rem var(--f-body);padding:6px 16px;border-radius:999px;cursor:pointer;min-height:34px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
+/* The day's plans (G3): one row, sideways when long, faded where it goes on; "Choose" at its
+   end while one is looked at; the plan I go with checked, the one looked at outlined. */
+.plans{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.plans .seg{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.plans .seg::-webkit-scrollbar{display:none}
+.plans .seg button{flex:none;white-space:nowrap}
+.plans > .btn{flex:none}
+.seg button .ck svg{width:12px;height:12px;margin-left:var(--sp-1);vertical-align:-1px}
+.seg button.looked{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.stop .tick[disabled]{opacity:.35;cursor:default}
+.stop .tick.ring::before{content:"";position:absolute;inset:-2px;border-radius:var(--r-full);border:2px solid var(--accent);pointer-events:none;animation:tick-ring var(--dur-enter) var(--ease) forwards}
+@keyframes tick-ring{from{transform:scale(1);opacity:.9}to{transform:scale(2.1);opacity:0}}
+.gtag svg{width:11px;height:11px;margin-right:2px;vertical-align:-1px}
 .plan-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:.85rem;color:var(--muted)}
 .tag{font:600 .7rem var(--f-body);letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
 .maplink{font:500 .8rem var(--f-body);text-decoration:none}
@@ -852,6 +865,8 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .dchip .n svg{width:17px;height:17px}
 .dchip::after{content:"";position:absolute;left:var(--sp-4);right:var(--sp-4);bottom:var(--sp-1);height:var(--line-w);border-radius:var(--r-full);background:var(--c,transparent)}
 .dchip.info::after{display:none}
+/* The month, where it changes (TM10): small, upright along the days. */
+.dmonth{flex:none;align-self:stretch;display:grid;place-items:center;margin-bottom:var(--sp-2);padding-left:var(--sp-1);border-left:1px solid var(--line);font:600 var(--fs-xs)/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
 .dchip[aria-current="page"]{background:var(--sel);color:var(--ink)}
 .dchip[aria-current="page"] .n{font-weight:700}
 .dchip.today .w{color:var(--accent);font-weight:700}
@@ -881,20 +896,28 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
    page lag, and the list must keep the stop read at its line, M10). */
 .mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden}
 .mapstage .live{height:100%;border-radius:var(--r-none)}
-/* The tab under the days (TM1): closed, "Map" to pull it down; open, at the map's bottom edge
-   with the day's title (the map covers the heading) and which of the three sizes. */
-.mapgrip{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);width:100%;min-height:var(--touch);padding:0 var(--sp-4);border:0;border-top:1px solid var(--line);background:var(--bg);
-  color:var(--muted);font:600 var(--fs-s) var(--f-body);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
-.mapgrip:not(.open){position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;width:auto;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
-  margin-top:calc(-1 * var(--sp-5));margin-bottom:var(--sp-3);border-top:0;border-bottom:1px solid var(--line)}
-.mapgrip .mg-t{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mapgrip.open .mg-t{display:block;color:var(--ink)}
-.mapgrip svg{width:16px;height:16px;flex:none}
-.mapgrip .mg-bar{flex:none;width:36px;height:5px;border-radius:var(--r-full);background:var(--line-strong)}
-.mapgrip .mg-dots{display:inline-flex;gap:4px;flex:none}
-.mapgrip .mg-dots span{width:6px;height:6px;border-radius:var(--r-full);background:var(--line)}
-.mapgrip .mg-dots span.on{background:var(--accent)}
-.mapstage.sketch .mapgrip{border-top:0;border-radius:var(--r-m);background:var(--surface)}
+/* The day's row (TM10): fixed under the days, 44 px, all of it the map's tab (a button over
+   it). The day of the trip (the title while the map shows), "Map" while closed, what is done. */
+.dayrow{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--sp-3);
+  min-height:var(--touch);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));padding:0 max(16px,env(safe-area-inset-left,0px));
+  background:var(--bg);border-bottom:1px solid var(--line);font:600 var(--fs-s)/1.2 var(--f-body);color:var(--muted)}
+.dayrow .dr-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dayrow.open{grid-template-columns:minmax(0,1fr) auto auto}
+.dayrow.open .dr-t{color:var(--ink)}
+.dayrow .dr-map,.dayrow .dr-done > span[aria-hidden]{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
+.dayrow .dr-map svg{width:16px;height:16px}
+.dayrow .dr-done{justify-self:end}
+.dayrow .dr-done svg{width:13px;height:13px}
+.dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+.dayrow .dr-tab:focus-visible{outline-offset:-3px}
+/* The map right under the row: the page's gap taken back. */
+.mapstage{top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px) + var(--touch))}
+.dayrow + .mapstage{margin-top:calc(-1 * var(--sp-4))}
+/* The map's lip (TM11): a band under the map with a dash; its touch reaches 20 px down over
+   the list (a tap there is passed on), never up over the map. */
+.maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.maplip::after{content:"";position:absolute;inset:0 0 -20px}
+.maplip .ml-bar{width:36px;height:5px;border-radius:var(--r-full);background:var(--line-strong)}
 .mapstage.sketch{position:static;height:auto;margin-inline:0;margin-top:0;padding:var(--sp-4);border-radius:var(--r-m);display:grid;gap:var(--sp-4);background:var(--surface);color-scheme:normal;border-bottom:0;box-shadow:none}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
