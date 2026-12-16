@@ -485,10 +485,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Shut, the row pulled down a little: the drawer follows, then glides to the first size.
     await run(`const t = document.querySelector(".dr-tab"), r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
       const ev = (type, yy) => t.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 11, isPrimary: true, clientX: x, clientY: yy}));
-      ev("pointerdown", y); for(let k = 1; k <= 8; k++){ ev("pointermove", y + k * 8); await new Promise(r => requestAnimationFrame(r)); }
-      window.__mid = document.querySelector(".mapstage") ? document.querySelector(".mapstage").offsetHeight : -1;
+      window.__laid = new Set(); window.__shown = new Set();
+      ev("pointerdown", y); for(let k = 1; k <= 8; k++){ ev("pointermove", y + k * 8); await new Promise(r => requestAnimationFrame(r)); const s = document.querySelector(".mapstage"); if(s){ __laid.add(s.offsetHeight); __shown.add(Math.round(document.querySelector("[data-lip]").getBoundingClientRect().bottom)); } }
+      window.__seen = () => document.querySelector("[data-lip]").getBoundingClientRect().bottom - document.querySelector(".dayrow").getBoundingClientRect().bottom;
+      window.__mid = document.querySelector("[data-lip]") ? __seen() : -1;
       ev("pointerup", y + 64); await new Promise(r => setTimeout(r, 600));`);
-    assert.ok(await run(`return window.__mid > 0 && window.__mid < document.querySelector(".mapstage").offsetHeight;`), "it follows the finger, then opens further");
+    assert.ok(await run(`return window.__mid > 0 && window.__mid < __seen();`), "it follows the finger, then opens further");
+    // Followed, not laid out (TM11): the page keeps one shape while the drawer shows several.
+    assert.deepEqual(await run(`return [__laid.size, __shown.size > 3];`), [1, true], "moved at each frame, laid out once");
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "1", "a short pull: the first size");
     // Shut by a drag and opened again, the map shows the same as before: its top kept.
     assert.equal(await run(`return ${pinsAt};`), pinsOpen, "the map where it was");
