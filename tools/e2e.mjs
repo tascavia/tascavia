@@ -393,11 +393,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await count("#view-toggle"), 0);
     const row = `const r = document.querySelector(".dayrow"); return [r.querySelector("[data-map]").getAttribute("aria-label"), r.querySelector(".dr-t").textContent, r.querySelector(".dr-map") ? r.querySelector(".dr-map").textContent : "", r.querySelector(".dr-done .sr").textContent];`;
     assert.deepEqual(await run(row), ["The map: half", "Day 1 of 4", "List", "3/6 done"]);
-    assert.equal(await count(".dayrow .dr-map .ml-bar"), 0, "open, the dash is the lip's");
+    // One dash for the drawer (TM10): the row's, moved down onto the lip's middle while open.
+    const dash = `const d = document.querySelector(".ml-bar").getBoundingClientRect(), l = document.querySelector("[data-lip]"), r = document.querySelector(".dayrow").getBoundingClientRect();
+      return [document.querySelectorAll(".ml-bar").length, l ? Math.round(d.top + d.height / 2 - (l.getBoundingClientRect().top + l.getBoundingClientRect().height / 2)) : null, d.bottom <= r.bottom];`;
+    assert.deepEqual(await run(dash), [1, 0, false], "open: on the lip");
     assert.equal(await run(`const l = document.querySelector("[data-lip]"), m = document.querySelector(".mapbox"); return l.getAttribute("aria-valuetext") + " " + (l.getBoundingClientRect().top >= m.getBoundingClientRect().bottom - 1);`), "half true");
     await mapTo(0);
     assert.deepEqual(await run(row), ["The map: closed", "Day 1 of 4", "Map", "3/6 done"]);
-    assert.equal(await count(".dayrow .dr-map .ml-bar"), 1, "a dash under Map: it can be pulled down");
+    assert.deepEqual(await run(dash), [1, null, true], "shut: the same dash under Map, in the row: it can be pulled down");
     await mapTo(2);
     // The drawer pushes the heading and the list down by its height, exactly (TM11); its
     // sizes are the same on every day, whatever the day's places (TM3).

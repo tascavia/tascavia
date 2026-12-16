@@ -338,12 +338,14 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **TM10** The days are a calendar: the weekday and the calendar's day, the month written
   where it changes (a published page with its dates hidden: the day of the trip). Under
   them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
-  dash under it while the map is shut and "List" while it is open (the dash is then the
-  lip's, under the map), what is done of the program shown ("✓ 2/6"). The heading loses
+  dash under it while the map is shut and "List" while it is open, what is done of the
+  program shown ("✓ 2/6"). One dash for the drawer: the row's, moved down by the drawer's
+  height, so that it goes with the drawer and lies on the lip while the map is open; it
+  never goes and comes back (a move only, light). The heading loses
   its date line and the count. All of the row is the map's tab: a tap opens the map (the
   first size), and always closes it; pulled down, it opens and follows the finger. Its element stays the same
   while the drawer opens (Safari sends a finger's moves to the element it touched).
-- **TM11** Under the map, its lip: a 24 px band with a dash, never on the map (its chips,
+- **TM11** Under the map, its lip: a 24 px band with the row's dash on it, never on the map (its chips,
   credits and pins keep their taps). The map and its lip are one drawer, from nothing to
   the largest size: dragged (by the lip, or by the row while shut), it follows the finger
   both ways and pushes the list, the stop read kept at its line; let go, it glides to the
@@ -484,6 +486,7 @@ Every motion of the app, in one place (the rules after it say why):
 |---|---|---|---|
 | The map's drawer, by a tap or a key | its height glides, the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
 | The map's drawer, by a finger | follows the finger both ways; let go, glides to the next size that way | as above, from where it was let go | TM11 |
+| The drawer's dash | goes down and up with the drawer, from under "Map" onto the lip: one dash, never two | with the drawer | TM10 |
 | A stop unfolded or folded | its card's height, from one to the other; its description's colour along | `--dur-expand`, `--ease` | TM6 |
 | What the trip costs (Info) | its body's height and opacity | `--dur-expand`, `--ease` | TM6 |
 | A sheet | rises from the bottom, the page dims | `--dur-enter`, `--ease` | TM5 |
