@@ -425,6 +425,8 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "3", "a little down: the next size");
     await drag(-30); await new Promise(r => setTimeout(r, 300));
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2", "a little up: the one above");
+    const pinsAt = `[...document.querySelectorAll(".live .pin")].map(p => Math.round(p.getBoundingClientRect().top - document.querySelector(".mapbox").getBoundingClientRect().top)).join(",")`;
+    const pinsOpen = await run(`return ${pinsAt};`);
     await drag(-600); await new Promise(r => setTimeout(r, 600));
     assert.deepEqual(await run(`return [document.querySelector("[data-map]").dataset.size, document.querySelectorAll(".mapstage").length];`), ["0", 0], "dragged up: closed");
     // Shut, the row pulled down a little: the drawer follows, then glides to the first size.
@@ -435,6 +437,8 @@ await withApp(async ({run, until, reload, blocked}) => {
       ev("pointerup", y + 64); await new Promise(r => setTimeout(r, 600));`);
     assert.ok(await run(`return window.__mid > 0 && window.__mid < document.querySelector(".mapstage").offsetHeight;`), "it follows the finger, then opens further");
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "1", "a short pull: the first size");
+    // Shut by a drag and opened again, the map shows the same as before: its top kept.
+    assert.equal(await run(`return ${pinsAt};`), pinsOpen, "the map where it was");
     await mapTo(2);
     await run(`window.scrollTo(0, 0); document.getElementById("room").remove();`);
     // A pin: no card on the map; its stop comes up under the map, marked, and the pin is chosen.

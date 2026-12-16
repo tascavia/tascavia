@@ -343,8 +343,10 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   next size the finger was going to (down: the one below it, so a short pull opens at the
   first; up: the one above it, or shut). That pull of the three sizes is the only jump
   allowed, and it glides. Its touch reaches 20 px down over the list: a tap there is the
-  list's; a drag ending on the days changes no day. The map inside is never resized
-  while the drawer moves: grown before (to the
+  list's; a drag ending on the days changes no day. The map keeps its top through every
+  change of its height (a size, a drag, put back after being shut): it never moves under
+  the finger. What is pinned to the drawer's bottom (the zones' names) hides while it
+  moves. The map inside is never resized while the drawer moves: grown before (to the
   size it goes to; to the largest when dragged), shrunk after, its top kept. Its shadow and edge
   come with its height: nothing dark under the row while it is thin. Resized or put back on
   the page, the map is drawn again at once (an emptied canvas shows black for a frame on an

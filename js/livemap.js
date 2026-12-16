@@ -293,10 +293,11 @@ async function drawOsm(canvas, onPick){
   };
   // The canvas `dh` taller below (TM11): resized keeping its centre, then moved so that its
   // top stays where it was.
-  // Resized or put back on the page, it is drawn again at once: an emptied canvas shows for
-  // a frame otherwise (black on an iPhone).
-  const stretch = dh => { map.resize(); map.panBy([0, dh / 2], {animate: false}); map.redraw(); };
-  return {draw, fit, mark, showRoute, focus, locate, stretch, refresh: () => { map.resize(); map.redraw(); }, destroy: () => map.remove()};
+  // Its new height (`dh` taller below, or shorter): resized keeping its centre, then moved so
+  // that its top stays where it was, and drawn again at once (an emptied canvas shows for a
+  // frame otherwise, black on an iPhone).
+  const stretch = dh => { map.resize(); if(dh) map.panBy([0, dh / 2], {animate: false}); map.redraw(); };
+  return {draw, fit, mark, showRoute, focus, locate, stretch, destroy: () => map.remove()};
 }
 
 // Google's map is made once too (M11): each one made is a map load, billed; moving it,
@@ -421,8 +422,8 @@ async function drawGoogle(canvas, key, onPick, at){
     if(map.getZoom() < 15) map.setZoom(15);
   };
   // Google resizes by itself, keeping the centre: moved the same way.
-  const stretch = dh => map.panBy(0, dh / 2);
-  return {draw, fit, mark, showRoute, focus, locate, stretch, refresh: () => {}, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); if(me) me.setMap(null); }};
+  const stretch = dh => { if(dh) map.panBy(0, dh / 2); };
+  return {draw, fit, mark, showRoute, focus, locate, stretch, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); if(me) me.setMap(null); }};
 }
 
 /**
@@ -444,6 +445,15 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
   el.className = "live";
   let canvas = null, impl = null, dead = false, data = null;
   const hidden = () => seen && el.offsetHeight ? Math.max(0, el.offsetHeight - seen()) : 0;
+  // The height it was last drawn at: whatever changes it (a size, the page drawn again, put
+  // back after being closed), its top stays where it was.
+  let drawnH = 0;
+  const keepTop = () => {
+    const h = el.offsetHeight;
+    if(!impl || !h) return;
+    impl.stretch(drawnH ? h - drawnH : 0);
+    drawnH = h;
+  };
   let gone = () => false;   // which stops are done or skipped; kept so a map that loads late still shows them
   let routeOn = true, pending = null;   // the same for the lines, and a pin to show once drawn
 
@@ -468,6 +478,7 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
       canvas = fresh;
       impl = made;
       if(data){ impl.draw(data); impl.fit(null, hidden()); }
+      drawnH = el.offsetHeight;
       impl.mark(gone);
       impl.showRoute(routeOn);
       if(pending !== null){ impl.focus(pending); pending = null; }
@@ -486,8 +497,7 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
     el,
     show: (d, {frame = true} = {}) => { data = d; if(impl){ impl.draw(d); impl.mark(gone); if(frame) impl.fit(null, hidden()); } },
     fit: zi => { if(impl) impl.fit(zi, hidden()); },
-    refresh: () => { if(impl) impl.refresh(); },
-    stretch: dh => { if(impl) impl.stretch(dh); },
+    refresh: keepTop,
     setMarks: fn => { gone = fn; if(impl) impl.mark(gone); },
     setRoute: on => { if(on !== routeOn){ routeOn = on; if(impl) impl.showRoute(on); } },
     // Shows the pin of the stop at `idx` in the day's list, now or once the map is drawn.
