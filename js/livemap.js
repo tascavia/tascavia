@@ -198,9 +198,11 @@ const where = () => new Promise((ok, no) => {
   navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), no, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
 });
 
-async function drawOsm(canvas, zones, color, paint, onPick){
+// The map is made once (design/README.md, M11); `draw` changes what it shows in place: the
+// day's pins, lines and travel icons, those of before taken off first.
+async function drawOsm(canvas, onPick){
   const {ml, map} = await newMap(canvas, {zoomButtons: !onPick});
-  const route = routeOf(zones);
+  let zones = [], color = "", paint = null, route = [], pins = [], marks = [];
   let gone = () => false, routeOn = true;
   // The legs as lines: a jump between zones (Hakone → Kyoto) is thinner, it is not a
   // walk; legs to stops done or skipped are dashed (a layer of their own).
@@ -220,19 +222,29 @@ async function drawOsm(canvas, zones, color, paint, onPick){
   };
   map.on("style.load", addRoute);
   if(map.isStyleLoaded()) addRoute();
-  const marks = route.filter(leg => leg.travel).map(leg => {
-    const el = travelNode(leg, paint ? paint.leg(leg) : color);
-    return {leg, el, m: new ml.Marker({element: at(el)}).setLngLat(lngLat(midpoint(leg.from.ll, leg.to.ll))).addTo(map)};
-  });
-  // A pin, one action (M3): with onPick, the stop it is; without, its card on the map.
-  const pins = zones.flatMap(z => z.pts.map(pt => {
-    const el = pinNode(pt, color, paint);
-    const m = new ml.Marker({element: at(el)}).setLngLat(lngLat(pt.ll));
-    if(onPick) pick(el, () => { select(pt); onPick(pt.items[0].idx); });
-    else m.setPopup(new ml.Popup({offset: 14, maxWidth: "250px"}).setDOMContent(popupNode(pt)));
-    m.addTo(map);
-    return {pt, el, m};
-  }));
+  const draw = d => {
+    for(const x of [...pins, ...marks]) x.m.remove();
+    ({zones, color, paint} = d);
+    route = routeOf(zones);
+    marks = route.filter(leg => leg.travel).map(leg => {
+      const el = travelNode(leg, paint ? paint.leg(leg) : color);
+      const m = new ml.Marker({element: at(el)}).setLngLat(lngLat(midpoint(leg.from.ll, leg.to.ll)));
+      if(routeOn) m.addTo(map);
+      return {leg, el, m};
+    });
+    // A pin, one action (M3): with onPick, the stop it is; without, its card on the map.
+    pins = zones.flatMap(z => z.pts.map(pt => {
+      const el = pinNode(pt, color, paint);
+      const m = new ml.Marker({element: at(el)}).setLngLat(lngLat(pt.ll));
+      if(onPick) pick(el, () => { select(pt); onPick(pt.items[0].idx); });
+      else m.setPopup(new ml.Popup({offset: 14, maxWidth: "250px"}).setDOMContent(popupNode(pt)));
+      m.addTo(map);
+      return {pt, el, m};
+    }));
+    const src = map.getSource("route");
+    if(src) src.setData(lines());
+    say();
+  };
   const select = pt => pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt));
   let me = null;
   const locate = async () => {
@@ -256,14 +268,15 @@ async function drawOsm(canvas, zones, color, paint, onPick){
     marks.forEach(k => k.el.classList.toggle("gone", legGone(k.leg, gone)));
     pins.forEach(p => p.el.classList.toggle("gone", pinGone(p.pt, gone)));
   };
-  const fit = zi => {
+  // Framed in the part seen: `hidden` pixels at the bottom are under the drawer's edge.
+  const fit = (zi, hidden = 0) => {
     const pts = (zi == null ? zones : [zones[zi]]).flatMap(z => z.pts);
-    if(pts.length === 1){ map.jumpTo({center: lngLat(pts[0].ll), zoom: 15}); return; }
+    if(!pts.length) return;
+    if(pts.length === 1){ map.jumpTo({center: lngLat(pts[0].ll), zoom: 15}); if(hidden) map.panBy([0, hidden / 2], {animate: false}); return; }
     const b = new ml.LngLatBounds();
     pts.forEach(p => b.extend(lngLat(p.ll)));
-    map.fitBounds(b, {padding: 36, maxZoom: 16, animate: false});
+    map.fitBounds(b, {padding: {top: 36, left: 36, right: 36, bottom: 36 + hidden}, maxZoom: 16, animate: false});
   };
-  fit(null);
   const showRoute = on => {
     routeOn = on;
     say();
@@ -281,10 +294,12 @@ async function drawOsm(canvas, zones, color, paint, onPick){
   // The canvas `dh` taller below (TM11): resized keeping its centre, then moved so that its
   // top stays where it was.
   const stretch = dh => { map.resize(); map.panBy([0, dh / 2], {animate: false}); };
-  return {fit, mark, showRoute, focus, locate, stretch, refresh: () => map.resize(), destroy: () => map.remove()};
+  return {draw, fit, mark, showRoute, focus, locate, stretch, refresh: () => map.resize(), destroy: () => map.remove()};
 }
 
-async function drawGoogle(canvas, zones, color, key, paint, onPick){
+// Google's map is made once too (M11): each one made is a map load, billed; moving it,
+// zooming it and what is drawn on it are not. `at`: where it starts, the day's first pin.
+async function drawGoogle(canvas, key, onPick, at){
   const gm = await loadGoogle(key);
   const {Map, Polyline, InfoWindow, OverlayView} = await gm.importLibrary("maps");
   const {LatLng, LatLngBounds, ColorScheme} = await gm.importLibrary("core");
@@ -307,7 +322,7 @@ async function drawGoogle(canvas, zones, color, key, paint, onPick){
   }
 
   const map = new Map(canvas, {
-    center: {lat: zones[0].pts[0].ll[0], lng: zones[0].pts[0].ll[1]},
+    center: at ? {lat: at[0], lng: at[1]} : {lat: 0, lng: 0},
     zoom: 13,
     mapTypeControl: false,
     zoomControl: !onPick,
@@ -320,60 +335,69 @@ async function drawGoogle(canvas, zones, color, key, paint, onPick){
   const info = new InfoWindow({maxWidth: 260});
   // A tap on the map, outside the card, closes it, as on the OpenStreetMap map.
   map.addListener("click", () => info.close());
+  let zones = [], routeOn = true;
   const drawn = [], legs = [], pins = [], marks = [];
   // Google has no dashed lines: a dashed leg is an invisible line that repeats a short stroke.
   const solid = leg => ({strokeOpacity: leg.bridge ? 0.55 : 0.75, strokeWeight: leg.bridge ? 3 : 4, icons: []});
   const dashed = leg => ({strokeOpacity: 0, strokeWeight: leg.bridge ? 3 : 4, icons: [{icon: {path: "M 0,-1 0,1", strokeOpacity: 0.55, strokeWeight: leg.bridge ? 3 : 4, scale: 1.5}, offset: "0", repeat: "13px"}]});
-  routeOf(zones).forEach(leg => {
-    const line = new Polyline({map, path: [leg.from, leg.to].map(p => ({lat: p.ll[0], lng: p.ll[1]})), strokeColor: paint ? paint.leg(leg) : color, clickable: false, ...solid(leg)});
-    drawn.push(line);
-    legs.push({...leg, line});
-    if(leg.travel){
-      const el = travelNode(leg, paint ? paint.leg(leg) : color);
-      const [lat, lng] = midpoint(leg.from.ll, leg.to.ll);
-      const icon = new Pin(new LatLng(lat, lng), el, "overlayLayer");
-      icon.setMap(map);
-      drawn.push(icon);
-      marks.push({leg, el, icon});
-    }
-  });
-  zones.forEach(z => {
-    z.pts.forEach(pt => {
-      const pos = new LatLng(pt.ll[0], pt.ll[1]);
-      const el = pinNode(pt, color, paint);
-      if(onPick) pick(el, e => { e.stopPropagation(); pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt)); onPick(pt.items[0].idx); });
-      else el.addEventListener("click", e => {
-        e.stopPropagation();
-        const head = document.createElement("b");
-        head.className = "pop-h";
-        head.textContent = pt.name;
-        info.setOptions({headerContent: head});
-        info.setContent(popupNode(pt, false));
-        info.setPosition(pos);
-        info.setOptions({pixelOffset: new gm.Size(0, -14)});
-        info.open({map});
-      });
-      const pin = new Pin(pos, el);
-      pin.setMap(map);
-      drawn.push(pin);
-      pins.push({pt, el, pos});
+  const draw = d => {
+    drawn.forEach(x => x.setMap(null));
+    drawn.length = legs.length = pins.length = marks.length = 0;
+    info.close();
+    zones = d.zones;
+    const {color, paint} = d;
+    routeOf(zones).forEach(leg => {
+      const line = new Polyline({map, path: [leg.from, leg.to].map(p => ({lat: p.ll[0], lng: p.ll[1]})), strokeColor: paint ? paint.leg(leg) : color, clickable: false, visible: routeOn, ...solid(leg)});
+      drawn.push(line);
+      legs.push({...leg, line});
+      if(leg.travel){
+        const el = travelNode(leg, paint ? paint.leg(leg) : color);
+        const [lat, lng] = midpoint(leg.from.ll, leg.to.ll);
+        const icon = new Pin(new LatLng(lat, lng), el, "overlayLayer");
+        if(routeOn) icon.setMap(map);
+        drawn.push(icon);
+        marks.push({leg, el, icon});
+      }
     });
-  });
-  const fit = zi => {
+    zones.forEach(z => {
+      z.pts.forEach(pt => {
+        const pos = new LatLng(pt.ll[0], pt.ll[1]);
+        const el = pinNode(pt, color, paint);
+        if(onPick) pick(el, e => { e.stopPropagation(); pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt)); onPick(pt.items[0].idx); });
+        else el.addEventListener("click", e => {
+          e.stopPropagation();
+          const head = document.createElement("b");
+          head.className = "pop-h";
+          head.textContent = pt.name;
+          info.setOptions({headerContent: head});
+          info.setContent(popupNode(pt, false));
+          info.setPosition(pos);
+          info.setOptions({pixelOffset: new gm.Size(0, -14)});
+          info.open({map});
+        });
+        const pin = new Pin(pos, el);
+        pin.setMap(map);
+        drawn.push(pin);
+        pins.push({pt, el, pos});
+      });
+    });
+  };
+  const fit = (zi, hidden = 0) => {
     const pts = (zi == null ? zones : [zones[zi]]).flatMap(z => z.pts);
-    if(pts.length === 1){ map.setCenter({lat: pts[0].ll[0], lng: pts[0].ll[1]}); map.setZoom(15); return; }
+    if(!pts.length) return;
+    if(pts.length === 1){ map.setCenter({lat: pts[0].ll[0], lng: pts[0].ll[1]}); map.setZoom(15); if(hidden) map.panBy(0, hidden / 2); return; }
     const b = new LatLngBounds();
     pts.forEach(p => b.extend({lat: p.ll[0], lng: p.ll[1]}));
-    map.fitBounds(b, 40);
+    map.fitBounds(b, {top: 40, left: 40, right: 40, bottom: 40 + hidden});
     gm.event.addListenerOnce(map, "idle", () => { if(map.getZoom() > 16) map.setZoom(16); });
   };
-  fit(null);
   const mark = gone => {
     legs.forEach(l => l.line.setOptions(legGone(l, gone) ? dashed(l) : solid(l)));
     marks.forEach(m => m.el.classList.toggle("gone", legGone(m.leg, gone)));
     pins.forEach(p => p.el.classList.toggle("gone", pinGone(p.pt, gone)));
   };
   const showRoute = on => {
+    routeOn = on;
     legs.forEach(l => l.line.setVisible(on));
     marks.forEach(k => k.icon.setMap(on ? map : null));
   };
@@ -391,30 +415,35 @@ async function drawGoogle(canvas, zones, color, key, paint, onPick){
     if(me) me.setMap(null);
     me = new Pin(pos, meNode(), "overlayLayer");
     me.setMap(map);
-    drawn.push(me);
     map.setCenter(pos);
     if(map.getZoom() < 15) map.setZoom(15);
   };
   // Google resizes by itself, keeping the centre: moved the same way.
   const stretch = dh => map.panBy(0, dh / 2);
-  return {fit, mark, showRoute, focus, locate, stretch, refresh: () => {}, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); }};
+  return {draw, fit, mark, showRoute, focus, locate, stretch, refresh: () => {}, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); if(me) me.setMap(null); }};
 }
 
 /**
- * Creates the map element. Append `el` to the page right away; drawing starts on its own.
- * @param {{zones: object[], color: string, googleKey: string, route?: boolean, onNotice: (key: string) => void, onPick?: (idx: number) => void}} o
+ * The interactive map (M11): its element, made once and kept; what it shows is given with
+ * `show` and changed in place, never by making another map (with Google, each map made is
+ * a billed load). Append `el` to the page right away; drawing starts on its own.
+ * @param {{googleKey: string, onNotice: (key: string) => void, onPick?: (idx: number) => void, seen?: () => number}} o
+ *   seen: how much of the map's height shows (a drawer opening): the day is framed in it.
  *   onPick: a tap on a pin chooses that stop (its index in the day's list), instead of
  *   opening a card on the map (M3).
- *   route: false hides the lines between the stops (and the travel icons on them);
- *   setRoute changes it later without drawing the map again.
- *   paint: the colours of pins and lines (painter in js/geo.js); without it, `color`.
+ * show({zones, color, paint}, {frame}): the day's pins and lines (paint: their colours,
+ *   painter in js/geo.js; without it, `color`); frame: the day framed again (another day,
+ *   plan or trip), else the view stays where it is. Far away: a jump, never a flight.
+ * setRoute hides or shows the lines (and the travel icons on them); setMarks dashes what
+ *   is behind.
  */
-export function createLiveMap({zones, color, googleKey, route = true, paint = null, onNotice, onPick = null}){
+export function createLiveMap({googleKey, onNotice, onPick = null, seen = null}){
   const el = document.createElement("div");
   el.className = "live";
-  let canvas = null, impl = null, dead = false;
+  let canvas = null, impl = null, dead = false, data = null;
+  const hidden = () => seen && el.offsetHeight ? Math.max(0, el.offsetHeight - seen()) : 0;
   let gone = () => false;   // which stops are done or skipped; kept so a map that loads late still shows them
-  let routeOn = route, pending = null;   // the same for the lines, and a pin to show once drawn
+  let routeOn = true, pending = null;   // the same for the lines, and a pin to show once drawn
 
   const message = text => {
     el.innerHTML = `<div class="msg">${esc(text)}</div>`;
@@ -429,12 +458,14 @@ export function createLiveMap({zones, color, googleKey, route = true, paint = nu
     try{
       // The canvas must be on the page (with a size) before a map is drawn into it.
       el.appendChild(fresh);
-      const made = useGoogle ? await drawGoogle(fresh, zones, color, googleKey, paint, onPick) : await drawOsm(fresh, zones, color, paint, onPick);
+      const first = data && data.zones[0] && data.zones[0].pts[0];
+      const made = useGoogle ? await drawGoogle(fresh, googleKey, onPick, first && first.ll) : await drawOsm(fresh, onPick);
       if(dead){ made.destroy(); return; }
       const msg = el.querySelector(".msg");
       if(msg) msg.remove();
       canvas = fresh;
       impl = made;
+      if(data){ impl.draw(data); impl.fit(null, hidden()); }
       impl.mark(gone);
       impl.showRoute(routeOn);
       if(pending !== null){ impl.focus(pending); pending = null; }
@@ -451,7 +482,8 @@ export function createLiveMap({zones, color, googleKey, route = true, paint = nu
 
   const handle = {
     el,
-    fit: zi => { if(impl) impl.fit(zi); },
+    show: (d, {frame = true} = {}) => { data = d; if(impl){ impl.draw(d); impl.mark(gone); if(frame) impl.fit(null, hidden()); } },
+    fit: zi => { if(impl) impl.fit(zi, hidden()); },
     refresh: () => { if(impl) impl.refresh(); },
     stretch: dh => { if(impl) impl.stretch(dh); },
     setMarks: fn => { gone = fn; if(impl) impl.mark(gone); },
@@ -469,7 +501,7 @@ export function createLiveMap({zones, color, googleKey, route = true, paint = nu
     }
   };
   active.add(handle);
-  // Start after the caller has had the chance to put `el` on the page.
+  // Start after the caller has had the chance to give what to show and put `el` on the page.
   Promise.resolve().then(() => { if(!dead) start(!!googleKey && !googleRefusedKey(googleKey)); });
   return handle;
 }

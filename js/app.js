@@ -2299,13 +2299,13 @@ function mapStage(zs, color, view, gone, paint){
   const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
   const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].q) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
   if(view === "live"){
-    // Larger or smaller (the choice kept): the day is framed again, whole.
     // One of three sizes (TM3), the map inside at its own height: changing size moves a
-    // box, not the map, which is fitted once at the end.
-    const h = mapHeight(S.ui.mapSize);
-    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${h}px"><div id="live-slot" style="height:${h}px"></div>` +
+    // box, not the map, which is resized once at the end, its top kept.
+    // Drawn again while the drawer moves (a sync arrived): where it is, not where it goes.
+    const h = mapHeight(S.ui.mapSize), at = moving ? stageAt : h + LIP_H;
+    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" style="height:${h}px"></div>` +
       `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
-      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapLip()}</section>`;
+      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapLip(Math.min(LIP_H, at))}</section>`;
   }
   let o = `<section class="mapstage sketch" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><p class="off">${esc(t("offlineMap"))}</p>`;
   zs.forEach(z => {
@@ -2338,18 +2338,28 @@ function dayRow(i, title, done, total, places){
 // The map's lip (TM11): a band under the map, never on it, with a dash; dragged, the map
 // follows (half, most, smaller, closed). Its touch reaches down over the list, never up over
 // the map: a tap there is the list's (passed on), only a drag is the lip's.
-function mapLip(){
+function mapLip(h){
   const n = S.ui.mapSize;
-  return `<div class="maplip" data-lip role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"><span class="ml-bar"></span></div>`;
+  return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"><span class="ml-bar"></span></div>`;
 }
-// Three sizes (TM3): the heading's room (the list does not move), half the screen, most of
-// it; the largest leaves a stop's row of the list in sight.
+// Three sizes, the same on every day (TM3): about a third, half and most of the screen's
+// steady height (Safari's bars coming and going do not change them: 100svh, measured once
+// for a width), the largest leaving a stop's row of the list in sight.
 const ROW_H = 44, LIP_H = 24;
-let headRoom = 0;
+let steady = {w: 0, h: 0};
+function screenH(){
+  if(steady.w !== innerWidth){
+    const p = document.createElement("div");
+    p.style.cssText = "position:fixed;top:0;height:100svh;visibility:hidden;pointer-events:none";
+    document.body.appendChild(p);
+    steady = {w: innerWidth, h: p.offsetHeight || innerHeight || 700};
+    p.remove();
+  }
+  return steady.h;
+}
 function mapHeight(n){
-  const vh = window.innerHeight || 700;
-  const room = vh - barBottom() - ROW_H - LIP_H - 120;
-  return n === 1 ? Math.max(120, headRoom || 150) : n === 2 ? Math.min(420, Math.round(vh * .42)) : Math.max(200, Math.min(720, Math.round(vh * .7), room));
+  const h = screenH(), most = Math.max(240, Math.min(Math.round(h * .7), h - barBottom() - ROW_H - LIP_H - 120));
+  return [0, Math.min(Math.round(h * .28), most - 120), Math.min(Math.round(h * .45), most - 60), most][n];
 }
 // The row and the lip say the size now, without drawing the page again.
 function markSize(){
@@ -2361,131 +2371,128 @@ const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: red
 const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
 const EASE = "cubic-bezier(0.2,0.8,0.2,1)";
 
-// To size `n`: opened from closed, the map drawn there and revealed downwards; closed, it
-// goes back up first (a reveal: nothing below it moves meanwhile); between sizes at once.
+// The map's drawer (TM4, TM11): the map and its lip as one height, from nothing to the
+// largest size, the heading and the list pushed and the stop read kept at its line. A tap,
+// a key or a finger moves it the same way; the only jump allowed is the pull of the three
+// sizes when the finger lets go, and that one glides too.
 function setMapSize(n){
   n = Math.max(0, Math.min(3, n));
-  const was = S.ui.mapSize;
-  if(n === was) return;
-  if(was === 0) return openMap(n);
-  if(n === 0) return closeMap();
-  // Between sizes, at once (M10): the stop read stays at its line, the map's top too.
-  setBox(mapHeight(n));
-  sizeIs(n);
-  refocus("[data-map]");
+  if(n === S.ui.mapSize || moving) return;
+  if(!S.ui.mapSize && !openDrawer()) return;
+  settle(n);
 }
 const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
 const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
-// The map's box at `h`, the list pushed and the stop read kept at its line (M10); the map in
-// it as tall, its top where it was (TM11).
-function setBox(h, canvas = h){
-  const b = box(), slot = document.getElementById("live-slot");
-  if(!b) return;
-  keepReading(() => b.style.setProperty("--mh", h + "px"));
-  if(slot && slot.offsetHeight !== canvas){ const was = slot.offsetHeight; slot.style.height = canvas + "px"; if(live) live.handle.stretch(canvas - was); }
+const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
+// The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
+let stageAt = 0;
+function setStage(t){
+  stageAt = t;
+  const b = box(), l = $app.querySelector("[data-lip]");
+  keepReading(() => {
+    b.style.setProperty("--mh", Math.max(0, t - LIP_H) + "px");
+    if(l) l.style.height = Math.min(LIP_H, t) + "px";
+  });
 }
-// The box from where it is to `to`, frame by frame (TM4): the list follows it.
-function glide(to){
-  const b = box(), from = b ? b.offsetHeight : to, d = ms("enter");
-  if(!b || !d || from === to) return Promise.resolve();
+const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
+// The map inside at `h`, its top where it was.
+function sizeCanvas(h){
+  const slot = document.getElementById("live-slot");
+  if(!slot || slot.offsetHeight === h) return;
+  const was = slot.offsetHeight;
+  slot.style.height = h + "px";
+  if(live) live.handle.stretch(h - was);
+}
+// Opened: drawn with the drawer shut (nothing moves). The row's tab is the same element
+// before and after: a finger on it keeps its gesture (Safari sends a finger's moves to the
+// element it touched, which must stay on the page), the keyboard its focus. The sketch
+// (offline) has no drawer: it is there at once.
+function openDrawer(){
+  const tab = $app.querySelector(".dr-tab");
+  keepReading(() => {
+    S.ui.mapSize = 1;
+    render();
+    const fresh = $app.querySelector(".dr-tab");
+    if(tab && fresh) fresh.replaceWith(tab);
+    markSize();
+    if(box()) setStage(0);
+  });
+  if(!box()){ sizeIs(1); return false; }
+  return true;
+}
+// To size `n` (0: shut), gliding from where the drawer is. The map inside is resized only
+// when it must grow, before the glide, and when it shrinks, after it: never while moving.
+let moving = false, renderAfter = false;
+async function settle(n){
+  moving = true;
+  const slot = document.getElementById("live-slot");
+  const was = renderAfter;   // a page drawn again was put off while a finger dragged
+  if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
+  await glide(stageH(), stageOf(n));
+  moving = false;
+  renderAfter = false;
+  if(!n){ keepReading(() => { sizeIs(0); render(); }); refocus("[data-map]"); return; }
+  sizeCanvas(mapHeight(n));
+  sizeIs(n);
+  if(was) keepReading(render);
+}
+function glide(from, to){
+  const d = Math.round((ms("enter") || 0) * Math.min(1, .45 + Math.abs(to - from) / 500));
+  if(!d || from === to){ setStage(to); return Promise.resolve(); }
   return new Promise(done => {
     let t0 = 0;
     const step = now => {
       t0 = t0 || now;   // from the first frame: its time can be before this call's
       const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
-      setBox(Math.round(from + (to - from) * e), Math.max(from, to));
+      setStage(Math.round(from + (to - from) * e));
       if(k < 1) requestAnimationFrame(step); else done();
     };
     requestAnimationFrame(step);
   });
 }
-// Opened: the map takes the heading's place, as tall as it was, so the list does not move
-// (measured after the swap, then matched), and unrolls downwards (TM4); a heading lower than
-// the first size: then the list is pushed, gliding.
-let headFit = null;   // {date, h}: the box as tall as the day's heading, kept to close back to it
-function openMap(n = 1){
-  const stops = () => $app.querySelector(".stops"), y0 = stops() ? stops().getBoundingClientRect().top : 0;
-  keepReading(() => { sizeIs(1); render(); });
-  const b = box();
-  if(!b){ refocus("[data-map]"); return; }
-  if(scrollTop() <= 0 && stops()){
-    const h = Math.max(0, b.offsetHeight + y0 - stops().getBoundingClientRect().top);
-    headFit = {date: route().name === "day" ? trip().days[route().i].date : "", h};
-    headRoom = Math.max(120, h);
-    setBox(h);
-  }
-  if(ms("enter")) b.animate([{clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: EASE});
-  if(n > 1) setMapSize(n); else glide(mapHeight(1));
-  refocus("[data-map]");
-}
-// Closed: down to the heading's room, gliding; rolled up; the heading back in its place.
-let closing = false;
-async function closeMap(){
-  if(closing) return;
-  closing = true;
-  const r = route(), here = r.name === "day" && headFit && headFit.date === trip().days[r.i].date;
-  await glide(here && scrollTop() <= 0 ? headFit.h : mapHeight(1));
-  const b = box();
-  if(b && ms("expand")) await b.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("expand"), easing: EASE}).finished.catch(() => {});
-  keepReading(() => { sizeIs(0); render(); });
-  closing = false;
-  const head = $app.querySelector(".dayhead");
-  if(head && ms("state")) head.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state")});
-  refocus("[data-map]");
-}
 
-// Dragging the map's size (TM11), from the row (closed, it opens first) or the lip: the box
-// follows the finger between the first size and the largest, the list pushed, the stop read
-// kept at its line; let go, the size nearest; dragged up past the first, closed. The map is
-// resized twice, not at every move (that made the page lag): at the start to the largest,
-// its top kept; at the end to the size chosen.
+// Dragged by the row (shut, it opens) or the lip: the drawer follows the finger, from shut
+// to the largest; let go, the next size the finger was going to (down: the one below it,
+// so a short pull opens at the first; up: the one above it, or shut).
 let drag = null, dragged = false;
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest && e.target.closest(".dr-tab, [data-lip]");
-  if(!el || e.button > 0) return;
-  drag = {el, id: e.pointerId, y: e.clientY, moved: false};
+  if(!el || e.button > 0 || moving) return;
+  drag = {el, id: e.pointerId, y: e.clientY, last: e.clientY, dir: 0, moved: false};
 });
 document.addEventListener("pointermove", e => {
   if(!drag || e.pointerId !== drag.id) return;
+  if(Math.abs(e.clientY - drag.last) > 2){ drag.dir = Math.sign(e.clientY - drag.last); drag.last = e.clientY; }
   drag.dy = e.clientY - drag.y;
   if(!drag.moved){
     if(Math.abs(drag.dy) < 10) return;
+    if($app.querySelector(".mapstage.sketch") || (!S.ui.mapSize && !openDrawer())){ drag = null; return; }
     drag.moved = true;
-    if(!startDrag()){ drag = null; return; }
+    drag.t0 = stageH(); drag.base = drag.dy;
+    sizeCanvas(mapHeight(3));
   }
-  if(!drag.frame) drag.frame = requestAnimationFrame(() => { if(drag){ drag.frame = 0; moveDrag(); } });
+  if(!drag.frame) drag.frame = requestAnimationFrame(() => {
+    if(!drag) return;
+    drag.frame = 0;
+    setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)));
+  });
 });
-document.addEventListener("pointerup", e => {
+function letGo(e){
   if(!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
   if(d.frame) cancelAnimationFrame(d.frame);
-  if(d.moved){ dragged = true; setTimeout(() => { dragged = false; }, 400); endDrag(d); return; }
-  if(d.el.matches("[data-lip]")) passTap(d.el, e.clientX, e.clientY);
-});
-// The phone took the gesture (iOS): the map settles where it was going.
-document.addEventListener("pointercancel", e => { if(drag && e.pointerId === drag.id){ const d = drag; drag = null; if(d.moved) endDrag(d); } });
-
-function startDrag(){
-  if($app.querySelector(".mapstage.sketch")) return false;   // the sketch has one size
-  if(!S.ui.mapSize) openMap(1);
-  const b = box();
-  if(!b) return false;
-  drag.h0 = b.offsetHeight; drag.base = drag.dy; drag.min = mapHeight(1); drag.max = mapHeight(3);
-  setBox(drag.h0, drag.max);
-  return true;
+  if(!d.moved){ if(e.type === "pointerup" && d.el.matches("[data-lip]")) passTap(d.el, e.clientX, e.clientY); return; }
+  dragged = true;
+  setTimeout(() => { dragged = false; }, 400);
+  const t = stageH(), sizes = [0, 1, 2, 3];
+  const n = d.dir > 0 ? sizes.find(k => stageOf(k) >= t - 1) ?? 3
+    : d.dir < 0 ? [...sizes].reverse().find(k => stageOf(k) <= t + 1) ?? 0
+    : sizes.reduce((b, k) => Math.abs(stageOf(k) - t) < Math.abs(stageOf(b) - t) ? k : b, 0);
+  settle(n);
 }
-function moveDrag(){
-  drag.h = drag.h0 + drag.dy - drag.base;
-  setBox(Math.max(drag.min, Math.min(drag.max, drag.h)), drag.max);
-}
-function endDrag(d){
-  const h = d.h === undefined ? d.h0 : d.h;
-  if(h < d.min - 40) return closeMap();
-  const n = [1, 2, 3].reduce((b, k) => Math.abs(mapHeight(k) - h) < Math.abs(mapHeight(b) - h) ? k : b, 1);
-  setBox(mapHeight(n));
-  sizeIs(n);
-  refocus("[data-lip]");
-}
+document.addEventListener("pointerup", letGo);
+// The phone took the gesture (iOS): the drawer settles where it was going.
+document.addEventListener("pointercancel", letGo);
 // A tap on the lip's reach over the list is the list's: passed to what is under the finger.
 function passTap(lip, x, y){
   const r = lip.getBoundingClientRect();
@@ -3021,17 +3028,17 @@ function renderDay(i){
   </header>`;
 
   let wanted = null;
-  // The day as a map (M2): the map takes the heading's place, the list scrolls under it.
-  const mapMode = S.ui.mapSize > 0 && zs.length > 0;
-  const row = dayRow(i, d.title || city || dp.long, doneCount, list.length, zs.length > 0);
-  if(mapMode){
-    html = row + mapStage(zs, color, view, gone, paint);
-    // Skipping a stop changes the route: the map is drawn again.
+  // The day's map (M2, TM11): a drawer between the day's row and the heading, which it
+  // pushes down with the list; the same map for every day (M11), only what it shows changes.
+  const mapOpen = S.ui.mapSize > 0 && zs.length > 0;
+  html = dayRow(i, d.title || city || dp.long, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, color, view, gone, paint) : "") + html + dayLine(d, pid, list, all);
+  if(mapOpen && view === "live"){
+    // Skipping a stop changes the route: what it shows is drawn again (the lines' visibility
+    // is not in it: hiding them keeps everything else). Another day, plan or trip: framed.
     const skippedNow = list.map((s, k) => isSkipped(k) ? k : -1).filter(k => k >= 0).join(",");
-    // The lines are not in the key: hiding them keeps the map, its zoom and its place.
-    if(view === "live") wanted = {key: [S.rec.id, S.rec.trip.version.id, i, pid || "", list.map(s => s.id).join(","), googleKey(), lang, skippedNow].join("|"), zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
+    wanted = {map: [googleKey(), lang].join("|"), draw: [S.rec.id, S.rec.trip.version.id, i, pid || "", list.map(s => s.id).join(","), skippedNow].join("|"), frame: [S.rec.id, i, pid || ""].join("|"),
+      zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
   }
-  if(!mapMode) html = row + html + dayLine(d, pid, list, all);
   if(d.plans){
     // Who goes with each plan, of those who show it (G2): theirs, or the day's.
     const goes = chosenPlan(d), mine = planOf(d), shown = (S.rec.group && S.rec.group.shown) || [];
@@ -3048,7 +3055,7 @@ function renderDay(i){
   // Adding is always the last row (R3, V2): a new stop, or what a chat wrote.
   if(!isLocked(S.rec)) html += `<div class="addrow"><button type="button" data-add-stop>${PLUS}${esc(t("addStop"))}</button><button type="button" data-add-paste>${CLIP}${esc(t("addPaste"))}</button></div>`;
   // Changing the day itself: quiet, at the end (R2).
-  if(!mapMode) html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
+  html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
   // The next stop's bar (V3): its number, its name, how long until it, Directions from
   // where the traveller is (no origin: the phone's position).
   let bar = "";
@@ -3102,17 +3109,23 @@ function dayLine(d, pid, list, all){
 
 function syncLive(wanted){
   const slot = document.getElementById("live-slot");
-  // Closed, the map is kept as it was, to come back at once where it was (another day or
-  // trip draws a new one).
+  // Closed, the map is kept as it is, and nothing is drawn on it until it shows again.
   if(!wanted || !slot) return;
   // A key that changed in another way (a trip loaded, an update) is caught here.
   if(applyMapSettings()) return;
-  if(!live || live.key !== wanted.key){
+  // One map for the page (M11): made again only for another kind (Google's key, the
+  // language of its names); with Google each one made is a billed load.
+  if(!live || live.key !== wanted.map){
     if(live) live.handle.destroy();
-    live = {key: wanted.key, handle: createLiveMap({zones: wanted.zones, color: wanted.color, googleKey: googleKey(), paint: wanted.paint, onNotice: k => toast(t(k)), onPick: pickStop})};
+    live = {key: wanted.map, handle: createLiveMap({googleKey: googleKey(), onNotice: k => toast(t(k)), onPick: pickStop, seen: () => { const b = box(); return b ? mapHeight(Math.max(1, S.ui.mapSize)) : 0; }})};
   }
   slot.appendChild(live.handle.el);
   live.handle.refresh();
+  if(live.drawn !== wanted.draw){
+    live.handle.show({zones: wanted.zones, color: wanted.color, paint: wanted.paint}, {frame: live.framed !== wanted.frame});
+    live.drawn = wanted.draw;
+    live.framed = wanted.frame;
+  }
   live.handle.setMarks(wanted.gone);
   live.handle.setRoute(true);
 }
@@ -3220,6 +3233,9 @@ function goToNow(smooth = false){
 }
 
 function render(){
+  // A finger dragging the map's drawer: the page is drawn again once it lets go (the
+  // element it touched must stay, TM10).
+  if(drag && drag.moved){ renderAfter = true; return; }
   const r = route();
   renderStrip(r);
   // While the page is rebuilt the interactive map is out of it, and the page is shorter
