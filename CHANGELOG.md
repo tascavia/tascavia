@@ -24,13 +24,16 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   (Sat 15), the month where it changes; the day's heading no longer repeats it.
 - **One row under the days, and the map in it**: on a day, a thin row that stays put while
   you scroll: "Day 2 of 5", "Map" and what is done ("✓ 2/6", of what you are looking at).
-  A tap on it opens the map, and always closes it, in one smooth motion each way; pull it
-  down and the map follows. Open, the row says the day's title, and under the map a lip
-  with a dash makes it bigger or smaller as you drag (three sizes: the heading's room, half
-  the screen, most of it; up past the first, closed), the stop you were reading kept at its
-  line. The lip is never on the map, so its pins, chips and credits keep their taps. The
-  map keeps what it shows when it changes size, and is kept when closed: opened again, it is
-  there at once. No more List | Map at the end of the bar.
+  The map is a drawer under it: a tap opens it, and always closes it, gliding; pull the row
+  down, or the lip under the map, and the map follows your finger both ways, pushing the
+  heading and the list (the stop you were reading kept at its line). Let go and it glides to
+  the next of three sizes, the same on every day. The lip is never on the map, so its pins,
+  chips and credits keep their taps. No more List | Map at the end of the bar.
+- **One map, drawn once**: another day, plan or trip with the map open changes only its
+  pins and lines, at once, framed in the part that shows; far away, a jump, not a flight.
+  A change to the same day (a sync, an edit, a skip) keeps the view. Before, every one of
+  these made a whole new map: lighter now on the phone, and with Google Maps one map load
+  per visit instead of one per day or change.
 - **Look before you choose**: a tap on another plan of the day, or on an option's circle,
   shows the day with it (the stops, the numbers, the line on the map, what is done) on this
   phone only: nothing is saved or sent. "Choose" makes it the day's, asking on a shared trip

@@ -296,18 +296,18 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 - **M1** The same sign in the list and on the map: a station, the stop's number in its
   kind's colour; done or skipped, empty and grey; chosen, larger, with a ring.
-- **M2** The map opens from the day's row (TM10), on a day only: it takes the heading's
-  place, right under the row, and stays there, still, while the list scrolls under it.
-  The row of days has the whole width.
+- **M2** The map opens from the day's row (TM10), on a day only: a drawer right under the
+  row, which pushes the heading and the list down and stays there, still, while they
+  scroll under it. The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
   map. A stop's number in the list shows its pin; held, the number or the stop's name
   opens the map on it.
 - **M4** The lines are always there: full ahead, dots where you have been.
 - **M5** One control on the map: my position (asked of the phone only then; it stays on
   the phone). Its size is the row's and the lip's (TM3): it pushes the list, the stop
-  looked at stays under the map, and the map keeps what it shows (its top where it was); the
-  day is framed when its map is first drawn. Closed, the map is kept: opened again, it is
-  there at once, as it was.
+  looked at stays under the map, and the map keeps what it shows (its top where it was).
+  The day is framed in the part of the map that shows when another day, plan or trip is
+  shown; a change to the same day keeps the view.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
   place: a row of their names, a tap shows that one. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
@@ -316,26 +316,35 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.
+- **M11** One map for the page: made once, kept when closed and across days, plans, trips
+  and versions; only its pins, lines and travel icons are drawn again. Made again only for
+  another kind (Google's key, the language of its names): with Google, each map made is a
+  billed load, and moving, zooming or drawing on it is not. Far away (another city, another
+  trip): a jump, never a flight (a flight loads the tiles of every zoom on the way).
 - **M10** Under the bar, the map has an edge and a shadow: the list slides under it.
   Another size, opened or closed: the list is pushed, never covered, and the stop read
   first stays at its line, just under the map or the bar.
 - **TM2** No List | Map in the bar.
-- **TM3** Three sizes, fixed: the heading's room (the list does not move), half the screen,
-  most of it (a stop's row of the list always left). Kept. Arrows on the row or the lip
-  step them; between sizes at once (the stop read stays at its line, M10).
+- **TM3** Three sizes, the same on every day: about a third, half and most of the screen's
+  steady height (Safari's bars coming and going do not change them), the largest leaving a
+  stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
 - **TM10** The days are a calendar: the weekday and the calendar's day, the month written
   where it changes (a published page with its dates hidden: the day of the trip). Under
   them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"; the title
   while the map covers the heading), "Map" while closed, what is done of the program
   shown ("✓ 2/6"). The heading loses its date line and the count. All of the row is the
   map's tab, "Map" with a dash under it: a tap opens the map (the first size), and always
-  closes it; pulled down, it opens and follows the finger.
+  closes it; pulled down, it opens and follows the finger. Its element stays the same
+  while the drawer opens (Safari sends a finger's moves to the element it touched).
 - **TM11** Under the map, its lip: a 24 px band with a dash, never on the map (its chips,
-  credits and pins keep their taps). Dragged, the map follows the finger between the first
-  size and the largest and pushes the list, the stop read kept at its line; let go, the
-  size nearest; up past the first, closed. Its touch reaches 20 px down over the list: a tap there is the list's. The map
-  is resized twice per drag, not at every move (at the start to the largest, its top
-  kept; at the end to the size chosen, framed again).
+  credits and pins keep their taps). The map and its lip are one drawer, from nothing to
+  the largest size: dragged (by the lip, or by the row while shut), it follows the finger
+  both ways and pushes the list, the stop read kept at its line; let go, it glides to the
+  next size the finger was going to (down: the one below it, so a short pull opens at the
+  first; up: the one above it, or shut). That pull of the three sizes is the only jump
+  allowed, and it glides. Its touch reaches 20 px down over the list: a tap there is the
+  list's. The map inside is never resized while the drawer moves: grown before (to the
+  size it goes to; to the largest when dragged), shrunk after, its top kept.
 
 ## A stop's form
 
@@ -448,10 +457,9 @@ Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-ente
 motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
 Never vibration, never bounces, never a swipe to change day (V5).
 
-- **TM4** The map opens downwards from the day's row, as tall as the heading it takes the
-  place of (the list does not move; a lower heading: the list then glides down to the
-  first size); closed, it glides back to the heading's height, rolls up, and the heading is
-  in its place. One motion each way, never a jump.
+- **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the
+  heading and the list pushed down with it; another tap glides it shut. One motion each
+  way, the same as a finger's, never a jump.
 - **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back: one motion
   from its height to the other, drawn as it ends (nothing comes back after it).

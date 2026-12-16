@@ -328,7 +328,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     const fills = await run(`return [...document.querySelectorAll(".live .pin")].map(p => p.style.getPropertyValue("--pf"));`);
     assert.ok(fills.every(f => /^#[0-9a-f]{6}$/.test(f)), fills.join(" "));
     assert.notEqual(fills[0], fills[2], "a sight and a view have different colours");
-    assert.equal(await count(".dayhead"), 0, "the map takes the heading's place (M2)");
+    assert.ok(await run(`return document.querySelector(".dayhead").getBoundingClientRect().top >= document.querySelector(".mapstage").getBoundingClientRect().bottom - 1;`), "the map a drawer above the heading, which it pushes down (M2, TM11)");
     await mapTo(0);
   });
 
@@ -347,12 +347,18 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.deepEqual(await run(row), ["The map: closed", "Day 1 of 4", "Map", "3/6 done"]);
     assert.equal(await count(".dayrow .dr-map .ml-bar"), 1, "a dash under Map: it can be pulled down");
     await mapTo(2);
-    // The first size takes the heading's room: the heading goes, the list does not move (TM3).
+    // The drawer pushes the heading and the list down by its height, exactly (TM11); its
+    // sizes are the same on every day, whatever the day's places (TM3).
     await mapTo(0);
     const top0 = await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`);
     await mapTo(1);
-    assert.equal(await count(".dayhead"), 0);
-    assert.ok(Math.abs(await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`) - top0) <= 1, "the list stays where it was");
+    const stage1 = await run(`return document.querySelector(".mapstage").offsetHeight;`);
+    assert.ok(Math.abs(await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`) - top0 - stage1) <= 2, "the list pushed by the drawer's height");
+    await run(`location.hash = "#day-2";`);
+    await until("day 2, the drawer open", `document.querySelectorAll(".stop").length === 7 && document.querySelector(".mapstage")`);
+    assert.equal(await run(`return document.querySelector(".mapstage").offsetHeight;`), stage1, "the first size, the same on another day");
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelectorAll(".stop").length === 6 && document.querySelector(".mapstage")`);
     await mapTo(0); await mapTo(2);
     // Larger and back, the same map, the whole day framed again; the size is kept.
     await run(`window.__canvas = document.querySelector(".live .maplibregl-canvas"); window.__h = document.querySelector(".mapstage").offsetHeight;`);
@@ -362,6 +368,15 @@ await withApp(async ({run, until, reload, blocked}) => {
     await mapTo(0); await mapTo(2);
     assert.equal(await run(`return document.querySelector(".mapstage").offsetHeight;`), await run(`return window.__h;`));
     assert.equal(await run(`return document.querySelector(".live .maplibregl-canvas") === window.__canvas;`), true, "closed and opened again: the same map, not drawn again");
+    // One map for every day (M11): another day, the same map with that day's pins; back, the first's.
+    const pinsNow = `[...document.querySelectorAll(".live .pin")].map(p => p.getAttribute("aria-label")).sort().join("|")`;
+    const day1Pins = await run(`return ${pinsNow};`);
+    await run(`location.hash = "#day-2";`);
+    await until("day 2's pins", `document.querySelectorAll(".stop").length === 7 && document.querySelectorAll(".live .pin").length > 0 && ${pinsNow} !== ${JSON.stringify(day1Pins)}`, 20000);
+    assert.equal(await run(`return document.querySelector(".live .maplibregl-canvas") === window.__canvas;`), true, "another day: the same map");
+    await run(`location.hash = "#day-1";`);
+    await until("day 1's pins again", `document.querySelectorAll(".stop").length === 6 && ${pinsNow} === ${JSON.stringify(day1Pins)}`, 20000);
+    assert.equal(await run(`return document.querySelector(".live .maplibregl-canvas") === window.__canvas;`), true, "back: the same map");
     assert.equal(await count(".live .maplibregl-ctrl-zoom-in"), 0, "zoom is with the fingers");
     // Scrolled down the list: larger and smaller push the list, the stop read first stays
     // just under the map at the same line, never covered (M10).
@@ -402,11 +417,22 @@ await withApp(async ({run, until, reload, blocked}) => {
       let got = null; const take = e => { got = e.target; e.preventDefault(); e.stopPropagation(); }; document.addEventListener("click", take, true);
       l.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, pointerId: 8, clientX: x, clientY: y})); l.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, pointerId: 8, clientX: x, clientY: y}));
       document.removeEventListener("click", take, true); return !!got && !l.contains(got) && under === l;`), true, "a tap under the lip goes to the list");
-    // Let go just past a size: that size; dragged up past the first: closed, the heading back.
-    await drag(30);
-    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2", "a little: the size it was");
+    // Let go, the next size the finger was going to: a little down, the one below; a little
+    // up, the one above; dragged far up: shut, the heading back.
+    await drag(30); await new Promise(r => setTimeout(r, 300));
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "3", "a little down: the next size");
+    await drag(-30); await new Promise(r => setTimeout(r, 300));
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2", "a little up: the one above");
     await drag(-600); await new Promise(r => setTimeout(r, 600));
     assert.deepEqual(await run(`return [document.querySelector("[data-map]").dataset.size, document.querySelectorAll(".mapstage").length];`), ["0", 0], "dragged up: closed");
+    // Shut, the row pulled down a little: the drawer follows, then glides to the first size.
+    await run(`const t = document.querySelector(".dr-tab"), r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
+      const ev = (type, yy) => t.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 11, isPrimary: true, clientX: x, clientY: yy}));
+      ev("pointerdown", y); for(let k = 1; k <= 8; k++){ ev("pointermove", y + k * 8); await new Promise(r => requestAnimationFrame(r)); }
+      window.__mid = document.querySelector(".mapstage") ? document.querySelector(".mapstage").offsetHeight : -1;
+      ev("pointerup", y + 64); await new Promise(r => setTimeout(r, 600));`);
+    assert.ok(await run(`return window.__mid > 0 && window.__mid < document.querySelector(".mapstage").offsetHeight;`), "it follows the finger, then opens further");
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "1", "a short pull: the first size");
     await mapTo(2);
     await run(`window.scrollTo(0, 0); document.getElementById("room").remove();`);
     // A pin: no card on the map; its stop comes up under the map, marked, and the pin is chosen.
