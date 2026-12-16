@@ -330,11 +330,11 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
 - **TM10** The days are a calendar: the weekday and the calendar's day, the month written
   where it changes (a published page with its dates hidden: the day of the trip). Under
-  them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"; the title
-  while the map covers the heading), "Map" while closed, what is done of the program
-  shown ("✓ 2/6"). The heading loses its date line and the count. All of the row is the
-  map's tab, "Map" with a dash under it: a tap opens the map (the first size), and always
-  closes it; pulled down, it opens and follows the finger. Its element stays the same
+  them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
+  dash under it while the map is shut and "List" while it is open (the dash is then the
+  lip's, under the map), what is done of the program shown ("✓ 2/6"). The heading loses
+  its date line and the count. All of the row is the map's tab: a tap opens the map (the
+  first size), and always closes it; pulled down, it opens and follows the finger. Its element stays the same
   while the drawer opens (Safari sends a finger's moves to the element it touched).
 - **TM11** Under the map, its lip: a 24 px band with a dash, never on the map (its chips,
   credits and pins keep their taps). The map and its lip are one drawer, from nothing to
@@ -344,7 +344,10 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   first; up: the one above it, or shut). That pull of the three sizes is the only jump
   allowed, and it glides. Its touch reaches 20 px down over the list: a tap there is the
   list's. The map inside is never resized while the drawer moves: grown before (to the
-  size it goes to; to the largest when dragged), shrunk after, its top kept.
+  size it goes to; to the largest when dragged), shrunk after, its top kept. Its shadow and edge
+  come with its height: nothing dark under the row while it is thin. Resized or put back on
+  the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
+  iPhone otherwise).
 
 ## A stop's form
 
@@ -462,10 +465,15 @@ Never vibration, never bounces, never a swipe to change day (V5).
   way, the same as a finger's, never a jump.
 - **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back: one motion
-  from its height to the other, drawn as it ends (nothing comes back after it).
+  from its height to the other, drawn as it ends (nothing comes back after it); its
+  description at the same place folded and unfolded, its colour changing along. What the trip
+  costs, at the end of Info, the same.
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
-- **TM8** Another day, Info, Trips and You are drawn at once: a slide or a fade there said
-  little (the owner, 16 December).
+- **TM8** The pages have places: Trips above the days, Info at their left, You at their
+  right. Going there, the page comes from that side (Trips from above, Info from the left,
+  You from the right), a short slide with a fade; back to a day, from the other side.
+  Another day is drawn at once. The page never gets wider meanwhile (`#app` clips it
+  sideways, `overflow-x: clip`, so the row and the map stay sticky).
 - **TM9** A message rises from the bottom.
 
 ## Sync

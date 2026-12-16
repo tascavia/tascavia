@@ -75,6 +75,7 @@ const SIG_ICON = {
 };
 const ROUTE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 13.5V8.5a3 3 0 013-3h5.5M10 3l2.5 2.5L10 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SELECTOR = '<svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LISTICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
 const MAPICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const INFO = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const SEARCH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -2321,16 +2322,16 @@ function mapStage(zs, color, view, gone, paint){
   return o + `</section>`;
 }
 
-// The day's row (TM10), fixed under the days: the day of the trip, or its title while the
-// map covers the heading; "Map" while it is closed; what is done of the program shown. All
-// of it is the map's tab (a button over the row): a tap opens the map, and always closes it;
-// pulled down, it opens and follows the finger. A day without places: the row, no map.
+// The day's row (TM10), fixed under the days: the day of the trip; "Map" with a dash under
+// it while the map is shut, "List" while it is open (the dash is then the lip's, under the
+// map); what is done of the program shown. All of it is the map's tab (a button over the
+// row): a tap opens the map, and always closes it; pulled down, it opens and follows the
+// finger. A day without places: the row, no map.
 const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
-function dayRow(i, title, done, total, places){
+function dayRow(i, done, total, places){
   const open = places && S.ui.mapSize > 0;
-  const left = `<span class="dr-t">${esc(open ? title : t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
-  // "Map" with the dash under it: it can be pulled down.
-  const mid = places && !open ? `<span class="dr-map" aria-hidden="true"><span>${MAPICON}${esc(t("viewMap"))}</span><span class="ml-bar"></span></span>` : `<span></span>`;
+  const left = `<span class="dr-t">${esc(t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
+  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span>${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span>${open ? "" : `<span class="ml-bar"></span>`}</span>`;
   const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
   const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
   return `<div class="dayrow${open ? " open" : ""}">${left}${mid}${right}${tab}</div>`;
@@ -2365,6 +2366,8 @@ function mapHeight(n){
 function markSize(){
   const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
   if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
+  const mid = $app.querySelector(".dayrow .dr-map");
+  if(mid) mid.innerHTML = `<span>${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}</span>${n ? "" : `<span class="ml-bar"></span>`}`;
   if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
 }
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2392,6 +2395,8 @@ function setStage(t){
   keepReading(() => {
     b.style.setProperty("--mh", Math.max(0, t - LIP_H) + "px");
     if(l) l.style.height = Math.min(LIP_H, t) + "px";
+    // Its shadow and edge come with it: nothing dark under the row while it is thin.
+    b.parentElement.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
   });
 }
 const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
@@ -3031,7 +3036,7 @@ function renderDay(i){
   // The day's map (M2, TM11): a drawer between the day's row and the heading, which it
   // pushes down with the list; the same map for every day (M11), only what it shows changes.
   const mapOpen = S.ui.mapSize > 0 && zs.length > 0;
-  html = dayRow(i, d.title || city || dp.long, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, color, view, gone, paint) : "") + html + dayLine(d, pid, list, all);
+  html = dayRow(i, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, color, view, gone, paint) : "") + html + dayLine(d, pid, list, all);
   if(mapOpen && view === "live"){
     // Skipping a stop changes the route: what it shows is drawn again (the lines' visibility
     // is not in it: hiding them keeps everything else). Another day, plan or trip: framed.
@@ -3604,14 +3609,19 @@ function showOnMap(idx){
 // before the list is drawn again.
 function toggleStop(id){
   const card = () => { const b = $app.querySelector(`[data-open="${CSS.escape(id)}"]`); return b && b.closest(".stop"); };
-  const was = card(), h0 = was ? was.offsetHeight : 0;
+  const was = card(), h0 = was ? was.offsetHeight : 0, d0 = was && was.querySelector(".desc");
+  const ink0 = d0 ? getComputedStyle(d0).color : "";
   S.openStops.set(id, !isOpen(id));
   render();
   refocus(`[data-open="${CSS.escape(id)}"]`);
   // One motion from its height before to its height now, opened or closed (TM6): the card
-  // is drawn as it ends and clipped meanwhile, so nothing comes back after it.
+  // is drawn as it ends and clipped meanwhile, so nothing comes back after it; the
+  // description, at the same place in both, changes colour along.
   const c = h0 && ms("expand") && card();
-  if(c) c.animate([{height: h0 + "px", overflow: "hidden"}, {height: c.offsetHeight + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  if(!c) return;
+  c.animate([{height: h0 + "px", overflow: "hidden"}, {height: c.offsetHeight + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  const d1 = c.querySelector(".desc");
+  if(d1 && ink0) d1.animate([{color: ink0}, {color: getComputedStyle(d1).color}], {duration: ms("expand"), easing: EASE});
 }
 
 // The ⋯ menu opens upwards when there is no room below it (the + button is there).
@@ -3664,7 +3674,20 @@ $app.addEventListener("submit", e => {
   });
 });
 
-// What the trip cost, folded at the end of Info: open or closed, remembered.
+// What the trip cost, folded at the end of Info: open or closed, remembered; unfolded and
+// folded in one motion (TM6), the page under it following.
+$app.addEventListener("click", e => {
+  const sum = e.target.closest && e.target.closest("[data-costs] > summary");
+  if(!sum || !ms("expand")) return;
+  e.preventDefault();
+  const fold = (body, from, to) => body.animate([{height: from + "px", opacity: from ? 1 : 0, overflow: "hidden"}, {height: to + "px", opacity: to ? 1 : 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  const done = open => { S.ui.costsOpen = open; saveUi(); render(); refocus("[data-costs] > summary"); };
+  const body = sum.parentElement.querySelector(".costsbody");
+  if(S.ui.costsOpen){ fold(body, body.offsetHeight, 0).finished.then(() => done(false), () => done(false)); return; }
+  done(true);
+  const nb = $app.querySelector("[data-costs] .costsbody");
+  if(nb) fold(nb, 0, nb.offsetHeight);
+}, true);
 $app.addEventListener("toggle", e => {
   if(!e.target.matches || !e.target.matches("[data-costs]") || S.ui.costsOpen === e.target.open) return;
   S.ui.costsOpen = e.target.open;
@@ -3702,13 +3725,26 @@ window.addEventListener("hashchange", () => {
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
   S.importError = null; S.menuFor = null;
-  // Another day or page: drawn at once (TM8).
-  const to = route();
+  const to = route(), from = lastRoute;
+  lastRoute = to;
   // What was looked at lasts while on its day (G3).
   if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
   render();
   if(!reveal() && !goToNow()) scrollToY(0);
+  slideIn(from, to);
 });
+// Where the other pages are (TM8): Trips above the days, Info at their left, You at their
+// right. Going there, the page comes from that side; back to a day, from the other one.
+// Another day: at once. The page never gets wider meanwhile (#app clips it, overflow-x).
+let lastRoute = null;
+const PLACES = {trips: [0, -1], info: [-1, 0], me: [1, 0]};
+function slideIn(from, to){
+  if(!from || !ms("enter") || from.name === to.name) return;
+  const there = PLACES[to.name], back = PLACES[from.name];
+  const [x, y] = there || (back ? back.map(k => -k) : [0, 0]);
+  if(!x && !y) return;
+  for(const el of $app.children) el.animate([{opacity: 0, transform: `translate(${x * 28}%, ${y * 40}px)`}, {opacity: 1, transform: "none"}], {duration: ms("enter"), easing: EASE});
+}
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
 document.addEventListener("click", e => { if(S.menuFor && !e.composedPath().includes($app)) closeMenu(); });
@@ -3865,6 +3901,7 @@ async function start(){
   const chat = chatRequestId(location.hash), invite = inviteToken(location.hash), pageLink = publicLink(location.hash);
   if(chat || invite || pageLink) history.replaceState(null, "", location.pathname + location.search);
   render();
+  lastRoute = route();
   goToNow();
   setupServiceWorker();
   takeSharedPlace();

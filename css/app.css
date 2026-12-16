@@ -50,6 +50,9 @@ html.own-scroll body{height:100%;overflow-x:hidden;overflow-y:auto;scroll-paddin
 html.own-scroll:has(dialog[open]) body{overflow:hidden}
 
 main.gutter{padding-block:16px 56px;display:grid;gap:18px}
+/* A page coming from its side (TM8) never makes the page wider: clipped here (clip, not
+   hidden: the row and the map stay sticky to the screen). */
+#app{overflow-x:clip}
 /* The page's one column is never wider than the screen: Safari sizes an auto column by
    the full length of a text kept on one line (the day's line, a folded description) and
    pushed every card past the right edge. */
@@ -770,7 +773,7 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .stop.compact .tt{font-size:var(--fs-m)}
 .stop.compact .tt .tap{-webkit-line-clamp:1;line-clamp:1}
 /* Opened: every signal, the description, the cost; then two zones, never mixed (R2). */
-.xpand{display:grid;gap:var(--sp-3);margin-top:var(--sp-3);cursor:auto}
+.xpand{display:grid;gap:var(--sp-3);margin-top:var(--sp-2);cursor:auto}
 .xpand > .desc{margin:0;color:var(--ink)}
 .go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
 .go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -894,7 +897,7 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 
 /* The day as a map (M2–M7): the stage under the bar, the list scrolling under it. Always
    light (R11): the map's own tokens. */
-.mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));background:var(--map-bg);color-scheme:light;border-bottom:1px solid var(--line-strong);box-shadow:0 10px 18px -10px color-mix(in srgb,var(--map-ink) 70%,transparent)}
+.mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));background:var(--map-bg);color-scheme:light;border-bottom:1px solid color-mix(in srgb,var(--line-strong) calc(100% * var(--open,1)),transparent);box-shadow:0 10px 18px -10px rgba(27,27,31,calc(.7 * var(--open,1)))}
 /* The map in a box of its size (TM3), changed at once (resizing the map every frame made the
    page lag, and the list must keep the stop read at its line, M10). */
 .mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden}
@@ -905,12 +908,10 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
   min-height:var(--touch);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));padding:0 max(16px,env(safe-area-inset-left,0px));
   background:var(--bg);border-bottom:1px solid var(--line);font:600 var(--fs-s)/1.2 var(--f-body);color:var(--muted)}
 .dayrow .dr-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dayrow.open{grid-template-columns:minmax(0,1fr) auto auto}
-.dayrow.open .dr-t{color:var(--ink)}
 .dayrow .dr-done > span[aria-hidden],.dayrow .dr-map > span:first-child{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
 .dayrow .dr-map{display:grid;justify-items:center;gap:3px}
 .dayrow .dr-map svg{width:16px;height:16px}
-.dayrow .dr-map .ml-bar{width:28px;height:4px}
+.dayrow .dr-map .ml-bar{width:36px;height:4px}
 .dayrow .dr-done{justify-self:end}
 .dayrow .dr-done svg{width:13px;height:13px}
 .dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -922,7 +923,7 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
    the list (a tap there is passed on), never up over the map. */
 .maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
 .maplip::after{content:"";position:absolute;inset:0 0 -20px}
-.ml-bar{width:36px;height:5px;border-radius:var(--r-full);background:var(--line-strong)}
+.ml-bar{width:44px;height:5px;border-radius:var(--r-full);background:var(--line-strong)}
 .mapstage.sketch{position:static;height:auto;margin-inline:0;margin-top:0;padding:var(--sp-4);border-radius:var(--r-m);display:grid;gap:var(--sp-4);background:var(--surface);color-scheme:normal;border-bottom:0;box-shadow:none}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
