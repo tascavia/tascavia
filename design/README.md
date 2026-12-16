@@ -376,8 +376,9 @@ Adding a stop and changing one: the same sheet (`js/editor.js`).
   and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
   part of the day (a choice of two, T1); a day with plans, its plan. A row of
   chips wider than the sheet fades at the edge it goes on past, never cut clean.
-- **ST3** The rest, a row each with its value ("+" when empty), opened in place, one at a
-  time: kind, how you get there, booking, cost, closed on, description, position; Delete
+- **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
+  over when it opens, as the history's and the costs' (one sign for every fold), opened in
+  place, one at a time: kind, how you get there, booking, cost, closed on, description, position; Delete
   last, red, asking.
 - **ST4** The actions always at the bottom; the main one says what it does: "Add to day
   2", "Add to a new day 5", "Save", "Move to day 3".
@@ -488,6 +489,7 @@ Every motion of the app, in one place (the rules after it say why):
 |---|---|---|---|
 | The map's drawer, by a tap or a key | its height glides, the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
 | The map's drawer, by a finger | follows the finger both ways; let go, glides to the next size that way | as above, from where it was let go | TM11 |
+| The page under the drawer | follows it to the pixel: nearly shut, the drawer takes no more room than when it is not there (the page's gap after it closes with it), so nothing hops as it leaves or comes | with the drawer | TM11 |
 | The drawer's dash | goes down and up with the drawer, from under "Map" onto the lip: one dash, never two | with the drawer | TM10 |
 | A stop unfolded or folded | its card's height, from one to the other; its description's colour along | `--dur-expand`, `--ease` | TM6 |
 | What the trip costs (Info) | its body's height and opacity | `--dur-expand`, `--ease` | TM6 |

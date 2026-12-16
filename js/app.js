@@ -2411,7 +2411,9 @@ function setStage(t){
     if(l) l.style.height = Math.min(LIP_H, t) + "px";
     // Its shadow and edge come with it: nothing dark under the row while it is thin; the
     // map shows as it grows (a thin strip of it is only a colour, light on a dark page).
-    b.parentElement.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
+    const open = Math.min(1, t / 96), next = b.parentElement.nextElementSibling;
+    b.parentElement.style.setProperty("--open", open.toFixed(2));
+    if(next) next.style.setProperty("--shut", (1 - open).toFixed(2));
     b.style.setProperty("--seen", Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2));
   });
 }
@@ -2541,7 +2543,11 @@ document.addEventListener("keydown", e => {
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
 function keepReading(change){
-  const line = () => { const st = $app.querySelector(".mapstage:not(.sketch)") || $app.querySelector(".dayrow"); return st ? st.getBoundingClientRect().bottom : barBottom(); };
+  // The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
+  const line = () => {
+    const st = $app.querySelector(".mapstage:not(.sketch)"), el = st || $app.querySelector(".dayrow");
+    return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
+  };
   const stops = () => [...$app.querySelectorAll(".stops > li")];
   const from = line(), i = scrollTop() > 0 ? stops().findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
   const gap = i >= 0 ? stops()[i].getBoundingClientRect().top - from : 0;
