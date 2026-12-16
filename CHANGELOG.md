@@ -4,6 +4,23 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.2.1
+
+From the first tries of 5.2.0 on an iPhone.
+
+- **Light motion on every phone**: an iPhone in Low Power Mode draws 30 frames a second,
+  and motions stuttered. The app notices it while something moves and makes its motions
+  light: what opens in place fades in, a page, a sheet and a message only fade. Back at full
+  speed, the full motions return. Nothing to set; with Reduce motion nothing moves, as before.
+- **More things open in one motion**, the same way as a stop: the day's line (its notes), a
+  group of alternatives, the rows of a form (the one closing and the one opening together).
+- **No keyboard on its own**: "Add a stop" and a new expense open on a phone with nothing
+  typed in, so the form is seen whole; the keyboard comes with the field you tap. With a
+  mouse, the name is ready to type as before.
+- **Search marks every word you typed** ("pr gyoz": both "Pr" in Pranzo and "Gyoz" in
+  Gyoza), and a mark no longer splits its word ("Pr anzo").
+- **The last stop of the day, done, keeps its circle**: it lost its outline.
+
 ## 5.2.0
 
 - **Changes arrive by themselves**: with the app open, every 20 seconds (and at once when you

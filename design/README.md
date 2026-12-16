@@ -463,6 +463,14 @@ Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-ente
 motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
 Never vibration, never bounces, never a swipe to change day (V5).
 
+**Light, for every phone.** A motion costs little: opacity and position are drawn by the
+phone's graphics chip, a height asks the page to be laid out at every frame. So heights
+move only where a thing opens in place, for 200 ms, and each motion is one element. On a
+phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
+eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
+place only fades in, a page, a sheet and a message only fade; the map's drawer
+still follows the finger and glides. Nothing to set: back at 60 frames, motions are full again.
+
 Every motion of the app, in one place (the rules after it say why):
 
 | What | Moves how | Time, curve | Rule |
@@ -477,19 +485,21 @@ Every motion of the app, in one place (the rules after it say why):
 | Another page | slides from its side with a fade (28 % sideways, 40 px from above) | `--dur-enter`, `--ease` | TM8 |
 | Another day | slides from its side (the next from the right) | `--dur-enter`, `--ease` | TM8 |
 | A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
-
-Not moving yet (to come after 5.2.0, the owner, 16 December): the day's line (its notes)
-opening and closing, a group of alternatives opening, the ⋯ menu, the sections of a
-sheet. When they move, the same way: a height from one to the other, drawn as it ends.
+| The day's line (its notes) opened or closed | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A group of alternatives opened or closed | its card's height, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A row of a sheet opened (another one closes) | both heights at once, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| Light (few frames) | what opens in place, a page, a sheet, a message: a fade only | `--dur-state`, `--ease` | Light |
 
 - **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the
   heading and the list pushed down with it; another tap glides it shut. One motion each
   way, the same as a finger's, never a jump.
-- **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
+- **TM5** A sheet rises from the bottom, the page dims (a trip's ⋯ opens its sheet); a
+  question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back: one motion
   from its height to the other, drawn as it ends (nothing comes back after it); its
   description at the same place folded and unfolded, its colour changing along. What the trip
-  costs, at the end of Info, the same.
+  costs, at the end of Info, the day's line (its notes), a group of alternatives and a
+  sheet's rows, the same.
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,
@@ -595,6 +605,10 @@ positions, sharing, the account. One for all (`js/sheet.js`).
   ticked "Leave as it is"; saved as one version.
 - **SH5** A choice in a sheet is a square box with its line (finding positions, publishing,
   with the group); the circle is only a stop done, in the list. One shape, one meaning.
+- **SH6** No keyboard on its own on a phone: a form opens with nothing typed in, the
+  keyboard comes with the field tapped (it would cover the sheet before it is seen, and an
+  iPhone moves the page under it). With a mouse, the first field is ready. Where writing is
+  the only thing to do (the search, a code, a note added, a text pasted), the field takes it.
 
 ## Trips
 

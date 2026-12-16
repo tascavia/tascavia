@@ -6,7 +6,13 @@
 import { esc } from "./util.js";
 import { t } from "./i18n.js";
 
-const marked = s => s ? `${esc(s.before)}<mark>${esc(s.match)}</mark>${esc(s.after)}` : "";
+// A snippet with its words found marked (js/search.js).
+const marked = s => {
+  if(!s) return "";
+  let html = "", at = 0;
+  for(const [a, b] of s.marks){ html += esc(s.text.slice(at, a)) + "<mark>" + esc(s.text.slice(a, b)) + "</mark>"; at = b; }
+  return html + esc(s.text.slice(at));
+};
 let open = null;   // {close} while searching
 
 export const searching = () => !!open;

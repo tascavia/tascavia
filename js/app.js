@@ -14,6 +14,7 @@ import { versionStore } from "./objects.js";
 import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
+import { EASE, ms, light, watch, fold } from "./motion.js";
 import { openSheet, copyText } from "./sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
@@ -2375,9 +2376,6 @@ function markSize(){
   if(mid) mid.innerHTML = `<span>${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}</span>${n ? "" : `<span class="ml-bar"></span>`}`;
   if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
 }
-const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
-const EASE = "cubic-bezier(0.2,0.8,0.2,1)";
 
 // The map's drawer (TM4, TM11): the map and its lip as one height, from nothing to the
 // largest size, the heading and the list pushed and the stop read kept at its line. A tap,
@@ -3331,8 +3329,12 @@ $app.addEventListener("click", e => {
     const looked = S.look && S.look.opt && group.closest(".group.open");
     if(looked) S.look = {...S.look, opt: null};
     if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
+    // Opened and closed in place, in one motion (TM6).
+    const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
+    const was = card(), h0 = was ? was.offsetHeight : 0;
     render();
     refocus(`[data-group="${CSS.escape(k)}"]`);
+    if(h0) fold(card(), h0);
     return;
   }
   const choose = e.target.closest("[data-choose]");
@@ -3460,8 +3462,11 @@ $app.addEventListener("click", e => {
     S.state.notesOpen = !S.state.notesOpen;
     if(!S.state.notesOpen) delete S.state.notesOpen;
     saveState();
+    // Opened and closed in place, in one motion (TM6).
+    const h0 = $app.querySelector(".dayline").offsetHeight;
     render();
     refocus("[data-notes]");
+    fold($app.querySelector(".dayline"), h0);
     return;
   }
   const findPos = e.target.closest("[data-find-pos]");
@@ -3629,9 +3634,8 @@ function toggleStop(id){
   // One motion from its height before to its height now, opened or closed (TM6): the card
   // is drawn as it ends and clipped meanwhile, so nothing comes back after it; the
   // description, at the same place in both, changes colour along.
-  const c = h0 && ms("expand") && card();
-  if(!c) return;
-  c.animate([{height: h0 + "px", overflow: "hidden"}, {height: c.offsetHeight + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  const c = h0 && card();
+  if(!fold(c, h0) || light()) return;
   const d1 = c.querySelector(".desc");
   if(d1 && ink0) d1.animate([{color: ink0}, {color: getComputedStyle(d1).color}], {duration: ms("expand"), easing: EASE});
 }
@@ -3692,13 +3696,17 @@ $app.addEventListener("click", e => {
   const sum = e.target.closest && e.target.closest("[data-costs] > summary");
   if(!sum || !ms("expand")) return;
   e.preventDefault();
-  const fold = (body, from, to) => body.animate([{height: from + "px", opacity: from ? 1 : 0, overflow: "hidden"}, {height: to + "px", opacity: to ? 1 : 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
   const done = open => { S.ui.costsOpen = open; saveUi(); render(); refocus("[data-costs] > summary"); };
-  const body = sum.parentElement.querySelector(".costsbody");
-  if(S.ui.costsOpen){ fold(body, body.offsetHeight, 0).finished.then(() => done(false), () => done(false)); return; }
-  done(true);
-  const nb = $app.querySelector("[data-costs] .costsbody");
-  if(nb) fold(nb, 0, nb.offsetHeight);
+  const costs = () => $app.querySelector("[data-costs]"), h0 = costs().offsetHeight;
+  // Closed: its body folds away first (light: at once), then the page is drawn.
+  const body = costs().querySelector(".costsbody");
+  if(S.ui.costsOpen && !light()){
+    watch();
+    body.animate([{height: body.offsetHeight + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}).finished.then(() => done(false), () => done(false));
+    return;
+  }
+  done(!S.ui.costsOpen);
+  if(S.ui.costsOpen) fold(costs(), h0);
 }, true);
 $app.addEventListener("toggle", e => {
   if(!e.target.matches || !e.target.matches("[data-costs]") || S.ui.costsOpen === e.target.open) return;
@@ -3761,7 +3769,10 @@ function slideIn(from, to){
   const [x, y] = from.name === "day" && to.name === "day" ? [Math.sign(to.i - from.i), 0]
     : from.name === to.name ? [0, 0] : there || (back ? back.map(k => -k) : [0, 0]);
   if(!x && !y) return;
-  for(const el of $app.children) el.animate([{opacity: 0, transform: `translate(${x * 28}%, ${y * 40}px)`}, {opacity: 1, transform: "none"}], {duration: ms("enter"), easing: EASE});
+  watch();
+  // Light (few frames): the page only fades in, in place.
+  const from_ = light() ? {opacity: 0} : {opacity: 0, transform: `translate(${x * 28}%, ${y * 40}px)`};
+  for(const el of $app.children) el.animate([from_, {opacity: 1, transform: "none"}], {duration: ms(light() ? "state" : "enter"), easing: EASE});
 }
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
