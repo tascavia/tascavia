@@ -461,6 +461,25 @@ Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-ente
 motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
 Never vibration, never bounces, never a swipe to change day (V5).
 
+Every motion of the app, in one place (the rules after it say why):
+
+| What | Moves how | Time, curve | Rule |
+|---|---|---|---|
+| The map's drawer, by a tap or a key | its height glides, the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
+| The map's drawer, by a finger | follows the finger both ways; let go, glides to the next size that way | as above, from where it was let go | TM11 |
+| A stop unfolded or folded | its card's height, from one to the other; its description's colour along | `--dur-expand`, `--ease` | TM6 |
+| What the trip costs (Info) | its body's height and opacity | `--dur-expand`, `--ease` | TM6 |
+| A sheet | rises from the bottom, the page dims | `--dur-enter`, `--ease` | TM5 |
+| A question | appears in place (opacity, scale from .96) | `--dur-state` | TM5 |
+| A tick | the circle pops (.7 → 1.18 → 1), a ring goes out of it | `--dur-enter`, `--ease` | TM7 |
+| Another page | slides from its side with a fade (28 % sideways, 40 px from above) | `--dur-enter`, `--ease` | TM8 |
+| Another day | slides from its side (the next from the right) | `--dur-enter`, `--ease` | TM8 |
+| A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
+
+Not moving yet (to come after 5.2.0, the owner, 16 December): the day's line (its notes)
+opening and closing, a group of alternatives opening, the ⋯ menu, the sections of a
+sheet. When they move, the same way: a height from one to the other, drawn as it ends.
+
 - **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the
   heading and the list pushed down with it; another tap glides it shut. One motion each
   way, the same as a finger's, never a jump.
