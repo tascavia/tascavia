@@ -916,9 +916,13 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
   background:var(--bg);border-bottom:1px solid var(--line);font:600 var(--fs-s)/1.2 var(--f-body);color:var(--muted)}
 .dayrow .dr-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dayrow .dr-done > span[aria-hidden],.dayrow .dr-map > span:first-child{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
-.dayrow .dr-map{display:grid;justify-items:center;gap:3px}
+.dayrow .dr-map{display:grid;justify-items:center;padding-bottom:var(--sp-2)}
 .dayrow .dr-map svg{width:16px;height:16px}
-.dayrow .dr-map .ml-bar{width:36px;height:4px}
+/* The drawer's one dash (TM10, TM11): 9.5 px over the row's bottom (8.5 inside its border), the lip's middle when
+   moved down by the drawer's height; a move only, drawn by the graphics chip. Offline the
+   sketch has no drawer: no dash. */
+.dayrow .dr-map .ml-bar{position:absolute;left:50%;bottom:8.5px;margin-left:-22px;pointer-events:none;transform:translateY(var(--dash,0px))}
+.dayrow:has(+ .mapstage.sketch) .ml-bar{display:none}
 .dayrow .dr-done{justify-self:end}
 .dayrow .dr-done svg{width:13px;height:13px}
 .dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}

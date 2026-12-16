@@ -2329,25 +2329,26 @@ function mapStage(zs, color, view, gone, paint){
 }
 
 // The day's row (TM10), fixed under the days: the day of the trip; "Map" with a dash under
-// it while the map is shut, "List" while it is open (the dash is then the lip's, under the
-// map); what is done of the program shown. All of it is the map's tab (a button over the
+// it while the map is shut, "List" while it is open; what is done of the program shown. One
+// dash for the drawer: the row's, moved down by the drawer's height (--dash), so that open
+// it lies on the lip, and it never goes nor comes back. All of it is the map's tab (a button over the
 // row): a tap opens the map, and always closes it; pulled down, it opens and follows the
 // finger. A day without places: the row, no map.
 const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
 function dayRow(i, done, total, places){
   const open = places && S.ui.mapSize > 0;
   const left = `<span class="dr-t">${esc(t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
-  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span>${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span>${open ? "" : `<span class="ml-bar"></span>`}</span>`;
+  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span>${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span><span class="ml-bar"></span></span>`;
   const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
   const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
-  return `<div class="dayrow${open ? " open" : ""}">${left}${mid}${right}${tab}</div>`;
+  return `<div class="dayrow${open ? " open" : ""}"${open ? ` style="--dash:${stageOf(S.ui.mapSize)}px"` : ""}>${left}${mid}${right}${tab}</div>`;
 }
-// The map's lip (TM11): a band under the map, never on it, with a dash; dragged, the map
+// The map's lip (TM11): a band under the map, never on it, the row's dash on it; dragged, the map
 // follows (half, most, smaller, closed). Its touch reaches down over the list, never up over
 // the map: a tap there is the list's (passed on), only a drag is the lip's.
 function mapLip(h){
   const n = S.ui.mapSize;
-  return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"><span class="ml-bar"></span></div>`;
+  return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"></div>`;
 }
 // Three sizes, the same on every day (TM3): about a third, half and most of the screen's
 // steady height (Safari's bars coming and going do not change them: 100svh, measured once
@@ -2373,7 +2374,7 @@ function markSize(){
   const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
   if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
   const mid = $app.querySelector(".dayrow .dr-map");
-  if(mid) mid.innerHTML = `<span>${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}</span>${n ? "" : `<span class="ml-bar"></span>`}`;
+  if(mid) mid.firstElementChild.innerHTML = `${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}`;
   if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
 }
 
@@ -2394,9 +2395,11 @@ const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 let stageAt = 0;
 function setStage(t){
   stageAt = t;
-  const b = box(), l = $app.querySelector("[data-lip]");
+  const b = box(), l = $app.querySelector("[data-lip]"), row = $app.querySelector(".dayrow");
   keepReading(() => {
     b.style.setProperty("--mh", Math.max(0, t - LIP_H) + "px");
+    // The one dash goes down with the drawer: in the row shut, on the lip open.
+    if(row) row.style.setProperty("--dash", t + "px");
     if(l) l.style.height = Math.min(LIP_H, t) + "px";
     // Its shadow and edge come with it: nothing dark under the row while it is thin; the
     // map shows as it grows (a thin strip of it is only a colour, light on a dark page).

@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.2.3
+
+- **The map's dash, one for the whole drawer**: the dash under "Map" now goes down with the
+  map as it opens and lies on its lower edge, and comes back up with it as it closes. Before,
+  one dash vanished and another appeared a little higher and narrower: a small hop at the end
+  of every opening and closing.
+
 ## 5.2.2
 
 - **The map is drawn as little as possible**: the day's pins and lines are drawn again only
