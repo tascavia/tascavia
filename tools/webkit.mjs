@@ -119,7 +119,10 @@ try{
   const heights = [];
   for(const h of pages){
     await check(`${h}: nothing wider than the screen`, async () => {
-      await run(`location.hash = "${h}"; await new Promise(r => setTimeout(r, 400));`);
+      // While the page comes from its side (TM8) the page never gets wider; at rest, nothing is.
+      const during = await run(`location.hash = "${h}"; await new Promise(r => requestAnimationFrame(r)); return document.documentElement.scrollWidth;`);
+      ok(during <= await run(`return innerWidth + 1;`), `${h}: the page ${during} wide while it slides`);
+      await run(`await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); await new Promise(r => setTimeout(r, 100));`);
       const out = await run(`const w = innerWidth, bad = [];
         if(document.documentElement.scrollWidth > w + 1) bad.push("page " + document.documentElement.scrollWidth + " > " + w);
         for(const el of document.querySelectorAll("#app > *, .stop, .group, .dayline, .strip")) if(el.getBoundingClientRect().right > w + 1) bad.push((el.className || el.tagName) + " ends at " + Math.round(el.getBoundingClientRect().right));

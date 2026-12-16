@@ -30,6 +30,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   heading and the list (the stop you were reading kept at its line). Let go and it glides to
   the next of three sizes, the same on every day. The lip is never on the map, so its pins,
   chips and credits keep their taps. No more List | Map at the end of the bar.
+- **The whole day again, in one tap**: a button at the top left of the map frames the
+  day again, next to your position at the top right.
 - **One map, drawn once**: another day, plan or trip with the map open changes only its
   pins and lines, at once, framed in the part that shows; far away, a jump, not a flight.
   A change to the same day (a sync, an edit, a skip) keeps the view. Before, every one of
@@ -45,8 +47,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
   (and what the trip costs, in Info) unfolds and folds in one motion, a tick pops with a
   ring, a message rises. The pages have places: Trips comes from above, Info from the left,
-  You from the right, and back to the day from the other side; another day is drawn at
-  once. Short (at most 280 ms) and never in the way. With Reduce motion everything is at
+  You from the right, and back to the day from the other side; the next day from the
+  right, the one before from the left. After the phone's own back gesture, which already
+  shows the page coming, nothing slides twice. Short (at most 280 ms) and never in the way. With Reduce motion everything is at
   once, as before.
 - **A day's plans can be renamed**: the day's form has their names ("Plans").
 

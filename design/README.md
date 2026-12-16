@@ -303,8 +303,8 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   map. A stop's number in the list shows its pin; held, the number or the stop's name
   opens the map on it.
 - **M4** The lines are always there: full ahead, dots where you have been.
-- **M5** One control on the map: my position (asked of the phone only then; it stays on
-  the phone). Its size is the row's and the lip's (TM3): it pushes the list, the stop
+- **M5** Two controls on the map: top left, the whole day framed again; top right, my
+  position (asked of the phone only then; it stays on the phone). Its size is the row's and the lip's (TM3): it pushes the list, the stop
   looked at stays under the map, and the map keeps what it shows (its top where it was).
   The day is framed in the part of the map that shows when another day, plan or trip is
   shown; a change to the same day keeps the view.
@@ -343,7 +343,8 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   next size the finger was going to (down: the one below it, so a short pull opens at the
   first; up: the one above it, or shut). That pull of the three sizes is the only jump
   allowed, and it glides. Its touch reaches 20 px down over the list: a tap there is the
-  list's. The map inside is never resized while the drawer moves: grown before (to the
+  list's; a drag ending on the days changes no day. The map inside is never resized
+  while the drawer moves: grown before (to the
   size it goes to; to the largest when dragged), shrunk after, its top kept. Its shadow and edge
   come with its height: nothing dark under the row while it is thin. Resized or put back on
   the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
@@ -471,9 +472,12 @@ Never vibration, never bounces, never a swipe to change day (V5).
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,
-  You from the right), a short slide with a fade; back to a day, from the other side.
-  Another day is drawn at once. The page never gets wider meanwhile (`#app` clips it
-  sideways, `overflow-x: clip`, so the row and the map stay sticky).
+  You from the right), a short slide with a fade; back to a day, from the other side. The
+  days are in a row: the next one comes from the right, the one before from the left.
+  When the phone's own back gesture already showed the page coming (Chrome on Android,
+  Safari: `hasUAVisualTransition`), the app does not slide it again. The page never gets
+  wider meanwhile (`#app` clips it sideways, `overflow-x: clip`, so the row and the map
+  stay sticky).
 - **TM9** A message rises from the bottom.
 
 ## Sync
