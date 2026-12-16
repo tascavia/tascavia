@@ -2401,7 +2401,7 @@ const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
 const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 // The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
 let stageAt = 0;
-function setStage(t){
+function setStage(t, at){
   stageAt = t;
   const b = box(), l = $app.querySelector("[data-lip]"), row = $app.querySelector(".dayrow");
   keepReading(() => {
@@ -2415,7 +2415,7 @@ function setStage(t){
     b.parentElement.style.setProperty("--open", open.toFixed(2));
     if(next) next.style.setProperty("--shut", (1 - open).toFixed(2));
     b.style.setProperty("--seen", Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2));
-  });
+  }, at);
 }
 const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
 // The map inside at `h`, its top where it was (the map keeps it, js/livemap.js).
@@ -2451,31 +2451,31 @@ let moving = false, renderAfter = false;
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
 const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
-async function settle(n){
+async function settle(n, at = reading()){
   moving = true;
   busy(true);
   markLabel(n > 0);
   const slot = document.getElementById("live-slot");
   const was = renderAfter;   // a page drawn again was put off while a finger dragged
   if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
-  await glide(stageH(), stageOf(n));
+  await glide(stageH(), stageOf(n), at);
   moving = false;
   renderAfter = false;
-  if(!n){ keepReading(() => { sizeIs(0); render(); }); refocus("[data-map]"); return; }
+  if(!n){ keepReading(() => { sizeIs(0); render(); }, at); refocus("[data-map]"); return; }
   sizeCanvas(mapHeight(n));
   sizeIs(n);
   busy(false);
   if(was) keepReading(render);
 }
-function glide(from, to){
+function glide(from, to, at){
   const d = Math.round((ms("enter") || 0) * Math.min(1, .45 + Math.abs(to - from) / 500));
-  if(!d || from === to){ setStage(to); return Promise.resolve(); }
+  if(!d || from === to){ setStage(to, at); return Promise.resolve(); }
   return new Promise(done => {
     let t0 = 0;
     const step = now => {
       t0 = t0 || now;   // from the first frame: its time can be before this call's
       const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
-      setStage(Math.round(from + (to - from) * e));
+      setStage(Math.round(from + (to - from) * e), at);
       if(k < 1) requestAnimationFrame(step); else done();
     };
     requestAnimationFrame(step);
@@ -2499,14 +2499,14 @@ document.addEventListener("pointermove", e => {
     if(Math.abs(drag.dy) < 10) return;
     if($app.querySelector(".mapstage.sketch") || (!S.ui.mapSize && !openDrawer())){ drag = null; return; }
     drag.moved = true;
-    drag.t0 = stageH(); drag.base = drag.dy;
+    drag.t0 = stageH(); drag.base = drag.dy; drag.at = reading();
     busy(true);
     sizeCanvas(mapHeight(3));
   }
   if(!drag.frame) drag.frame = requestAnimationFrame(() => {
     if(!drag) return;
     drag.frame = 0;
-    setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)));
+    setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)), drag.at);
   });
 });
 function letGo(e){
@@ -2520,7 +2520,7 @@ function letGo(e){
   const n = d.dir > 0 ? sizes.find(k => stageOf(k) >= t - 1) ?? 3
     : d.dir < 0 ? [...sizes].reverse().find(k => stageOf(k) <= t + 1) ?? 0
     : sizes.reduce((b, k) => Math.abs(stageOf(k) - t) < Math.abs(stageOf(b) - t) ? k : b, 0);
-  settle(n);
+  settle(n, d.at);
 }
 document.addEventListener("pointerup", letGo);
 // The phone took the gesture (iOS): the drawer settles where it was going.
@@ -2542,18 +2542,23 @@ document.addEventListener("keydown", e => {
 // The stop read first stays at its line while what is above the list changes: the map
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
-function keepReading(change){
-  // The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
-  const line = () => {
-    const st = $app.querySelector(".mapstage:not(.sketch)"), el = st || $app.querySelector(".dayrow");
-    return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
-  };
-  const stops = () => [...$app.querySelectorAll(".stops > li")];
-  const from = line(), i = scrollTop() > 0 ? stops().findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
-  const gap = i >= 0 ? stops()[i].getBoundingClientRect().top - from : 0;
+// The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
+function readLine(){
+  const st = $app.querySelector(".mapstage:not(.sketch)"), el = st || $app.querySelector(".dayrow");
+  return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
+}
+// The stop read first and how far under the line it is. A motion of the drawer takes it once,
+// as it starts, and puts it back there at every frame: measured again at each, a phone's
+// rounding of every scroll would add up.
+function reading(){
+  const from = readLine(), all = [...$app.querySelectorAll(".stops > li")];
+  const i = scrollTop() > 0 ? all.findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
+  return {i, gap: i >= 0 ? all[i].getBoundingClientRect().top - from : 0};
+}
+function keepReading(change, at = reading()){
   change();
-  const li = i >= 0 && stops()[i];
-  if(li) scrollToY(Math.max(0, scrollTop() + li.getBoundingClientRect().top - line() - gap));
+  const li = at.i >= 0 && $app.querySelectorAll(".stops > li")[at.i];
+  if(li) scrollToY(Math.max(0, scrollTop() + li.getBoundingClientRect().top - readLine() - at.gap));
 }
 
 // A stop chosen on the map (M3): its card, just under the map, marked.
