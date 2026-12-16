@@ -932,6 +932,9 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .mapstage .zchips{position:absolute;left:var(--sp-4);bottom:var(--sp-4);right:calc(var(--touch) + var(--sp-6));z-index:2;display:flex;flex-wrap:wrap;gap:var(--sp-2);pointer-events:none}
 /* Between the chips is the map: a finger there moves the map, not the list under it. */
 .mapstage .zchips > *{pointer-events:auto}
+.mapstage .zchips{transition:opacity var(--dur-state) var(--ease)}
+.mapstage.moving .zchips{opacity:0;pointer-events:none}
+.mapstage.moving .zchips > *{pointer-events:none}
 .mapstage .zchip,.mapstage .mbtn{touch-action:none}
 .mapstage .zchip{min-height:36px;padding:0 var(--sp-4);border:0;border-radius:var(--r-full);background:var(--map-card);color:var(--map-ink);font:600 var(--fs-s) var(--f-body);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
 .mapstage + .stops,.mapstage + .seg{margin-top:var(--sp-2)}

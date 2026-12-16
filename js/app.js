@@ -2407,13 +2407,12 @@ function setStage(t){
   });
 }
 const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
-// The map inside at `h`, its top where it was.
+// The map inside at `h`, its top where it was (the map keeps it, js/livemap.js).
 function sizeCanvas(h){
   const slot = document.getElementById("live-slot");
   if(!slot || slot.offsetHeight === h) return;
-  const was = slot.offsetHeight;
   slot.style.height = h + "px";
-  if(live) live.handle.stretch(h - was);
+  if(live) live.handle.refresh();
 }
 // Opened: drawn with the drawer shut (nothing moves). The row's tab is the same element
 // before and after: a finger on it keeps its gesture (Safari sends a finger's moves to the
@@ -2435,8 +2434,12 @@ function openDrawer(){
 // To size `n` (0: shut), gliding from where the drawer is. The map inside is resized only
 // when it must grow, before the glide, and when it shrinks, after it: never while moving.
 let moving = false, renderAfter = false;
+// While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
+// would ride up and down over the map, which stays still.
+const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
 async function settle(n){
   moving = true;
+  busy(true);
   const slot = document.getElementById("live-slot");
   const was = renderAfter;   // a page drawn again was put off while a finger dragged
   if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
@@ -2446,6 +2449,7 @@ async function settle(n){
   if(!n){ keepReading(() => { sizeIs(0); render(); }); refocus("[data-map]"); return; }
   sizeCanvas(mapHeight(n));
   sizeIs(n);
+  busy(false);
   if(was) keepReading(render);
 }
 function glide(from, to){
@@ -2481,6 +2485,7 @@ document.addEventListener("pointermove", e => {
     if($app.querySelector(".mapstage.sketch") || (!S.ui.mapSize && !openDrawer())){ drag = null; return; }
     drag.moved = true;
     drag.t0 = stageH(); drag.base = drag.dy;
+    busy(true);
     sizeCanvas(mapHeight(3));
   }
   if(!drag.frame) drag.frame = requestAnimationFrame(() => {
