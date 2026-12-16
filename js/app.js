@@ -2329,7 +2329,8 @@ const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
 function dayRow(i, title, done, total, places){
   const open = places && S.ui.mapSize > 0;
   const left = `<span class="dr-t">${esc(open ? title : t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
-  const mid = places && !open ? `<span class="dr-map" aria-hidden="true">${MAPICON}<span>${esc(t("viewMap"))}</span></span>` : `<span></span>`;
+  // "Map" with the dash under it: it can be pulled down.
+  const mid = places && !open ? `<span class="dr-map" aria-hidden="true"><span>${MAPICON}${esc(t("viewMap"))}</span><span class="ml-bar"></span></span>` : `<span></span>`;
   const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
   const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
   return `<div class="dayrow${open ? " open" : ""}">${left}${mid}${right}${tab}</div>`;
@@ -2366,44 +2367,78 @@ function setMapSize(n){
   n = Math.max(0, Math.min(3, n));
   const was = S.ui.mapSize;
   if(n === was) return;
-  measureHead();
-  const box = $app.querySelector(".mapstage:not(.sketch) .mapbox");
-  const done = () => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); };
-  if(was === 0 || !box){
-    keepReading(() => { done(); render(); });
-    const b = $app.querySelector(".mapstage:not(.sketch) .mapbox");
-    if(b && ms("enter")) b.animate([{clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: EASE});
-    refocus("[data-map]");
-    return;
-  }
-  if(n === 0){
-    const go = () => { keepReading(() => { done(); render(); }); refocus("[data-map]"); };
-    if(!ms("enter")) return go();
-    box.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("enter"), easing: EASE}).finished.then(go, go);
-    return;
-  }
-  // Between sizes, at once (M10): the stop read stays at its line, under the map's edge;
-  // the map inside takes its new height and frames the day again.
-  const h = mapHeight(n), slot = document.getElementById("live-slot");
-  done();
-  markSize();
-  keepReading(() => { box.style.setProperty("--mh", h + "px"); if(slot) slot.style.height = h + "px"; });
-  if(live){ live.handle.refresh(); live.handle.fit(null); }
+  if(was === 0) return openMap(n);
+  if(n === 0) return closeMap();
+  // Between sizes, at once (M10): the stop read stays at its line, the map's top too.
+  setBox(mapHeight(n));
+  sizeIs(n);
   refocus("[data-map]");
 }
-// The heading's room, measured while the heading shows: the first size covers it.
-function measureHead(){
+const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
+const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
+// The map's box at `h`, the list pushed and the stop read kept at its line (M10); the map in
+// it as tall, its top where it was (TM11).
+function setBox(h, canvas = h){
+  const b = box(), slot = document.getElementById("live-slot");
+  if(!b) return;
+  keepReading(() => b.style.setProperty("--mh", h + "px"));
+  if(slot && slot.offsetHeight !== canvas){ const was = slot.offsetHeight; slot.style.height = canvas + "px"; if(live) live.handle.stretch(canvas - was); }
+}
+// The box from where it is to `to`, frame by frame (TM4): the list follows it.
+function glide(to){
+  const b = box(), from = b ? b.offsetHeight : to, d = ms("enter");
+  if(!b || !d || from === to) return Promise.resolve();
+  return new Promise(done => {
+    let t0 = 0;
+    const step = now => {
+      t0 = t0 || now;   // from the first frame: its time can be before this call's
+      const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
+      setBox(Math.round(from + (to - from) * e), Math.max(from, to));
+      if(k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+// Opened: the map takes the heading's place, as tall as it was, so the list does not move
+// (measured after the swap, then matched), and unrolls downwards (TM4); a heading lower than
+// the first size: then the list is pushed, gliding.
+let headFit = null;   // {date, h}: the box as tall as the day's heading, kept to close back to it
+function openMap(n = 1){
+  const stops = () => $app.querySelector(".stops"), y0 = stops() ? stops().getBoundingClientRect().top : 0;
+  keepReading(() => { sizeIs(1); render(); });
+  const b = box();
+  if(!b){ refocus("[data-map]"); return; }
+  if(scrollTop() <= 0 && stops()){
+    const h = Math.max(0, b.offsetHeight + y0 - stops().getBoundingClientRect().top);
+    headFit = {date: route().name === "day" ? trip().days[route().i].date : "", h};
+    headRoom = Math.max(120, h);
+    setBox(h);
+  }
+  if(ms("enter")) b.animate([{clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: EASE});
+  if(n > 1) setMapSize(n); else glide(mapHeight(1));
+  refocus("[data-map]");
+}
+// Closed: down to the heading's room, gliding; rolled up; the heading back in its place.
+let closing = false;
+async function closeMap(){
+  if(closing) return;
+  closing = true;
+  const r = route(), here = r.name === "day" && headFit && headFit.date === trip().days[r.i].date;
+  await glide(here && scrollTop() <= 0 ? headFit.h : mapHeight(1));
+  const b = box();
+  if(b && ms("expand")) await b.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("expand"), easing: EASE}).finished.catch(() => {});
+  keepReading(() => { sizeIs(0); render(); });
+  closing = false;
   const head = $app.querySelector(".dayhead");
-  if(!head) return;
-  const line = $app.querySelector(".dayline");
-  headRoom = head.offsetHeight + (line ? line.offsetHeight + 12 : 0);
+  if(head && ms("state")) head.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state")});
+  refocus("[data-map]");
 }
 
-// Dragging the map's size (TM11), from the row (closed, it opens first) or the lip. The box
-// follows the finger and pushes the list down, the stop read kept at its line (M10); the
-// map is resized twice, not at every move (that made the page lag): at the start to the
-// largest size, its top kept where it was, the box clipping it; at the end to the size the
-// finger let go nearest to, framed again.
+// Dragging the map's size (TM11), from the row (closed, it opens first) or the lip: the box
+// follows the finger between the first size and the largest, the list pushed, the stop read
+// kept at its line; let go, the size nearest; dragged up past the first, closed. The map is
+// resized twice, not at every move (that made the page lag): at the start to the largest,
+// its top kept; at the end to the size chosen.
 let drag = null, dragged = false;
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest && e.target.closest(".dr-tab, [data-lip]");
@@ -2412,14 +2447,13 @@ document.addEventListener("pointerdown", e => {
 });
 document.addEventListener("pointermove", e => {
   if(!drag || e.pointerId !== drag.id) return;
-  const dy = e.clientY - drag.y;
+  drag.dy = e.clientY - drag.y;
   if(!drag.moved){
-    if(Math.abs(dy) < 10) return;
+    if(Math.abs(drag.dy) < 10) return;
     drag.moved = true;
-    if(!startDrag(dy)){ drag = null; return; }
+    if(!startDrag()){ drag = null; return; }
   }
-  drag.dy = dy;
-  if(!drag.frame) drag.frame = requestAnimationFrame(() => { if(drag){ drag.frame = 0; moveDrag(drag.dy); } });
+  if(!drag.frame) drag.frame = requestAnimationFrame(() => { if(drag){ drag.frame = 0; moveDrag(); } });
 });
 document.addEventListener("pointerup", e => {
   if(!drag || e.pointerId !== drag.id) return;
@@ -2428,34 +2462,29 @@ document.addEventListener("pointerup", e => {
   if(d.moved){ dragged = true; setTimeout(() => { dragged = false; }, 400); endDrag(d); return; }
   if(d.el.matches("[data-lip]")) passTap(d.el, e.clientX, e.clientY);
 });
+// The phone took the gesture (iOS): the map settles where it was going.
 document.addEventListener("pointercancel", e => { if(drag && e.pointerId === drag.id){ const d = drag; drag = null; if(d.moved) endDrag(d); } });
 
-function startDrag(dy){
+function startDrag(){
   if($app.querySelector(".mapstage.sketch")) return false;   // the sketch has one size
-  if(!S.ui.mapSize){
-    measureHead();
-    keepReading(() => { S.ui.mapSize = 1; S.ui.mapOpen = true; render(); });
-  }
-  const box = $app.querySelector(".mapstage .mapbox"), slot = document.getElementById("live-slot");
-  if(!box || !slot) return false;
-  const H = mapHeight(3), was = slot.offsetHeight;
-  drag.box = box; drag.h0 = box.offsetHeight; drag.base = dy; drag.max = H;
-  slot.style.height = H + "px";
-  if(live) live.handle.stretch(H - was);
+  if(!S.ui.mapSize) openMap(1);
+  const b = box();
+  if(!b) return false;
+  drag.h0 = b.offsetHeight; drag.base = drag.dy; drag.min = mapHeight(1); drag.max = mapHeight(3);
+  setBox(drag.h0, drag.max);
   return true;
 }
-function moveDrag(dy){
-  const h = Math.max(0, Math.min(drag.max, drag.h0 + dy - drag.base));
-  drag.h = h;
-  keepReading(() => drag.box.style.setProperty("--mh", h + "px"));
+function moveDrag(){
+  drag.h = drag.h0 + drag.dy - drag.base;
+  setBox(Math.max(drag.min, Math.min(drag.max, drag.h)), drag.max);
 }
 function endDrag(d){
   const h = d.h === undefined ? d.h0 : d.h;
-  const sizes = [0, 1, 2, 3].map(n => n ? mapHeight(n) : 0);
-  const n = sizes.reduce((b, v, k) => Math.abs(v - h) < Math.abs(sizes[b] - h) ? k : b, 0);
-  keepReading(() => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); render(); });
-  if(n && live){ live.handle.refresh(); live.handle.fit(null); }
-  refocus(n ? "[data-lip]" : ".dr-tab");
+  if(h < d.min - 40) return closeMap();
+  const n = [1, 2, 3].reduce((b, k) => Math.abs(mapHeight(k) - h) < Math.abs(mapHeight(b) - h) ? k : b, 1);
+  setBox(mapHeight(n));
+  sizeIs(n);
+  refocus("[data-lip]");
 }
 // A tap on the lip's reach over the list is the list's: passed to what is under the finger.
 function passTap(lip, x, y){
@@ -2745,8 +2774,9 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // The rail: the stop's number, the same sign as on the map (M1); a crossed sign for a
     // stop without a position, which finds it (P1).
     const kind = TYPES.includes(s.type) ? t("type_" + s.type) : "";
+    // An option: an empty circle; the one in the day (chosen or looked at) its number (P1).
     const rail = opt.choose !== undefined
-      ? `<button type="button" class="rd" role="radio" aria-checked="${opt.choose}" data-choose="${esc(s.id)}" aria-label="${esc(t("altLook", {s: s.title}))}"></button>`
+      ? `<button type="button" class="rd${opt.num >= 0 ? " nb" : ""}" role="radio" aria-checked="${opt.choose}" data-choose="${esc(s.id)}" aria-label="${esc(t("altLook", {s: s.title}))}"${opt.num >= 0 ? ` style="--pf:${paint.stop(s.type, opt.num)}">${opt.num + 1}` : ">"}</button>`
       : s.lat !== undefined && i >= 0
       ? `<span class="nb" data-pin="${i}" style="--pf:${paint.stop(s.type, i)}" role="img" aria-label="${esc(t("stopNumber", {n: i + 1}) + (kind ? ", " + kind : ""))}">${i + 1}</span>`
       : s.lat === undefined && change && s.id ? `<button type="button" class="nopos-sign" data-find-pos="${esc(s.id)}" aria-label="${esc(t("noPosFind", {s: s.title}) + (kind ? ", " + kind : ""))}" title="${esc(t("noPosTag"))}">${NO_POS}</button>`
@@ -2835,7 +2865,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
-      stopEl(o, -1, {group: g, choose: o === chosen, mark: mark(o) + (o.mine ? "" : whoCircles(at_(o))), goers: at_(o).join(", ")}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
+      stopEl(o, -1, {group: g, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o) + (o.mine ? "" : whoCircles(at_(o))), goers: at_(o).join(", ")}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
@@ -3072,10 +3102,9 @@ function dayLine(d, pid, list, all){
 
 function syncLive(wanted){
   const slot = document.getElementById("live-slot");
-  if(!wanted || !slot){
-    if(live){ live.handle.destroy(); live = null; }
-    return;
-  }
+  // Closed, the map is kept as it was, to come back at once where it was (another day or
+  // trip draws a new one).
+  if(!wanted || !slot) return;
   // A key that changed in another way (a trip loaded, an update) is caught here.
   if(applyMapSettings()) return;
   if(!live || live.key !== wanted.key){
@@ -3559,18 +3588,14 @@ function showOnMap(idx){
 // before the list is drawn again.
 function toggleStop(id){
   const card = () => { const b = $app.querySelector(`[data-open="${CSS.escape(id)}"]`); return b && b.closest(".stop"); };
-  const opening = !isOpen(id), was = card(), xp = was && was.querySelector(".xpand");
-  const draw = () => {
-    S.openStops.set(id, opening);
-    render();
-    refocus(`[data-open="${CSS.escape(id)}"]`);
-    const x = opening && ms("expand") && card() && card().querySelector(".xpand");
-    if(x){ const h = x.offsetHeight; x.animate([{height: "0px", opacity: 0, overflow: "hidden"}, {height: h + "px", opacity: 1, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}); }
-  };
-  if(!opening && xp && ms("expand")){
-    const h = xp.offsetHeight;
-    xp.animate([{height: h + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}).finished.then(draw, draw);
-  }else draw();
+  const was = card(), h0 = was ? was.offsetHeight : 0;
+  S.openStops.set(id, !isOpen(id));
+  render();
+  refocus(`[data-open="${CSS.escape(id)}"]`);
+  // One motion from its height before to its height now, opened or closed (TM6): the card
+  // is drawn as it ends and clipped meanwhile, so nothing comes back after it.
+  const c = h0 && ms("expand") && card();
+  if(c) c.animate([{height: h0 + "px", overflow: "hidden"}, {height: c.offsetHeight + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
 }
 
 // The ⋯ menu opens upwards when there is no room below it (the + button is there).
@@ -3661,25 +3686,13 @@ window.addEventListener("hashchange", () => {
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
   S.importError = null; S.menuFor = null;
-  // From one day to another: the new one is drawn at once, then comes in from its side
-  // (TM8), on every phone; with less motion, at once only.
-  const to = route(), from = lastRoute;
-  lastRoute = to;
+  // Another day or page: drawn at once (TM8).
+  const to = route();
   // What was looked at lasts while on its day (G3).
   if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
   render();
   if(!reveal() && !goToNow()) scrollToY(0);
-  // Revealed, never moved (nothing wider than the screen meanwhile): a day, or Info (the
-  // first of the days), from its side; Trips and You rising a little; back from them, faded.
-  const at = r => r.name === "info" ? -1 : r.name === "day" ? r.i : null;
-  const a = from && at(from), b = at(to), far = r => r.name === "trips" || r.name === "me";
-  const frames = !ms("enter") || !from ? null
-    : a !== null && b !== null && a !== b ? [{opacity: 0, clipPath: b > a ? "inset(0 0 0 16%)" : "inset(0 16% 0 0)"}, {opacity: 1, clipPath: "inset(0 0 0 0)"}]
-    : far(to) && !far(from) ? [{opacity: 0, clipPath: "inset(8% 0 0 0)"}, {opacity: 1, clipPath: "inset(0 0 0 0)"}]
-    : far(from) && !far(to) ? [{opacity: 0}, {opacity: 1}] : null;
-  if(frames) $app.animate(frames, {duration: ms("enter"), easing: EASE});
 });
-let lastRoute = null;
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
 document.addEventListener("click", e => { if(S.menuFor && !e.composedPath().includes($app)) closeMenu(); });
@@ -3836,7 +3849,6 @@ async function start(){
   const chat = chatRequestId(location.hash), invite = inviteToken(location.hash), pageLink = publicLink(location.hash);
   if(chat || invite || pageLink) history.replaceState(null, "", location.pathname + location.search);
   render();
-  lastRoute = route();
   goToNow();
   setupServiceWorker();
   takeSharedPlace();

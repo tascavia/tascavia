@@ -24,21 +24,24 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   (Sat 15), the month where it changes; the day's heading no longer repeats it.
 - **One row under the days, and the map in it**: on a day, a thin row that stays put while
   you scroll: "Day 2 of 5", "Map" and what is done ("✓ 2/6", of what you are looking at).
-  A tap on it opens the map, and always closes it; pull it down and the map follows. Open,
-  the row says the day's title, and under the map a lip with a dash makes it bigger or
-  smaller as you drag (three sizes: the heading's room, half the screen, most of it), the
-  stop you were reading kept at its line. The lip is never on the map, so its pins, chips
-  and credits keep their taps. No more List | Map at the end of the bar.
+  A tap on it opens the map, and always closes it, in one smooth motion each way; pull it
+  down and the map follows. Open, the row says the day's title, and under the map a lip
+  with a dash makes it bigger or smaller as you drag (three sizes: the heading's room, half
+  the screen, most of it; up past the first, closed), the stop you were reading kept at its
+  line. The lip is never on the map, so its pins, chips and credits keep their taps. The
+  map keeps what it shows when it changes size, and is kept when closed: opened again, it is
+  there at once. No more List | Map at the end of the bar.
 - **Look before you choose**: a tap on another plan of the day, or on an option's circle,
   shows the day with it (the stops, the numbers, the line on the map, what is done) on this
   phone only: nothing is saved or sent. "Choose" makes it the day's, asking on a shared trip
   whether only for you or for everyone; another day, and it is back as chosen. Looking at a
-  plan no longer tells the group you go with it. Choosing an option only for you now
-  redraws the map's line too.
+  plan no longer tells the group you go with it. The option in the day has the stop's
+  number in its circle, and the number moves to the one you look at. Choosing an option
+  only for you now redraws the map's line too.
 - **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
-  unfolds what it has to say, a tick pops with a ring, another day (and Info) comes in
-  from its side, Trips and You rise into place, a message rises; short (at most 280 ms)
-  and never in the way. With Reduce motion everything is at once, as before.
+  unfolds and folds in one motion, a tick pops with a ring, a message rises; short (at most
+  280 ms) and never in the way. Another day or page is drawn at once. With Reduce motion
+  everything is at once, as before.
 - **A day's plans can be renamed**: the day's form has their names ("Plans").
 
 ## 5.1.0

@@ -66,7 +66,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   const click = (sel, i = 0) => run(`document.querySelectorAll(${JSON.stringify(sel)})[${i}].click(); await new Promise(r => setTimeout(r, 60));`);
   // The map to a size (TM3, TM10: 0 closed, 1–3): the day's row tapped to open or close it,
   // its arrows between sizes; and the phone without a connection (the sketch, M6).
-  const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 380)); } await new Promise(r => setTimeout(r, 80));`);
+  const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 650)); } await new Promise(r => setTimeout(r, 80));`);
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
 
@@ -345,13 +345,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`const l = document.querySelector("[data-lip]"), m = document.querySelector(".mapbox"); return l.getAttribute("aria-valuetext") + " " + (l.getBoundingClientRect().top >= m.getBoundingClientRect().bottom - 1);`), "half true");
     await mapTo(0);
     assert.deepEqual(await run(row), ["The map: closed", "Day 1 of 4", "Map", "3/6 done"]);
+    assert.equal(await count(".dayrow .dr-map .ml-bar"), 1, "a dash under Map: it can be pulled down");
     await mapTo(2);
-    // The first size takes the heading's room: the heading goes, the list hardly moves (TM3).
+    // The first size takes the heading's room: the heading goes, the list does not move (TM3).
     await mapTo(0);
     const top0 = await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`);
     await mapTo(1);
     assert.equal(await count(".dayhead"), 0);
-    assert.ok(Math.abs(await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`) - top0) < 40, "the list stays about where it was");
+    assert.ok(Math.abs(await run(`return Math.round(document.querySelector(".stops > li").getBoundingClientRect().top);`) - top0) <= 1, "the list stays where it was");
     await mapTo(0); await mapTo(2);
     // Larger and back, the same map, the whole day framed again; the size is kept.
     await run(`window.__canvas = document.querySelector(".live .maplibregl-canvas"); window.__h = document.querySelector(".mapstage").offsetHeight;`);
@@ -360,6 +361,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelector(".live .maplibregl-canvas") === window.__canvas;`), true, "not drawn again");
     await mapTo(0); await mapTo(2);
     assert.equal(await run(`return document.querySelector(".mapstage").offsetHeight;`), await run(`return window.__h;`));
+    assert.equal(await run(`return document.querySelector(".live .maplibregl-canvas") === window.__canvas;`), true, "closed and opened again: the same map, not drawn again");
     assert.equal(await count(".live .maplibregl-ctrl-zoom-in"), 0, "zoom is with the fingers");
     // Scrolled down the list: larger and smaller push the list, the stop read first stays
     // just under the map at the same line, never covered (M10).
@@ -400,6 +402,12 @@ await withApp(async ({run, until, reload, blocked}) => {
       let got = null; const take = e => { got = e.target; e.preventDefault(); e.stopPropagation(); }; document.addEventListener("click", take, true);
       l.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, pointerId: 8, clientX: x, clientY: y})); l.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, pointerId: 8, clientX: x, clientY: y}));
       document.removeEventListener("click", take, true); return !!got && !l.contains(got) && under === l;`), true, "a tap under the lip goes to the list");
+    // Let go just past a size: that size; dragged up past the first: closed, the heading back.
+    await drag(30);
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2", "a little: the size it was");
+    await drag(-600); await new Promise(r => setTimeout(r, 600));
+    assert.deepEqual(await run(`return [document.querySelector("[data-map]").dataset.size, document.querySelectorAll(".mapstage").length];`), ["0", 0], "dragged up: closed");
+    await mapTo(2);
     await run(`window.scrollTo(0, 0); document.getElementById("room").remove();`);
     // A pin: no card on the map; its stop comes up under the map, marked, and the pin is chosen.
     await run(`document.querySelector('.live .pin[aria-label="Miradouro de Santa Luzia"]').click(); await new Promise(r => setTimeout(r, 300));`);
@@ -2710,7 +2718,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] h2").textContent;`), "An alternative to Lunch in Alfama");
     assert.equal(await run(`return document.getElementById("stop-group").value;`), "Lunch", "a place to eat at 14:00: Lunch");
     assert.deepEqual(await run(`return [document.getElementById("stop-hh").value, document.getElementById("stop-mm").value];`), ["14", "00"], "its time");
-    await run(`document.getElementById("stop-title").value = "Casa Exemplo"; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
+    // From a Google Maps link (an invented place): with its position, it has a number when in the day.
+    await run(`const el = document.getElementById("stop-title"); el.value = "https://www.google.com/maps/place/Casa+Exemplo,+Lisboa/@38.7121,-9.1305,18z/data=!4m6!3m5!1s0x0:0x0!8m2!3d38.7121!4d-9.1305"; el.dispatchEvent(new Event("change", {bubbles: true})); await new Promise(r => setTimeout(r, 300)); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
     await until("added", `/Lunch: Casa Exemplo added · version/.test(document.getElementById("toast").textContent)`);
     let trip = await tripNow();
     assert.deepEqual(lunchOf(trip).filter(s => s.choice === "Lunch").map(s => [s.title, !!s.chosen]), [["Lunch in Alfama", true], ["Casa Exemplo", false]]);
@@ -2733,6 +2742,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // the day's numbers follow it; nothing saved, nothing sent.
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector('[data-look-choose="${casa}"]')`);
+    // The option in the day has the stop's number; the others an empty circle (P1).
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts [data-choose]')].map(r => [r.classList.contains("nb"), /^\\d+$/.test(r.textContent)]);`), [[false, false], [true, true]]);
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
       [["Lunch in AlfamaChosen", "false"], ["Casa ExemploChoose", "true"]]);
     assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
