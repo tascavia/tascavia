@@ -4,6 +4,7 @@
 
 import { t } from "./i18n.js";
 import { esc } from "./util.js";
+import { EASE, ms, light, fold } from "./motion.js";
 
 let n = 0;
 
@@ -34,13 +35,31 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   return dlg;
 }
 
+// A form's first field, ready to type in, with a mouse only (SH6). On a phone the sheet
+// opens without the keyboard: it would cover the sheet before it is seen (an iPhone also
+// moves the page under it); the field tapped brings it.
+export function focusFirst(el){
+  if(el && globalThis.matchMedia && matchMedia("(pointer: fine)").matches) el.focus();
+}
+
 // A sheet's rows (ST3, DV1, AI2): a label, its value at the right ("+" when empty), its
 // content opened in place, one row at a time (the sheet opens and closes them); Delete
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
+// One opening and one closing at once, each its height from one to the other (TM6); light
+// (few frames): the one opened fades in, the one closed goes at once.
 export function openRow(dlg, head){
-  dlg.querySelectorAll(".dhead[aria-controls]").forEach(h => { const on = h === head; h.setAttribute("aria-expanded", String(on)); dlg.querySelector("#" + h.getAttribute("aria-controls")).hidden = !on; });
+  dlg.querySelectorAll(".dhead[aria-controls]").forEach(h => {
+    const on = h === head, body = dlg.querySelector("#" + h.getAttribute("aria-controls"));
+    if(h.getAttribute("aria-expanded") === String(on)) return;
+    h.setAttribute("aria-expanded", String(on));
+    body.getAnimations().forEach(a => a.cancel());
+    if(on){ body.hidden = false; fold(body, 0); return; }
+    if(!ms("expand") || light()){ body.hidden = true; return; }
+    const shut = body.animate([{height: body.offsetHeight + "px", overflow: "hidden"}, {height: "0px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE, fill: "forwards"});
+    shut.finished.then(() => { body.hidden = true; shut.cancel(); }, () => {});
+  });
 }
 export function rowValue(dlg, k, text){
   const el = dlg.querySelector(`[data-v="${k}"]`);

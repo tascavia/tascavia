@@ -40,6 +40,7 @@ const FILES = [
   "js/livemap.js",
   "js/merge.js",
   "js/money.js",
+  "js/motion.js",
   "js/objects.js",
   "js/parts.js",
   "js/places.js",
