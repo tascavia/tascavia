@@ -75,6 +75,7 @@ const SIG_ICON = {
 };
 const ROUTE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 13.5V8.5a3 3 0 013-3h5.5M10 3l2.5 2.5L10 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SELECTOR = '<svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FRAME = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg>';
 const LISTICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
 const MAPICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const INFO = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -1189,6 +1190,8 @@ const onScroll = () => { if(!stripFrame) stripFrame = requestAnimationFrame(() =
 (scroller || window).addEventListener("scroll", onScroll, {passive: true});
 window.addEventListener("resize", onScroll, {passive: true});
 $days.addEventListener("scroll", onScroll, {passive: true});
+// A finger dragging the map's drawer can end on the days: no other day for that (TM11).
+$days.addEventListener("click", e => { if(moving || dragged || drag){ e.preventDefault(); e.stopPropagation(); } }, true);
 
 function errorBox(){
   const e = S.importError;
@@ -2305,6 +2308,8 @@ function mapStage(zs, color, view, gone, paint){
     // Drawn again while the drawer moves (a sync arrived): where it is, not where it goes.
     const h = mapHeight(S.ui.mapSize), at = moving ? stageAt : h + LIP_H;
     return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" style="height:${h}px"></div>` +
+      // Top left, the whole day framed again (M5); top right, my position.
+      `<div class="mctl l"><button type="button" class="mbtn" data-fit="" aria-label="${esc(t("mapAll"))}" title="${esc(t("mapAll"))}">${FRAME}</button></div>` +
       `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
       (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapLip(Math.min(LIP_H, at))}</section>`;
   }
@@ -2395,8 +2400,10 @@ function setStage(t){
   keepReading(() => {
     b.style.setProperty("--mh", Math.max(0, t - LIP_H) + "px");
     if(l) l.style.height = Math.min(LIP_H, t) + "px";
-    // Its shadow and edge come with it: nothing dark under the row while it is thin.
+    // Its shadow and edge come with it: nothing dark under the row while it is thin; the
+    // map shows as it grows (a thin strip of it is only a colour, light on a dark page).
     b.parentElement.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
+    b.style.setProperty("--seen", Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2));
   });
 }
 const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
@@ -3731,17 +3738,23 @@ window.addEventListener("hashchange", () => {
   if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
   render();
   if(!reveal() && !goToNow()) scrollToY(0);
-  slideIn(from, to);
+  // The phone's own back gesture already showed the page coming (Chrome, Safari): not twice.
+  if(!uaSlid) slideIn(from, to);
+  uaSlid = false;
 });
-// Where the other pages are (TM8): Trips above the days, Info at their left, You at their
-// right. Going there, the page comes from that side; back to a day, from the other one.
-// Another day: at once. The page never gets wider meanwhile (#app clips it, overflow-x).
+let uaSlid = false;
+addEventListener("popstate", e => { uaSlid = !!e.hasUAVisualTransition; });
+// Where the pages are (TM8): Trips above the days, Info at their left, You at their right,
+// the days in a row. Going there, the page comes from that side (the next day from the
+// right, the one before from the left); back to a day, from the other one. The page never
+// gets wider meanwhile (#app clips it, overflow-x).
 let lastRoute = null;
 const PLACES = {trips: [0, -1], info: [-1, 0], me: [1, 0]};
 function slideIn(from, to){
-  if(!from || !ms("enter") || from.name === to.name) return;
+  if(!from || !ms("enter")) return;
   const there = PLACES[to.name], back = PLACES[from.name];
-  const [x, y] = there || (back ? back.map(k => -k) : [0, 0]);
+  const [x, y] = from.name === "day" && to.name === "day" ? [Math.sign(to.i - from.i), 0]
+    : from.name === to.name ? [0, 0] : there || (back ? back.map(k => -k) : [0, 0]);
   if(!x && !y) return;
   for(const el of $app.children) el.animate([{opacity: 0, transform: `translate(${x * 28}%, ${y * 40}px)`}, {opacity: 1, transform: "none"}], {duration: ms("enter"), easing: EASE});
 }

@@ -336,7 +336,8 @@ await withApp(async ({run, until, reload, blocked}) => {
     await mapOn();
     const lines = `+(document.querySelector(".live .canvas") || {dataset: {}}).dataset.legs`;
     await until("the lines", `${lines} > 0 && document.querySelectorAll(".live .pin").length === 5`);
-    assert.deepEqual(await run(`return [...document.querySelectorAll(".mctl button")].map(b => b.getAttribute("aria-label"));`), ["My position"]);
+    // Two controls: the whole day framed again, top left; my position, top right (M5).
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".mctl button")].map(b => b.getAttribute("aria-label"));`), ["The whole day", "My position"]);
     // The day's row is the map's tab (TM10): the day of the trip, "List" while the map is
     // open and "Map" with its dash while shut, the size said; the lip under the map (TM11).
     assert.equal(await count("#view-toggle"), 0);
@@ -1287,7 +1288,12 @@ await withApp(async ({run, until, reload, blocked}) => {
     const castelo = saved.days[0].stops.find(s => s.id === ID("castelo")), se = saved.days[0].stops.find(s => s.id === ID("se"));
     assert.deepEqual([castelo.cost, castelo.currency, se.cost, se.currency], [40, "USD", 10, undefined], "a cost in the trip's currency has no currency of its own");
     // Info: what the trip costs, folded at the end; open, a summary or a receipt, in a currency to pick.
-    // Info is left of the days: it comes from the left (TM8); another day comes at once.
+    // The days in a row (TM8): the next day comes from the right, the one before from the left.
+    const slide = h => run(`location.hash = "${h}"; await new Promise(r => setTimeout(r, 30)); const a = document.querySelector("#app > *").getAnimations(); return a.length ? String(a[0].effect.getKeyframes()[0].transform) : "";`);
+    assert.match(await slide("#day-2"), /^translate\(28%/, "the next day from the right");
+    assert.match(await slide("#day-1"), /^translate\(-28%/, "the day before from the left");
+    await new Promise(r => setTimeout(r, 300));
+    // Info is left of the days: it comes from the left (TM8).
     assert.equal(await run(`location.hash = "#info"; await new Promise(r => setTimeout(r, 30)); const a = document.querySelector("#app > *").getAnimations(); return a.length === 1 && String(a[0].effect.getKeyframes()[0].transform).startsWith("translate(-");`), true, "Info from its side");
     await until("info", `document.querySelector("[data-costs]")`);
     assert.equal(await run(`const all = [...document.querySelectorAll("#app > section, #app > details")]; return all[all.length - 1].matches("[data-costs]") && !document.querySelector("[data-costs]").open;`), true);
