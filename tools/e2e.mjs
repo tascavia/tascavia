@@ -163,6 +163,9 @@ await withApp(async ({run, until, reload, blocked}) => {
     await type("sao jorge");
     assert.equal(await text(".search-panel .search-n"), "1 found");
     assert.equal(await text(".search-panel .res b mark"), "São");
+    // Every word found is marked, and a mark keeps its word whole (no room of its own).
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".search-panel .res b mark")].map(m => m.textContent);`), ["São", "Jorge"]);
+    assert.equal(await run(`return getComputedStyle(document.querySelector(".search-panel mark")).paddingLeft;`), "0px");
     await type("a");
     assert.equal(await run(`return ${box};`), before, "the panel does not move nor change size as one types");
     await type("zzzz");
@@ -216,6 +219,28 @@ await withApp(async ({run, until, reload, blocked}) => {
     await click(".stop:nth-child(2) [data-skip]"); // now: stops 1 and 3 done, stop 2 skipped
   });
 
+  await step("the line's last stop, done, keeps its ring", async () => {
+    const ring = `const nb = [...document.querySelectorAll(".stops > li")].pop().querySelector(".nb"); return getComputedStyle(nb).boxShadow;`;
+    assert.doesNotMatch(await run(ring), /inset/, "not done: no ring, nothing parts it from the line");
+    await run(`[...document.querySelectorAll(".stops > li")].pop().querySelector("[data-tick]").click();`);
+    assert.match(await run(ring), /inset/, "done: its ring");
+    await run(`[...document.querySelectorAll(".stops > li")].pop().querySelector("[data-tick]").click();`);
+  });
+
+  await step("motion is light on a phone that draws few frames (30 a second): a stop only fades in; full again at 60", async () => {
+    const tap = `document.querySelector("[data-open]").click(); const a = document.querySelector(".stops > li").getAnimations(); return a.length ? Object.keys(a[0].effect.getKeyframes()[0]).includes("height") : null;`;
+    const fold = `await new Promise(r => setTimeout(r, 450)); ` + tap;
+    await run(`window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 33);`);
+    assert.equal(await run(tap), true, "the first motion is full, while frames are counted");
+    assert.equal(await run(fold), false, "then a fade");
+    assert.equal(await run(`return document.documentElement.classList.contains("light");`), true);
+    await run(`window.requestAnimationFrame = window.__raf;`);
+    await run(fold);
+    assert.equal(await run(fold), true, "full again");
+    assert.equal(await run(`return document.documentElement.classList.contains("light");`), false);
+    await run(`await new Promise(r => setTimeout(r, 300)); document.querySelectorAll(".stop.open [data-open]").forEach(b => b.click());`);
+  });
+
   await step("offline, the map is the sketch by itself (M6): done stops dashed, skipped ones off the route", async () => {
     await mapTo(2);
     assert.equal(await count("[data-view], [data-route]"), 0, "no view and no lines to choose (M4, M6)");
@@ -256,6 +281,31 @@ await withApp(async ({run, until, reload, blocked}) => {
     }
     await run(`window.scrollTo(0, 0);`);
     await mapTo(0);
+  });
+
+  await step("the map is drawn as little as possible (M11): one map; the day drawn again only when what it shows changed; its size changed only at rest", async () => {
+    const stats = `const {counted} = await import(new URL("js/livemap.js", document.baseURI).href); return {...counted};`;
+    const delta = async (s0, what) => { const s1 = await run(stats); return Object.fromEntries(Object.keys(s1).map(k => [k, s1[k] - s0[k]])); };
+    await mapTo(2);
+    await until("the map", `document.querySelector(".live .canvas[data-ready]")`, 20000);
+    let s0 = await run(stats);
+    // A stop opened and closed, the page drawn again twice: nothing drawn, dashed or resized.
+    await run(`document.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 0, resizes: 0, marks: 0});
+    // A tick: only the dashes; again: back.
+    s0 = await run(stats);
+    const id = await run(`return [...document.querySelectorAll(".stops > li.stop:not(.done):not(.skipped)")].find(li => li.querySelector(".nb[data-pin]")).querySelector("[data-tick]").dataset.tick;`);
+    for(let k = 0; k < 2; k++) await run(`document.querySelector('[data-tick="${id}"]').click(); await new Promise(r => setTimeout(r, 60));`);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 0, resizes: 0, marks: 2});
+    // Another day and back: drawn twice, on the same map.
+    s0 = await run(stats);
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 400)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 2, resizes: 0, marks: 2});
+    // Larger and back: its size changed twice, before growing and after shrinking, never while moving.
+    s0 = await run(stats);
+    await mapTo(3);
+    await mapTo(2);
+    assert.deepEqual(await delta(s0), {maps: 0, draws: 0, resizes: 2, marks: 0});
   });
 
   await step("what was ticked and skipped survives a reload", async () => {
@@ -544,8 +594,19 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelectorAll(".stop").length === 6`);
     const before = await versionOnPhone();
-    await run(`document.querySelector("[data-add-stop]").click();`);
+    // On a phone (no mouse) the form opens without the keyboard (SH6); with a mouse, ready to type.
+    const opened = fine => run(`const real = window.matchMedia; window.matchMedia = q => q === "(pointer: fine)" ? {matches: ${fine}} : real.call(window, q);
+      document.querySelector("[data-add-stop]").click(); window.matchMedia = real; return document.activeElement && document.activeElement.id;`);
+    assert.notEqual(await opened(false), "stop-title", "a phone: no keyboard on its own");
+    await run(`document.querySelector("dialog.sheet[open]").close(); await new Promise(r => setTimeout(r, 50));`);
+    assert.equal(await opened(true), "stop-title", "a mouse: the name ready");
     await until("the form", `document.querySelector("dialog.sheet[open]")`);
+    // A row opened in one motion; the one opened before closes in one too (TM6).
+    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-type"]'); h.click(); return d.querySelector("#row-type").getAnimations().length;`), 1);
+    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-cost"]').click(); return [d.querySelector("#row-type").getAnimations().length, d.querySelector("#row-cost").getAnimations().length];`).then(String), "1,1");
+    await run(`await new Promise(r => setTimeout(r, 350));`);
+    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [true, false], "one row at a time");
+    await run(`document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click(); await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
@@ -1302,7 +1363,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("info", `document.querySelector("[data-costs]")`);
     assert.equal(await run(`const all = [...document.querySelectorAll("#app > section, #app > details")]; return all[all.length - 1].matches("[data-costs]") && !document.querySelector("[data-costs]").open;`), true);
     // Unfolded in one motion (TM6); folded the same, then unfolded again.
-    assert.equal(await run(`document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs] .costsbody").getAnimations().length;`), 1);
+    assert.equal(await run(`document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs]").getAnimations().length;`), 1);
     await until("the summary", `document.querySelector(".chero")`);
     await run(`document.querySelector("[data-costs] summary").click(); await new Promise(r => setTimeout(r, 400));`);
     assert.equal(await run(`return document.querySelector("[data-costs]").open;`), false, "folded");
@@ -1345,6 +1406,24 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`const st = await import(new URL("js/store.js", location.href)); await st.delKV("home");`);
     // Open all again, for the steps below.
     if(await run(`return document.querySelector("[data-expand]") && document.querySelector("[data-expand]").getAttribute("aria-pressed") !== "true";`)) await click("[data-expand]");
+  });
+
+  await step("a new version that changes only a description leaves the map as it was drawn (M11)", async () => {
+    const stats = `const {counted} = await import(new URL("js/livemap.js", document.baseURI).href); return {...counted};`;
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector(".stops")`);
+    await mapTo(2);
+    await until("the map", `document.querySelector(".live .canvas[data-ready]")`, 20000);
+    // Saved once first: the form writes the stop's position as it keeps it.
+    const describe = `const b = document.querySelector("[data-open]"); if(b.getAttribute("aria-expanded") !== "true") b.click(); await new Promise(r => setTimeout(r, 300));
+      document.querySelector(".stop.open [data-edit]").click(); await new Promise(r => setTimeout(r, 200));
+      document.getElementById("stop-text").value += " Drawn once."; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`;
+    await run(describe);
+    const s0 = await run(stats);
+    await run(describe);
+    const s1 = await run(stats);
+    assert.deepEqual([s1.maps - s0.maps, s1.draws - s0.draws, s1.resizes - s0.resizes], [0, 0, 0]);
+    await mapTo(0);
   });
 
   await step("private expenses: by a stop or alone, out of the versions; a mistake moves with one tap; a file carries them only if asked", async () => {
@@ -2324,6 +2403,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // Its circle shows it (G3); "Choose", read only, is only for me at once.
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
+    // "Choose" at the end of the option's name line, not inside the name.
+    assert.deepEqual(await run(`const b = document.querySelector("[data-look-choose]"); return [b.parentElement.className, !!b.closest(".tt")];`), ["ttline", false]);
     assert.equal(mine(), null, "looking saves nothing");
     await run(`document.querySelector("[data-look-choose]").click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
@@ -2415,10 +2496,11 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("ugo's tick", `document.querySelector('[data-tick="${key(first)}"]') && document.querySelector('[data-tick="${key(first)}"]').getAttribute("aria-pressed") === "true"`, 15000);
     assert.equal(await run(`return document.querySelector('[data-tick="${key(first)}"]').closest(".stop").querySelector(".by").textContent;`), "ugo");
     assert.match(await run(`return document.querySelector('[data-tick="${key(first)}"]').getAttribute("aria-label");`), /, by ugo$/);
-    // Opened: ugo's circle beside his option, his name in its line (G7); closed: where he goes.
+    // Opened: who chose his option, in its line (G2, G7); closed: where he goes.
     if(!(await run(`return !!document.querySelector(".group.open");`))) await run(`document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 100));`);
-    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".who").getAttribute("aria-label");`), "ugo");
-    assert.match(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), /ugo$/);
+    // Who chose it, said once, in words under its name: no circles beside it.
+    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), "Chosen by ugo");
+    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelectorAll(".who").length;`), 0);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return [...document.querySelectorAll(".group .theirs")].map(p => p.textContent).join();`), "Elsewhere: ugo", "where ugo goes (G2)");
     // Mine: to the group, with my name (none under it, here).
@@ -2707,7 +2789,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return document.querySelector(".dayline .lhead .tx").textContent;`), "1 stop without a position");
     assert.equal(await run(`return document.querySelector(".dayline .lhead .plus").textContent;`), "+2");
     assert.equal(await run(`return document.getElementById("day-line").hidden;`), true, "closed at first");
-    await run(`document.querySelector("[data-notes]").click();`);
+    assert.equal(await run(`document.querySelector("[data-notes]").click(); return document.querySelector(".dayline").getAnimations().length;`), 1, "opened in one motion (TM6)");
     assert.equal(await run(`return document.getElementById("day-line").hidden;`), false);
     assert.equal(await run(`return document.querySelector(".dayline .lhead .tx").textContent;`), "To know today · 3");
     assert.equal(await run(`return [...document.querySelectorAll(".dayline li .tx")].length;`), 3);
@@ -2773,7 +2855,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return document.querySelector(".alts-line").getAttribute("aria-label");`), "others: Casa Exemplo");
     assert.equal(await run(`return [...document.querySelectorAll(".stop .tt")].filter(h => h.textContent.includes("Casa Exemplo")).length;`), 0);
     // Opened: every option, a choice to make (a trip of this phone only: nothing asked).
-    await run(`document.querySelector(".alts-line").click();`);
+    assert.equal(await run(`document.querySelector(".alts-line").click(); return document.querySelector(".group").getAnimations().length;`), 1, "opened in one motion (TM6)");
     await until("opened", `document.querySelector('.opts[role="radiogroup"] [data-choose]')`);
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`), [["Lunch in Alfama", "true"], ["Casa Exemplo", "false"]]);
     // A tap on an option opens it like any stop; only its circle chooses it (P1).
@@ -2788,7 +2870,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // The option in the day has the stop's number; the others an empty circle (P1).
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts [data-choose]')].map(r => [r.classList.contains("nb"), /^\\d+$/.test(r.textContent)]);`), [[false, false], [true, true]]);
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
-      [["Lunch in AlfamaChosen", "false"], ["Casa ExemploChoose", "true"]]);
+      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]]);
     assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
     await new Promise(r => setTimeout(r, 400));
     assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "looking chose nothing");

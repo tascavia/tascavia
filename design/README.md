@@ -186,11 +186,12 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   day has the stop's number in its circle, the others an empty one: the number moves to the
   one looked at. Its description
   opens, the numbers, the line, the map, "✓ done" and the costs follow it; nothing is
-  saved or sent. "Choose" on it, and the one chosen checked ("Chosen"), a tap on which
+  saved or sent. "Choose" on it, at the end of its name's line (never inside the name,
+  nothing else beside it), and the one chosen checked ("Chosen"), a tap on which
   goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
   everyone, the safe answer first. A tap on the option's name opens it like any stop
   (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
-  the day. Who goes there under its name (G2).
+  the day. Who chose it under its name, in words ("Chosen by ugo", G2).
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
   read only or locked, only for me at once, said with Undo; the group's own option
   again, back to it; my own again, nothing.
@@ -220,16 +221,17 @@ On a shared trip, each person decides what the others see of their own choices (
   others: "Where I go" and "Ticks for everyone". Unticked to start. Never a question at
   each choice or tick.
 - **G2** Where I go: the options and plans I chose only for me are seen by the trip's
-  people: their circles beside each option and plan; mine says "You and ugo"; following
-  the group, a line says who goes elsewhere.
+  people: under each option "Chosen by ugo" (one line, no circles: said once), their
+  circles on each plan; mine says "You and ugo"; following the group, a line says who goes
+  elsewhere.
 - **G3** Ticks for everyone: a stop ticked or skipped is so for whoever ticked the box
   too, with who made it under it (said to a screen reader). Who did not keeps their own.
 - **G4** Seen by the trip's people only: never a linked chat, a published page, a file.
 - **G5** Unticked or off the trip: my choices leave at once; ticks made for everyone stay
   the group's.
 - **G6** Without an account, nothing of this.
-- **G7** Many people: three circles, then "+N"; two names, then "+N"; every name said, and
-  all of them in an opened option's line.
+- **G7** Many people: three circles (a plan), then "+N"; two names, then "+N"; every name
+  said, and all of them in an option's line.
 
 ## Signals and warnings
 
@@ -321,6 +323,11 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   another kind (Google's key, the language of its names): with Google, each map made is a
   billed load, and moving, zooming or drawing on it is not. Far away (another city, another
   trip): a jump, never a flight (a flight loads the tiles of every zoom on the way).
+  Drawn as little as possible, and counted in the tests: the day's pins and lines drawn
+  again only when what they show changed (not for a version that changed a description,
+  a sync, a stop opened, the page drawn again); a tick changes only the dashes; the map's
+  size changes only at rest (before the drawer grows, after it shrinks), never while it
+  moves.
 - **M10** Under the bar, the map has an edge and a shadow: the list slides under it.
   Another size, opened or closed: the list is pushed, never covered, and the stop read
   first stays at its line, just under the map or the bar.
@@ -463,6 +470,14 @@ Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-ente
 motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
 Never vibration, never bounces, never a swipe to change day (V5).
 
+**Light, for every phone.** A motion costs little: opacity and position are drawn by the
+phone's graphics chip, a height asks the page to be laid out at every frame. So heights
+move only where a thing opens in place, for 200 ms, and each motion is one element. On a
+phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
+eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
+place only fades in, a page, a sheet and a message only fade; the map's drawer
+still follows the finger and glides. Nothing to set: back at 60 frames, motions are full again.
+
 Every motion of the app, in one place (the rules after it say why):
 
 | What | Moves how | Time, curve | Rule |
@@ -477,19 +492,21 @@ Every motion of the app, in one place (the rules after it say why):
 | Another page | slides from its side with a fade (28 % sideways, 40 px from above) | `--dur-enter`, `--ease` | TM8 |
 | Another day | slides from its side (the next from the right) | `--dur-enter`, `--ease` | TM8 |
 | A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
-
-Not moving yet (to come after 5.2.0, the owner, 16 December): the day's line (its notes)
-opening and closing, a group of alternatives opening, the ⋯ menu, the sections of a
-sheet. When they move, the same way: a height from one to the other, drawn as it ends.
+| The day's line (its notes) opened or closed | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A group of alternatives opened or closed | its card's height, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A row of a sheet opened (another one closes) | both heights at once, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| Light (few frames) | what opens in place, a page, a sheet, a message: a fade only | `--dur-state`, `--ease` | Light |
 
 - **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the
   heading and the list pushed down with it; another tap glides it shut. One motion each
   way, the same as a finger's, never a jump.
-- **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
+- **TM5** A sheet rises from the bottom, the page dims (a trip's ⋯ opens its sheet); a
+  question appears in place.
 - **TM6** A stop unfolds what it has to say from its title, and folds it back: one motion
   from its height to the other, drawn as it ends (nothing comes back after it); its
   description at the same place folded and unfolded, its colour changing along. What the trip
-  costs, at the end of Info, the same.
+  costs, at the end of Info, the day's line (its notes), a group of alternatives and a
+  sheet's rows, the same.
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,
@@ -595,6 +612,10 @@ positions, sharing, the account. One for all (`js/sheet.js`).
   ticked "Leave as it is"; saved as one version.
 - **SH5** A choice in a sheet is a square box with its line (finding positions, publishing,
   with the group); the circle is only a stop done, in the list. One shape, one meaning.
+- **SH6** No keyboard on its own on a phone: a form opens with nothing typed in, the
+  keyboard comes with the field tapped (it would cover the sheet before it is seen, and an
+  iPhone moves the page under it). With a mouse, the first field is ready. Where writing is
+  the only thing to do (the search, a code, a note added, a text pasted), the field takes it.
 
 ## Trips
 

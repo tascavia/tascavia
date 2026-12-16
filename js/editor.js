@@ -14,7 +14,7 @@ import { clockMinutes, dayAfter, moveWarnings } from "./edit.js";
 import { PARTS, partOf, atTime } from "./parts.js";
 import { ask } from "./ask.js";
 import { CHECK, EDIT } from "./icons.js";
-import { openSheet, row, dangerRow, openRow, rowValue } from "./sheet.js";
+import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "./sheet.js";
 import { km, middleOf } from "./positions.js";
 import { closedOn } from "./places.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "./money.js";
@@ -572,7 +572,7 @@ export function openStopEditor(o){
   fitSource();
   // Something shared or pasted: read if it is a place, else searched as a name.
   if(o.prefill){ $("#stop-title").value = o.prefill; if(isSource(o.prefill)) readSource(o.prefill); else search(); }
-  else if(!editing) $("#stop-title").focus();
+  else if(!editing) focusFirst($("#stop-title"));
 }
 
 /**
@@ -986,5 +986,5 @@ export function openExpenseEditor(o){
     o.onSave({title, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined, cost: cost.cost,
       currency: cost.currency !== o.tripCurrency ? cost.currency : undefined, stop}, cost.private);
   });
-  if(!editing) $("#exp-title").focus();
+  if(!editing) focusFirst($("#exp-title"));
 }

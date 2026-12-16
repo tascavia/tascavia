@@ -11,9 +11,10 @@ const plain = s => String(s ?? "").replace(/\*\*/g, "");
 const FIELDS = [["title", 8], ["local", 6], ["choice", 4], ["tag", 3], ["address", 2], ["text", 1]];
 
 /**
- * The part of `text` where the first word found is, with the words around it.
+ * The part of `text` where the first word found is, with the words around it, and every
+ * word found in it marked: `marks`, [start, end) in `text`, in order.
  * Folding can change the length of a text (ß, accents): positions are mapped back.
- * @returns {{before: string, match: string, after: string} | null}
+ * @returns {{text: string, marks: Array<[number, number]>} | null}
  */
 export function snippet(text, words, {around = 28, after = 70} = {}){
   const src = plain(text);
@@ -24,17 +25,23 @@ export function snippet(text, words, {around = 28, after = 70} = {}){
     for(let k = 0; k < f.length; k++){ folded += f[k]; at.push(i); }
   }
   at.push(src.length);
-  let best = -1, len = 0;
-  for(const w of words){
-    const p = folded.indexOf(w);
-    if(p >= 0 && (best < 0 || p < best)){ best = p; len = w.length; }
-  }
-  if(best < 0) return null;
-  const s = at[best], e = at[best + len];
+  const found = [];   // every word, everywhere, in src
+  for(const w of words) for(let p = folded.indexOf(w); p >= 0; p = folded.indexOf(w, p + 1)) found.push([at[p], at[p + w.length]]);
+  if(!found.length) return null;
+  found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const [s, e] = found[0];
   const from = Math.max(0, s - around), to = Math.min(src.length, e + after);
   // Cut at a word, with "…" where the text goes on.
-  const before = from > 0 ? "…" + src.slice(from, s).replace(/^\S*\s/, "") : src.slice(0, s);
-  return {before, match: src.slice(s, e), after: src.slice(e, to) + (to < src.length ? "…" : "")};
+  const cut = from > 0 ? from + ((src.slice(from, s).match(/^\S*\s/) || [""])[0].length) : 0;
+  const lead = cut > 0 ? "…" : "", shift = lead.length - cut;
+  const marks = [];
+  for(const [a, b] of found){
+    if(a < cut || b > to) continue;
+    const last = marks[marks.length - 1];
+    if(last && a + shift <= last[1]) last[1] = Math.max(last[1], b + shift);   // overlapping words: one mark
+    else marks.push([a + shift, b + shift]);
+  }
+  return {text: lead + src.slice(cut, to) + (to < src.length ? "…" : ""), marks};
 }
 
 /**
