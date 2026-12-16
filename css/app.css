@@ -36,9 +36,9 @@ button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
 .strip .gutter{overflow:hidden}
 #days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;padding:2px 0 26px;margin-bottom:-24px}
 /* the list of days fades out on a side when there is more to scroll that way */
-#days.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
-#days.more-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
-#days.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+#days.more-l,.plans .seg.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
+#days.more-r,.plans .seg.more-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
+#days.more-l.more-r,.plans .seg.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 #days::-webkit-scrollbar{display:none}
 /* No scroll bars anywhere (page, forms, fields): pages scroll with a finger, a wheel or
    the keyboard all the same, and an always visible bar was only in the way. */
@@ -50,6 +50,9 @@ html.own-scroll body{height:100%;overflow-x:hidden;overflow-y:auto;scroll-paddin
 html.own-scroll:has(dialog[open]) body{overflow:hidden}
 
 main.gutter{padding-block:16px 56px;display:grid;gap:18px}
+/* A page coming from its side (TM8) never makes the page wider: clipped here (clip, not
+   hidden: the row and the map stay sticky to the screen). */
+#app{overflow-x:clip}
 /* The page's one column is never wider than the screen: Safari sizes an auto column by
    the full length of a text kept on one line (the day's line, a folded description) and
    pushed every card past the right edge. */
@@ -77,6 +80,19 @@ h1{font:700 1.4rem/1.25 var(--f-display);margin:0;text-wrap:balance}
 .seg button{flex:1 1 auto;min-width:0;border:0;background:none;color:var(--muted);font:600 .8rem var(--f-body);padding:6px 16px;border-radius:999px;cursor:pointer;min-height:34px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
+/* The day's plans (G3): one row, sideways when long, faded where it goes on; "Choose" at its
+   end while one is looked at; the plan I go with checked, the one looked at outlined. */
+.plans{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.plans .seg{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.plans .seg::-webkit-scrollbar{display:none}
+.plans .seg button{flex:none;white-space:nowrap}
+.plans > .btn{flex:none}
+.seg button .ck svg{width:12px;height:12px;margin-left:var(--sp-1);vertical-align:-1px}
+.seg button.looked{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.stop .tick[disabled]{opacity:.35;cursor:default}
+.stop .tick.ring::before{content:"";position:absolute;inset:-2px;border-radius:var(--r-full);border:2px solid var(--accent);pointer-events:none;animation:tick-ring var(--dur-enter) var(--ease) forwards}
+@keyframes tick-ring{from{transform:scale(1);opacity:.9}to{transform:scale(2.1);opacity:0}}
+.gtag svg{width:11px;height:11px;margin-right:2px;vertical-align:-1px}
 .plan-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:.85rem;color:var(--muted)}
 .tag{font:600 .7rem var(--f-body);letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
 .maplink{font:500 .8rem var(--f-body);text-decoration:none}
@@ -568,16 +584,24 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .sync-line small{display:inline-flex;align-items:center;gap:var(--sp-2);font:500 .78rem var(--f-mono);color:var(--muted)}
 /* Where the trips are with the account (SY1–SY3): the same sign on the circle of you and
    beside the words. ok: green; busy: turning; wait (offline): amber; err: red; idle: grey. */
-.sync-line small i{flex:none;width:10px;height:10px;border-radius:var(--r-full);background:var(--sync-c,var(--line-strong))}
+.sync-line small .sdot{flex:none;width:10px;height:10px;border-radius:var(--r-full);background:var(--sync-c,var(--line-strong))}
 [data-sync="ok"],[data-kind="ok"]{--sync-c:var(--ok)}
 [data-sync="wait"],[data-kind="wait"]{--sync-c:var(--warn)}
 [data-sync="err"],[data-kind="err"]{--sync-c:var(--err)}
 [data-sync="busy"],[data-kind="busy"]{--sync-c:var(--accent)}
-.sync-line small[data-kind="busy"] i{background:none;border:2px solid var(--sync-c);border-right-color:transparent;animation:syncturn 1s linear infinite}
+.sync-line small[data-kind="busy"] .sdot{background:none;border:2px solid var(--sync-c);border-right-color:transparent;animation:syncturn 1s linear infinite}
 .me-btn[data-sync]::before{content:"";position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:var(--r-full);border:2px solid var(--bg);background:var(--sync-c,var(--line-strong));box-sizing:border-box}
 .me-btn[data-sync="busy"]::before{inset:-5px;width:auto;height:auto;border:2px solid var(--sync-c);border-right-color:transparent;border-bottom-color:transparent;background:none;animation:syncturn 1s linear infinite}
+/* Which way (SY5): an arrow on the circle while it syncs, up sending, down receiving. */
+.me-btn .sdir{display:none}
+.me-btn[data-sync="busy"][data-dir] .sdir{display:grid;place-items:center;position:absolute;right:-6px;bottom:-6px;width:17px;height:17px;border-radius:var(--r-full);border:2px solid var(--bg);background:var(--accent);color:var(--on-accent);font:800 11px/1 var(--f-body);font-style:normal;box-sizing:border-box}
+.me-btn[data-dir="up"] .sdir::before{content:"↑"}
+.me-btn[data-dir="down"] .sdir::before{content:"↓"}
+.me-btn[data-dir="both"] .sdir::before{content:"⇅"}
+.tripcard .seen[hidden]{display:none}
+.tripcard .seen{display:block;margin-top:var(--sp-1);font:500 var(--fs-xs) var(--f-mono);color:var(--muted)}
 @keyframes syncturn{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion: reduce){ .me-btn[data-sync="busy"]::before,.sync-line small[data-kind="busy"] i{animation:none;border-style:dotted;border-color:var(--sync-c)} }
+@media (prefers-reduced-motion: reduce){ .me-btn[data-sync="busy"]::before,.sync-line small[data-kind="busy"] .sdot{animation:none;border-style:dotted;border-color:var(--sync-c)} }
 .acct{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 14px;flex-wrap:wrap}
 .acct .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 1rem var(--f-display);flex:none}
 .acct .who{display:grid;gap:2px;flex:1 1 140px;min-width:0}
@@ -749,7 +773,7 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .stop.compact .tt{font-size:var(--fs-m)}
 .stop.compact .tt .tap{-webkit-line-clamp:1;line-clamp:1}
 /* Opened: every signal, the description, the cost; then two zones, never mixed (R2). */
-.xpand{display:grid;gap:var(--sp-3);margin-top:var(--sp-3);cursor:auto}
+.xpand{display:grid;gap:var(--sp-3);margin-top:var(--sp-2);cursor:auto}
 .xpand > .desc{margin:0;color:var(--ink)}
 .go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
 .go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -765,6 +789,8 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .group::before{left:calc(var(--sp-3) + var(--rail) / 2);top:-9px;bottom:-9px}
 .stops > .group:first-child::before{top:var(--sp-5)}
 .stops > .group:last-child::before{bottom:var(--tail,var(--sp-5))}
+/* Where the line ends, its last sign without the ring that parts it from the line. */
+.stops > li:last-child > .rail .nb,.stops > .group:last-child > .stop .nb,.stops > .group:last-child .opts > .stop:last-child .rd{box-shadow:none}
 .group .stop{border:0;box-shadow:none;background:none;border-radius:var(--r-m)}
 .group .rail::before{display:none}
 .group .gh{display:flex;align-items:baseline;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) 0 calc(var(--sp-3) + var(--rail) + var(--sp-4));font:600 var(--fs-m)/1.3 var(--f-body);color:var(--ink)}
@@ -777,6 +803,7 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 /* an option's circle (P1): it alone chooses; the option itself opens like any stop */
 .rd{z-index:1;justify-self:center;width:20px;height:20px;padding:0;margin-top:var(--sp-1);border-radius:var(--r-full);border:1.6px solid var(--line-strong);background:var(--card);box-sizing:border-box;cursor:pointer;transition:border-width var(--dur-state) var(--ease)}
 .rd[aria-checked="true"]{border:6px solid var(--ink)}
+.rd.nb{width:var(--pin);height:var(--pin);margin-top:0;border:0;background:var(--pf,var(--c));color:var(--on-place)}
 .opts > .stop{border-top:1px solid var(--line);border-radius:0}
 .addopt{display:block;width:100%;min-height:var(--touch);padding:0 var(--sp-4) 0 calc(var(--sp-3) + var(--rail) + var(--sp-4));border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:600 var(--fs-m) var(--f-body);text-align:left;cursor:pointer}
 .group.open .gh{padding-bottom:var(--sp-3)}
@@ -836,10 +863,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .triptitle b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:650 var(--fs-xl)/1.15 var(--f-display);letter-spacing:-.02em}
 .triptitle .sel{flex:none;width:9px;height:13px;color:var(--muted)}
 .triptitle small{font:500 var(--fs-s)/1.3 var(--f-body);color:var(--muted)}
-.vt{flex:none;display:flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--surface)}
-.vt button{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
-.vt button[aria-pressed="true"]{background:var(--sel);color:var(--ink)}
-.vt svg{width:17px;height:17px}
 .strip .me-btn{width:36px;height:36px;margin-top:0}
 #days{gap:var(--sp-1);padding:var(--sp-1) 0 26px;margin-bottom:-24px}
 .dchip{flex:0 0 auto;min-width:var(--touch);display:grid;justify-items:center;gap:var(--sp-1);position:relative;padding:var(--sp-2) var(--sp-3) var(--sp-3);border-radius:var(--r-s);color:var(--muted);text-decoration:none;transition:background-color var(--dur-state) var(--ease)}
@@ -848,6 +871,8 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .dchip .n svg{width:17px;height:17px}
 .dchip::after{content:"";position:absolute;left:var(--sp-4);right:var(--sp-4);bottom:var(--sp-1);height:var(--line-w);border-radius:var(--r-full);background:var(--c,transparent)}
 .dchip.info::after{display:none}
+/* The month, where it changes (TM10): small, upright along the days. */
+.dmonth{flex:none;align-self:stretch;display:grid;place-items:center;margin-bottom:var(--sp-2);padding-left:var(--sp-1);border-left:1px solid var(--line);font:600 var(--fs-xs)/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
 .dchip[aria-current="page"]{background:var(--sel);color:var(--ink)}
 .dchip[aria-current="page"] .n{font-weight:700}
 .dchip.today .w{color:var(--accent);font-weight:700}
@@ -872,15 +897,44 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 
 /* The day as a map (M2–M7): the stage under the bar, the list scrolling under it. Always
    light (R11): the map's own tokens. */
-.mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));height:min(38dvh,360px);background:var(--map-bg);color-scheme:light;border-bottom:1px solid var(--line-strong);box-shadow:0 10px 18px -10px color-mix(in srgb,var(--map-ink) 70%,transparent)}
-.mapstage #live-slot,.mapstage .live{height:100%;border-radius:var(--r-none)}
+.mapstage{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:4;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));background:var(--bg);color-scheme:light;border-bottom:1px solid color-mix(in srgb,var(--line-strong) calc(100% * var(--open,1)),transparent);box-shadow:0 10px 18px -10px rgba(27,27,31,calc(.7 * var(--open,1)))}
+/* The map in a box of its size (TM3), changed at once (resizing the map every frame made the
+   page lag, and the list must keep the stop read at its line, M10). */
+.mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden;opacity:var(--seen,1)}
+.mapstage .live{height:100%;border-radius:var(--r-none)}
+/* The day's row (TM10): fixed under the days, 44 px, all of it the map's tab (a button over
+   it). The day of the trip (the title while the map shows), "Map" while closed, what is done. */
+.dayrow{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px));z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--sp-3);
+  min-height:var(--touch);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-top:calc(-1 * var(--sp-5));padding:0 max(16px,env(safe-area-inset-left,0px));
+  background:var(--bg);border-bottom:1px solid var(--line);font:600 var(--fs-s)/1.2 var(--f-body);color:var(--muted)}
+.dayrow .dr-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dayrow .dr-done > span[aria-hidden],.dayrow .dr-map > span:first-child{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
+.dayrow .dr-map{display:grid;justify-items:center;gap:3px}
+.dayrow .dr-map svg{width:16px;height:16px}
+.dayrow .dr-map .ml-bar{width:36px;height:4px}
+.dayrow .dr-done{justify-self:end}
+.dayrow .dr-done svg{width:13px;height:13px}
+.dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+.dayrow .dr-tab:focus-visible{outline-offset:-3px}
+/* The map right under the row: the page's gap taken back. */
+.mapstage{top:calc(env(safe-area-inset-top,0px) + var(--strip-h,0px) + var(--touch))}
+.dayrow + .mapstage{margin-top:calc(-1 * var(--sp-4))}
+/* The map's lip (TM11): a band under the map with a dash; its touch reaches 20 px down over
+   the list (a tap there is passed on), never up over the map. */
+.maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.maplip::after{content:"";position:absolute;inset:0 0 -20px}
+.ml-bar{width:44px;height:5px;border-radius:var(--r-full);background:var(--line-strong)}
 .mapstage.sketch{position:static;height:auto;margin-inline:0;margin-top:0;padding:var(--sp-4);border-radius:var(--r-m);display:grid;gap:var(--sp-4);background:var(--surface);color-scheme:normal;border-bottom:0;box-shadow:none}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
+.mctl.l{right:auto;left:var(--sp-4)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
 .mbtn svg{width:19px;height:19px}
 .mapstage .zchips{position:absolute;left:var(--sp-4);bottom:var(--sp-4);right:calc(var(--touch) + var(--sp-6));z-index:2;display:flex;flex-wrap:wrap;gap:var(--sp-2);pointer-events:none}
 /* Between the chips is the map: a finger there moves the map, not the list under it. */
 .mapstage .zchips > *{pointer-events:auto}
+.mapstage .zchips{transition:opacity var(--dur-state) var(--ease)}
+.mapstage.moving .zchips{opacity:0;pointer-events:none}
+.mapstage.moving .zchips > *{pointer-events:none}
 .mapstage .zchip,.mapstage .mbtn{touch-action:none}
 .mapstage .zchip{min-height:36px;padding:0 var(--sp-4);border:0;border-radius:var(--r-full);background:var(--map-card);color:var(--map-ink);font:600 var(--fs-s) var(--f-body);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
 .mapstage + .stops,.mapstage + .seg{margin-top:var(--sp-2)}
@@ -897,8 +951,6 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
    to the end of the row. The toggle is no taller than the days: the bar keeps one size. */
 .drow{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
 .drow #days{flex:1 1 auto;min-width:0}
-.vt.off{display:none}
-.mapstage.big{height:min(72dvh,720px)}
 
 /* Search in the bar (S1–S6): the field in the title's place, ✕ for the lens, the circle
    of you; the results in a panel fixed under the bar, scrolling on its own. */
@@ -931,3 +983,14 @@ html{touch-action:pan-x pan-y}
 /* A part of the day (T2): the sun on its arc, then its name, on one line. */
 .when .tm.part{display:inline-flex;align-items:center;gap:var(--sp-2)}
 .when .tm.part svg{width:24px;height:14px;flex:none}
+
+/* Motion that says what happened (TM5–TM9): short, with the design system's durations
+   (tokens.css: 1 ms with Reduce motion); never in the way of the next tap. */
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop-in{from{opacity:0;transform:scale(.96)}}
+@keyframes toast-in{from{opacity:0;transform:translateY(14px)}}
+.sheet[open]{animation:rise var(--dur-enter) var(--ease)}
+.sheet[open]::backdrop,.ask[open]::backdrop{animation:fade var(--dur-enter) var(--ease)}
+.ask[open]{animation:pop-in var(--dur-state) var(--ease)}
+#toast:popover-open{animation:toast-in var(--dur-enter) var(--ease)}

@@ -159,6 +159,7 @@ export async function signOut(){
 export function serviceApi(){
   return {
     list: async () => (await call("trips")).trips,
+    stamp: known => call("stamp", {params: {known: known || "-"}}),
     create: trip => call("createTrip", {body: {trip}}),
     push: (id, trip) => call("push", {params: {id}, body: {trip}}),
     version: (id, version) => call("version", {params: {id, version}}),

@@ -119,7 +119,10 @@ try{
   const heights = [];
   for(const h of pages){
     await check(`${h}: nothing wider than the screen`, async () => {
-      await run(`location.hash = "${h}"; await new Promise(r => setTimeout(r, 400));`);
+      // While the page comes from its side (TM8) the page never gets wider; at rest, nothing is.
+      const during = await run(`location.hash = "${h}"; await new Promise(r => requestAnimationFrame(r)); return document.documentElement.scrollWidth;`);
+      ok(during <= await run(`return innerWidth + 1;`), `${h}: the page ${during} wide while it slides`);
+      await run(`await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); await new Promise(r => setTimeout(r, 100));`);
       const out = await run(`const w = innerWidth, bad = [];
         if(document.documentElement.scrollWidth > w + 1) bad.push("page " + document.documentElement.scrollWidth + " > " + w);
         for(const el of document.querySelectorAll("#app > *, .stop, .group, .dayline, .strip")) if(el.getBoundingClientRect().right > w + 1) bad.push((el.className || el.tagName) + " ends at " + Math.round(el.getBoundingClientRect().right));
@@ -130,33 +133,43 @@ try{
   }
   await check("the bar keeps one size on every page", async () => ok(new Set(heights).size === 1, "heights: " + heights.join(", ")));
 
-  await check("the map stays right under the bar, still, while the list scrolls", async () => {
-    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("#view-toggle [data-map]").click(); await new Promise(r => setTimeout(r, 600));`);
+  // The map to a size (TM3, TM10): the day's row tapped to open or close it, its arrows between.
+  const mapTo = n => `for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 400)); }`;
+  await check("the day's row right under the bar and the map right under it, still, while the list scrolls", async () => {
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); ${mapTo(2)} await new Promise(r => setTimeout(r, 300));`);
     for(const y of [0, 10, 300]){
-      const gap = await run(`window.scrollTo(0, ${y}); await new Promise(r => setTimeout(r, 200)); return Math.abs(document.querySelector(".mapstage").getBoundingClientRect().top - document.querySelector(".strip").getBoundingClientRect().bottom);`);
-      ok(gap < 1.5, `at ${y}: ${gap}px between the bar and the map`);
+      const gap = await run(`window.scrollTo(0, ${y}); await new Promise(r => setTimeout(r, 200)); const row = document.querySelector(".dayrow").getBoundingClientRect(); return Math.abs(row.top - document.querySelector(".strip").getBoundingClientRect().bottom) + Math.abs(document.querySelector(".mapstage").getBoundingClientRect().top - row.bottom);`);
+      ok(gap < 1.5, `at ${y}: ${gap}px between the bar, the row and the map`);
     }
-    await run(`window.scrollTo(0, 0); document.querySelector("#view-toggle [data-view-list]").click();`);
+    await run(`window.scrollTo(0, 0); ${mapTo(0)}`);
   });
 
-  await check("a larger or smaller map, and List | Map, keep the stop read first at its line", async () => {
-    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("#view-toggle [data-map]").click(); await new Promise(r => setTimeout(r, 600));
+  await check("a larger or smaller map, dragged or not, and opened or closed, keep the stop read first at its line", async () => {
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); ${mapTo(2)} await new Promise(r => setTimeout(r, 300));
       document.head.insertAdjacentHTML("beforeend", '<style id="room">.stops{padding-bottom:150vh}</style>');
       const li = document.querySelectorAll(".stops > li")[1], m = document.querySelector(".mapstage").getBoundingClientRect().bottom;
       window.scrollBy(0, li.getBoundingClientRect().top - m + 10); await new Promise(r => setTimeout(r, 200));`);
-    const read = `const st = document.querySelector(".mapstage:not(.sketch)"), m = (st || document.querySelector(".strip")).getBoundingClientRect().bottom, li = [...document.querySelectorAll(".stops > li")].find(l => l.getBoundingClientRect().bottom > m + 1); return li && [li.querySelector(".tt").textContent, Math.round(li.getBoundingClientRect().top - m)];`;
+    const read = `const st = document.querySelector(".mapstage:not(.sketch)"), m = (st || document.querySelector(".dayrow")).getBoundingClientRect().bottom, li = [...document.querySelectorAll(".stops > li")].find(l => l.getBoundingClientRect().bottom > m + 1); return li && [li.querySelector(".tt").textContent, Math.round(li.getBoundingClientRect().top - m)];`;
     const before = await run(read);
     for(const size of ["larger", "smaller"]){
-      await run(`document.querySelector("[data-map-size]").click(); await new Promise(r => setTimeout(r, 300));`);
+      await run(`document.querySelector("[data-map]").dispatchEvent(new KeyboardEvent("keydown", {key: "${size === "larger" ? "ArrowDown" : "ArrowUp"}", bubbles: true})); await new Promise(r => setTimeout(r, 350));`);
       const after = await run(read);
       ok(after[0] === before[0] && Math.abs(after[1] - before[1]) <= 1, `${size}: ${before.join(" ")} → ${after.join(" ")}`);
     }
-    for(const view of ["view-list", "map"]){
-      await run(`document.querySelector("#view-toggle [data-${view}]").click(); await new Promise(r => setTimeout(r, 300));`);
+    // Dragged by its lip (TM11), down then up: the same stop at the same line.
+    for(const dy of [160, -160]){
+      await run(`const l = document.querySelector("[data-lip]"), r = l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 8;
+        const ev = (type, yy) => l.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 7, isPrimary: true, clientX: x, clientY: yy}));
+        ev("pointerdown", y); for(let k = 1; k <= 6; k++){ ev("pointermove", y + ${dy} * k / 6); await new Promise(r => requestAnimationFrame(r)); } ev("pointerup", y + ${dy}); await new Promise(r => setTimeout(r, 400));`);
+      const after = await run(read);
+      ok(after[0] === before[0] && Math.abs(after[1] - before[1]) <= 1, `dragged ${dy}: ${before.join(" ")} → ${after.join(" ")}`);
+    }
+    for(const view of ["list", "map"]){
+      await run(`${view === "list" ? `${mapTo(0)}` : `${mapTo(2)}`}`);
       const after = await run(read);
       ok(after[0] === before[0] && Math.abs(after[1] - before[1]) <= 1, `${view}: ${before.join(" ")} → ${after.join(" ")}`);
     }
-    await run(`window.scrollTo(0, 0); document.getElementById("room").remove(); document.querySelector("#view-toggle [data-view-list]").click();`);
+    await run(`window.scrollTo(0, 0); document.getElementById("room").remove(); ${mapTo(0)}`);
   });
 
   await check("a sheet: open on the first frame, as wide as the screen at most, tall when its content comes from far", async () => {

@@ -33,7 +33,7 @@
     <a href="#principles">Principles</a><a href="#brand">Brand</a><a href="#colour">Colour</a><a href="#type">Type</a>
     <a href="#space">Space, shape, motion</a><a href="#line">The line of the day</a>
     <a href="#stop">A stop</a><a href="#groups">Alternatives</a><a href="#day">The day</a>
-    <a href="#time">Time</a><a href="#today">On the day</a><a href="#map">The map</a><a href="#signals">Signals</a><a href="#search">Search</a><a href="#stopform">A stop's form</a><a href="#dayform">A day's form</a><a href="#sheets">Sheets</a><a href="#link">A phone by code</a><a href="#trips">Trips</a><a href="#sync">Sync</a><a href="#group">The group</a>
+    <a href="#time">Time</a><a href="#today">On the day</a><a href="#map">The map</a><a href="#signals">Signals</a><a href="#search">Search</a><a href="#stopform">A stop's form</a><a href="#dayform">A day's form</a><a href="#sheets">Sheets</a><a href="#link">A phone by code</a><a href="#trips">Trips</a><a href="#sync">Sync</a><a href="#motion">Motion</a><a href="#group">The group</a>
     <a href="#a11y">Accessibility</a>
   </nav>
 
@@ -186,44 +186,7 @@
     <div class="ds-row">
       <div class="ds-phone ds-bar">
         <div class="tbar"><a class="triptitle" href="#day"><span class="tt2"><b>Lisbon in my pocket</b><small>May 14 – 17, 2027</small></span><svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button type="button" class="tsearch" aria-label="Search"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
-        <div class="drow"><nav class="ds-days" aria-label="Days of the trip"><a class="dchip" href="#day" aria-current="page" style="--c:var(--p0)"><span class="w">Fri</span><span class="n">1</span></a><a class="dchip today" href="#day" style="--c:var(--p0)"><span class="w">Today</span><span class="n">2</span></a><a class="dchip" href="#day" style="--c:var(--p1)"><span class="w">Sun</span><span class="n">3</span></a></nav><span class="vt" role="group" aria-label="View"><button type="button" aria-pressed="true" aria-label="List"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg></button><button type="button" aria-pressed="false" aria-label="Map"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button></span></div>
-        <header class="dayhead" style="--c:var(--p0)"><p class="dmeta">Day 1 · Friday, May 14</p><h1 class="ds-h1">Baixa and Alfama on foot</h1><p class="dsub"><span class="cityp">Lisboa</span><span class="wx" role="img" aria-label="Rain, 14 to 19 degrees"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 10.5a3 3 0 01.4-6 4 4 0 017.6 1.2 2.4 2.4 0 01-.5 4.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 12.5l-.7 1.6M9 12.5l-.7 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>14–19°</span></p><p class="dsub"><span>1/6 done · €78</span></p></header>
-        <section class="dayline" aria-label="To know today"><button type="button" class="lhead" aria-expanded="false"><span class="k warn" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M6.3 9.2l3.4 3.1M9.7 9.2l-3.4 3.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="tx"><b>Museu Exemplo: closed on Friday</b></span><span class="plus">+3</span></button></section>
-        <div class="addrow"><button type="button">+ Add a stop</button><button type="button">Paste from a chat</button></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="time">
-    <h2>Time</h2>
-    <p>A clock time, or one of seven parts of the day, each with its sign: the sun on its
-    arc over the horizon, then the moon. Sunrise and sunset carry their real time where
-    the day is. A stop with no time is all day, at the top of the day (T1–T5).</p>
-    <div class="ds-row"><div class="ds-phone"><ul class="ds-parts" data-ds-parts></ul></div></div>
-  </section>
-
-  <section id="today">
-    <h2>On the day</h2>
-    <p>When the day shown is today, the list starts from now: it scrolls to the next stop
-    when the app opens and when it comes back, never while you scroll; a mark of now says
-    how long until the next stop, which is open; the stops done are in one line. When the
-    next stop's card leaves the screen, its bar comes up at the bottom, within reach of a
-    thumb, with Directions from where you are. Adding is the last row, every day.</p>
-    <div class="ds-row"><div class="ds-phone ds-barwrap">
-      <div class="nextbar ds-static"><button type="button" class="nb-t"><span class="nb" style="--pf:var(--t-food)" aria-hidden="true">4</span><span class="nb-tx"><small>Next, in 20 min</small><b>Lunch in Alfama</b><small>14:00</small></span></button><a class="nb-go" href="#today"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 13.5V8.5a3 3 0 013-3h5.5M10 3l2.5 2.5L10 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Directions</a></div>
-    </div></div>
-  </section>
-
-  <section id="map">
-    <h2>The map</h2>
-    <p>A view of the day, not a panel: List | Map in the top bar. The map takes the
-    heading's place, right under the bar, and stays there while the list scrolls under
-    it, with an edge and a shadow. A pin is a station, the same sign as in the list; a
-    tap brings its stop just under the map. The lines are always there, dots behind you.
-    Two controls: my position, larger or smaller. Larger or smaller, List or Map, push the
-    list: the stop read first stays at its line. Always light. Offline, the sketch.</p>
-    <div class="ds-row"><div class="ds-phone ds-mapdemo">
-      <div class="ds-map"><span class="mbtns"><span class="mbtn" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M3 9.5L17 3l-6.5 14-1.6-5.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="mbtn" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></span>
+        <div class="drow"><nav class="ds-days" aria-label="Days of the trip"><a class="dchip" href="#day" aria-current="page" style="--c:var(--p0)"><span class="w">Fri</span><span class="n">1</span></a><a class="dchip today" href="#day" style="--c:var(--p0)"><span class="w">Today</span><span class="n">2</span></a><a class="dchip" href="#day" style="--c:var(--p1)"><span class="w">Sun</span><span class="n">3</span></a></nav>
         <svg class="ds-route" viewBox="0 0 300 200" aria-hidden="true"><path d="M40 150 L95 120" stroke="var(--map-p0)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/><path d="M95 120 L160 90 L230 110 L250 50" stroke="var(--map-p0)" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/></svg>
         <span class="live"><span class="pin station gone" style="left:40px;top:150px;--pf:var(--t-sight)">1</span><span class="pin station" style="left:95px;top:120px;--pf:var(--t-sight)">2</span><span class="pin station sel" style="left:160px;top:90px;--pf:var(--t-food)">3</span><span class="pin station" style="left:230px;top:110px;--pf:var(--t-museum)">4</span><span class="pin station" style="left:250px;top:50px;--pf:var(--t-view)">5</span><span class="me-dot" style="position:absolute;left:120px;top:160px"></span></span>
       </div>
@@ -381,16 +344,33 @@
     </div></div>
   </section>
 
+  <section id="motion">
+    <h2>The day's row, the map's lip, and motion</h2>
+    <p>Under the days (a calendar, TM10), one row on a day: the day of the trip, "Map" while closed,
+    what is done; all of it the map's tab. Open, "List" in the row and, under the map, its lip
+    with the dash to drag (TM11). Motion is short and says what happened: the drawer gliding (or following the
+    finger) and the map showing as it grows, a sheet rising, a stop or the costs unfolding as one
+    motion, a tick popping with a ring, a page coming from its side (Trips from above, Info from the
+    left, You from the right, the next day from the right), a message rising; none with Reduce
+    motion (TM4–TM11; the table in README, Motion).</p>
+    <div class="ds-row"><div class="ds-phone">
+      <div class="dayrow" style="position:static;margin:0"><span class="dr-t">Day 2 of 5</span><span class="dr-map"><span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Map</span><span class="ml-bar"></span></span><span class="dr-done"><span aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>2/6</span></span></div>
+      <div class="dayrow open" style="position:static;margin:12px 0 0"><span class="dr-t">Day 2 of 5</span><span class="dr-map"><span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>List</span></span><span class="dr-done"><span aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>2/6</span></span></div>
+      <div class="maplip" style="cursor:default"><span class="ml-bar"></span></div>
+    </div></div>
+  </section>
+
   <section id="sync">
     <h2>Sync</h2>
     <p>Where the trips are with the account, from the moment the app opens: a sign on the
-    circle of you (turning: syncing or changes on their way; green: synced; amber: offline,
-    changes waiting; red: it did not work), in words on You and Trips with the time of the
-    last sync, kept on the phone (SY1–SY3).</p>
+    circle of you (green: in step, checked every 20 seconds; turning with ↑ sending, ↓
+    receiving; amber: offline, changes waiting; red: it did not work), in words on You and
+    Trips with the time, each trip's card with its own; only the open trip is fetched by the
+    checks, the others when opened (SY1–SY8).</p>
     <div class="ds-row"><div class="ds-phone">
-      <div class="ds-row" style="gap:var(--sp-6);align-items:center"><a class="me-btn signed" href="#sync" data-sync="busy" aria-label="You · Syncing…" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="ok" aria-label="You · Synced at 14:52" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="wait" aria-label="You · Offline: your changes go when the connection is back" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="err" aria-label="You · Sync did not work: it will try again" style="position:relative"><span>F</span></a></div>
-      <section class="sync-line"><small data-kind="ok"><i aria-hidden="true"></i><span>Synced at 14:52</span></small><span class="acts"><button type="button" class="btn small">Sync now</button></span></section>
-      <section class="sync-line"><small data-kind="wait"><i aria-hidden="true"></i><span>Offline: your changes go when the connection is back</span></small></section>
+      <div class="ds-row" style="gap:var(--sp-6);align-items:center"><a class="me-btn signed" href="#sync" data-sync="busy" data-dir="up" aria-label="You · Sending your changes…" style="position:relative"><span>F</span><i class="sdir" aria-hidden="true"></i></a><a class="me-btn signed" href="#sync" data-sync="busy" data-dir="down" aria-label="You · Changes arriving…" style="position:relative"><span>F</span><i class="sdir" aria-hidden="true"></i></a><a class="me-btn signed" href="#sync" data-sync="ok" aria-label="You · Synced at 14:52" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="wait" aria-label="You · Offline: your changes go when the connection is back" style="position:relative"><span>F</span></a><a class="me-btn signed" href="#sync" data-sync="err" aria-label="You · Sync did not work: it will try again" style="position:relative"><span>F</span></a></div>
+      <section class="sync-line"><small data-kind="ok"><span class="sdot" aria-hidden="true"></span><span class="stx">Synced at 14:52</span></small><span class="acts"><button type="button" class="btn small">Sync now</button></span></section>
+      <section class="sync-line"><small data-kind="wait"><span class="sdot" aria-hidden="true"></span><span class="stx">Offline: your changes go when the connection is back</span></small></section>
     </div></div>
   </section>
 

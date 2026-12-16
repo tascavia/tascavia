@@ -4,6 +4,55 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.2.0
+
+- **Changes arrive by themselves**: with the app open, every 20 seconds (and at once when you
+  come back to it) Tascavia asks the account whether anything arrived: a few bytes when
+  nothing did. A change on the trip you have open, from another of your phones, a person
+  you share it with or your AI, comes within about 20 seconds, without pressing Sync. In
+  the background it asks nothing.
+- **Only the trip you have open is fetched**: another trip with something new says so on
+  its card ("New changes") and is fetched when you open it, so a trip under way is never
+  changed behind you. Your own changes always go at once.
+- **You see which way it goes**: green and still when in step; an arrow on the circle while
+  it syncs, ↑ sending your changes, ↓ receiving; "«Trip» updated" when the open trip
+  changed. The time of the last sync is said once, at the top of Trips; a card speaks only
+  of its own ("To send", "New changes", "Updated 3 days ago").
+- **Faster**: after a change only the trips with something to send go, four at a time;
+  before, every trip, one after the other.
+- **The days are a calendar**: the bar of days says the weekday and the calendar's day
+  (Sat 15), the month where it changes; the day's heading no longer repeats it.
+- **One row under the days, and the map in it**: on a day, a thin row that stays put while
+  you scroll: "Day 2 of 5", "Map" (or "List" while the map is open) and what is done ("✓ 2/6",
+  of what you are looking at).
+  The map is a drawer under it: a tap opens it, and always closes it, gliding; pull the row
+  down, or the lip under the map, and the map follows your finger both ways, pushing the
+  heading and the list (the stop you were reading kept at its line). Let go and it glides to
+  the next of three sizes, the same on every day. The lip is never on the map, so its pins,
+  chips and credits keep their taps. No more List | Map at the end of the bar.
+- **The whole day again, in one tap**: a button at the top left of the map frames the
+  day again, next to your position at the top right.
+- **One map, drawn once**: another day, plan or trip with the map open changes only its
+  pins and lines, at once, framed in the part that shows; far away, a jump, not a flight.
+  A change to the same day (a sync, an edit, a skip) keeps the view. Before, every one of
+  these made a whole new map: lighter now on the phone, and with Google Maps one map load
+  per visit instead of one per day or change.
+- **Look before you choose**: a tap on another plan of the day, or on an option's circle,
+  shows the day with it (the stops, the numbers, the line on the map, what is done) on this
+  phone only: nothing is saved or sent. "Choose" makes it the day's, asking on a shared trip
+  whether only for you or for everyone; another day, and it is back as chosen. Looking at a
+  plan no longer tells the group you go with it. The option in the day has the stop's
+  number in its circle, and the number moves to the one you look at. Choosing an option
+  only for you now redraws the map's line too.
+- **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
+  (and what the trip costs, in Info) unfolds and folds in one motion, a tick pops with a
+  ring, a message rises. The pages have places: Trips comes from above, Info from the left,
+  You from the right, and back to the day from the other side; the next day from the
+  right, the one before from the left. After the phone's own back gesture, which already
+  shows the page coming, nothing slides twice. Short (at most 280 ms) and never in the way. With Reduce motion everything is at
+  once, as before.
+- **A day's plans can be renamed**: the day's form has their names ("Plans").
+
 ## 5.1.0
 
 - **You see at once whether your trips are synced**: with an account, the circle of you at

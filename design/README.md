@@ -182,18 +182,27 @@ A group of alternatives is one card: the option chosen, "+N" and the others' nam
 opened, every option a stop of its own, its circle in place of the number. A shared trip has two layers, never more: the group's
 plan, in the trip, and mine, only where I differ, on all my phones and nobody else's.
 
-- **P1** An option's circle chooses it; a question gives its reach. On a shared trip it
-  asks: Cancel · Only for me · For everyone, the safe answer first. A tap on the option
-  opens it like any stop (R1): its signals, description, cost, Map and Directions, Edit;
-  never Skip, it is not in the day. Who goes there under its name (G2).
+- **P1** An option's circle shows it in the day, on this phone only (G3); the option in the
+  day has the stop's number in its circle, the others an empty one: the number moves to the
+  one looked at. Its description
+  opens, the numbers, the line, the map, "✓ done" and the costs follow it; nothing is
+  saved or sent. "Choose" on it, and the one chosen checked ("Chosen"), a tap on which
+  goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
+  everyone, the safe answer first. A tap on the option's name opens it like any stop
+  (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
+  the day. Who goes there under its name (G2).
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
   read only or locked, only for me at once, said with Undo; the group's own option
   again, back to it; my own again, nothing.
 - **P3** Mine is marked: the circle of you and "Only you" (never the circle alone, A8);
   under it, quietly, "The group: …". Opened, the group's option says "The group's". The
   number, the line, the map, the next stop and the costs follow mine.
-- **P4** A plan the same way: the one I look at is mine, on all my phones; the day's line
-  says which the day goes with, and who can edit chooses it for everyone.
+- **P4** A plan the same way: a tap on it shows it here (its stops not ticked nor skipped,
+  no next stop's bar), "Choose" at the end of the plans' row; the plan I go with is
+  checked. Mine only for me: "The day goes with …" says the group's. The plans in one
+  row, sideways when long, the one shown in sight.
+- **G3** Looking lasts while on the day: another day, or the app opened again, and it is
+  what was chosen again. Never in the trip, never in my marks, never read by a chat.
 - **P5** The group moves after me: mine stays; if the group comes to mine, or mine is
   deleted, the difference goes by itself.
 - **P6** Ticks and skips are mine too, on all my phones; a published page sees the
@@ -201,6 +210,7 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   group's, when I joined Ticks for everyone), nothing else of the group.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
+- **P8** A day's plans are renamed in the day's form ("Plans": a field each).
 
 ## What the group sees
 
@@ -286,17 +296,18 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 - **M1** The same sign in the list and on the map: a station, the stop's number in its
   kind's colour; done or skipped, empty and grey; chosen, larger, with a ring.
-- **M2** A view of the day (List | Map at the end of the row of days, on a day only:
-  elsewhere the days run to the end of the row; the bar keeps one size), not a panel: the map takes the
-  heading's place, right under the bar from the start, and stays there, still, while
-  the list scrolls under it.
+- **M2** The map opens from the day's row (TM10), on a day only: a drawer right under the
+  row, which pushes the heading and the list down and stays there, still, while they
+  scroll under it. The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
   map. A stop's number in the list shows its pin; held, the number or the stop's name
   opens the map on it.
 - **M4** The lines are always there: full ahead, dots where you have been.
-- **M5** Two controls: my position (asked of the phone only then; it stays on the
-  phone), and larger or smaller (the choice kept, at once, not animated), which frames
-  the whole day again and pushes the list down: the stop looked at stays under the map.
+- **M5** Two controls on the map: top left, the whole day framed again; top right, my
+  position (asked of the phone only then; it stays on the phone). Its size is the row's and the lip's (TM3): it pushes the list, the stop
+  looked at stays under the map, and the map keeps what it shows (its top where it was).
+  The day is framed in the part of the map that shows when another day, plan or trip is
+  shown; a change to the same day keeps the view.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
   place: a row of their names, a tap shows that one. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
@@ -305,9 +316,41 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.
+- **M11** One map for the page: made once, kept when closed and across days, plans, trips
+  and versions; only its pins, lines and travel icons are drawn again. Made again only for
+  another kind (Google's key, the language of its names): with Google, each map made is a
+  billed load, and moving, zooming or drawing on it is not. Far away (another city, another
+  trip): a jump, never a flight (a flight loads the tiles of every zoom on the way).
 - **M10** Under the bar, the map has an edge and a shadow: the list slides under it.
-  Larger or smaller, List or Map: the list is pushed, never covered, and the stop read
+  Another size, opened or closed: the list is pushed, never covered, and the stop read
   first stays at its line, just under the map or the bar.
+- **TM2** No List | Map in the bar.
+- **TM3** Three sizes, the same on every day: about a third, half and most of the screen's
+  steady height (Safari's bars coming and going do not change them), the largest leaving a
+  stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
+- **TM10** The days are a calendar: the weekday and the calendar's day, the month written
+  where it changes (a published page with its dates hidden: the day of the trip). Under
+  them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
+  dash under it while the map is shut and "List" while it is open (the dash is then the
+  lip's, under the map), what is done of the program shown ("✓ 2/6"). The heading loses
+  its date line and the count. All of the row is the map's tab: a tap opens the map (the
+  first size), and always closes it; pulled down, it opens and follows the finger. Its element stays the same
+  while the drawer opens (Safari sends a finger's moves to the element it touched).
+- **TM11** Under the map, its lip: a 24 px band with a dash, never on the map (its chips,
+  credits and pins keep their taps). The map and its lip are one drawer, from nothing to
+  the largest size: dragged (by the lip, or by the row while shut), it follows the finger
+  both ways and pushes the list, the stop read kept at its line; let go, it glides to the
+  next size the finger was going to (down: the one below it, so a short pull opens at the
+  first; up: the one above it, or shut). That pull of the three sizes is the only jump
+  allowed, and it glides. Its touch reaches 20 px down over the list: a tap there is the
+  list's; a drag ending on the days changes no day. The map keeps its top through every
+  change of its height (a size, a drag, put back after being shut): it never moves under
+  the finger. What is pinned to the drawer's bottom (the zones' names) hides while it
+  moves. The map inside is never resized while the drawer moves: grown before (to the
+  size it goes to; to the largest when dragged), shrunk after, its top kept. Its shadow and edge
+  come with its height: nothing dark under the row while it is thin. Resized or put back on
+  the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
+  iPhone otherwise).
 
 ## A stop's form
 
@@ -413,21 +456,80 @@ phone's settings (`renderMe`). Tascavia's business: your travel agent is your AI
   policy, both linked), required. When they change, or for an account made before them, a
   sheet asks once a session, not over another sheet: Accept, Not now.
 
+## Motion
+
+Short, with the tokens (`--dur-state` 120 ms, `--dur-expand` 200 ms, `--dur-enter` 280 ms,
+`--ease`), only where it says what happened; never in the way of the next tap. With Reduce
+motion (iPhone, Android) everything is at once (tokens of 1 ms; the scripts ask the same).
+Never vibration, never bounces, never a swipe to change day (V5).
+
+Every motion of the app, in one place (the rules after it say why):
+
+| What | Moves how | Time, curve | Rule |
+|---|---|---|---|
+| The map's drawer, by a tap or a key | its height glides, the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
+| The map's drawer, by a finger | follows the finger both ways; let go, glides to the next size that way | as above, from where it was let go | TM11 |
+| A stop unfolded or folded | its card's height, from one to the other; its description's colour along | `--dur-expand`, `--ease` | TM6 |
+| What the trip costs (Info) | its body's height and opacity | `--dur-expand`, `--ease` | TM6 |
+| A sheet | rises from the bottom, the page dims | `--dur-enter`, `--ease` | TM5 |
+| A question | appears in place (opacity, scale from .96) | `--dur-state` | TM5 |
+| A tick | the circle pops (.7 → 1.18 → 1), a ring goes out of it | `--dur-enter`, `--ease` | TM7 |
+| Another page | slides from its side with a fade (28 % sideways, 40 px from above) | `--dur-enter`, `--ease` | TM8 |
+| Another day | slides from its side (the next from the right) | `--dur-enter`, `--ease` | TM8 |
+| A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
+
+Not moving yet (to come after 5.2.0, the owner, 16 December): the day's line (its notes)
+opening and closing, a group of alternatives opening, the ⋯ menu, the sections of a
+sheet. When they move, the same way: a height from one to the other, drawn as it ends.
+
+- **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the
+  heading and the list pushed down with it; another tap glides it shut. One motion each
+  way, the same as a finger's, never a jump.
+- **TM5** A sheet rises from the bottom, the page dims; a question appears in place.
+- **TM6** A stop unfolds what it has to say from its title, and folds it back: one motion
+  from its height to the other, drawn as it ends (nothing comes back after it); its
+  description at the same place folded and unfolded, its colour changing along. What the trip
+  costs, at the end of Info, the same.
+- **TM7** A tick pops: the whole circle, with a ring going out of it.
+- **TM8** The pages have places: Trips above the days, Info at their left, You at their
+  right. Going there, the page comes from that side (Trips from above, Info from the left,
+  You from the right), a short slide with a fade; back to a day, from the other side. The
+  days are in a row: the next one comes from the right, the one before from the left.
+  When the phone's own back gesture already showed the page coming (Chrome on Android,
+  Safari: `hasUAVisualTransition`), the app does not slide it again. The page never gets
+  wider meanwhile (`#app` clips it sideways, `overflow-x: clip`, so the row and the map
+  stay sticky).
+- **TM9** A message rises from the bottom.
+
 ## Sync
 
 With an account, the trips go to it by themselves; the traveller must see at once where
 they are, above all when the app opens.
 
-- **SY1** The circle of you carries a sign: turning (syncing, or a change on its way: it
-  goes within seconds), green (synced), amber (offline: the changes wait), red (it did not
-  work, or a trip was refused), grey (not synced yet since the app opened). Its words go
-  with the circle's name for screen readers. On You it is only the way back.
+- **SY1** The circle of you carries a sign: green, still (in step with the account: checked
+  every 20 seconds), turning with an arrow while it syncs (SY5), amber (offline: the changes
+  wait), red (it did not work, or a trip was refused), grey (not synced yet since the app
+  opened). Its words go with the circle's name for screen readers. On You it is only the
+  way back.
 - **SY2** In words, with the same sign, on You under the account and on Trips: "Synced at
   14:52" (another day: "Synced on Dec 14, 22:10"), "Syncing…", "Offline: your changes go
   when the connection is back", "Sync did not work: it will try again · Synced at …";
   Sync now beside it.
 - **SY3** The time of the last sync is kept on the phone: said as soon as the app opens,
   before the first sync ends; forgotten at sign-out.
+- **SY4** Has anything arrived? While the app is open and in sight, every 20 seconds, and at
+  once when it comes back: one call, a few bytes when nothing changed (the account's
+  stamps). Never in the background.
+- **SY5** Which way: ↑ on the circle while sending my changes ("Sending your changes…"), ↓
+  while receiving ("Changes arriving…"), ⇅ both. The open trip changed by someone else:
+  "«Trip» updated", once.
+- **SY6** After a change here, only the trips with something to send go, four at a time;
+  Sync now and a first opening go through all.
+- **SY7** The time is said once, at the top of Trips (and on You). A trip's card speaks only
+  of its own: "To send", "New changes", or "Updated 3 days ago" when more than a day.
+- **SY8** Only the open trip is fetched by the checks: another trip with something new is
+  marked on its card ("New changes") and fetched when opened. A
+  trip new on the account comes at once, to be listed. My changes always go at once.
 
 ## Costs, your AI, devices
 

@@ -15,7 +15,7 @@ import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
 import { openSheet, copyText } from "./sheet.js";
-import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan } from "./edit.js";
+import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
 import { convert, monthsFor, formatMoney, formatRate, symbolOf, homeOf, currencies, currencyName } from "./money.js";
 import { keptRates, fetchMonth } from "./rates.js";
@@ -75,13 +75,12 @@ const SIG_ICON = {
 };
 const ROUTE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 13.5V8.5a3 3 0 013-3h5.5M10 3l2.5 2.5L10 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SELECTOR = '<svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const LIST = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
+const FRAME = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg>';
+const LISTICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
 const MAPICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const INFO = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const SEARCH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const LOCATE = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 9.5L17 3l-6.5 14-1.6-5.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-const FRAME = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-const SHRINK = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 3v4H3M13 3v4h4M17 13h-4v4M3 13h4v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CLOSE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 // The parts of the day (design/README.md, T2): the sun on its arc, rising to setting;
 // after it, the moon. One family of signs, drawn here once.
@@ -130,12 +129,13 @@ const S = {
                           // priv: the traveller's private expenses (js/private.js), outside the versions
   rec: null,              // the open one
   state: {done: {}, skipped: {}, plans: {}},
-  ui: {mapOpen: false, mapView: "live", expandAll: false, route: true, costsOpen: false, costView: "sum", costCur: "", tripSort: "date"},
+  ui: {mapOpen: false, mapSize: 0, mapView: "live", expandAll: false, route: true, costsOpen: false, costView: "sum", costCur: "", tripSort: "date"},
   tripSearch: "",         // what the traveller looks for among their trips (Trips page)
   langPref: "auto",       // "auto" follows the trip, or a language chosen on this device
   theme: document.documentElement.dataset.theme || "auto",   // set early by js/theme.js
   openStops: new Map(),   // descriptions opened or closed one by one, until the page is closed
   openGroups: new Set(),  // groups of alternatives opened ("date|plan|name"), until the page is closed
+  look: null,             // a plan or an option looked at here (G3): {rec, date, plan, opt}; never saved
   menuFor: null,          // the stop whose ⋯ menu is open
   deviceKey: "",
   useGoogle: true,        // false: always OpenStreetMap, even with a key (saves Google map loads)
@@ -149,7 +149,11 @@ const S = {
   account: null,          // the sharing service's account on this phone ({id, handle, …}), or null
   sync: "",               // "", "busy", "ok", "partial", "offline", "error": the last sync with the service
   syncErrors: new Map(),  // trip id → why it did not sync (the others did), until the next sync
-  syncedAt: 0,            // when a sync last went through (kept: said as soon as the app opens)
+  syncedAt: 0,            // when the trips last agreed with the account (kept: said as soon as the app opens)
+  syncDir: null,          // while syncing: {up, down}, sending and receiving (SY5)
+  stamps: {all: "-", trips: {}},   // the account's stamps as last seen (route stamp, SY4)
+  seenAt: new Map(),      // trip (this phone's id) → when it last agreed with the account (kept)
+  stale: new Set(),       // the service's ids of trips with something new there, fetched when opened (SY8; kept)
   hidden: new Set(),      // trips of the account taken off this phone only: not downloaded again
   drafts: {},             // what the traveller wrote for an assistant: {new: "…", "edit:<trip id>": "…"}
   openDetails: new Set(), // folded sections opened (data-keep), kept open when the page is drawn again
@@ -325,6 +329,8 @@ async function openRecord(rec){
     followNewIds();
     saveState();   // the marks of before into the set, once
     await store.setKV("active", rec.id);
+    // Something new on the account for it, not fetched yet (SY8): now that it is open.
+    if(rec.share && rec.share.id && S.stale.has(rec.share.id) && !rec.share.gone) syncSoon(0, new Set([rec.share.id]));
   }else{
     await store.delKV("active");
   }
@@ -678,7 +684,7 @@ function editDay(){
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
   openDayEditor({day: d, number: i + 1, canDelete: tr.days.length > 1, goes,
     cities: [...new Set(tr.days.map(x => x.city).filter(Boolean))], before: i ? tr.days[i - 1].stay : undefined,
-    onSave: set => applyEdit(tr => ({trip: updateDay(tr, d.date, set)}), "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
+    onSave: (set, plans = {}) => applyEdit(tr => ({trip: Object.entries(plans).reduce((t1, [id, name]) => renamePlan(t1, d.date, id, name), updateDay(tr, d.date, set))}), "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
     onDelete: () => applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
       .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
       .catch(err => toast(String(err.message || err)))});
@@ -804,25 +810,24 @@ function goersIn(options, groups){
 }
 const optionLabel = s => s ? [s.title, s.time ? timeText(s.time) : ""].filter(Boolean).join(", ") : t("altNone");
 
-// "Choose this" (design/README.md, P1–P2). A trip of mine only: the trip goes to this
-// option. Shared: asked, for everyone or only for me; read only or locked, only for me
-// at once. The group's own option again: my choice goes.
-// One choice at a time, each from the trip as the one before left it: a quick tap on
-// another option while the first is still being saved is never lost to it. The circle
-// moves at once (`picking`, option → the option picked in its group, until saved); of
-// several quick taps in a group, only the last is saved.
-const picking = new Map();
-let choosing = Promise.resolve();
-function pick(radio){
-  const id = radio.dataset.choose, ids = [...radio.closest('[role="radiogroup"]').querySelectorAll("[data-choose]")].map(r => r.dataset.choose);
-  for(const x of ids) picking.set(x, id);
-  for(const r of radio.closest('[role="radiogroup"]').querySelectorAll("[data-choose]")) r.setAttribute("aria-checked", String(r === radio));
-  choosing = choosing.then(async () => {
-    if(picking.get(id) !== id) return;
-    try{ await chooseHere(id); }
-    catch(e){ toast(String(e && e.message || e)); }
-    finally{ if(picking.get(id) === id){ for(const x of ids) picking.delete(x); render(); } }
-  });
+// Looking, then choosing (G3, P1–P2). A tap on an option's circle, or on a plan, shows the
+// day with it here, nothing saved or sent; "Choose" asks where it goes: a trip of mine only,
+// the trip; read only or locked, only for me at once; shared, Cancel · Only for me · For
+// everyone. The group's own again: my choice goes.
+function lookAt(change){
+  const {d} = hereList();
+  const was = lookOf(d) || {plan: null, opt: null};
+  S.look = {rec: S.rec.id, date: d.date, ...was, ...change};
+  render();
+}
+// Where a choice goes: "all", "me", or null (cancelled, or not allowed).
+async function reachOf(title, change){
+  if(!canChange()) return "me";
+  const others = await othersOnTrip();
+  if(others === null) return mayChange() ? "all" : null;
+  const r = await ask({title, text: [change, others.length ? t("altConfirmShared", {who: others.join(", ")}) : t("altConfirmSharedAnyone"), t("altOnlyMeSays")],
+    actions: [{id: "no", label: t("cancel")}, {id: "me", label: t("altOnlyMe")}, {id: "all", label: t("altForAll"), kind: "primary"}]});
+  return r === "me" || r === "all" ? r : null;
 }
 
 async function chooseHere(id){
@@ -831,16 +836,9 @@ async function chooseHere(id){
   if(!g) return;
   const options = groupsIn(list).get(g) || [], was = chosenIn(options);
   const mine = options.find(x => S.state.chosen && S.state.chosen[x.id] && x !== was) || null;
-  if(s === was){ if(mine) setMine(options, null); return; }
-  if(s === mine) return;
-  const others = await othersOnTrip();
-  if(others === null){
-    if(mayChange()) await applyEdit(tr => ({trip: chooseOption(tr, {...ref, id})}), "altChosenMsg", {g, s: s.title});
-    return;
-  }
-  const reach = !canChange() ? "me" : await ask({title: t("altConfirmTitle", {g, s: s.title}),
-    text: [`${optionLabel(was)} → ${optionLabel(s)}`, others.length ? t("altConfirmShared", {who: others.join(", ")}) : t("altConfirmSharedAnyone"), t("altOnlyMeSays")],
-    actions: [{id: "no", label: t("cancel")}, {id: "me", label: t("altOnlyMe")}, {id: "all", label: t("altForAll"), kind: "primary"}]});
+  if(s === was){ if(mine) setMine(options, null); return true; }
+  if(s === mine) return true;
+  const reach = await reachOf(t("altConfirmTitle", {g, s: s.title}), `${optionLabel(mine || was)} → ${optionLabel(s)}`);
   if(reach === "all"){
     setMine(options, null);
     await applyEdit(tr => ({trip: chooseOption(tr, {...ref, id})}), "altChosenMsg", {g, s: s.title});
@@ -848,6 +846,34 @@ async function chooseHere(id){
     setMine(options, s);
     toast(t(canChange() ? "altMineMsg" : "altMineReadOnly", {g, s: s.title}), {label: t("undo"), run: () => setMine(options, mine)});
   }
+  return !!reach;
+}
+
+// The plan looked at, for the day: only for me (my marks) or for everyone (the trip).
+async function choosePlanHere(pid){
+  const {d} = hereList();
+  const p = d.plans && d.plans.find(x => x.id === pid), goes = chosenPlan(d), mine = planOf(d);
+  if(!p) return false;
+  const setPlan = id => { const plans = {...S.state.plans}; if(id) plans[d.date] = id; else delete plans[d.date]; S.state = {...S.state, plans}; saveState(); };
+  if(p === goes){ setPlan(null); toast(t("planGoesWith", {p: p.name})); return true; }
+  const reach = await reachOf(t("planConfirmTitle", {p: p.name}), `${mine.name} → ${p.name}`);
+  if(reach === "all"){
+    setPlan(null);
+    await applyEdit(tr => ({trip: choosePlan(tr, d.date, pid)}), "planChosenMsg", {p: p.name});
+  }else if(reach === "me"){
+    setPlan(pid);
+    toast(t("planChosenMineMsg", {p: p.name}), {label: t("undo"), run: () => { setPlan(mine === goes ? null : mine.id); render(); }});
+  }
+  return !!reach;
+}
+// "Choose" on what is looked at: done, the look ends (cancelled, it stays).
+let choosing = Promise.resolve();
+function chooseLooked(fn, id){
+  choosing = choosing.then(async () => {
+    try{ if(await fn(id)) S.look = null; }
+    catch(e){ toast(String(e && e.message || e)); }
+    render();
+  });
 }
 
 // My option of a group, or none (the group's): in my marks, never in the trip.
@@ -878,16 +904,6 @@ function addAlternativeHere(id){
       const out = same ? addAlternative(tr, {...ref, id}, stop, name) : addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
     }, "altAdded", {g: groupOf(s) || name || group, s: stop.title}, "privAdded", {form: true}).catch(err => toast(String(err.message || err)))});
-}
-
-// The plan looked at, chosen for the day, for everyone.
-async function choosePlanHere(pid){
-  if(!mayChange()) return;
-  const {d} = hereList();
-  const p = d.plans && d.plans.find(x => x.id === pid), was = chosenPlan(d);
-  if(!p || p === was) return;
-  if(!(await sureForAll(t("planConfirmTitle"), `${was.name} → ${p.name}`))) return;
-  await applyEdit(tr => ({trip: choosePlan(tr, d.date, pid)}), "planChosenMsg", {p: p.name});
 }
 
 function editStop(stopId){
@@ -1113,18 +1129,18 @@ function renderStrip(r){
     sb.title = t("search");
     sb.setAttribute("aria-expanded", "false");
   }
-  // List | Map, on a day (M2), at the end of the row of days. Elsewhere it keeps its place,
-  // unseen: the bar never changes its size from one page to another.
-  const vt = document.getElementById("view-toggle"), onDay = r.name === "day";
-  vt.classList.toggle("off", !onDay);
-  if(onDay) vt.removeAttribute("aria-hidden"); else vt.setAttribute("aria-hidden", "true");
-  vt.setAttribute("aria-label", t("dayView"));
-  const away = onDay ? "" : ' tabindex="-1"';
-  vt.innerHTML = `<button type="button" data-view-list aria-pressed="${!S.ui.mapOpen}" aria-label="${esc(t("viewList"))}"${away}>${LIST}</button><button type="button" data-map aria-pressed="${S.ui.mapOpen}" aria-label="${esc(t("viewMap"))}"${away}>${MAPICON}</button>`;
+  // The map opens from the day's row (TM10), on the day itself: the row of days
+  // has the whole width.
   $days.setAttribute("aria-label", t("tripDays"));
+  // The days as a calendar (TM10): the weekday and the calendar's day, the month written
+  // where it changes; the day of the trip is in the day's row. A published page with its
+  // dates hidden: the day of the trip, as before.
+  const cal = !(S.rec && S.rec.public && S.rec.public.dates === "hidden");
+  const month = iso => new Intl.DateTimeFormat(lang, {month: "short", timeZone: "UTC"}).format(new Date(iso + "T12:00:00Z")).replace(".", "");
   $days.innerHTML = `<a class="dchip info" href="#info"${r.name === "info" ? ' aria-current="page"' : ""}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
     const dp = dateParts(d.date, lang), cur = r.name === "day" && r.i === i;
-    return `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${i + 1}</span></a>`;
+    const m = cal && (i === 0 || d.date.slice(0, 7) !== tr.days[i - 1].date.slice(0, 7)) ? `<span class="dmonth" aria-hidden="true">${esc(month(d.date))}</span>` : "";
+    return m + `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? +d.date.slice(8, 10) : i + 1}</span></a>`;
   }).join("");
   const active = $days.querySelector('[aria-current="page"]');
   if(active) $days.scrollLeft = active.offsetLeft - ($days.clientWidth - active.offsetWidth) / 2;
@@ -1138,7 +1154,7 @@ const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function drawMeButton(r){
   const b = document.getElementById("me-btn");
   const u = hasService() && S.account;
-  b.innerHTML = u ? `<span>${esc(u.handle.slice(0, 1).toUpperCase())}</span>` : PERSON;
+  b.innerHTML = u ? `<span>${esc(u.handle.slice(0, 1).toUpperCase())}</span><i class="sdir" aria-hidden="true"></i>` : PERSON;
   b.classList.toggle("signed", !!u);
   // On You, the circle is the way back (no Back link: the bar is there, or nothing else is).
   const here = r.name === "me";
@@ -1174,6 +1190,8 @@ const onScroll = () => { if(!stripFrame) stripFrame = requestAnimationFrame(() =
 (scroller || window).addEventListener("scroll", onScroll, {passive: true});
 window.addEventListener("resize", onScroll, {passive: true});
 $days.addEventListener("scroll", onScroll, {passive: true});
+// A finger dragging the map's drawer can end on the days: no other day for that (TM11).
+$days.addEventListener("click", e => { if(moving || dragged || drag){ e.preventDefault(); e.stopPropagation(); } }, true);
 
 function errorBox(){
   const e = S.importError;
@@ -1444,12 +1462,15 @@ function syncedWhen(at){
 function syncState(){
   if(!hasService() || !S.account) return null;
   const when = S.syncedAt ? syncedWhen(S.syncedAt) : t("syncNever"), waiting = S.records.some(unsent);
-  if(S.sync === "busy") return {kind: "busy", text: t("syncBusy")};
+  if(S.sync === "busy"){
+    const d = S.syncDir || {}, dir = d.up && d.down ? "both" : d.down ? "down" : d.up ? "up" : "";
+    return {kind: "busy", dir, text: t(dir === "up" ? "syncSending" : dir === "down" ? "syncReceiving" : "syncBusy")};
+  }
   if(!S.online) return {kind: "wait", text: waiting ? t("syncOfflineWaiting") : `${t("syncOffline")} · ${when}`};
   if(S.sync === "error") return {kind: "err", text: `${t("syncError")} · ${when}`};
   if(S.sync === "partial") return {kind: "err", text: t("syncPartial", {n: S.syncErrors.size})};
   // Online, a change goes within seconds (syncSoon): said as on its way.
-  if(waiting) return {kind: "busy", text: t("syncWaiting")};
+  if(waiting) return {kind: "busy", dir: "up", text: t("syncWaiting")};
   if(S.sync === "ok") return {kind: "ok", text: when};
   return {kind: "idle", text: when};
 }
@@ -1460,21 +1481,78 @@ function showSync(){
   const b = document.getElementById("me-btn"), st = syncState();
   if(!b) return;
   if(st) b.dataset.sync = st.kind; else delete b.dataset.sync;
+  if(st && st.dir) b.dataset.dir = st.dir; else delete b.dataset.dir;
   // On You it is the way back, and You says it in words.
   const said = st && !b.classList.contains("on") ? " · " + st.text : "";
   if(b.dataset.label) b.setAttribute("aria-label", b.dataset.label + said);
   if(b.dataset.tip) b.title = b.dataset.tip + said;
-  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector("span").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; });
+  document.querySelectorAll("[data-sync-text]").forEach(x => { x.querySelector(".stx").textContent = st ? st.text : ""; x.dataset.kind = st ? st.kind : ""; x.dataset.dir = (st && st.dir) || ""; });
+  // Each trip's card on Trips: when it last agreed with the account.
+  document.querySelectorAll("[data-seen]").forEach(x => { const r = S.records.find(y => y.id === x.dataset.seen); if(r){ x.textContent = seenText(r); x.hidden = !x.textContent; } });
   document.querySelectorAll('[data-act="sync"]').forEach(x => { x.disabled = S.sync === "busy"; });
 }
 
-function forgetSynced(){ S.syncedAt = 0; store.delKV("share:syncedAt").catch(() => {}); }
+function forgetSynced(){
+  S.syncedAt = 0; S.seenAt = new Map(); S.stamps = {all: "-", trips: {}}; S.stale = new Set();
+  for(const k of ["syncedAt", "seen", "stamps", "stale"]) store.delKV("share:" + k).catch(() => {});
+}
+
+// When the trips last agreed with the account, kept on the phone: at once after a sync,
+// at most once a minute after a check that found nothing (a check every 20 seconds).
+let seenKept = 0;
+function keepSeen(now = false){
+  if(!now && Date.now() - seenKept < 60000) return;
+  seenKept = Date.now();
+  store.setKV("share:syncedAt", S.syncedAt).catch(() => {});
+  store.setKV("share:seen", Object.fromEntries(S.seenAt)).catch(() => {});
+  store.setKV("share:stamps", S.stamps).catch(() => {});
+  store.setKV("share:stale", [...S.stale]).catch(() => {});
+}
+
+// Has anything arrived? (SY4) Asked every 20 seconds while the app is open and in sight,
+// and at once when it comes back: the stamp of all the trips; the same, a few bytes, and
+// the trips agree with the account; another, the trips whose stamp moved are synced (and
+// those with something to send). A trip new on the account, or gone from it: all.
+const CHECK_EVERY = 20000;
+let checking = false;
+async function checkStamps(){
+  if(!hasService() || !S.account || !S.online || syncing || checking || document.visibilityState !== "visible") return;
+  checking = true;
+  try{
+    const known = S.stamps, st = await serviceApi().stamp(known.all);
+    // The terms, once a session, as after a sync (the app may open with a check only).
+    if(!termsAsked){ termsAsked = true; checkTerms(); }
+    if(!st.trips){
+      const now = Date.now();
+      for(const r of S.records) if(r.share && r.share.id && !r.share.gone && !unsent(r) && !S.stale.has(r.share.id)) S.seenAt.set(r.id, now);
+      if(S.sync !== "partial" && S.sync !== "error") { S.sync = "ok"; S.syncedAt = now; }
+      keepSeen();
+      showSync();
+      if(S.records.some(unsent)) syncSoon(0);
+      return;
+    }
+    S.stamps = st;
+    if(known.all === "-"){ syncNow("all"); return; }
+    // Fetched now: the open trip, and a trip new on the account (to show it); the others
+    // wait, marked, until they are opened (SY8): the check stays light.
+    const ids = Object.keys(st.trips), was = known.trips || {};
+    const changed = ids.filter(id => was[id] !== st.trips[id]), open = S.rec && S.rec.share && S.rec.share.id;
+    const now = new Set(changed.filter(id => id === open || !(id in was)));
+    for(const id of changed) if(!now.has(id)) S.stale.add(id);
+    keepSeen(true);
+    if(now.size || S.records.some(unsent)) syncNow(now);
+    else showSync();
+  }catch(e){
+    if(e && e.status === 401) { S.account = null; render(); }
+  }finally{ checking = false; }
+}
+setInterval(checkStamps, CHECK_EVERY);
 
 // On Trips and You, signed in: whether the trips agree with the account, and Sync now.
 function syncLine(){
   const st = syncState();
   if(!st) return "";
-  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}"><i aria-hidden="true"></i><span>${esc(st.text)}</span></small>` +
+  return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><span class="sdot" aria-hidden="true"></span><span class="stx">${esc(st.text)}</span></small>` +
     `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button>` +
     (S.hidden.size ? `<button type="button" class="btn small" data-act="unhide">${esc(t("hiddenBack", {n: S.hidden.size}))}</button>` : "") + `</span></section>`;
 }
@@ -1511,8 +1589,13 @@ function renderMe(){
 // Trips go to the service and come from it (js/sync.js): those of this phone, those of
 // the same account made on another phone, those shared with this account. One sync at
 // a time; one asked for meanwhile runs after it.
-let syncing = null, syncAgain = false, syncTimer = 0;
-const syncSoon = (ms = 1500) => { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); };
+// What a sync goes through (SY6): "all" (the app opened, Sync now, the connection back),
+// "unsent" (after a change here: only the trips with something to send), or a set of
+// the service's trip ids (their stamp moved: something arrived). Asked while one runs:
+// the next one goes through all that was asked.
+let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
+const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
+const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
 async function keepSynced(next, from){
   // Marked here while it synced: joined with what came, and sent at the next sync.
@@ -1532,40 +1615,46 @@ function followNewIds(){
   if(next !== S.state){ S.state = next; saveState(); }
 }
 
-function syncNow(){
+function syncNow(scope = "all"){
   if(!hasService() || !S.account || !S.online) return Promise.resolve();
-  if(syncing){ syncAgain = true; return syncing; }
+  if(syncing){ syncAgain = joinScope(syncAgain, scope); return syncing; }
   S.sync = "busy";
+  // Which way (SY5): up when this phone has something to send; down once the service has
+  // something this phone has not, or when the stamps said so.
+  const inScope = rec => scope === "all" || (scope === "unsent" ? unsent(rec) : !!(rec.share && scope.has(rec.share.id)) || unsent(rec));
+  S.syncDir = {up: S.records.some(r => inScope(r) && unsent(r)), down: scope instanceof Set};
   showSync();
   syncing = (async () => {
     // What the screen shows of the trips: a new version, or ticks come from another phone or
     // the group (their marks), redraws it.
     const shownNow = () => canonical(S.records.map(r => [r.id, r.trip.version.id, r.share && r.share.head, r.priv && r.priv.marks || null, r.group || null]));
-    const before = shownNow();
+    const before = shownNow(), openWas = S.rec && S.rec.trip.version.id, openId = S.rec && S.rec.id;
     try{
-      const api = serviceApi(), remote = await api.list();
+      const api = serviceApi(), remote = await api.list(), arrived = new Set();
       for(const r of remote){
         if(S.hidden.has(r.id) || S.records.some(x => x.share && x.share.id === r.id)) continue;
         const trip = await api.version(r.id, r.head);
         const here = S.records.find(x => x.id === trip.id);
         // The same trip, on this phone already (from a file): linked, then joined below.
-        if(here && !here.share){ await keepSynced({...here, share: {id: r.id, role: r.role}}); continue; }
+        if(here && !here.share){ await keepSynced({...here, share: {id: r.id, role: r.role}}); arrived.add(here.id); continue; }
         if(here) continue;   // another trip with the same id: it stays on the service
         await versions.put(trip);
         const rec = {id: trip.id, trip, importedAt: Date.now(), fileName: "", exported: trip.version.id, share: {id: r.id, role: r.role, head: r.head}};
         await store.putTrip(rec);
         S.records.push(rec);
+        arrived.add(rec.id);
       }
       // One trip that does not go (refused, or the service failing on it) does not stop
       // the others: it says why on its card, and is tried again at the next sync.
-      const errors = new Map();
-      for(const rec of [...S.records]){
-        // Gone from the account, or someone else's published trip: never sent.
-        if((rec.share && rec.share.gone) || rec.public) continue;
+      const errors = scope === "all" ? new Map() : new Map([...S.syncErrors].filter(([id]) => !S.records.some(r => r.id === id && inScope(r))));
+      // A trip that just came from the account goes through the rest too (its group, my set).
+      const todo = S.records.filter(rec => !(rec.share && rec.share.gone) && !rec.public && (inScope(rec) || arrived.has(rec.id)));
+      if(todo.some(rec => { const x = remote.find(r => rec.share && r.id === rec.share.id); return x && x.head !== rec.share.head; })){ S.syncDir = {...S.syncDir, down: true}; showSync(); }
+      const one = async rec => {
         const remoteOf = remote.find(r => rec.share && r.id === rec.share.id) || null;
         // Deleted from the account on another phone, or no longer shared with this
         // account: the copy here stays, on this phone only, and is not sent again.
-        if(rec.share && rec.share.id && !remoteOf){ await keepSynced({...rec, share: {...rec.share, gone: true}}); continue; }
+        if(rec.share && rec.share.id && !remoteOf){ await keepSynced({...rec, share: {...rec.share, gone: true}}); return; }
         try{
           let next = rec;
           if(remoteOf && remoteOf.locked){
@@ -1587,17 +1676,30 @@ function syncNow(){
           // Its page, if its owner published it: said on the card, kept for the Share sheet.
           if(remoteOf && canonical(remoteOf.publication || null) !== canonical((next.share && next.share.publication) || null)) next = {...next, share: {...next.share, publication: remoteOf.publication || null}};
           if(next !== rec) await keepSynced(next, rec);
+          if(!errors.has(rec.id)) S.seenAt.set(rec.id, Date.now());
         }catch(e){
           if(!e || e.status === 0 || e.status === 401) throw e;   // offline, or signed out: all of it waits
           errors.set(rec.id, String(e.message || e).slice(0, 160));
         }
-      }
+      };
+      // Four at a time: a sync of many trips no longer waits for each in turn.
+      for(let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(one));
+      // What the stamps are now, this phone's own changes in them: the next check finds
+      // only what others send (one call, a few hundred bytes).
+      try{
+        const fresh = await api.stamp("-"), done = new Set(todo.map(r => r.share && r.share.id).filter(Boolean));
+        for(const id of Object.keys(fresh.trips || {})) if(!done.has(id) && S.stamps.trips && S.stamps.trips[id] && S.stamps.trips[id] !== fresh.trips[id]) S.stale.add(id);
+        for(const id of done) S.stale.delete(id);
+        S.stamps = fresh;
+      }catch(e){}
       S.syncErrors = errors;
       // A new phone: nothing open yet, the trips just arrived: one is opened, so they show.
       if(!S.rec && S.records.length) await openRecord(S.records[S.records.length - 1]);
       S.sync = errors.size ? "partial" : "ok";
       S.syncedAt = Date.now();
-      store.setKV("share:syncedAt", S.syncedAt).catch(() => {});
+      keepSeen(true);
+      // The open trip changed by someone else (another phone, a person, a chat): said once.
+      if(S.rec && S.rec.id === openId && openWas && S.rec.trip.version.id !== openWas) toast(t("tripArrived", {t: S.rec.trip.title}));
       if(!termsAsked){ termsAsked = true; checkTerms(); }
     }catch(e){
       S.sync = e && e.status === 0 ? "offline" : "error";
@@ -1607,7 +1709,8 @@ function syncNow(){
       showSync();
       const after = shownNow();
       if(after !== before || route().name === "trips" || !document.querySelector(".stop, .tripcard")) renderKeepingFocus();
-      if(syncAgain){ syncAgain = false; syncSoon(500); }
+      S.syncDir = null;
+      if(syncAgain){ const again = syncAgain; syncAgain = null; syncSoon(500, again); }
     }
   })();
   return syncing;
@@ -1847,6 +1950,16 @@ function dateRange(tr, lang){
   try{ return f.formatRange(a, b); }catch(e){ return f.format(a) + " – " + f.format(b); }
 }
 
+// What a card on Trips has of its own to say about the account (SY7): changes to send, new
+// ones there, or how long since it last agreed when more than a day; else nothing (the
+// time is said once, at the top).
+function seenText(r){
+  if(unsent(r)) return t("seenWaiting");
+  if(r.share && S.stale.has(r.share.id)) return t("seenStale");
+  const at = S.seenAt.get(r.id), days = at ? Math.floor((Date.now() - at) / 864e5) : 0;
+  return days >= 1 ? t("seenOld", {t: new Intl.RelativeTimeFormat(getLang(), {numeric: "auto"}).format(-days, "day")}) : "";
+}
+
 // A trip's card (TR1, TR2): a tap opens the trip; its state in signals, only what there
 // is to know; ⋯ opens its sheet, where everything else is.
 const sig = (level, svg, text, name) => `<span class="sig ${level}" data-${name}>${svg}<span>${esc(text)}</span></span>`;
@@ -1868,7 +1981,8 @@ function tripCard(r, current, lang){
   return `<div class="tripcard${current ? " current" : ""}">
     <button type="button" class="open" data-act="open" data-id="${esc(r.id)}">${when ? `<span class="when${w.phase === "now" ? "" : " later"}">${esc(when)}</span>` : ""}<b>${esc(r.trip.title)}</b>` +
       `<span class="d">${esc(datesOf(r, lang))} · ${esc(t("daysCount", {n: r.trip.days.length}))}${r.public ? ` · <span data-public-badge>${esc(t("publicBadge", {h: r.public.by}))}</span>` : ""}</span>` +
-      (signs ? `<span class="sigline">${signs}</span>` : "") + `</button>
+      (signs ? `<span class="sigline">${signs}</span>` : "") +
+      (S.account && r.share && r.share.id && !r.share.gone && !r.public ? `<span class="seen" data-seen="${esc(r.id)}"${seenText(r) ? "" : " hidden"}>${esc(seenText(r))}</span>` : "") + `</button>
     <button type="button" class="iconbtn more" data-act="trip-menu" data-id="${esc(r.id)}" aria-label="${esc(t("tripMore", {t: r.trip.title}))}">${DOTS}</button></div>`;
 }
 
@@ -2189,11 +2303,15 @@ function mapStage(zs, color, view, gone, paint){
   const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
   const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].q) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
   if(view === "live"){
-    // Larger or smaller (the choice kept): the day is framed again, whole.
-    const big = !!S.ui.mapBig;
-    return `<section class="mapstage${big ? " big" : ""}" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div id="live-slot"></div>` +
-      `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button><button type="button" class="mbtn" data-map-size aria-pressed="${big}" aria-label="${esc(t("mapLarger"))}" title="${esc(t(big ? "mapSmaller" : "mapLarger"))}">${big ? SHRINK : FRAME}</button></div>` +
-      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</section>`;
+    // One of three sizes (TM3), the map inside at its own height: changing size moves a
+    // box, not the map, which is resized once at the end, its top kept.
+    // Drawn again while the drawer moves (a sync arrived): where it is, not where it goes.
+    const h = mapHeight(S.ui.mapSize), at = moving ? stageAt : h + LIP_H;
+    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" style="height:${h}px"></div>` +
+      // Top left, the whole day framed again (M5); top right, my position.
+      `<div class="mctl l"><button type="button" class="mbtn" data-fit="" aria-label="${esc(t("mapAll"))}" title="${esc(t("mapAll"))}">${FRAME}</button></div>` +
+      `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
+      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapLip(Math.min(LIP_H, at))}</section>`;
   }
   let o = `<section class="mapstage sketch" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><p class="off">${esc(t("offlineMap"))}</p>`;
   zs.forEach(z => {
@@ -2209,25 +2327,208 @@ function mapStage(zs, color, view, gone, paint){
   return o + `</section>`;
 }
 
-// The map larger or smaller, without drawing it again: the stage grows, the map follows
-// it and frames the whole day once it has its new size.
-function resizeMap(b){
-  S.ui.mapBig = !S.ui.mapBig;
-  saveUi();
-  const stage = b.closest(".mapstage");
-  b.setAttribute("aria-pressed", String(S.ui.mapBig));
-  b.title = t(S.ui.mapBig ? "mapSmaller" : "mapLarger");
-  b.innerHTML = S.ui.mapBig ? SHRINK : FRAME;
-  // At once, not animated: growing the stage every frame made the page lag.
-  keepReading(() => stage.classList.toggle("big", S.ui.mapBig));
-  if(live){ live.handle.refresh(); live.handle.fit(null); }
+// The day's row (TM10), fixed under the days: the day of the trip; "Map" with a dash under
+// it while the map is shut, "List" while it is open (the dash is then the lip's, under the
+// map); what is done of the program shown. All of it is the map's tab (a button over the
+// row): a tap opens the map, and always closes it; pulled down, it opens and follows the
+// finger. A day without places: the row, no map.
+const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
+function dayRow(i, done, total, places){
+  const open = places && S.ui.mapSize > 0;
+  const left = `<span class="dr-t">${esc(t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
+  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span>${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span>${open ? "" : `<span class="ml-bar"></span>`}</span>`;
+  const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
+  const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
+  return `<div class="dayrow${open ? " open" : ""}">${left}${mid}${right}${tab}</div>`;
 }
+// The map's lip (TM11): a band under the map, never on it, with a dash; dragged, the map
+// follows (half, most, smaller, closed). Its touch reaches down over the list, never up over
+// the map: a tap there is the list's (passed on), only a drag is the lip's.
+function mapLip(h){
+  const n = S.ui.mapSize;
+  return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"><span class="ml-bar"></span></div>`;
+}
+// Three sizes, the same on every day (TM3): about a third, half and most of the screen's
+// steady height (Safari's bars coming and going do not change them: 100svh, measured once
+// for a width), the largest leaving a stop's row of the list in sight.
+const ROW_H = 44, LIP_H = 24;
+let steady = {w: 0, h: 0};
+function screenH(){
+  if(steady.w !== innerWidth){
+    const p = document.createElement("div");
+    p.style.cssText = "position:fixed;top:0;height:100svh;visibility:hidden;pointer-events:none";
+    document.body.appendChild(p);
+    steady = {w: innerWidth, h: p.offsetHeight || innerHeight || 700};
+    p.remove();
+  }
+  return steady.h;
+}
+function mapHeight(n){
+  const h = screenH(), most = Math.max(240, Math.min(Math.round(h * .7), h - barBottom() - ROW_H - LIP_H - 120));
+  return [0, Math.min(Math.round(h * .28), most - 120), Math.min(Math.round(h * .45), most - 60), most][n];
+}
+// The row and the lip say the size now, without drawing the page again.
+function markSize(){
+  const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
+  if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
+  const mid = $app.querySelector(".dayrow .dr-map");
+  if(mid) mid.innerHTML = `<span>${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}</span>${n ? "" : `<span class="ml-bar"></span>`}`;
+  if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
+}
+const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
+const EASE = "cubic-bezier(0.2,0.8,0.2,1)";
+
+// The map's drawer (TM4, TM11): the map and its lip as one height, from nothing to the
+// largest size, the heading and the list pushed and the stop read kept at its line. A tap,
+// a key or a finger moves it the same way; the only jump allowed is the pull of the three
+// sizes when the finger lets go, and that one glides too.
+function setMapSize(n){
+  n = Math.max(0, Math.min(3, n));
+  if(n === S.ui.mapSize || moving) return;
+  if(!S.ui.mapSize && !openDrawer()) return;
+  settle(n);
+}
+const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
+const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
+const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
+// The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
+let stageAt = 0;
+function setStage(t){
+  stageAt = t;
+  const b = box(), l = $app.querySelector("[data-lip]");
+  keepReading(() => {
+    b.style.setProperty("--mh", Math.max(0, t - LIP_H) + "px");
+    if(l) l.style.height = Math.min(LIP_H, t) + "px";
+    // Its shadow and edge come with it: nothing dark under the row while it is thin; the
+    // map shows as it grows (a thin strip of it is only a colour, light on a dark page).
+    b.parentElement.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
+    b.style.setProperty("--seen", Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2));
+  });
+}
+const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
+// The map inside at `h`, its top where it was (the map keeps it, js/livemap.js).
+function sizeCanvas(h){
+  const slot = document.getElementById("live-slot");
+  if(!slot || slot.offsetHeight === h) return;
+  slot.style.height = h + "px";
+  if(live) live.handle.refresh();
+}
+// Opened: drawn with the drawer shut (nothing moves). The row's tab is the same element
+// before and after: a finger on it keeps its gesture (Safari sends a finger's moves to the
+// element it touched, which must stay on the page), the keyboard its focus. The sketch
+// (offline) has no drawer: it is there at once.
+function openDrawer(){
+  const tab = $app.querySelector(".dr-tab");
+  keepReading(() => {
+    S.ui.mapSize = 1;
+    render();
+    const fresh = $app.querySelector(".dr-tab");
+    if(tab && fresh) fresh.replaceWith(tab);
+    markSize();
+    if(box()) setStage(0);
+  });
+  if(!box()){ sizeIs(1); return false; }
+  return true;
+}
+// To size `n` (0: shut), gliding from where the drawer is. The map inside is resized only
+// when it must grow, before the glide, and when it shrinks, after it: never while moving.
+let moving = false, renderAfter = false;
+// While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
+// would ride up and down over the map, which stays still.
+const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
+async function settle(n){
+  moving = true;
+  busy(true);
+  const slot = document.getElementById("live-slot");
+  const was = renderAfter;   // a page drawn again was put off while a finger dragged
+  if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
+  await glide(stageH(), stageOf(n));
+  moving = false;
+  renderAfter = false;
+  if(!n){ keepReading(() => { sizeIs(0); render(); }); refocus("[data-map]"); return; }
+  sizeCanvas(mapHeight(n));
+  sizeIs(n);
+  busy(false);
+  if(was) keepReading(render);
+}
+function glide(from, to){
+  const d = Math.round((ms("enter") || 0) * Math.min(1, .45 + Math.abs(to - from) / 500));
+  if(!d || from === to){ setStage(to); return Promise.resolve(); }
+  return new Promise(done => {
+    let t0 = 0;
+    const step = now => {
+      t0 = t0 || now;   // from the first frame: its time can be before this call's
+      const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
+      setStage(Math.round(from + (to - from) * e));
+      if(k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+// Dragged by the row (shut, it opens) or the lip: the drawer follows the finger, from shut
+// to the largest; let go, the next size the finger was going to (down: the one below it,
+// so a short pull opens at the first; up: the one above it, or shut).
+let drag = null, dragged = false;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest && e.target.closest(".dr-tab, [data-lip]");
+  if(!el || e.button > 0 || moving) return;
+  drag = {el, id: e.pointerId, y: e.clientY, last: e.clientY, dir: 0, moved: false};
+});
+document.addEventListener("pointermove", e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  if(Math.abs(e.clientY - drag.last) > 2){ drag.dir = Math.sign(e.clientY - drag.last); drag.last = e.clientY; }
+  drag.dy = e.clientY - drag.y;
+  if(!drag.moved){
+    if(Math.abs(drag.dy) < 10) return;
+    if($app.querySelector(".mapstage.sketch") || (!S.ui.mapSize && !openDrawer())){ drag = null; return; }
+    drag.moved = true;
+    drag.t0 = stageH(); drag.base = drag.dy;
+    busy(true);
+    sizeCanvas(mapHeight(3));
+  }
+  if(!drag.frame) drag.frame = requestAnimationFrame(() => {
+    if(!drag) return;
+    drag.frame = 0;
+    setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)));
+  });
+});
+function letGo(e){
+  if(!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if(d.frame) cancelAnimationFrame(d.frame);
+  if(!d.moved){ if(e.type === "pointerup" && d.el.matches("[data-lip]")) passTap(d.el, e.clientX, e.clientY); return; }
+  dragged = true;
+  setTimeout(() => { dragged = false; }, 400);
+  const t = stageH(), sizes = [0, 1, 2, 3];
+  const n = d.dir > 0 ? sizes.find(k => stageOf(k) >= t - 1) ?? 3
+    : d.dir < 0 ? [...sizes].reverse().find(k => stageOf(k) <= t + 1) ?? 0
+    : sizes.reduce((b, k) => Math.abs(stageOf(k) - t) < Math.abs(stageOf(b) - t) ? k : b, 0);
+  settle(n);
+}
+document.addEventListener("pointerup", letGo);
+// The phone took the gesture (iOS): the drawer settles where it was going.
+document.addEventListener("pointercancel", letGo);
+// A tap on the lip's reach over the list is the list's: passed to what is under the finger.
+function passTap(lip, x, y){
+  const r = lip.getBoundingClientRect();
+  if(y <= r.bottom) return;   // on the lip itself: nothing
+  lip.style.pointerEvents = "none";
+  const under = document.elementFromPoint(x, y);
+  lip.style.pointerEvents = "";
+  if(under && !lip.contains(under)) under.click();
+}
+document.addEventListener("keydown", e => {
+  if(!e.target.closest || !e.target.closest(".dr-tab, [data-lip]")) return;
+  if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); setMapSize(S.ui.mapSize + (e.key === "ArrowDown" ? 1 : -1)); }
+});
 
 // The stop read first stays at its line while what is above the list changes: the map
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
 function keepReading(change){
-  const line = () => { const st = $app.querySelector(".mapstage:not(.sketch)"); return st ? st.getBoundingClientRect().bottom : barBottom(); };
+  const line = () => { const st = $app.querySelector(".mapstage:not(.sketch)") || $app.querySelector(".dayrow"); return st ? st.getBoundingClientRect().bottom : barBottom(); };
   const stops = () => [...$app.querySelectorAll(".stops > li")];
   const from = line(), i = scrollTop() > 0 ? stops().findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
   const gap = i >= 0 ? stops()[i].getBoundingClientRect().top - from : 0;
@@ -2360,7 +2661,7 @@ function costItems(tr){
   tr.days.forEach((d, i) => {
     const plan = planShown(d);
     // What the day goes through: the chosen option of each group (js/choices.js).
-    programOf(mineIn(plan ? plan.stops : d.stops)).forEach((s, k) => {
+    programOf(mineIn(plan ? plan.stops : d.stops, d)).forEach((s, k) => {
       const key = stopKey(d, plan ? plan.id : null, s, k);
       const done = !!S.state.done[key];
       ticked.set(d.date + "|" + s.id, done);
@@ -2448,9 +2749,21 @@ function dayTotal(items){
 
 
 // The plan a day is shown with: the one looked at on this phone, else the trip's chosen one.
-const planShown = d => d.plans ? (d.plans.find(p => p.id === S.state.plans[d.date]) || chosenPlan(d)) : null;
+const planOf = d => d.plans ? (d.plans.find(p => p.id === S.state.plans[d.date]) || chosenPlan(d)) : null;
+// What is looked at here (G3): a plan or an option shown in the day, on this phone only and
+// until another day; never saved, never sent; "Choose" makes it the day's.
+const lookOf = d => S.look && S.rec && S.look.rec === S.rec.id && S.look.date === d.date ? S.look : null;
+const planShown = d => d.plans ? (lookOf(d) && d.plans.find(p => p.id === lookOf(d).plan)) || planOf(d) : null;
 // A list of the day as I see it: with the options I chose only for me (js/choices.js).
-const mineIn = stops => withMine(stops, new Set(Object.keys(S.state.chosen || {})));
+// The day's options as I go (mine, or the group's), and, given the day, the one looked at
+// in place of its group's: `looking`, and the one it stands in for `going`.
+const mineIn = (stops, d) => {
+  const mine = withMine(stops, new Set(Object.keys(S.state.chosen || {})));
+  const lk = d && lookOf(d), o = lk && lk.opt && mine.find(s => s.id === lk.opt);
+  if(!o || o.chosen === true) return mine;
+  const g = groupOf(o);
+  return mine.map(s => groupOf(s) !== g ? s : s === o ? {...s, chosen: true, looking: true} : s.chosen === true ? {...s, chosen: false, going: true} : s);
+};
 
 // Whether the open trip can be changed here: not locked, not someone else's page, not
 // shared with this account to read only.
@@ -2466,6 +2779,8 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
   const dayIndex = trip().days.indexOf(day);
   const skippedAt = j => { const k = stopKey(day, planId, list[j], j); return !S.state.done[k] && !!S.state.skipped[k]; };
   const change = canChange();
+  // Looking at a plan I do not go with (G3): its stops are not ticked nor skipped.
+  const quiet = planShown(day) !== planOf(day);
   // i: its place in `list` (-1 for an option the day does not go to); opt.slot: the
   // place it would take, for Directions.
   const stopEl = (s, i, opt = {}, tag = "li") => {
@@ -2473,7 +2788,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const isDone = !!S.state.done[id], isSkipped = !isDone && !!S.state.skipped[id];
     const isNext = i >= 0 && i === now.next;
     // The next stop of today is open, unless the traveller closed it (R14).
-    const open = S.openStops.has(id) ? S.openStops.get(id) : (S.ui.expandAll || isNext);
+    const open = S.openStops.has(id) ? S.openStops.get(id) : (S.ui.expandAll || isNext || !!s.looking);
     const compact = now.today && isDone && !open;
     const past = now.today && i >= 0 && (now.next < 0 || i < now.next);
     const q = placeQuery(s);
@@ -2483,8 +2798,9 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // The rail: the stop's number, the same sign as on the map (M1); a crossed sign for a
     // stop without a position, which finds it (P1).
     const kind = TYPES.includes(s.type) ? t("type_" + s.type) : "";
+    // An option: an empty circle; the one in the day (chosen or looked at) its number (P1).
     const rail = opt.choose !== undefined
-      ? `<button type="button" class="rd" role="radio" aria-checked="${opt.choose}" data-choose="${esc(s.id)}" aria-label="${esc(t("altChoose") + " " + s.title)}"></button>`
+      ? `<button type="button" class="rd${opt.num >= 0 ? " nb" : ""}" role="radio" aria-checked="${opt.choose}" data-choose="${esc(s.id)}" aria-label="${esc(t("altLook", {s: s.title}))}"${opt.num >= 0 ? ` style="--pf:${paint.stop(s.type, opt.num)}">${opt.num + 1}` : ">"}</button>`
       : s.lat !== undefined && i >= 0
       ? `<span class="nb" data-pin="${i}" style="--pf:${paint.stop(s.type, i)}" role="img" aria-label="${esc(t("stopNumber", {n: i + 1}) + (kind ? ", " + kind : ""))}">${i + 1}</span>`
       : s.lat === undefined && change && s.id ? `<button type="button" class="nopos-sign" data-find-pos="${esc(s.id)}" aria-label="${esc(t("noPosFind", {s: s.title}) + (kind ? ", " + kind : ""))}" title="${esc(t("noPosTag"))}">${NO_POS}</button>`
@@ -2514,7 +2830,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
       const changes = [
         s.id ? `<button type="button" data-edit="${esc(s.id)}">${EDIT}${esc(t("editStop"))}</button>` : "",
         // An option is not in the day's program: nothing to skip.
-        isDone || opt.choose !== undefined ? "" : `<button type="button" data-skip="${esc(id)}" aria-pressed="${isSkipped}">${SKIP}${esc(t(isSkipped ? "unskip" : "skip"))}</button>`,
+        isDone || quiet || opt.choose !== undefined ? "" : `<button type="button" data-skip="${esc(id)}" aria-pressed="${isSkipped}">${SKIP}${esc(t(isSkipped ? "unskip" : "skip"))}</button>`,
         s.id && change && !opt.group ? `<button type="button" data-alt-add="${esc(s.id)}">${esc(t("altAdd"))}</button>` : ""
       ].filter(Boolean);
       more = `<div class="xpand" id="${mid}">` +
@@ -2529,7 +2845,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const gm = S.rec.group && S.rec.group.marks, gby = gm && (isDone ? gm.done[id] : isSkipped ? gm.skipped[id] : null);
     // An option: who goes there, of those who show it (G2, G7).
     const by = opt.goers || (gby && gby.by && (!S.account || gby.by !== S.account.handle) ? gby.by : "");
-    const tick = opt.choose !== undefined ? "" : `<button class="tick" type="button" data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
+    const tick = opt.choose !== undefined ? "" : `<button class="tick" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
     return `<${tag} class="${cls}"><div class="rail">${rail}</div><div class="body">${when}${name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${tick}</${tag}>`;
   };
@@ -2560,9 +2876,10 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const theirs = options.find(o => o.theirs);
     // Who goes where, of those who show it (G2, G7).
     const goers = goersIn(options, theirs || (chosen && !chosen.mine ? chosen : null)), at_ = o => goers.get(o) || [];
-    const mark = o => o.mine ? youMark(at_(o)) : o.theirs ? `<span class="gtag">${esc(t("altTheirs"))}</span>` : "";
+    const mark = o => o.looking ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>`
+      : o.going ? `<span class="gtag">${CHECK}${esc(t("altChosen"))}</span>` : o.mine ? youMark(at_(o)) : o.theirs ? `<span class="gtag">${esc(t("altTheirs"))}</span>` : "";
     const elsewhere = chosen && !chosen.mine ? options.filter(o => o !== chosen).flatMap(at_) : [];
-    const key = `${day.date}|${planId || ""}|${g}`, opened = S.openGroups.has(key);
+    const key = `${day.date}|${planId || ""}|${g}`, opened = S.openGroups.has(key) || options.some(o => o.looking);
     // Where the group sits in the day: the chosen option's place, or the next stop's.
     const at = all.indexOf(s), nx = list.findIndex(x => all.indexOf(x) > at), slot = chosen ? list.indexOf(chosen) : nx < 0 ? list.length : nx;
     const gid = "grp-" + (++uid);
@@ -2572,7 +2889,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
-      stopEl(o, -1, {group: g, choose: picking.has(o.id) ? picking.get(o.id) === o.id : o === chosen, mark: mark(o) + (o.mine ? "" : whoCircles(at_(o))), goers: at_(o).join(", ")}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
+      stopEl(o, -1, {group: g, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o) + (o.mine ? "" : whoCircles(at_(o))), goers: at_(o).join(", ")}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
@@ -2647,6 +2964,16 @@ function fitHeadline(){
 
 // The day's line ends at the last stop's sign (R15): a group last in the day ends it at
 // its last option's circle, or at its chosen stop's number, measured once drawn.
+// The day's plans in one row (G3): the one shown in sight, a fade where the row goes on.
+function markPlans(center){
+  const sg = $app.querySelector(".plans .seg");
+  if(!sg) return;
+  const on = sg.querySelector('[aria-pressed="true"]'), max = sg.scrollWidth - sg.clientWidth;
+  if(center && on && max > 0) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2;
+  sg.classList.toggle("more-l", sg.scrollLeft > 2);
+  sg.classList.toggle("more-r", sg.scrollLeft < max - 2);
+}
+document.addEventListener("scroll", e => { if(e.target.matches && e.target.matches(".plans .seg")) markPlans(false); }, true);
 function markTail(){
   for(const g of document.querySelectorAll(".stops > .group:last-child")){
     const signs = g.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd");
@@ -2664,7 +2991,7 @@ function renderDay(i){
   const prev = tr.days[i - 1], next = tr.days[i + 1];
   const plan = planShown(d);
   // Every stop of the list (options too), and what the day goes through (js/choices.js).
-  const all = mineIn(plan ? plan.stops : d.stops), list = programOf(all);
+  const all = mineIn(plan ? plan.stops : d.stops, d), list = programOf(all);
   const pid = plan ? plan.id : null;
   const keys = list.map((s, k) => stopKey(d, pid, s, k));
   const doneCount = keys.filter(k => S.state.done[k]).length;
@@ -2712,42 +3039,44 @@ function renderDay(i){
   const cityLine = city ? `<span class="cityp" style="--c:${cityVar(prev && from ? prev.city : city)}">${esc(from || city)}</span>${from ? ` → <span class="cityp" style="--c:${color}">${esc(city)}</span>` : ""}` : "";
   let html = `
   <header class="dayhead" style="--c:${color}">
-    <p class="dmeta">${esc(t("day"))} ${i + 1}${i === ti ? " · " + esc(t("today")) : ""} · ${esc(dp.long)}</p>
     <h1>${esc(d.title || city || dp.long)}</h1>
     <p class="dsub">${cityLine}${light ? `<span class="sun" role="img" aria-label="${esc(t("sunTimes", {r: hhmm(light.sunrise), s: hhmm(light.sunset)}))}">${partSign("midday")}${hhmm(light.sunrise)}–${hhmm(light.sunset)}</span>` : ""}${wxHead}</p>
-    <p class="dsub">${stay ? `<span>${esc(t("night"))} · <b>${esc(stay.name)}</b>${typeof d.stay === "object" ? ` <a class="maplink" href="${esc(mapsUrl(stay.address || stay.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : ""}</span>` : ""}<span class="progress">${esc(t("doneCount", {a: doneCount, b: list.length}))}${skipCount ? " · " + esc(skipCount === 1 ? t("skippedOne") : t("skippedCount", {n: skipCount})) : ""}${dayTotal(costsToday)}</span></p>
+    <p class="dsub">${stay ? `<span>${esc(t("night"))} · <b>${esc(stay.name)}</b>${typeof d.stay === "object" ? ` <a class="maplink" href="${esc(mapsUrl(stay.address || stay.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : ""}</span>` : ""}<span class="progress">${[skipCount ? esc(skipCount === 1 ? t("skippedOne") : t("skippedCount", {n: skipCount})) : "", dayTotal(costsToday).replace(/^ · /, "")].filter(Boolean).join(" · ")}</span></p>
   </header>`;
 
   let wanted = null;
-  // The day as a map (M2): the map takes the heading's place, the list scrolls under it.
-  const mapMode = S.ui.mapOpen && zs.length > 0;
-  if(mapMode){
-    html = mapStage(zs, color, view, gone, paint);
-    // Skipping a stop changes the route: the map is drawn again.
+  // The day's map (M2, TM11): a drawer between the day's row and the heading, which it
+  // pushes down with the list; the same map for every day (M11), only what it shows changes.
+  const mapOpen = S.ui.mapSize > 0 && zs.length > 0;
+  html = dayRow(i, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, color, view, gone, paint) : "") + html + dayLine(d, pid, list, all);
+  if(mapOpen && view === "live"){
+    // Skipping a stop changes the route: what it shows is drawn again (the lines' visibility
+    // is not in it: hiding them keeps everything else). Another day, plan or trip: framed.
     const skippedNow = list.map((s, k) => isSkipped(k) ? k : -1).filter(k => k >= 0).join(",");
-    // The lines are not in the key: hiding them keeps the map, its zoom and its place.
-    if(view === "live") wanted = {key: [S.rec.id, S.rec.trip.version.id, i, pid || "", googleKey(), lang, skippedNow].join("|"), zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
+    wanted = {map: [googleKey(), lang].join("|"), draw: [S.rec.id, S.rec.trip.version.id, i, pid || "", list.map(s => s.id).join(","), skippedNow].join("|"), frame: [S.rec.id, i, pid || ""].join("|"),
+      zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
   }
-  if(!mapMode) html += dayLine(d, pid, list, all);
   if(d.plans){
     // Who goes with each plan, of those who show it (G2): theirs, or the day's.
-    const goes = chosenPlan(d), shown = (S.rec.group && S.rec.group.shown) || [];
+    const goes = chosenPlan(d), mine = planOf(d), shown = (S.rec.group && S.rec.group.shown) || [];
     const on = p => shown.filter(x => (x.plans[d.date] || goes.id) === p.id).map(x => x.handle);
-    html += `<div class="seg" role="group" aria-label="${esc(t("choosePlan"))}">` + d.plans.map(p =>
-      `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}">${esc(p.name)}${whoCircles(on(p))}</button>`).join("") + `</div>`;
-    // Another plan than the one the day goes with: mine, on all my phones (P4); it can be
-    // chosen for everyone by who can edit.
-    if(plan !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span>${canChange() ? `<button type="button" class="btn small" data-plan-choose="${esc(pid)}">${esc(t("planChooseAll", {p: plan.name}))}</button>` : ""}</p>`;
+    // One row, sideways when long: the plan I go with checked, the one looked at outlined,
+    // "Choose" at the row's end while looking (G3).
+    html += `<div class="plans"><div class="seg" role="group" aria-label="${esc(t("choosePlan"))}">` + d.plans.map(p =>
+      `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}"${p === plan && plan !== mine ? ' class="looked"' : ""}>${esc(p.name)}${p === mine ? `<span class="ck" role="img" aria-label="${esc(t("altChosen"))}">${CHECK}</span>` : ""}${whoCircles(on(p))}</button>`).join("") + `</div>` +
+      (plan !== mine ? `<button type="button" class="btn small primary" data-plan-choose="${esc(pid)}">${esc(t("altChoose"))}</button>` : "") + `</div>`;
+    // Mine only for me (P4): the group's plan said quietly.
+    if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
   html += stopsHTML(d, pid, list, light ? parts : null, paint, all, now);
   // Adding is always the last row (R3, V2): a new stop, or what a chat wrote.
   if(!isLocked(S.rec)) html += `<div class="addrow"><button type="button" data-add-stop>${PLUS}${esc(t("addStop"))}</button><button type="button" data-add-paste>${CLIP}${esc(t("addPaste"))}</button></div>`;
   // Changing the day itself: quiet, at the end (R2).
-  if(!mapMode) html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
+  html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
   // The next stop's bar (V3): its number, its name, how long until it, Directions from
   // where the traveller is (no origin: the phone's position).
   let bar = "";
-  if(now.today && now.next >= 0){
+  if(now.today && now.next >= 0 && !lookOf(d)){
     const s = list[now.next], m = minutesOf(s.time, dayLight), q = placeQuery(s);
     const when = m !== null && m >= now.min ? t("nextIn", {m: m - now.min}) : t("nextLabel");
     bar = `<button type="button" class="nb-t" data-to-next><span class="nb" style="--pf:${paint.stop(s.type, now.next)}" aria-hidden="true">${s.lat !== undefined ? now.next + 1 : ""}</span><span class="nb-tx"><small>${esc(when)}</small><b>${esc(s.title)}</b>${s.time ? `<small>${esc(timeText(s.time))}</small>` : ""}</span></button>` +
@@ -2797,18 +3126,23 @@ function dayLine(d, pid, list, all){
 
 function syncLive(wanted){
   const slot = document.getElementById("live-slot");
-  if(!wanted || !slot){
-    if(live){ live.handle.destroy(); live = null; }
-    return;
-  }
+  // Closed, the map is kept as it is, and nothing is drawn on it until it shows again.
+  if(!wanted || !slot) return;
   // A key that changed in another way (a trip loaded, an update) is caught here.
   if(applyMapSettings()) return;
-  if(!live || live.key !== wanted.key){
+  // One map for the page (M11): made again only for another kind (Google's key, the
+  // language of its names); with Google each one made is a billed load.
+  if(!live || live.key !== wanted.map){
     if(live) live.handle.destroy();
-    live = {key: wanted.key, handle: createLiveMap({zones: wanted.zones, color: wanted.color, googleKey: googleKey(), paint: wanted.paint, onNotice: k => toast(t(k)), onPick: pickStop})};
+    live = {key: wanted.map, handle: createLiveMap({googleKey: googleKey(), onNotice: k => toast(t(k)), onPick: pickStop, seen: () => { const b = box(); return b ? mapHeight(Math.max(1, S.ui.mapSize)) : 0; }})};
   }
   slot.appendChild(live.handle.el);
   live.handle.refresh();
+  if(live.drawn !== wanted.draw){
+    live.handle.show({zones: wanted.zones, color: wanted.color, paint: wanted.paint}, {frame: live.framed !== wanted.frame});
+    live.drawn = wanted.draw;
+    live.framed = wanted.frame;
+  }
   live.handle.setMarks(wanted.gone);
   live.handle.setRoute(true);
 }
@@ -2818,11 +3152,6 @@ $strip.addEventListener("click", e => {
   if(e.target.closest("#search-btn")){ if(searching()) closeSearch(); else openSearchHere(); return; }
   // The circle of you closes the search too, on its way to You.
   if(e.target.closest("#me-btn")) closeSearch(false);
-  const b = e.target.closest("#view-toggle button");
-  if(!b) return;
-  const map = b.hasAttribute("data-map") ? !S.ui.mapOpen : false;
-  if(S.ui.mapOpen !== map) keepReading(() => { S.ui.mapOpen = map; saveUi(); render(); });
-  refocus(map || b.hasAttribute("data-map") ? "#view-toggle [data-map]" : "#view-toggle [data-view-list]");
 });
 
 // The next stop's bar (V3): at the bottom, within reach of a thumb, only while the next
@@ -2872,7 +3201,8 @@ let revealing = null;
 function goToResult(r){
   if(!r) return;
   const tr = trip(), d = tr.days[r.dayIndex];
-  if(r.planId && S.state.plans[d.date] !== r.planId){ S.state.plans[d.date] = r.planId; saveState(); }
+  // A result in another plan: looked at, not chosen (G3).
+  if(r.planId && planOf(d).id !== r.planId) S.look = {rec: S.rec.id, date: d.date, plan: r.planId, opt: null};
   if(r.kind === "note"){
     S.state.notesOpen = true; saveState();
     revealing = ".dayline";
@@ -2920,6 +3250,9 @@ function goToNow(smooth = false){
 }
 
 function render(){
+  // A finger dragging the map's drawer: the page is drawn again once it lets go (the
+  // element it touched must stay, TM10).
+  if(drag && drag.moved){ renderAfter = true; return; }
   const r = route();
   renderStrip(r);
   // While the page is rebuilt the interactive map is out of it, and the page is shorter
@@ -2939,6 +3272,7 @@ function render(){
   watchNext();
   syncLive(wanted);
   markTail();
+  markPlans(true);
   fitHeadline();
   $app.style.minHeight = "";
   if(scrollTop() !== y) scrollToY(y);
@@ -2988,22 +3322,27 @@ $app.addEventListener("click", e => {
   // Any tap outside the open ⋯ menu closes it first (its own button toggles it below).
   if(S.menuFor && !e.target.closest(".menu") && !e.target.closest("[data-more]")) hideMenu();
   // On the map, a stop's number shows its pin (M3).
-  const num = S.ui.mapOpen && live && e.target.closest(".stops .nb[data-pin]");
+  const num = S.ui.mapSize > 0 && live && e.target.closest(".stops .nb[data-pin]");
   if(num){ live.handle.focus(+num.dataset.pin); pickStop(+num.dataset.pin); return; }
   const group = e.target.closest("[data-group]");
   if(group){
     const k = group.dataset.group;
-    if(S.openGroups.has(k)) S.openGroups.delete(k); else S.openGroups.add(k);
+    // Closed while one of its options is looked at: back to the one chosen.
+    const looked = S.look && S.look.opt && group.closest(".group.open");
+    if(looked) S.look = {...S.look, opt: null};
+    if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
     render();
     refocus(`[data-group="${CSS.escape(k)}"]`);
     return;
   }
   const choose = e.target.closest("[data-choose]");
-  if(choose){ pick(choose); return; }
+  if(choose){ lookAt({opt: choose.dataset.choose}); refocus(`[data-choose="${CSS.escape(choose.dataset.choose)}"]`); return; }
+  const lookChoose = e.target.closest("[data-look-choose]");
+  if(lookChoose){ chooseLooked(chooseHere, lookChoose.dataset.lookChoose); return; }
   const altAdd = e.target.closest("[data-alt-add]");
   if(altAdd){ S.menuFor = null; render(); addAlternativeHere(altAdd.dataset.altAdd); return; }
   const planAll = e.target.closest("[data-plan-choose]");
-  if(planAll){ choosePlanHere(planAll.dataset.planChoose); return; }
+  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose); return; }
   const tick = e.target.closest("[data-tick]");
   if(tick){
     const id = tick.dataset.tick;
@@ -3012,6 +3351,13 @@ $app.addEventListener("click", e => {
     saveState();
     render();
     refocus(`[data-tick="${CSS.escape(id)}"]`);
+    // Ticked: the whole circle pops and a ring goes out of it (TM7).
+    const now = S.state.done[id] && ms("enter") && $app.querySelector(`[data-tick="${CSS.escape(id)}"]`);
+    if(now){
+      now.animate([{transform: "scale(.7)"}, {transform: "scale(1.18)", offset: .55}, {transform: "scale(1)"}], {duration: ms("enter"), easing: EASE});
+      now.classList.add("ring");
+      setTimeout(() => now.classList.remove("ring"), ms("enter"));
+    }
     return;
   }
   const skip = e.target.closest("[data-skip]");
@@ -3121,8 +3467,8 @@ $app.addEventListener("click", e => {
   const findPos = e.target.closest("[data-find-pos]");
   if(findPos){ findPositions(findPos.dataset.findPos || null); return; }
   if(e.target.closest("[data-map]")){
-    keepReading(() => { S.ui.mapOpen = !S.ui.mapOpen; saveUi(); render(); });
-    refocus("[data-map]");
+    // A tap opens, and always closes (TM10); a drag was handled as it went.
+    if(!dragged) setMapSize(S.ui.mapSize ? 0 : 1);
     return;
   }
   // The lines between the stops on both maps: shown or hidden, remembered.
@@ -3144,15 +3490,12 @@ $app.addEventListener("click", e => {
   const fit = e.target.closest("[data-fit]");
   if(fit){ if(live) live.handle.fit(fit.dataset.fit === "" ? null : +fit.dataset.fit); return; }
   if(e.target.closest("[data-locate]")){ if(live) live.handle.locate(); return; }
-  const size = e.target.closest("[data-map-size]");
-  if(size){ resizeMap(size); return; }
   const plan = e.target.closest("[data-plan]");
   if(plan){
     const r = route();
     if(r.name !== "day") return;
-    S.state.plans[trip().days[r.i].date] = plan.dataset.plan;
-    saveState();
-    render();
+    const mine = planOf(trip().days[r.i]);
+    lookAt({plan: plan.dataset.plan === mine.id ? null : plan.dataset.plan, opt: null});
     refocus(`[data-plan="${CSS.escape(plan.dataset.plan)}"]`);
     return;
   }
@@ -3262,7 +3605,7 @@ document.addEventListener("selectionchange", () => { if(hold && hold.fired) clea
 
 function showOnMap(idx){
   try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-  if(!S.ui.mapOpen){ S.ui.mapOpen = true; saveUi(); render(); }
+  if(!S.ui.mapSize) setMapSize(2);
   const box = document.querySelector(".mapstage");
   if(!box) return;
   pickStop(idx);
@@ -3274,10 +3617,23 @@ function showOnMap(idx){
   });
 }
 
+// A stop opened or closed (TM6): what it has to say unfolds from its title, and folds back
+// before the list is drawn again.
 function toggleStop(id){
+  const card = () => { const b = $app.querySelector(`[data-open="${CSS.escape(id)}"]`); return b && b.closest(".stop"); };
+  const was = card(), h0 = was ? was.offsetHeight : 0, d0 = was && was.querySelector(".desc");
+  const ink0 = d0 ? getComputedStyle(d0).color : "";
   S.openStops.set(id, !isOpen(id));
   render();
   refocus(`[data-open="${CSS.escape(id)}"]`);
+  // One motion from its height before to its height now, opened or closed (TM6): the card
+  // is drawn as it ends and clipped meanwhile, so nothing comes back after it; the
+  // description, at the same place in both, changes colour along.
+  const c = h0 && ms("expand") && card();
+  if(!c) return;
+  c.animate([{height: h0 + "px", overflow: "hidden"}, {height: c.offsetHeight + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  const d1 = c.querySelector(".desc");
+  if(d1 && ink0) d1.animate([{color: ink0}, {color: getComputedStyle(d1).color}], {duration: ms("expand"), easing: EASE});
 }
 
 // The ⋯ menu opens upwards when there is no room below it (the + button is there).
@@ -3330,7 +3686,20 @@ $app.addEventListener("submit", e => {
   });
 });
 
-// What the trip cost, folded at the end of Info: open or closed, remembered.
+// What the trip cost, folded at the end of Info: open or closed, remembered; unfolded and
+// folded in one motion (TM6), the page under it following.
+$app.addEventListener("click", e => {
+  const sum = e.target.closest && e.target.closest("[data-costs] > summary");
+  if(!sum || !ms("expand")) return;
+  e.preventDefault();
+  const fold = (body, from, to) => body.animate([{height: from + "px", opacity: from ? 1 : 0, overflow: "hidden"}, {height: to + "px", opacity: to ? 1 : 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  const done = open => { S.ui.costsOpen = open; saveUi(); render(); refocus("[data-costs] > summary"); };
+  const body = sum.parentElement.querySelector(".costsbody");
+  if(S.ui.costsOpen){ fold(body, body.offsetHeight, 0).finished.then(() => done(false), () => done(false)); return; }
+  done(true);
+  const nb = $app.querySelector("[data-costs] .costsbody");
+  if(nb) fold(nb, 0, nb.offsetHeight);
+}, true);
 $app.addEventListener("toggle", e => {
   if(!e.target.matches || !e.target.matches("[data-costs]") || S.ui.costsOpen === e.target.open) return;
   S.ui.costsOpen = e.target.open;
@@ -3367,19 +3736,43 @@ window.addEventListener("hashchange", () => {
   const pageLink = publicLink(location.hash);
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
-  S.importError = null; S.menuFor = null; render();
+  S.importError = null; S.menuFor = null;
+  const to = route(), from = lastRoute;
+  lastRoute = to;
+  // What was looked at lasts while on its day (G3).
+  if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
+  render();
   if(!reveal() && !goToNow()) scrollToY(0);
+  // The phone's own back gesture already showed the page coming (Chrome, Safari): not twice.
+  if(!uaSlid) slideIn(from, to);
+  uaSlid = false;
 });
+let uaSlid = false;
+addEventListener("popstate", e => { uaSlid = !!e.hasUAVisualTransition; });
+// Where the pages are (TM8): Trips above the days, Info at their left, You at their right,
+// the days in a row. Going there, the page comes from that side (the next day from the
+// right, the one before from the left); back to a day, from the other one. The page never
+// gets wider meanwhile (#app clips it, overflow-x).
+let lastRoute = null;
+const PLACES = {trips: [0, -1], info: [-1, 0], me: [1, 0]};
+function slideIn(from, to){
+  if(!from || !ms("enter")) return;
+  const there = PLACES[to.name], back = PLACES[from.name];
+  const [x, y] = from.name === "day" && to.name === "day" ? [Math.sign(to.i - from.i), 0]
+    : from.name === to.name ? [0, 0] : there || (back ? back.map(k => -k) : [0, 0]);
+  if(!x && !y) return;
+  for(const el of $app.children) el.animate([{opacity: 0, transform: `translate(${x * 28}%, ${y * 40}px)`}, {opacity: 1, transform: "none"}], {duration: ms("enter"), easing: EASE});
+}
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
 document.addEventListener("click", e => { if(S.menuFor && !e.composedPath().includes($app)) closeMenu(); });
 window.addEventListener("resize", () => { markTail(); fitHeadline(); });
-window.addEventListener("online", () => { S.online = true; retryRates(); render(); syncSoon(200); });
+window.addEventListener("online", () => { S.online = true; retryRates(); render(); setTimeout(checkStamps, 200); });
 // Back in the app after a while, on the day itself: the list goes to now again (R14).
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "hidden"){ hiddenAt = Date.now(); return; }
-  syncSoon(800);
+  checkStamps();
   if(hiddenAt && Date.now() - hiddenAt > 5 * 60000){ render(); goToNow(); }
 });
 window.addEventListener("offline", () => { S.online = false; render(); });
@@ -3478,8 +3871,11 @@ async function start(){
     S.account = ((await shareSession()) || {}).user || null;
     const hidden = await store.getKV("share:hidden");
     if(Array.isArray(hidden)) S.hidden = new Set(hidden);
-    const at = await store.getKV("share:syncedAt");
+    const at = await store.getKV("share:syncedAt"), seen = await store.getKV("share:seen"), st = await store.getKV("share:stamps"), stale = await store.getKV("share:stale");
+    if(st && typeof st.all === "string" && st.trips && typeof st.trips === "object") S.stamps = st;
+    if(Array.isArray(stale)) S.stale = new Set(stale);
     if(typeof at === "number") S.syncedAt = at;
+    if(seen && typeof seen === "object") S.seenAt = new Map(Object.entries(seen).filter(([, v]) => typeof v === "number"));
   }
   {
     const drafts = await store.getKV("drafts");
@@ -3514,7 +3910,7 @@ async function start(){
     await store.putTrip(rec);
     await versions.put(ready);
   }
-  if(ui && typeof ui === "object") S.ui = {mapOpen: !!ui.mapOpen, mapBig: !!ui.mapBig, mapView: ui.mapView === "schema" ? "schema" : "live", expandAll: !!ui.expandAll, route: ui.route !== false,
+  if(ui && typeof ui === "object") S.ui = {mapOpen: !!ui.mapOpen, mapSize: [0, 1, 2, 3].includes(ui.mapSize) ? ui.mapSize : ui.mapOpen ? (ui.mapBig ? 3 : 2) : 0, mapView: ui.mapView === "schema" ? "schema" : "live", expandAll: !!ui.expandAll, route: ui.route !== false,
     costsOpen: !!ui.costsOpen, costView: ui.costView === "receipt" ? "receipt" : "sum", costCur: typeof ui.costCur === "string" ? ui.costCur : "", tripSort: ["date", "name", "recent"].includes(ui.tripSort) ? ui.tripSort : "date"};
   if(typeof key === "string") S.deviceKey = key;
   syncThemeColor();
@@ -3523,13 +3919,15 @@ async function start(){
   const chat = chatRequestId(location.hash), invite = inviteToken(location.hash), pageLink = publicLink(location.hash);
   if(chat || invite || pageLink) history.replaceState(null, "", location.pathname + location.search);
   render();
+  lastRoute = route();
   goToNow();
   setupServiceWorker();
   takeSharedPlace();
   if(chat) answerChatApp(chat);
   if(invite) takeInvite(invite);
   if(pageLink) (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page);
-  syncNow();
+  // Known stamps: only what changed for the open trip comes (SY8); a first time, everything.
+  if(S.stamps.all === "-") syncNow(); else { S.sync = "busy"; showSync(); checkStamps().finally(() => { if(S.sync === "busy" && !syncing) { S.sync = "ok"; showSync(); } }); }
 }
 
 start().catch(e => {
