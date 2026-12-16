@@ -37,6 +37,9 @@ jobs:
       - name: In a browser
         env:
           CHROME: google-chrome
+          # WebGL for the map without a GPU: the runner image of December 2026 (20261214) gives
+          # headless Chrome none otherwise, and the map fails to load.
+          CHROME_FLAGS: --enable-unsafe-swiftshader --use-angle=swiftshader
         run: npm run e2e
 
   dev:

@@ -31,6 +31,9 @@ jobs:
         # The runner image ships Google Chrome. No connection is needed: map tiles are not checked here.
         env:
           CHROME: google-chrome
+          # WebGL for the map without a GPU: the runner image of December 2026 (20261214) gives
+          # headless Chrome none otherwise, and the map fails to load.
+          CHROME_FLAGS: --enable-unsafe-swiftshader --use-angle=swiftshader
         run: npm run e2e
       - name: Build
         run: node tools/build.mjs --out _site
