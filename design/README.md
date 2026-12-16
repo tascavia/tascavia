@@ -474,7 +474,9 @@ Never vibration, never bounces, never a swipe to change day (V5).
 
 **Light, for every phone.** A motion costs little: opacity and position are drawn by the
 phone's graphics chip, a height asks the page to be laid out at every frame. So heights
-move only where a thing opens in place, for 200 ms, and each motion is one element. On a
+move only where a thing opens in place in the page, for 200 ms, one element; a sheet never
+changes height while it moves: it takes its new shape at once and moves to it (a sheet's
+height moving stuttered on iPhones and on Android, 5.2.2). On a
 phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
 eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
 place only fades in, a page, a sheet and a message only fade; the map's drawer
@@ -497,7 +499,8 @@ Every motion of the app, in one place (the rules after it say why):
 | A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
 | The day's line (its notes) opened or closed | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
 | A group of alternatives opened or closed | its card's height, from one to the other | `--dur-expand`, `--ease` | TM6 |
-| A row of a sheet opened (another one closes) | both heights at once, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A row of a sheet opened or closed (one open at a time) | the sheet takes its new shape at once and moves to it from where its top was (its own colour under it while it moves); the row opened fades in. Taller than the screen, the row only fades in | `--dur-expand`, `--ease` | TM6 |
+| "Map" and "List" in the day's row | change as the drawer starts to move, fading in | `--dur-state` | TM10 |
 | Light (few frames) | what opens in place, a page, a sheet, a message: a fade only | `--dur-state`, `--ease` | Light |
 
 - **TM4** A tap opens the map's drawer from the day's row, gliding to the first size, the

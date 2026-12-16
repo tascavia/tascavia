@@ -10,6 +10,12 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   map as it opens and lies on its lower edge, and comes back up with it as it closes. Before,
   one dash vanished and another appeared a little higher and narrower: a small hop at the end
   of every opening and closing.
+- **"Map" and "List" change as the map starts to move**, fading in; before, "Map" came back
+  only once the map had closed, a beat late.
+- **The rows of a form open and close smoothly**, on iPhones and on Android: the day's notes,
+  plans and where you sleep, the stop's parts, passkeys and devices. The sheet no longer
+  changes height at every frame (that stuttered): it takes its new shape at once and glides
+  to it, and the row fades in. Lighter on every phone.
 
 ## 5.2.2
 

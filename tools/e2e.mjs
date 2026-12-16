@@ -604,12 +604,16 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`document.querySelector("dialog.sheet[open]").close(); await new Promise(r => setTimeout(r, 50));`);
     assert.equal(await opened(true), "stop-title", "a mouse: the name ready");
     await until("the form", `document.querySelector("dialog.sheet[open]")`);
-    // A row opened in one motion; the one opened before closes in one too (TM6).
-    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-type"]'); h.click(); return d.querySelector("#row-type").getAnimations().length;`), 1);
-    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-cost"]').click(); return [d.querySelector("#row-type").getAnimations().length, d.querySelector("#row-cost").getAnimations().length];`).then(String), "1,1");
+    // A row opened (TM6): the sheet takes its new shape at once and moves to it (a move,
+    // nothing laid out again while it moves), the row fading in; the one open before closes.
     await run(`await new Promise(r => setTimeout(r, 350));`);
+    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-type"]').click(); return d.querySelector("#row-type").getAnimations().length;`), 1, "it fades in");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open]").getAnimations().every(a => !a.effect.getKeyframes().some(k => k.height));`), true, "no height moves");
+    await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [true, false], "one row at a time");
-    await run(`document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click(); await new Promise(r => setTimeout(r, 350));`);
+    // Taller than the screen, the form scrolls inside: it does not move, the row fades in.
+    await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
+    await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
@@ -1179,6 +1183,13 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Edit day: a new title and a note, the stops untouched.
     await run(`document.querySelector("[data-day-edit]").click();`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
+    // A shorter sheet: a row opened, it takes its new shape at once and moves up to it from
+    // where its top was (a move only); closed, it moves down, its own colour under it (TM6).
+    const move = `await new Promise(r => setTimeout(r, 350)); const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-notes"]').click();
+      const a = d.getAnimations().find(a => /translateY/.test(a.effect.getKeyframes()[0].transform || "")); return a ? [a.effect.getKeyframes()[0].transform.startsWith("translateY(-"), / 0px [0-9]+px 0px 0px/.test(a.effect.getKeyframes()[0].boxShadow)] : null;`;
+    assert.deepEqual(await run(move), [false, false], "opened: from lower down");
+    assert.deepEqual(await run(move), [true, true], "closed: from higher up, filled under");
+    await run(`await new Promise(r => setTimeout(r, 350));`);
     assert.equal(await run(`return document.getElementById("day-city").value;`), "Lisboa");
     // The trip's cities as chips, the day's own pressed (DY1); the night as the day before's: nothing to offer (DY3).
     assert.deepEqual(await run(`return [...document.querySelectorAll("[data-city]")].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"));`), ["Lisboa:true", "Sintra:false", "Porto:false"]);

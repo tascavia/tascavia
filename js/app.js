@@ -2338,7 +2338,7 @@ const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
 function dayRow(i, done, total, places){
   const open = places && S.ui.mapSize > 0;
   const left = `<span class="dr-t">${esc(t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
-  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span>${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span><span class="ml-bar"></span></span>`;
+  const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span data-list="${open}">${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span><span class="ml-bar"></span></span>`;
   const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
   const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
   return `<div class="dayrow${open ? " open" : ""}"${open ? ` style="--dash:${stageOf(S.ui.mapSize)}px"` : ""}>${left}${mid}${right}${tab}</div>`;
@@ -2373,8 +2373,7 @@ function mapHeight(n){
 function markSize(){
   const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
   if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
-  const mid = $app.querySelector(".dayrow .dr-map");
-  if(mid) mid.firstElementChild.innerHTML = `${n ? LISTICON : MAPICON}${esc(t(n ? "viewList" : "viewMap"))}`;
+  markLabel(n > 0);
   if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
 }
 
@@ -2387,6 +2386,15 @@ function setMapSize(n){
   if(n === S.ui.mapSize || moving) return;
   if(!S.ui.mapSize && !openDrawer()) return;
   settle(n);
+}
+// "Map" or "List" in the row: changed as the drawer starts to move, not when it ends, and
+// fading in (a change of state, opacity only).
+function markLabel(open){
+  const el = $app.querySelector(".dayrow .dr-map > span:first-child");
+  if(!el || el.dataset.list === String(open)) return;
+  el.dataset.list = String(open);
+  el.innerHTML = `${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}`;
+  if(ms("state")) el.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
 }
 const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
 const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
@@ -2427,6 +2435,9 @@ function openDrawer(){
     const fresh = $app.querySelector(".dr-tab");
     if(tab && fresh) fresh.replaceWith(tab);
     markSize();
+    // "List" comes in as the drawer starts, as "Map" does as it closes.
+    const label = $app.querySelector(".dayrow .dr-map > span:first-child");
+    if(label && ms("state")) label.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
     if(box()) setStage(0);
   });
   if(!box()){ sizeIs(1); return false; }
@@ -2441,6 +2452,7 @@ const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("mo
 async function settle(n){
   moving = true;
   busy(true);
+  markLabel(n > 0);
   const slot = document.getElementById("live-slot");
   const was = renderAfter;   // a page drawn again was put off while a finger dragged
   if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));

@@ -4,7 +4,7 @@
 
 import { t } from "./i18n.js";
 import { esc } from "./util.js";
-import { EASE, ms, light, fold } from "./motion.js";
+import { reshape } from "./motion.js";
 
 let n = 0;
 
@@ -47,18 +47,18 @@ export function focusFirst(el){
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
-// One opening and one closing at once, each its height from one to the other (TM6); light
-// (few frames): the one opened fades in, the one closed goes at once.
+// One row open at a time: the sheet takes its new shape and moves to it, the row opened
+// fades in (js/motion.js, reshape).
 export function openRow(dlg, head){
-  dlg.querySelectorAll(".dhead[aria-controls]").forEach(h => {
-    const on = h === head, body = dlg.querySelector("#" + h.getAttribute("aria-controls"));
-    if(h.getAttribute("aria-expanded") === String(on)) return;
-    h.setAttribute("aria-expanded", String(on));
-    body.getAnimations().forEach(a => a.cancel());
-    if(on){ body.hidden = false; fold(body, 0); return; }
-    if(!ms("expand") || light()){ body.hidden = true; return; }
-    const shut = body.animate([{height: body.offsetHeight + "px", overflow: "hidden"}, {height: "0px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE, fill: "forwards"});
-    shut.finished.then(() => { body.hidden = true; shut.cancel(); }, () => {});
+  reshape(dlg, () => {
+    let shown = null;
+    dlg.querySelectorAll(".dhead[aria-controls]").forEach(h => {
+      const on = h === head, body = dlg.querySelector("#" + h.getAttribute("aria-controls"));
+      if(on && body.hidden) shown = body;
+      h.setAttribute("aria-expanded", String(on));
+      body.hidden = !on;
+    });
+    return shown;
   });
 }
 export function rowValue(dlg, k, text){
