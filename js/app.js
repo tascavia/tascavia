@@ -133,6 +133,7 @@ const S = {
   theme: document.documentElement.dataset.theme || "auto",   // set early by js/theme.js
   openStops: new Map(),   // descriptions opened or closed one by one, until the page is closed
   openGroups: new Set(),  // groups of alternatives opened ("date|plan|name"), until the page is closed
+  look: null,             // a plan or an option looked at here (G3): {rec, date, plan, opt}; never saved
   menuFor: null,          // the stop whose ⋯ menu is open
   deviceKey: "",
   useGoogle: true,        // false: always OpenStreetMap, even with a key (saves Google map loads)
@@ -807,25 +808,24 @@ function goersIn(options, groups){
 }
 const optionLabel = s => s ? [s.title, s.time ? timeText(s.time) : ""].filter(Boolean).join(", ") : t("altNone");
 
-// "Choose this" (design/README.md, P1–P2). A trip of mine only: the trip goes to this
-// option. Shared: asked, for everyone or only for me; read only or locked, only for me
-// at once. The group's own option again: my choice goes.
-// One choice at a time, each from the trip as the one before left it: a quick tap on
-// another option while the first is still being saved is never lost to it. The circle
-// moves at once (`picking`, option → the option picked in its group, until saved); of
-// several quick taps in a group, only the last is saved.
-const picking = new Map();
-let choosing = Promise.resolve();
-function pick(radio){
-  const id = radio.dataset.choose, ids = [...radio.closest('[role="radiogroup"]').querySelectorAll("[data-choose]")].map(r => r.dataset.choose);
-  for(const x of ids) picking.set(x, id);
-  for(const r of radio.closest('[role="radiogroup"]').querySelectorAll("[data-choose]")) r.setAttribute("aria-checked", String(r === radio));
-  choosing = choosing.then(async () => {
-    if(picking.get(id) !== id) return;
-    try{ await chooseHere(id); }
-    catch(e){ toast(String(e && e.message || e)); }
-    finally{ if(picking.get(id) === id){ for(const x of ids) picking.delete(x); render(); } }
-  });
+// Looking, then choosing (G3, P1–P2). A tap on an option's circle, or on a plan, shows the
+// day with it here, nothing saved or sent; "Choose" asks where it goes: a trip of mine only,
+// the trip; read only or locked, only for me at once; shared, Cancel · Only for me · For
+// everyone. The group's own again: my choice goes.
+function lookAt(change){
+  const {d} = hereList();
+  const was = lookOf(d) || {plan: null, opt: null};
+  S.look = {rec: S.rec.id, date: d.date, ...was, ...change};
+  render();
+}
+// Where a choice goes: "all", "me", or null (cancelled, or not allowed).
+async function reachOf(title, change){
+  if(!canChange()) return "me";
+  const others = await othersOnTrip();
+  if(others === null) return mayChange() ? "all" : null;
+  const r = await ask({title, text: [change, others.length ? t("altConfirmShared", {who: others.join(", ")}) : t("altConfirmSharedAnyone"), t("altOnlyMeSays")],
+    actions: [{id: "no", label: t("cancel")}, {id: "me", label: t("altOnlyMe")}, {id: "all", label: t("altForAll"), kind: "primary"}]});
+  return r === "me" || r === "all" ? r : null;
 }
 
 async function chooseHere(id){
@@ -834,16 +834,9 @@ async function chooseHere(id){
   if(!g) return;
   const options = groupsIn(list).get(g) || [], was = chosenIn(options);
   const mine = options.find(x => S.state.chosen && S.state.chosen[x.id] && x !== was) || null;
-  if(s === was){ if(mine) setMine(options, null); return; }
-  if(s === mine) return;
-  const others = await othersOnTrip();
-  if(others === null){
-    if(mayChange()) await applyEdit(tr => ({trip: chooseOption(tr, {...ref, id})}), "altChosenMsg", {g, s: s.title});
-    return;
-  }
-  const reach = !canChange() ? "me" : await ask({title: t("altConfirmTitle", {g, s: s.title}),
-    text: [`${optionLabel(was)} → ${optionLabel(s)}`, others.length ? t("altConfirmShared", {who: others.join(", ")}) : t("altConfirmSharedAnyone"), t("altOnlyMeSays")],
-    actions: [{id: "no", label: t("cancel")}, {id: "me", label: t("altOnlyMe")}, {id: "all", label: t("altForAll"), kind: "primary"}]});
+  if(s === was){ if(mine) setMine(options, null); return true; }
+  if(s === mine) return true;
+  const reach = await reachOf(t("altConfirmTitle", {g, s: s.title}), `${optionLabel(mine || was)} → ${optionLabel(s)}`);
   if(reach === "all"){
     setMine(options, null);
     await applyEdit(tr => ({trip: chooseOption(tr, {...ref, id})}), "altChosenMsg", {g, s: s.title});
@@ -851,6 +844,34 @@ async function chooseHere(id){
     setMine(options, s);
     toast(t(canChange() ? "altMineMsg" : "altMineReadOnly", {g, s: s.title}), {label: t("undo"), run: () => setMine(options, mine)});
   }
+  return !!reach;
+}
+
+// The plan looked at, for the day: only for me (my marks) or for everyone (the trip).
+async function choosePlanHere(pid){
+  const {d} = hereList();
+  const p = d.plans && d.plans.find(x => x.id === pid), goes = chosenPlan(d), mine = planOf(d);
+  if(!p) return false;
+  const setPlan = id => { const plans = {...S.state.plans}; if(id) plans[d.date] = id; else delete plans[d.date]; S.state = {...S.state, plans}; saveState(); };
+  if(p === goes){ setPlan(null); toast(t("planGoesWith", {p: p.name})); return true; }
+  const reach = await reachOf(t("planConfirmTitle", {p: p.name}), `${mine.name} → ${p.name}`);
+  if(reach === "all"){
+    setPlan(null);
+    await applyEdit(tr => ({trip: choosePlan(tr, d.date, pid)}), "planChosenMsg", {p: p.name});
+  }else if(reach === "me"){
+    setPlan(pid);
+    toast(t("planChosenMineMsg", {p: p.name}), {label: t("undo"), run: () => { setPlan(mine === goes ? null : mine.id); render(); }});
+  }
+  return !!reach;
+}
+// "Choose" on what is looked at: done, the look ends (cancelled, it stays).
+let choosing = Promise.resolve();
+function chooseLooked(fn, id){
+  choosing = choosing.then(async () => {
+    try{ if(await fn(id)) S.look = null; }
+    catch(e){ toast(String(e && e.message || e)); }
+    render();
+  });
 }
 
 // My option of a group, or none (the group's): in my marks, never in the trip.
@@ -881,16 +902,6 @@ function addAlternativeHere(id){
       const out = same ? addAlternative(tr, {...ref, id}, stop, name) : addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
     }, "altAdded", {g: groupOf(s) || name || group, s: stop.title}, "privAdded", {form: true}).catch(err => toast(String(err.message || err)))});
-}
-
-// The plan looked at, chosen for the day, for everyone.
-async function choosePlanHere(pid){
-  if(!mayChange()) return;
-  const {d} = hereList();
-  const p = d.plans && d.plans.find(x => x.id === pid), was = chosenPlan(d);
-  if(!p || p === was) return;
-  if(!(await sureForAll(t("planConfirmTitle"), `${was.name} → ${p.name}`))) return;
-  await applyEdit(tr => ({trip: choosePlan(tr, d.date, pid)}), "planChosenMsg", {p: p.name});
 }
 
 function editStop(stopId){
@@ -1116,12 +1127,18 @@ function renderStrip(r){
     sb.title = t("search");
     sb.setAttribute("aria-expanded", "false");
   }
-  // The map is pulled down from under the days (TM1), on the day itself: the row of days
+  // The map opens from the day's row (TM10), on the day itself: the row of days
   // has the whole width.
   $days.setAttribute("aria-label", t("tripDays"));
+  // The days as a calendar (TM10): the weekday and the calendar's day, the month written
+  // where it changes; the day of the trip is in the day's row. A published page with its
+  // dates hidden: the day of the trip, as before.
+  const cal = !(S.rec && S.rec.public && S.rec.public.dates === "hidden");
+  const month = iso => new Intl.DateTimeFormat(lang, {month: "short", timeZone: "UTC"}).format(new Date(iso + "T12:00:00Z")).replace(".", "");
   $days.innerHTML = `<a class="dchip info" href="#info"${r.name === "info" ? ' aria-current="page"' : ""}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
     const dp = dateParts(d.date, lang), cur = r.name === "day" && r.i === i;
-    return `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${i + 1}</span></a>`;
+    const m = cal && (i === 0 || d.date.slice(0, 7) !== tr.days[i - 1].date.slice(0, 7)) ? `<span class="dmonth" aria-hidden="true">${esc(month(d.date))}</span>` : "";
+    return m + `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? +d.date.slice(8, 10) : i + 1}</span></a>`;
   }).join("");
   const active = $days.querySelector('[aria-current="page"]');
   if(active) $days.scrollLeft = active.offsetLeft - ($days.clientWidth - active.offsetWidth) / 2;
@@ -2278,7 +2295,7 @@ function effectiveView(){
 // The day as a map (M2–M7): a stage on top of the list, which scrolls under it. The lines
 // always (M4); two controls, you and the whole day (M5); a row of zones on a day with
 // more than one. Offline, the sketch, in scale.
-function mapStage(zs, color, view, gone, paint, dayTitle = ""){
+function mapStage(zs, color, view, gone, paint){
   const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
   const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].q) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
   if(view === "live"){
@@ -2288,7 +2305,7 @@ function mapStage(zs, color, view, gone, paint, dayTitle = ""){
     const h = mapHeight(S.ui.mapSize);
     return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${h}px"><div id="live-slot" style="height:${h}px"></div>` +
       `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
-      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapGrip(dayTitle)}</section>`;
+      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapLip()}</section>`;
   }
   let o = `<section class="mapstage sketch" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><p class="off">${esc(t("offlineMap"))}</p>`;
   zs.forEach(z => {
@@ -2301,26 +2318,47 @@ function mapStage(zs, color, view, gone, paint, dayTitle = ""){
     }
     o += `<div class="zone"><div class="zhead"><span class="zname">${esc(zoneTitle(z))}</span>${zoneLink(z)}</div>${zoneSVG(z, zoneTitle(z), gone, true, paint)}</div>`;
   });
-  return o + mapGrip(dayTitle) + `</section>`;
+  return o + `</section>`;
 }
 
-// The map pulled down from under the days (TM1, TM3): closed, the day's heading's room (the
-// list does not move), half the screen, most of it; three sizes, no more. The tab under it
-// says which, and the day's title while the map covers the heading.
+// The day's row (TM10), fixed under the days: the day of the trip, or its title while the
+// map covers the heading; "Map" while it is closed; what is done of the program shown. All
+// of it is the map's tab (a button over the row): a tap opens the map, and always closes it;
+// pulled down, it opens and follows the finger. A day without places: the row, no map.
 const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
+function dayRow(i, title, done, total, places){
+  const open = places && S.ui.mapSize > 0;
+  const left = `<span class="dr-t">${esc(open ? title : t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
+  const mid = places && !open ? `<span class="dr-map" aria-hidden="true">${MAPICON}<span>${esc(t("viewMap"))}</span></span>` : `<span></span>`;
+  const right = `<span class="dr-done"><span class="sr">${esc(t("doneCount", {a: done, b: total}))}</span><span aria-hidden="true">${CHECK}${done}/${total}</span></span>`;
+  const tab = places ? `<button type="button" class="dr-tab" data-map data-size="${S.ui.mapSize}" aria-pressed="${open}" aria-label="${esc(t("mapTab", {s: t(SIZES[S.ui.mapSize])}))}"></button>` : "";
+  return `<div class="dayrow${open ? " open" : ""}">${left}${mid}${right}${tab}</div>`;
+}
+// The map's lip (TM11): a band under the map, never on it, with a dash; dragged, the map
+// follows (half, most, smaller, closed). Its touch reaches down over the list, never up over
+// the map: a tap there is the list's (passed on), only a drag is the lip's.
+function mapLip(){
+  const n = S.ui.mapSize;
+  return `<div class="maplip" data-lip role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"><span class="ml-bar"></span></div>`;
+}
+// Three sizes (TM3): the heading's room (the list does not move), half the screen, most of
+// it; the largest leaves a stop's row of the list in sight.
+const ROW_H = 44, LIP_H = 24;
 let headRoom = 0;
 function mapHeight(n){
   const vh = window.innerHeight || 700;
-  return n === 1 ? Math.max(120, headRoom || 150) : n === 2 ? Math.min(420, Math.round(vh * .42)) : Math.min(720, Math.round(vh * .7));
+  const room = vh - barBottom() - ROW_H - LIP_H - 120;
+  return n === 1 ? Math.max(120, headRoom || 150) : n === 2 ? Math.min(420, Math.round(vh * .42)) : Math.max(200, Math.min(720, Math.round(vh * .7), room));
 }
-function mapGrip(title){
-  const n = S.ui.mapSize;
-  return `<button type="button" class="mapgrip${n ? " open" : ""}" data-map data-size="${n}" aria-pressed="${n > 0}" aria-label="${esc(t("mapTab", {s: t(SIZES[n])}))}">` +
-    (n ? `<span class="mg-t">${esc(title)}</span>` : `<span class="mg-t">${MAPICON}<span>${esc(t("viewMap"))}</span></span>`) +
-    `<span class="mg-bar" aria-hidden="true"></span><span class="mg-dots" aria-hidden="true">${[1, 2, 3].map(k => `<span${k <= n ? ' class="on"' : ""}></span>`).join("")}</span></button>`;
+// The row and the lip say the size now, without drawing the page again.
+function markSize(){
+  const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
+  if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
+  if(lip){ lip.setAttribute("aria-valuenow", n); lip.setAttribute("aria-valuetext", t(SIZES[n])); }
 }
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
+const EASE = "cubic-bezier(0.2,0.8,0.2,1)";
 
 // To size `n`: opened from closed, the map drawn there and revealed downwards; closed, it
 // goes back up first (a reveal: nothing below it moves meanwhile); between sizes at once.
@@ -2328,40 +2366,108 @@ function setMapSize(n){
   n = Math.max(0, Math.min(3, n));
   const was = S.ui.mapSize;
   if(n === was) return;
-  const head = $app.querySelector(".dayhead");
-  if(was === 0 && head){ const line = $app.querySelector(".dayline"); headRoom = head.offsetHeight + (line ? line.offsetHeight + 12 : 0); }
+  measureHead();
   const box = $app.querySelector(".mapstage:not(.sketch) .mapbox");
   const done = () => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); };
   if(was === 0 || !box){
     keepReading(() => { done(); render(); });
     const b = $app.querySelector(".mapstage:not(.sketch) .mapbox");
-    if(b && ms("enter")) b.animate([{clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
+    if(b && ms("enter")) b.animate([{clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: EASE});
     refocus("[data-map]");
     return;
   }
   if(n === 0){
     const go = () => { keepReading(() => { done(); render(); }); refocus("[data-map]"); };
     if(!ms("enter")) return go();
-    box.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}).finished.then(go, go);
+    box.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], {duration: ms("enter"), easing: EASE}).finished.then(go, go);
     return;
   }
   // Between sizes, at once (M10): the stop read stays at its line, under the map's edge;
   // the map inside takes its new height and frames the day again.
   const h = mapHeight(n), slot = document.getElementById("live-slot");
   done();
-  const grip = $app.querySelector("[data-map]");
-  if(grip) grip.outerHTML = mapGrip(grip.querySelector(".mg-t") ? grip.querySelector(".mg-t").textContent : "");
+  markSize();
   keepReading(() => { box.style.setProperty("--mh", h + "px"); if(slot) slot.style.height = h + "px"; });
   if(live){ live.handle.refresh(); live.handle.fit(null); }
   refocus("[data-map]");
 }
-// The tab: a tap goes to the next size (from the third, closed); dragged down, bigger;
-// up, smaller; arrows the same.
-let gripY = null, gripStep = 0;
-document.addEventListener("pointerdown", e => { if(e.target.closest(".mapgrip")){ gripY = e.clientY; gripStep = 0; } });
-document.addEventListener("pointerup", e => { if(gripY === null) return; const d = e.clientY - gripY; gripY = null; gripStep = Math.abs(d) > 24 ? Math.sign(d) : 0; });
+// The heading's room, measured while the heading shows: the first size covers it.
+function measureHead(){
+  const head = $app.querySelector(".dayhead");
+  if(!head) return;
+  const line = $app.querySelector(".dayline");
+  headRoom = head.offsetHeight + (line ? line.offsetHeight + 12 : 0);
+}
+
+// Dragging the map's size (TM11), from the row (closed, it opens first) or the lip. The box
+// follows the finger and pushes the list down, the stop read kept at its line (M10); the
+// map is resized twice, not at every move (that made the page lag): at the start to the
+// largest size, its top kept where it was, the box clipping it; at the end to the size the
+// finger let go nearest to, framed again.
+let drag = null, dragged = false;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest && e.target.closest(".dr-tab, [data-lip]");
+  if(!el || e.button > 0) return;
+  drag = {el, id: e.pointerId, y: e.clientY, moved: false};
+});
+document.addEventListener("pointermove", e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const dy = e.clientY - drag.y;
+  if(!drag.moved){
+    if(Math.abs(dy) < 10) return;
+    drag.moved = true;
+    if(!startDrag(dy)){ drag = null; return; }
+  }
+  drag.dy = dy;
+  if(!drag.frame) drag.frame = requestAnimationFrame(() => { if(drag){ drag.frame = 0; moveDrag(drag.dy); } });
+});
+document.addEventListener("pointerup", e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if(d.frame) cancelAnimationFrame(d.frame);
+  if(d.moved){ dragged = true; setTimeout(() => { dragged = false; }, 400); endDrag(d); return; }
+  if(d.el.matches("[data-lip]")) passTap(d.el, e.clientX, e.clientY);
+});
+document.addEventListener("pointercancel", e => { if(drag && e.pointerId === drag.id){ const d = drag; drag = null; if(d.moved) endDrag(d); } });
+
+function startDrag(dy){
+  if($app.querySelector(".mapstage.sketch")) return false;   // the sketch has one size
+  if(!S.ui.mapSize){
+    measureHead();
+    keepReading(() => { S.ui.mapSize = 1; S.ui.mapOpen = true; render(); });
+  }
+  const box = $app.querySelector(".mapstage .mapbox"), slot = document.getElementById("live-slot");
+  if(!box || !slot) return false;
+  const H = mapHeight(3), was = slot.offsetHeight;
+  drag.box = box; drag.h0 = box.offsetHeight; drag.base = dy; drag.max = H;
+  slot.style.height = H + "px";
+  if(live) live.handle.stretch(H - was);
+  return true;
+}
+function moveDrag(dy){
+  const h = Math.max(0, Math.min(drag.max, drag.h0 + dy - drag.base));
+  drag.h = h;
+  keepReading(() => drag.box.style.setProperty("--mh", h + "px"));
+}
+function endDrag(d){
+  const h = d.h === undefined ? d.h0 : d.h;
+  const sizes = [0, 1, 2, 3].map(n => n ? mapHeight(n) : 0);
+  const n = sizes.reduce((b, v, k) => Math.abs(v - h) < Math.abs(sizes[b] - h) ? k : b, 0);
+  keepReading(() => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); render(); });
+  if(n && live){ live.handle.refresh(); live.handle.fit(null); }
+  refocus(n ? "[data-lip]" : ".dr-tab");
+}
+// A tap on the lip's reach over the list is the list's: passed to what is under the finger.
+function passTap(lip, x, y){
+  const r = lip.getBoundingClientRect();
+  if(y <= r.bottom) return;   // on the lip itself: nothing
+  lip.style.pointerEvents = "none";
+  const under = document.elementFromPoint(x, y);
+  lip.style.pointerEvents = "";
+  if(under && !lip.contains(under)) under.click();
+}
 document.addEventListener("keydown", e => {
-  if(!e.target.closest || !e.target.closest(".mapgrip")) return;
+  if(!e.target.closest || !e.target.closest(".dr-tab, [data-lip]")) return;
   if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); setMapSize(S.ui.mapSize + (e.key === "ArrowDown" ? 1 : -1)); }
 });
 
@@ -2369,7 +2475,7 @@ document.addEventListener("keydown", e => {
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
 function keepReading(change){
-  const line = () => { const st = $app.querySelector(".mapstage:not(.sketch)"); return st ? st.getBoundingClientRect().bottom : barBottom(); };
+  const line = () => { const st = $app.querySelector(".mapstage:not(.sketch)") || $app.querySelector(".dayrow"); return st ? st.getBoundingClientRect().bottom : barBottom(); };
   const stops = () => [...$app.querySelectorAll(".stops > li")];
   const from = line(), i = scrollTop() > 0 ? stops().findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
   const gap = i >= 0 ? stops()[i].getBoundingClientRect().top - from : 0;
@@ -2502,7 +2608,7 @@ function costItems(tr){
   tr.days.forEach((d, i) => {
     const plan = planShown(d);
     // What the day goes through: the chosen option of each group (js/choices.js).
-    programOf(mineIn(plan ? plan.stops : d.stops)).forEach((s, k) => {
+    programOf(mineIn(plan ? plan.stops : d.stops, d)).forEach((s, k) => {
       const key = stopKey(d, plan ? plan.id : null, s, k);
       const done = !!S.state.done[key];
       ticked.set(d.date + "|" + s.id, done);
@@ -2590,9 +2696,21 @@ function dayTotal(items){
 
 
 // The plan a day is shown with: the one looked at on this phone, else the trip's chosen one.
-const planShown = d => d.plans ? (d.plans.find(p => p.id === S.state.plans[d.date]) || chosenPlan(d)) : null;
+const planOf = d => d.plans ? (d.plans.find(p => p.id === S.state.plans[d.date]) || chosenPlan(d)) : null;
+// What is looked at here (G3): a plan or an option shown in the day, on this phone only and
+// until another day; never saved, never sent; "Choose" makes it the day's.
+const lookOf = d => S.look && S.rec && S.look.rec === S.rec.id && S.look.date === d.date ? S.look : null;
+const planShown = d => d.plans ? (lookOf(d) && d.plans.find(p => p.id === lookOf(d).plan)) || planOf(d) : null;
 // A list of the day as I see it: with the options I chose only for me (js/choices.js).
-const mineIn = stops => withMine(stops, new Set(Object.keys(S.state.chosen || {})));
+// The day's options as I go (mine, or the group's), and, given the day, the one looked at
+// in place of its group's: `looking`, and the one it stands in for `going`.
+const mineIn = (stops, d) => {
+  const mine = withMine(stops, new Set(Object.keys(S.state.chosen || {})));
+  const lk = d && lookOf(d), o = lk && lk.opt && mine.find(s => s.id === lk.opt);
+  if(!o || o.chosen === true) return mine;
+  const g = groupOf(o);
+  return mine.map(s => groupOf(s) !== g ? s : s === o ? {...s, chosen: true, looking: true} : s.chosen === true ? {...s, chosen: false, going: true} : s);
+};
 
 // Whether the open trip can be changed here: not locked, not someone else's page, not
 // shared with this account to read only.
@@ -2608,6 +2726,8 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
   const dayIndex = trip().days.indexOf(day);
   const skippedAt = j => { const k = stopKey(day, planId, list[j], j); return !S.state.done[k] && !!S.state.skipped[k]; };
   const change = canChange();
+  // Looking at a plan I do not go with (G3): its stops are not ticked nor skipped.
+  const quiet = planShown(day) !== planOf(day);
   // i: its place in `list` (-1 for an option the day does not go to); opt.slot: the
   // place it would take, for Directions.
   const stopEl = (s, i, opt = {}, tag = "li") => {
@@ -2615,7 +2735,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const isDone = !!S.state.done[id], isSkipped = !isDone && !!S.state.skipped[id];
     const isNext = i >= 0 && i === now.next;
     // The next stop of today is open, unless the traveller closed it (R14).
-    const open = S.openStops.has(id) ? S.openStops.get(id) : (S.ui.expandAll || isNext);
+    const open = S.openStops.has(id) ? S.openStops.get(id) : (S.ui.expandAll || isNext || !!s.looking);
     const compact = now.today && isDone && !open;
     const past = now.today && i >= 0 && (now.next < 0 || i < now.next);
     const q = placeQuery(s);
@@ -2626,7 +2746,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // stop without a position, which finds it (P1).
     const kind = TYPES.includes(s.type) ? t("type_" + s.type) : "";
     const rail = opt.choose !== undefined
-      ? `<button type="button" class="rd" role="radio" aria-checked="${opt.choose}" data-choose="${esc(s.id)}" aria-label="${esc(t("altChoose") + " " + s.title)}"></button>`
+      ? `<button type="button" class="rd" role="radio" aria-checked="${opt.choose}" data-choose="${esc(s.id)}" aria-label="${esc(t("altLook", {s: s.title}))}"></button>`
       : s.lat !== undefined && i >= 0
       ? `<span class="nb" data-pin="${i}" style="--pf:${paint.stop(s.type, i)}" role="img" aria-label="${esc(t("stopNumber", {n: i + 1}) + (kind ? ", " + kind : ""))}">${i + 1}</span>`
       : s.lat === undefined && change && s.id ? `<button type="button" class="nopos-sign" data-find-pos="${esc(s.id)}" aria-label="${esc(t("noPosFind", {s: s.title}) + (kind ? ", " + kind : ""))}" title="${esc(t("noPosTag"))}">${NO_POS}</button>`
@@ -2656,7 +2776,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
       const changes = [
         s.id ? `<button type="button" data-edit="${esc(s.id)}">${EDIT}${esc(t("editStop"))}</button>` : "",
         // An option is not in the day's program: nothing to skip.
-        isDone || opt.choose !== undefined ? "" : `<button type="button" data-skip="${esc(id)}" aria-pressed="${isSkipped}">${SKIP}${esc(t(isSkipped ? "unskip" : "skip"))}</button>`,
+        isDone || quiet || opt.choose !== undefined ? "" : `<button type="button" data-skip="${esc(id)}" aria-pressed="${isSkipped}">${SKIP}${esc(t(isSkipped ? "unskip" : "skip"))}</button>`,
         s.id && change && !opt.group ? `<button type="button" data-alt-add="${esc(s.id)}">${esc(t("altAdd"))}</button>` : ""
       ].filter(Boolean);
       more = `<div class="xpand" id="${mid}">` +
@@ -2671,7 +2791,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const gm = S.rec.group && S.rec.group.marks, gby = gm && (isDone ? gm.done[id] : isSkipped ? gm.skipped[id] : null);
     // An option: who goes there, of those who show it (G2, G7).
     const by = opt.goers || (gby && gby.by && (!S.account || gby.by !== S.account.handle) ? gby.by : "");
-    const tick = opt.choose !== undefined ? "" : `<button class="tick" type="button" data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
+    const tick = opt.choose !== undefined ? "" : `<button class="tick" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
     return `<${tag} class="${cls}"><div class="rail">${rail}</div><div class="body">${when}${name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${tick}</${tag}>`;
   };
@@ -2702,9 +2822,10 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const theirs = options.find(o => o.theirs);
     // Who goes where, of those who show it (G2, G7).
     const goers = goersIn(options, theirs || (chosen && !chosen.mine ? chosen : null)), at_ = o => goers.get(o) || [];
-    const mark = o => o.mine ? youMark(at_(o)) : o.theirs ? `<span class="gtag">${esc(t("altTheirs"))}</span>` : "";
+    const mark = o => o.looking ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>`
+      : o.going ? `<span class="gtag">${CHECK}${esc(t("altChosen"))}</span>` : o.mine ? youMark(at_(o)) : o.theirs ? `<span class="gtag">${esc(t("altTheirs"))}</span>` : "";
     const elsewhere = chosen && !chosen.mine ? options.filter(o => o !== chosen).flatMap(at_) : [];
-    const key = `${day.date}|${planId || ""}|${g}`, opened = S.openGroups.has(key);
+    const key = `${day.date}|${planId || ""}|${g}`, opened = S.openGroups.has(key) || options.some(o => o.looking);
     // Where the group sits in the day: the chosen option's place, or the next stop's.
     const at = all.indexOf(s), nx = list.findIndex(x => all.indexOf(x) > at), slot = chosen ? list.indexOf(chosen) : nx < 0 ? list.length : nx;
     const gid = "grp-" + (++uid);
@@ -2714,7 +2835,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
-      stopEl(o, -1, {group: g, choose: picking.has(o.id) ? picking.get(o.id) === o.id : o === chosen, mark: mark(o) + (o.mine ? "" : whoCircles(at_(o))), goers: at_(o).join(", ")}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
+      stopEl(o, -1, {group: g, choose: o === chosen, mark: mark(o) + (o.mine ? "" : whoCircles(at_(o))), goers: at_(o).join(", ")}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
@@ -2789,6 +2910,16 @@ function fitHeadline(){
 
 // The day's line ends at the last stop's sign (R15): a group last in the day ends it at
 // its last option's circle, or at its chosen stop's number, measured once drawn.
+// The day's plans in one row (G3): the one shown in sight, a fade where the row goes on.
+function markPlans(center){
+  const sg = $app.querySelector(".plans .seg");
+  if(!sg) return;
+  const on = sg.querySelector('[aria-pressed="true"]'), max = sg.scrollWidth - sg.clientWidth;
+  if(center && on && max > 0) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2;
+  sg.classList.toggle("more-l", sg.scrollLeft > 2);
+  sg.classList.toggle("more-r", sg.scrollLeft < max - 2);
+}
+document.addEventListener("scroll", e => { if(e.target.matches && e.target.matches(".plans .seg")) markPlans(false); }, true);
 function markTail(){
   for(const g of document.querySelectorAll(".stops > .group:last-child")){
     const signs = g.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd");
@@ -2806,7 +2937,7 @@ function renderDay(i){
   const prev = tr.days[i - 1], next = tr.days[i + 1];
   const plan = planShown(d);
   // Every stop of the list (options too), and what the day goes through (js/choices.js).
-  const all = mineIn(plan ? plan.stops : d.stops), list = programOf(all);
+  const all = mineIn(plan ? plan.stops : d.stops, d), list = programOf(all);
   const pid = plan ? plan.id : null;
   const keys = list.map((s, k) => stopKey(d, pid, s, k));
   const doneCount = keys.filter(k => S.state.done[k]).length;
@@ -2854,36 +2985,34 @@ function renderDay(i){
   const cityLine = city ? `<span class="cityp" style="--c:${cityVar(prev && from ? prev.city : city)}">${esc(from || city)}</span>${from ? ` → <span class="cityp" style="--c:${color}">${esc(city)}</span>` : ""}` : "";
   let html = `
   <header class="dayhead" style="--c:${color}">
-    <p class="dmeta">${esc(t("day"))} ${i + 1}${i === ti ? " · " + esc(t("today")) : ""} · ${esc(dp.long)}</p>
     <h1>${esc(d.title || city || dp.long)}</h1>
     <p class="dsub">${cityLine}${light ? `<span class="sun" role="img" aria-label="${esc(t("sunTimes", {r: hhmm(light.sunrise), s: hhmm(light.sunset)}))}">${partSign("midday")}${hhmm(light.sunrise)}–${hhmm(light.sunset)}</span>` : ""}${wxHead}</p>
-    <p class="dsub">${stay ? `<span>${esc(t("night"))} · <b>${esc(stay.name)}</b>${typeof d.stay === "object" ? ` <a class="maplink" href="${esc(mapsUrl(stay.address || stay.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : ""}</span>` : ""}<span class="progress">${esc(t("doneCount", {a: doneCount, b: list.length}))}${skipCount ? " · " + esc(skipCount === 1 ? t("skippedOne") : t("skippedCount", {n: skipCount})) : ""}${dayTotal(costsToday)}</span></p>
+    <p class="dsub">${stay ? `<span>${esc(t("night"))} · <b>${esc(stay.name)}</b>${typeof d.stay === "object" ? ` <a class="maplink" href="${esc(mapsUrl(stay.address || stay.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : ""}</span>` : ""}<span class="progress">${[skipCount ? esc(skipCount === 1 ? t("skippedOne") : t("skippedCount", {n: skipCount})) : "", dayTotal(costsToday).replace(/^ · /, "")].filter(Boolean).join(" · ")}</span></p>
   </header>`;
 
   let wanted = null;
   // The day as a map (M2): the map takes the heading's place, the list scrolls under it.
   const mapMode = S.ui.mapSize > 0 && zs.length > 0;
+  const row = dayRow(i, d.title || city || dp.long, doneCount, list.length, zs.length > 0);
   if(mapMode){
-    html = mapStage(zs, color, view, gone, paint, `${t("day")} ${i + 1} · ${d.title || city || dp.long}`);
+    html = row + mapStage(zs, color, view, gone, paint);
     // Skipping a stop changes the route: the map is drawn again.
     const skippedNow = list.map((s, k) => isSkipped(k) ? k : -1).filter(k => k >= 0).join(",");
     // The lines are not in the key: hiding them keeps the map, its zoom and its place.
-    if(view === "live") wanted = {key: [S.rec.id, S.rec.trip.version.id, i, pid || "", googleKey(), lang, skippedNow].join("|"), zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
+    if(view === "live") wanted = {key: [S.rec.id, S.rec.trip.version.id, i, pid || "", list.map(s => s.id).join(","), googleKey(), lang, skippedNow].join("|"), zones: zs, color: mapColor(d.city), gone, paint: painter(mapColor(d.city), parts)};
   }
-  if(!mapMode){
-    html += dayLine(d, pid, list, all);
-    // Closed: the tab under the days, to pull the map down (a day with places only).
-    if(zs.length) html = mapGrip("") + html;
-  }
+  if(!mapMode) html = row + html + dayLine(d, pid, list, all);
   if(d.plans){
     // Who goes with each plan, of those who show it (G2): theirs, or the day's.
-    const goes = chosenPlan(d), shown = (S.rec.group && S.rec.group.shown) || [];
+    const goes = chosenPlan(d), mine = planOf(d), shown = (S.rec.group && S.rec.group.shown) || [];
     const on = p => shown.filter(x => (x.plans[d.date] || goes.id) === p.id).map(x => x.handle);
-    html += `<div class="seg" role="group" aria-label="${esc(t("choosePlan"))}">` + d.plans.map(p =>
-      `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}">${esc(p.name)}${whoCircles(on(p))}</button>`).join("") + `</div>`;
-    // Another plan than the one the day goes with: mine, on all my phones (P4); it can be
-    // chosen for everyone by who can edit.
-    if(plan !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span>${canChange() ? `<button type="button" class="btn small" data-plan-choose="${esc(pid)}">${esc(t("planChooseAll", {p: plan.name}))}</button>` : ""}</p>`;
+    // One row, sideways when long: the plan I go with checked, the one looked at outlined,
+    // "Choose" at the row's end while looking (G3).
+    html += `<div class="plans"><div class="seg" role="group" aria-label="${esc(t("choosePlan"))}">` + d.plans.map(p =>
+      `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}"${p === plan && plan !== mine ? ' class="looked"' : ""}>${esc(p.name)}${p === mine ? `<span class="ck" role="img" aria-label="${esc(t("altChosen"))}">${CHECK}</span>` : ""}${whoCircles(on(p))}</button>`).join("") + `</div>` +
+      (plan !== mine ? `<button type="button" class="btn small primary" data-plan-choose="${esc(pid)}">${esc(t("altChoose"))}</button>` : "") + `</div>`;
+    // Mine only for me (P4): the group's plan said quietly.
+    if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
   html += stopsHTML(d, pid, list, light ? parts : null, paint, all, now);
   // Adding is always the last row (R3, V2): a new stop, or what a chat wrote.
@@ -2893,7 +3022,7 @@ function renderDay(i){
   // The next stop's bar (V3): its number, its name, how long until it, Directions from
   // where the traveller is (no origin: the phone's position).
   let bar = "";
-  if(now.today && now.next >= 0){
+  if(now.today && now.next >= 0 && !lookOf(d)){
     const s = list[now.next], m = minutesOf(s.time, dayLight), q = placeQuery(s);
     const when = m !== null && m >= now.min ? t("nextIn", {m: m - now.min}) : t("nextLabel");
     bar = `<button type="button" class="nb-t" data-to-next><span class="nb" style="--pf:${paint.stop(s.type, now.next)}" aria-hidden="true">${s.lat !== undefined ? now.next + 1 : ""}</span><span class="nb-tx"><small>${esc(when)}</small><b>${esc(s.title)}</b>${s.time ? `<small>${esc(timeText(s.time))}</small>` : ""}</span></button>` +
@@ -3013,7 +3142,8 @@ let revealing = null;
 function goToResult(r){
   if(!r) return;
   const tr = trip(), d = tr.days[r.dayIndex];
-  if(r.planId && S.state.plans[d.date] !== r.planId){ S.state.plans[d.date] = r.planId; saveState(); }
+  // A result in another plan: looked at, not chosen (G3).
+  if(r.planId && planOf(d).id !== r.planId) S.look = {rec: S.rec.id, date: d.date, plan: r.planId, opt: null};
   if(r.kind === "note"){
     S.state.notesOpen = true; saveState();
     revealing = ".dayline";
@@ -3080,6 +3210,7 @@ function render(){
   watchNext();
   syncLive(wanted);
   markTail();
+  markPlans(true);
   fitHeadline();
   $app.style.minHeight = "";
   if(scrollTop() !== y) scrollToY(y);
@@ -3134,17 +3265,22 @@ $app.addEventListener("click", e => {
   const group = e.target.closest("[data-group]");
   if(group){
     const k = group.dataset.group;
-    if(S.openGroups.has(k)) S.openGroups.delete(k); else S.openGroups.add(k);
+    // Closed while one of its options is looked at: back to the one chosen.
+    const looked = S.look && S.look.opt && group.closest(".group.open");
+    if(looked) S.look = {...S.look, opt: null};
+    if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
     render();
     refocus(`[data-group="${CSS.escape(k)}"]`);
     return;
   }
   const choose = e.target.closest("[data-choose]");
-  if(choose){ pick(choose); return; }
+  if(choose){ lookAt({opt: choose.dataset.choose}); refocus(`[data-choose="${CSS.escape(choose.dataset.choose)}"]`); return; }
+  const lookChoose = e.target.closest("[data-look-choose]");
+  if(lookChoose){ chooseLooked(chooseHere, lookChoose.dataset.lookChoose); return; }
   const altAdd = e.target.closest("[data-alt-add]");
   if(altAdd){ S.menuFor = null; render(); addAlternativeHere(altAdd.dataset.altAdd); return; }
   const planAll = e.target.closest("[data-plan-choose]");
-  if(planAll){ choosePlanHere(planAll.dataset.planChoose); return; }
+  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose); return; }
   const tick = e.target.closest("[data-tick]");
   if(tick){
     const id = tick.dataset.tick;
@@ -3153,9 +3289,13 @@ $app.addEventListener("click", e => {
     saveState();
     render();
     refocus(`[data-tick="${CSS.escape(id)}"]`);
-    // Ticked: its sign pops (TM7).
-    const now = S.state.done[id] && ms("expand") && $app.querySelector(`[data-tick="${CSS.escape(id)}"] svg`);
-    if(now) now.animate([{transform: "scale(.6)"}, {transform: "scale(1.15)", offset: .6}, {transform: "scale(1)"}], {duration: ms("expand"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
+    // Ticked: the whole circle pops and a ring goes out of it (TM7).
+    const now = S.state.done[id] && ms("enter") && $app.querySelector(`[data-tick="${CSS.escape(id)}"]`);
+    if(now){
+      now.animate([{transform: "scale(.7)"}, {transform: "scale(1.18)", offset: .55}, {transform: "scale(1)"}], {duration: ms("enter"), easing: EASE});
+      now.classList.add("ring");
+      setTimeout(() => now.classList.remove("ring"), ms("enter"));
+    }
     return;
   }
   const skip = e.target.closest("[data-skip]");
@@ -3265,8 +3405,8 @@ $app.addEventListener("click", e => {
   const findPos = e.target.closest("[data-find-pos]");
   if(findPos){ findPositions(findPos.dataset.findPos || null); return; }
   if(e.target.closest("[data-map]")){
-    const step = gripStep; gripStep = 0;
-    setMapSize(step ? S.ui.mapSize + step : S.ui.mapSize === 3 ? 0 : S.ui.mapSize + 1);
+    // A tap opens, and always closes (TM10); a drag was handled as it went.
+    if(!dragged) setMapSize(S.ui.mapSize ? 0 : 1);
     return;
   }
   // The lines between the stops on both maps: shown or hidden, remembered.
@@ -3292,9 +3432,8 @@ $app.addEventListener("click", e => {
   if(plan){
     const r = route();
     if(r.name !== "day") return;
-    S.state.plans[trip().days[r.i].date] = plan.dataset.plan;
-    saveState();
-    render();
+    const mine = planOf(trip().days[r.i]);
+    lookAt({plan: plan.dataset.plan === mine.id ? null : plan.dataset.plan, opt: null});
     refocus(`[data-plan="${CSS.escape(plan.dataset.plan)}"]`);
     return;
   }
@@ -3426,11 +3565,11 @@ function toggleStop(id){
     render();
     refocus(`[data-open="${CSS.escape(id)}"]`);
     const x = opening && ms("expand") && card() && card().querySelector(".xpand");
-    if(x){ const h = x.offsetHeight; x.animate([{height: "0px", opacity: 0, overflow: "hidden"}, {height: h + "px", opacity: 1, overflow: "hidden"}], {duration: ms("expand"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}); }
+    if(x){ const h = x.offsetHeight; x.animate([{height: "0px", opacity: 0, overflow: "hidden"}, {height: h + "px", opacity: 1, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}); }
   };
   if(!opening && xp && ms("expand")){
     const h = xp.offsetHeight;
-    xp.animate([{height: h + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: "cubic-bezier(0.2,0.8,0.2,1)"}).finished.then(draw, draw);
+    xp.animate([{height: h + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}).finished.then(draw, draw);
   }else draw();
 }
 
@@ -3526,11 +3665,19 @@ window.addEventListener("hashchange", () => {
   // (TM8), on every phone; with less motion, at once only.
   const to = route(), from = lastRoute;
   lastRoute = to;
+  // What was looked at lasts while on its day (G3).
+  if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
   render();
   if(!reveal() && !goToNow()) scrollToY(0);
-  if(ms("enter") && from && from.name === "day" && to.name === "day" && from.i !== to.i)
-    // Revealed from its side, never moved: nothing wider than the screen meanwhile.
-    $app.animate([{opacity: 0, clipPath: to.i > from.i ? "inset(0 0 0 16%)" : "inset(0 16% 0 0)"}, {opacity: 1, clipPath: "inset(0 0 0 0)"}], {duration: ms("enter"), easing: "cubic-bezier(0.2,0.8,0.2,1)"});
+  // Revealed, never moved (nothing wider than the screen meanwhile): a day, or Info (the
+  // first of the days), from its side; Trips and You rising a little; back from them, faded.
+  const at = r => r.name === "info" ? -1 : r.name === "day" ? r.i : null;
+  const a = from && at(from), b = at(to), far = r => r.name === "trips" || r.name === "me";
+  const frames = !ms("enter") || !from ? null
+    : a !== null && b !== null && a !== b ? [{opacity: 0, clipPath: b > a ? "inset(0 0 0 16%)" : "inset(0 16% 0 0)"}, {opacity: 1, clipPath: "inset(0 0 0 0)"}]
+    : far(to) && !far(from) ? [{opacity: 0, clipPath: "inset(8% 0 0 0)"}, {opacity: 1, clipPath: "inset(0 0 0 0)"}]
+    : far(from) && !far(to) ? [{opacity: 0}, {opacity: 1}] : null;
+  if(frames) $app.animate(frames, {duration: ms("enter"), easing: EASE});
 });
 let lastRoute = null;
 // A tap outside the app's content (the strip of days, the + button) closes the menu.

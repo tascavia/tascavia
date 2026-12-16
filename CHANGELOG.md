@@ -20,16 +20,25 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   of its own ("To send", "New changes", "Updated 3 days ago").
 - **Faster**: after a change only the trips with something to send go, four at a time;
   before, every trip, one after the other.
-- **The map is pulled down from under the days**: a tab under the row of days, always in
-  the same place, within reach of a thumb; no more List | Map at the end of the bar (the
-  days have the whole row). Three sizes, fixed: the first takes the day's heading's room
-  and the list does not move, then half the screen, then most of it; a tap goes to the
-  next, a drag down or up does too. Open, the tab says the day's title, which the map
-  covers. "Larger map" is gone.
+- **The days are a calendar**: the bar of days says the weekday and the calendar's day
+  (Sat 15), the month where it changes; the day's heading no longer repeats it.
+- **One row under the days, and the map in it**: on a day, a thin row that stays put while
+  you scroll: "Day 2 of 5", "Map" and what is done ("✓ 2/6", of what you are looking at).
+  A tap on it opens the map, and always closes it; pull it down and the map follows. Open,
+  the row says the day's title, and under the map a lip with a dash makes it bigger or
+  smaller as you drag (three sizes: the heading's room, half the screen, most of it), the
+  stop you were reading kept at its line. The lip is never on the map, so its pins, chips
+  and credits keep their taps. No more List | Map at the end of the bar.
+- **Look before you choose**: a tap on another plan of the day, or on an option's circle,
+  shows the day with it (the stops, the numbers, the line on the map, what is done) on this
+  phone only: nothing is saved or sent. "Choose" makes it the day's, asking on a shared trip
+  whether only for you or for everyone; another day, and it is back as chosen. Looking at a
+  plan no longer tells the group you go with it. Choosing an option only for you now
+  redraws the map's line too.
 - **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
-  unfolds what it has to say, a tick pops, another day slides in from its side, a message
-  rises; short (at most 280 ms) and never in the way. With Reduce motion everything is at
-  once, as before.
+  unfolds what it has to say, a tick pops with a ring, another day (and Info) comes in
+  from its side, Trips and You rise into place, a message rises; short (at most 280 ms)
+  and never in the way. With Reduce motion everything is at once, as before.
 - **A day's plans can be renamed**: the day's form has their names ("Plans").
 
 ## 5.1.0
