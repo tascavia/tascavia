@@ -43,3 +43,27 @@ export function fold(el, h0){
   if(h0 === h1) return null;
   return el.animate([{height: h0 + "px", overflow: "hidden"}, {height: h1 + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
 }
+
+/**
+ * A sheet that changes height (a row opened or closed, TM6): its new shape at once, then it
+ * moves from where its top was to where it is; what opened fades in. A move and a fade,
+ * drawn by the graphics chip: nothing laid out again while it moves (a height that changes
+ * at every frame made a sheet stutter on an iPhone). Only a sheet at the bottom of the
+ * screen moves (a phone); in the middle (a wide screen), scrolling inside, or light, the
+ * part opened only fades in.
+ * @param change the change itself; returns what it opened, if anything
+ */
+export function reshape(dlg, change){
+  const r0 = dlg.getBoundingClientRect();
+  const shown = change();
+  if(!ms("expand")) return;
+  watch();
+  if(shown) shown.animate([{opacity: 0}, {opacity: 1}], {duration: ms(slow ? "state" : "expand"), easing: EASE});
+  const r1 = dlg.getBoundingClientRect(), dy = Math.round(r0.top - r1.top);
+  if(slow || !dy || Math.abs(r1.bottom - innerHeight) > 2) return;
+  // Shorter, it starts where its top was: the strip under it is filled with its own colour
+  // (a shadow, the sheet's copy below it), never the page showing through.
+  const cs = getComputedStyle(dlg), own = cs.boxShadow === "none" ? [] : [cs.boxShadow];
+  const shadow = (dy < 0 ? [...own, `0 ${-dy}px 0 0 ${cs.backgroundColor}`] : own).join(", ") || "none";
+  dlg.animate([{transform: `translateY(${dy}px)`, boxShadow: shadow}, {transform: "none", boxShadow: shadow}], {duration: ms("expand"), easing: EASE});
+}
