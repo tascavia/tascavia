@@ -337,11 +337,12 @@ await withApp(async ({run, until, reload, blocked}) => {
     const lines = `+(document.querySelector(".live .canvas") || {dataset: {}}).dataset.legs`;
     await until("the lines", `${lines} > 0 && document.querySelectorAll(".live .pin").length === 5`);
     assert.deepEqual(await run(`return [...document.querySelectorAll(".mctl button")].map(b => b.getAttribute("aria-label"));`), ["My position"]);
-    // The day's row is the map's tab (TM10): open, the day's title and what is done, the size
-    // said; the lip under the map (TM11), never on it. Closed: the day of the trip and "Map".
+    // The day's row is the map's tab (TM10): the day of the trip, "List" while the map is
+    // open and "Map" with its dash while shut, the size said; the lip under the map (TM11).
     assert.equal(await count("#view-toggle"), 0);
     const row = `const r = document.querySelector(".dayrow"); return [r.querySelector("[data-map]").getAttribute("aria-label"), r.querySelector(".dr-t").textContent, r.querySelector(".dr-map") ? r.querySelector(".dr-map").textContent : "", r.querySelector(".dr-done .sr").textContent];`;
-    assert.deepEqual(await run(row), ["The map: half", "Baixa and Alfama on foot", "", "3/6 done"]);
+    assert.deepEqual(await run(row), ["The map: half", "Day 1 of 4", "List", "3/6 done"]);
+    assert.equal(await count(".dayrow .dr-map .ml-bar"), 0, "open, the dash is the lip's");
     assert.equal(await run(`const l = document.querySelector("[data-lip]"), m = document.querySelector(".mapbox"); return l.getAttribute("aria-valuetext") + " " + (l.getBoundingClientRect().top >= m.getBoundingClientRect().bottom - 1);`), "half true");
     await mapTo(0);
     assert.deepEqual(await run(row), ["The map: closed", "Day 1 of 4", "Map", "3/6 done"]);
@@ -1286,9 +1287,15 @@ await withApp(async ({run, until, reload, blocked}) => {
     const castelo = saved.days[0].stops.find(s => s.id === ID("castelo")), se = saved.days[0].stops.find(s => s.id === ID("se"));
     assert.deepEqual([castelo.cost, castelo.currency, se.cost, se.currency], [40, "USD", 10, undefined], "a cost in the trip's currency has no currency of its own");
     // Info: what the trip costs, folded at the end; open, a summary or a receipt, in a currency to pick.
-    await run(`location.hash = "#info";`);
+    // Info is left of the days: it comes from the left (TM8); another day comes at once.
+    assert.equal(await run(`location.hash = "#info"; await new Promise(r => setTimeout(r, 30)); const a = document.querySelector("#app > *").getAnimations(); return a.length === 1 && String(a[0].effect.getKeyframes()[0].transform).startsWith("translate(-");`), true, "Info from its side");
     await until("info", `document.querySelector("[data-costs]")`);
     assert.equal(await run(`const all = [...document.querySelectorAll("#app > section, #app > details")]; return all[all.length - 1].matches("[data-costs]") && !document.querySelector("[data-costs]").open;`), true);
+    // Unfolded in one motion (TM6); folded the same, then unfolded again.
+    assert.equal(await run(`document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs] .costsbody").getAnimations().length;`), 1);
+    await until("the summary", `document.querySelector(".chero")`);
+    await run(`document.querySelector("[data-costs] summary").click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await run(`return document.querySelector("[data-costs]").open;`), false, "folded");
     await run(`document.querySelector("[data-costs] summary").click();`);
     await until("the summary", `document.querySelector(".chero")`);
     await run(`document.querySelector('[data-cost-cur="EUR"]').click();`);

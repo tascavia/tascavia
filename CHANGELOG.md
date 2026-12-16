@@ -23,7 +23,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **The days are a calendar**: the bar of days says the weekday and the calendar's day
   (Sat 15), the month where it changes; the day's heading no longer repeats it.
 - **One row under the days, and the map in it**: on a day, a thin row that stays put while
-  you scroll: "Day 2 of 5", "Map" and what is done ("✓ 2/6", of what you are looking at).
+  you scroll: "Day 2 of 5", "Map" (or "List" while the map is open) and what is done ("✓ 2/6",
+  of what you are looking at).
   The map is a drawer under it: a tap opens it, and always closes it, gliding; pull the row
   down, or the lip under the map, and the map follows your finger both ways, pushing the
   heading and the list (the stop you were reading kept at its line). Let go and it glides to
@@ -42,9 +43,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   number in its circle, and the number moves to the one you look at. Choosing an option
   only for you now redraws the map's line too.
 - **Motion that says what happened**: the map unfolds and folds back, a sheet rises, a stop
-  unfolds and folds in one motion, a tick pops with a ring, a message rises; short (at most
-  280 ms) and never in the way. Another day or page is drawn at once. With Reduce motion
-  everything is at once, as before.
+  (and what the trip costs, in Info) unfolds and folds in one motion, a tick pops with a
+  ring, a message rises. The pages have places: Trips comes from above, Info from the left,
+  You from the right, and back to the day from the other side; another day is drawn at
+  once. Short (at most 280 ms) and never in the way. With Reduce motion everything is at
+  once, as before.
 - **A day's plans can be renamed**: the day's form has their names ("Plans").
 
 ## 5.1.0

@@ -293,8 +293,10 @@ async function drawOsm(canvas, onPick){
   };
   // The canvas `dh` taller below (TM11): resized keeping its centre, then moved so that its
   // top stays where it was.
-  const stretch = dh => { map.resize(); map.panBy([0, dh / 2], {animate: false}); };
-  return {draw, fit, mark, showRoute, focus, locate, stretch, refresh: () => map.resize(), destroy: () => map.remove()};
+  // Resized or put back on the page, it is drawn again at once: an emptied canvas shows for
+  // a frame otherwise (black on an iPhone).
+  const stretch = dh => { map.resize(); map.panBy([0, dh / 2], {animate: false}); map.redraw(); };
+  return {draw, fit, mark, showRoute, focus, locate, stretch, refresh: () => { map.resize(); map.redraw(); }, destroy: () => map.remove()};
 }
 
 // Google's map is made once too (M11): each one made is a map load, billed; moving it,
