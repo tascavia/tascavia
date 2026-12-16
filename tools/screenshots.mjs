@@ -30,8 +30,8 @@ await withApp(async ({run, until, capture, page, reload}) => {
 
 await withApp(async ({run, until, theme, capture}) => {
   const shoot = async name => {
-    // No message bubble and no focus ring left over from the clicks.
-    await run(`document.getElementById("toast").hidden = true; if(document.activeElement) document.activeElement.blur(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));`);
+    // No message bubble and no focus ring left over from the clicks (after the motions end).
+    await run(`await new Promise(r => setTimeout(r, 350)); document.getElementById("toast").hidden = true; if(document.activeElement) document.activeElement.blur(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));`);
     await writeFile(join(OUT, name), await capture());
     console.log("  docs/screenshots/" + name);
   };

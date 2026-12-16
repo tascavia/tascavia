@@ -15,8 +15,8 @@ travel.
 
 <p align="center">
   <img src="docs/screenshots/welcome.png" width="24%" alt="The first screen: your AI is your travel agent; Plan it with your AI, Create account and Sign in, and the steps to keep Tascavia on an iPhone's Home Screen">
-  <img src="docs/screenshots/programme.png" width="24%" alt="A day: its stops by time, one done, one skipped, one opened with Map, Directions, Edit, Skip and Alternative">
-  <img src="docs/screenshots/map.png" width="24%" alt="The interactive map of the day: numbered pins with the icon of each kind of place, the route with train and ferry icons, the stops already behind you dashed">
+  <img src="docs/screenshots/programme.png" width="24%" alt="A day: the days as a calendar, the day's row with Map and what is done, its stops by time, one done, one skipped, one opened with Map, Directions, Edit, Skip and Alternative">
+  <img src="docs/screenshots/map.png" width="24%" alt="The interactive map of the day, opened from the day's row: numbered pins in the colour of each kind of place, the route with train and ferry icons, the stops already behind you dashed, the lip under it to drag">
   <img src="docs/screenshots/plans-dark.png" width="24%" alt="A day with two alternative plans, in the dark theme">
 </p>
 
