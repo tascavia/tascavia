@@ -16,6 +16,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   plans and where you sleep, the stop's parts, passkeys and devices. The sheet no longer
   changes height at every frame (that stuttered): it takes its new shape at once and glides
   to it, and the row fades in. Lighter on every phone.
+- **One sign for every fold**: a form's rows have the chevron of the history and of the costs,
+  turned over when open (before: "+", "›" and "−").
+- **The list no longer hops when the map has closed**: the drawer, nearly shut, still kept
+  the page's gap under it, and gave it back at once as it left; now the gap closes with it.
+  The same at the start of opening.
 
 ## 5.2.2
 

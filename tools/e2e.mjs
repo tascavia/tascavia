@@ -493,6 +493,17 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Shut by a drag and opened again, the map shows the same as before: its top kept.
     assert.equal(await run(`return ${pinsAt};`), pinsOpen, "the map where it was");
     await mapTo(2);
+    // Shut, at the top and scrolled: the drawer's last frame and the page without it are one,
+    // the list does not hop as it leaves (the page's gap closes with it, TM11).
+    for(const y of [0, 300]){
+      if(await run(`return document.querySelector("[data-map]").dataset.size;`) === "0") await mapTo(2);
+      const hop = await run(`window.scrollTo(0, ${y}); await new Promise(r => setTimeout(r, 200)); const tops = []; let go = true;
+        const f = () => { tops.push([document.querySelector(".dayhead").getBoundingClientRect().top, !!document.querySelector(".mapstage:not(.sketch)")]); if(go) requestAnimationFrame(f); };
+        requestAnimationFrame(f); document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 800)); go = false;
+        const i = tops.findIndex(t => !t[1]); return i > 0 ? Math.abs(tops[i][0] - tops[i - 1][0]) : -1;`);
+      assert.ok(hop >= 0 && hop < 4, `scrolled ${y}: the last step is ${hop} px (it hopped 12)`);
+    }
+    await mapTo(2);
     await run(`window.scrollTo(0, 0); document.getElementById("room").remove();`);
     // A pin: no card on the map; its stop comes up under the map, marked, and the pin is chosen.
     await run(`document.querySelector('.live .pin[aria-label="Miradouro de Santa Luzia"]').click(); await new Promise(r => setTimeout(r, 300));`);
