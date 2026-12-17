@@ -44,6 +44,24 @@ export function fold(el, h0){
   return el.animate([{height: h0 + "px", overflow: "hidden"}, {height: h1 + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
 }
 
+// An open sheet never gets shorter, nor scrolls back by itself (TM6): what closed leaves its
+// room, empty at the end above the buttons (a margin under its last part), until something
+// opened fills it. Shorter, it would come down; scrolled, the browser would pull its
+// content down to its new end.
+const rooms = new WeakMap();
+function keepRoom(dlg, bottom){
+  const form = dlg.firstElementChild, bar = form && form.querySelector(":scope > .sheet-actions.fixed");
+  let last = bar ? bar.previousElementSibling : form && form.lastElementChild;
+  while(last && !last.offsetHeight) last = last.previousElementSibling;   // an error box, hidden
+  const was = rooms.get(dlg), now = was ? parseFloat(was.style.marginBottom) || 0 : 0;
+  if(was && was !== last) was.style.marginBottom = "";
+  if(!last) return;
+  const need = Math.max(0, Math.ceil(bottom - (dlg.scrollHeight - now)));
+  last.style.marginBottom = need ? need + "px" : "";
+  rooms.set(dlg, last);
+  if(need) dlg.scrollTop = bottom - dlg.clientHeight;
+}
+
 /**
  * A sheet that changes height (a row opened or closed, TM6): its new shape at once, then it
  * moves from where its top was to where it is; what opened fades in. A move and a fade,
@@ -54,8 +72,9 @@ export function fold(el, h0){
  * @param change the change itself; returns what it opened, if anything
  */
 export function reshape(dlg, change){
-  const r0 = dlg.getBoundingClientRect();
+  const r0 = dlg.getBoundingClientRect(), y0 = dlg.scrollTop, h0 = dlg.clientHeight;
   const shown = change();
+  keepRoom(dlg, y0 + h0);
   if(!ms("expand")) return;
   watch();
   if(shown) shown.animate([{opacity: 0}, {opacity: 1}], {duration: ms(slow ? "state" : "expand"), easing: EASE});

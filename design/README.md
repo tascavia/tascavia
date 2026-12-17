@@ -184,14 +184,15 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
 
 - **P1** An option's circle shows it in the day, on this phone only (G3); the option in the
   day has the stop's number in its circle, the others an empty one: the number moves to the
-  one looked at. Its description
-  opens, the numbers, the line, the map, "✓ done" and the costs follow it; nothing is
+  one looked at, which stays as it was, folded or not (TM12). The numbers, the line, the
+  map, "✓ done" and the costs follow it; nothing is
   saved or sent. "Choose" on it, at the end of its name's line (never inside the name,
   nothing else beside it), and the one chosen checked ("Chosen"), a tap on which
   goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
   everyone, the safe answer first. A tap on the option's name opens it like any stop
   (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
-  the day. Who chose it under its name, in words ("Chosen by ugo", G2).
+  the day. Who goes there under its name, in words ("ugo is going", G2): who chose it,
+  or who follows the group to the group's option; never the one looked at here.
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
   read only or locked, only for me at once, said with Undo; the group's own option
   again, back to it; my own again, nothing.
@@ -221,7 +222,7 @@ On a shared trip, each person decides what the others see of their own choices (
   others: "Where I go" and "Ticks for everyone". Unticked to start. Never a question at
   each choice or tick.
 - **G2** Where I go: the options and plans I chose only for me are seen by the trip's
-  people: under each option "Chosen by ugo" (one line, no circles: said once), their
+  people: under each option "ugo is going" (one line, no circles: said once), their
   circles on each plan; mine says "You and ugo"; following the group, a line says who goes
   elsewhere.
 - **G3** Ticks for everyone: a stop ticked or skipped is so for whoever ticked the box
@@ -365,6 +366,10 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   missed frames, 5.2.4). The page is drawn again only once it is still. Resized or put back on
   the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
   iPhone otherwise).
+- **TM12** What the traveller looks at keeps its place on the screen while the page is drawn
+  again around it: an option looked at or chosen stays where it was, the focus on it, its
+  group changing above or below it (the page scrolls by as much as it moved); an option
+  looked at is not unfolded by it (it jumped, 5.2.4).
 
 ## A stop's form
 
@@ -507,7 +512,7 @@ Every motion of the app, in one place (the rules after it say why):
 | A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
 | The day's line (its notes) opened or closed | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
 | A group of alternatives opened or closed | its card's height, from one to the other | `--dur-expand`, `--ease` | TM6 |
-| A row of a sheet opened or closed (one open at a time), a version in the history, the small map of a position found | the sheet takes its new shape at once and moves to it from where its top was (its own colour under it while it moves); its Cancel and Save stay still at the bottom of the screen; the row opened fades in. Taller than the screen, the row only fades in | `--dur-expand`, `--ease` | TM6 |
+| A row of a sheet opened or closed (one open at a time), a version in the history, the small map of a position found | opened: the sheet takes its new shape at once and moves up to it from where its top was; its Cancel and Save stay still at the bottom of the screen; the row opened fades in. Closed: nothing moves, the sheet keeps its height and its scroll. Taller than the screen, the row only fades in | `--dur-expand`, `--ease` | TM6 |
 | "Map" and "List" in the day's row | change as the drawer starts to move, fading in | `--dur-state` | TM10 |
 | Light (few frames) | what opens in place, a page, a sheet, a message: a fade only | `--dur-state`, `--ease` | Light |
 
@@ -521,8 +526,10 @@ Every motion of the app, in one place (the rules after it say why):
   description at the same place folded and unfolded, its colour changing along. What the trip
   costs, at the end of Info, the day's line (its notes), a group of alternatives, the rows of
   You, a cost in your own currency and a sheet's rows, the same: on a page, everything that
-  opens in place moves its height; in a sheet, the sheet moves and what opened fades in, the
-  buttons at its bottom never moving.
+  opens in place moves its height; in a sheet, opened, the sheet moves up and what opened
+  fades in, the buttons at its bottom never moving; closed, nothing moves: an open sheet
+  never gets shorter nor scrolls back by itself, the room left empty at its end until
+  something opened fills it (scrolled, closing a row pulled the form down, 5.2.4).
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,
