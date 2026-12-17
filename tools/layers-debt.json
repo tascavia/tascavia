@@ -1,13 +1,1 @@
-[
- "changes → choices (context uses program)",
- "changes → edit (context uses trip)",
- "changes → ids (context uses trip)",
- "changes → trip (context uses trip)",
- "diff → ids (context uses trip)",
- "merge → edit (context uses trip)",
- "merge → ids (context uses trip)",
- "objects → trip (context uses trip)",
- "private → edit (context uses trip)",
- "private → ids (context uses trip)",
- "sync → trips (context uses trip)"
-]
+[]

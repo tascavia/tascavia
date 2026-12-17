@@ -4063,7 +4063,7 @@ function pasteAnything(){
 /* ---------- start ---------- */
 
 async function start(){
-  versions = versionStore(await store.backend());
+  versions = versionStore(await store.backend(), {upgrade});
   // 2.0 and 2.1 kept each version as a full copy: move them into pieces, once.
   const legacy = await store.legacyVersions();
   if(legacy.length){
