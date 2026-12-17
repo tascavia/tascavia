@@ -2500,7 +2500,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
     const [at0] = await run(still);
     // Looking changes no height: its mark on the time's line, "Choose" within the name's.
-    const heights = `const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
+    // (Measured once the group has opened: its height moves while it opens.)
+    const heights = `await new Promise(r => setTimeout(r, 400)); const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
     assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");
