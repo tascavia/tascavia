@@ -1975,6 +1975,11 @@ function fakeService(){
       if(what === "invites" && method === "POST"){ const token = "invite-token-" + ++n + "-abcdefgh"; invites.set(token, {trip: id, role: body.role}); return ok({token, role: body.role, expires: "2026-12-04T00:00:00.000Z"}); }
       if(what === "invites" && method === "GET") return ok({invites: [...invites].filter(([, i]) => i.trip === id && !i.usedBy && !i.revoked).map(([tk, i]) => ({id: "id-" + tk, role: i.role, expires: "2026-12-04T00:00:00.000Z"}))});
       if(what === "invites" && method === "DELETE"){ const i = invites.get(sub.replace(/^id-/, "")); if(!i) return no(404, "invite: not found"); i.revoked = true; return ok({ok: true}); }
+      if(what === "members" && method === "PUT" && sub){
+        const ms = members.get(id), u = sub.replace(/^u-/, "");
+        if(!ms || !ms.has(u)) return no(404, "member: not on this trip");
+        ms.set(u, body.role); return ok({ok: true});
+      }
       if(what === "members" && method === "GET") return ok({members: [{handle: who, role: "owner"}, ...[...(members.get(id) || [])].map(([u, r]) => ({id: "u-" + u, handle: u, role: r}))]});
       return no(404, "not found");
     }
@@ -2560,6 +2565,21 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector('dialog.ask[open] [data-answer="all"]').click();`);
     await until("for everyone", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
     assert.equal(await run(`return document.querySelector(".you");`), null);
+    // What ugo may do, changed by me in the Share sheet at once, with Undo (RO5).
+    await run(`location.hash = "#trips";`);
+    await until("the trip on the account", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
+    await run(`${inSheet("demo-lisbon", "share-trip")}.click();`);
+    await until("ugo", `document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]')`);
+    const may = `return [...document.querySelectorAll('dialog.sheet[open] [data-handle="ugo"][data-role-set]')].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"));`;
+    assert.deepEqual(await run(may), ["Can change:true", "Read only:false"]);
+    await run(`document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]').click();`);
+    await until("said", `/@ugo: Read only now/.test(document.getElementById("toast").textContent)`);
+    assert.equal(service.members.get(id).get("ugo"), "read");
+    assert.deepEqual(await run(may), ["Can change:false", "Read only:true"]);
+    await run(`document.querySelector("#toast .act").click();`);
+    for(let i = 0; i < 20 && service.members.get(id).get("ugo") !== "edit"; i++) await new Promise(r => setTimeout(r, 100));
+    assert.equal(service.members.get(id).get("ugo"), "edit", "undone");
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
     service.members.delete(id);
     assert.deepEqual(blocked(), []);
   });

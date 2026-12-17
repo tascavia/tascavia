@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## 5.2.5
+## Unreleased
 
 - **Read only is read only**: a trip shared with you read only is to look at; nothing on
   it changes or ticks (before, changes stayed on that phone only, lost with it). To do
@@ -12,6 +12,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   choices and private expenses; its owner's next changes do not come into it.
 - **Nothing lost**: a trip read only you had changed on this phone becomes, at the first
   sync, a copy with your changes, said once; the original goes back to its owner's version.
+- **Who may change it, at any time**: in the Share sheet, under each person, "Can change"
+  or "Read only", changed at once, with Undo; no new invite (Tascavia's service 1.24).
+
+## 5.2.5
+
 - **What you look at stays where it is**: looking at an alternative, or choosing it, keeps it
   at its place on the screen with the focus on it, while its group changes around it.
   Looking at an option no longer unfolds it: a tap on it does, like any stop.

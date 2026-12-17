@@ -249,7 +249,9 @@ my own.
 - **RO4** Nothing lost: a trip read only with changes or marks of mine on this phone
   (5.2 and before) becomes, at the first sync, a copy with them, said once with Open;
   the original goes back to the account's version.
-- **RO5** Made read only by its owner with changes not sent yet: the same, a copy.
+- **RO5** The owner changes what each person may do in the Share sheet: under each,
+  "Can change" · "Read only", the one pressed is it; at once, with Undo. Made read only
+  with changes not sent yet: the same as RO4, a copy.
 - **RO6** The lock is not read only: a trip locked stays mine to tick.
 
 ## Signals and warnings
