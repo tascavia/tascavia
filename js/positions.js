@@ -9,6 +9,7 @@
 import { t, getLang } from "./i18n.js";
 import { esc } from "./util.js";
 import { openSheet } from "./sheet.js";
+import { reshape } from "./motion.js";
 
 // Farther than this from the other stops of the day: probably another place.
 export const FAR_KM = 30;
@@ -132,7 +133,8 @@ export function openFindPositions(o){
     dlg.addEventListener("change", e => { if(e.target.matches("[data-found]")){ touched.add(e.target.dataset.found); count(); } });
     dlg.addEventListener("click", e => {
       const row = e.target.closest("[data-show]");
-      if(row){ show(row.dataset.show); return; }
+      // Opened and closed as a sheet's row is (TM6).
+      if(row){ reshape(dlg, () => { show(row.dataset.show); return mini && mini.box; }); return; }
       const open = e.target.closest("[data-open-stop]");
       if(open){ answer = {open: open.dataset.openStop}; dlg.close(); return; }
       if(e.target.closest("[data-save]")){

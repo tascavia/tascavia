@@ -2306,8 +2306,8 @@ function mapStage(zs, color, view, gone, paint){
   if(view === "live"){
     // One of three sizes (TM3), the map inside at its own height: changing size moves a
     // box, not the map, which is resized once at the end, its top kept.
-    // Drawn again while the drawer moves (a sync arrived): where it is, not where it goes.
-    const h = mapHeight(S.ui.mapSize), at = moving ? stageAt : h + LIP_H;
+    // Never drawn while the drawer moves (render waits): at its size.
+    const h = mapHeight(S.ui.mapSize), at = h + LIP_H;
     return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" style="height:${h}px"></div>` +
       // Top left, the whole day framed again (M5); top right, my position.
       `<div class="mctl l"><button type="button" class="mbtn" data-fit="" aria-label="${esc(t("mapAll"))}" title="${esc(t("mapAll"))}">${FRAME}</button></div>` +
@@ -2400,8 +2400,10 @@ const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize
 const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
 const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 // The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
+// While it moves, only what shows moves (freeze, below).
 let stageAt = 0;
-function setStage(t, at){
+const setStage = (t, at) => frozen ? float(t) : lay(t, at);
+function lay(t, at){
   stageAt = t;
   const b = box(), l = $app.querySelector("[data-lip]"), row = $app.querySelector(".dayrow");
   keepReading(() => {
@@ -2417,7 +2419,51 @@ function setStage(t, at){
     b.style.setProperty("--seen", Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2));
   }, at);
 }
-const stageH = () => { const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
+const stageH = () => { if(frozen) return stageAt; const b = box(), l = $app.querySelector("[data-lip]"); return b ? b.offsetHeight + (l ? l.offsetHeight : 0) : 0; };
+// While the drawer moves (a finger, a glide), the page is laid out once, at the largest height
+// the motion reaches, and at each frame what shows is moved, not laid out again: the map's box
+// up with what is in it down (a window opening), the lip and all under it up, the dash down.
+// Moves and a fade, drawn by the phone's graphics chip, set on the elements themselves (a
+// variable on the drawer made the browser look again at all of the map at every frame); the
+// drawer's top cut at the row (.frozen). Let go, the page is laid out once at the size reached,
+// nothing seen moving. On a phone drawing 30 frames a second, none is missed.
+let frozen = null;
+function freeze(top, t, at){
+  const st = $app.querySelector(".mapstage:not(.sketch)");
+  if(frozen || !st) return;
+  lay(top, at);
+  // Where what is under it would be with the drawer laid out at `k`: its room in the page (its
+  // height and edge, less its margin over the row; never under nothing) and the gap after it
+  // (closing as it shuts, TM11).
+  const b = box(), css = getComputedStyle(st), edge = st.offsetHeight - top, gap = parseFloat(css.getPropertyValue("--sp-4")) || 12;
+  const room = k => Math.max(0, k + edge + parseFloat(css.marginTop)) - gap * (1 - Math.min(1, k / 96)), under = [];
+  for(let e = st.nextElementSibling; e; e = e.nextElementSibling) under.push(e);
+  frozen = {top, st, b, inner: [...b.children], lip: st.querySelector("[data-lip]"), bar: $app.querySelector(".dayrow .ml-bar"), under, room};
+  st.classList.add("frozen");
+  float(t);
+}
+function float(t){
+  const h = frozen, d = t - h.top, y = v => `translateY(${v}px)`, under = y(h.room(t) - h.room(h.top));
+  stageAt = t;
+  h.b.style.transform = h.lip.style.transform = y(d);
+  for(const e of h.inner) e.style.transform = y(-d);
+  for(const e of h.under) e.style.transform = under;
+  h.b.style.opacity = Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2);
+  h.lip.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
+  if(h.bar) h.bar.style.setProperty("--dash", t + "px");
+}
+function land(t, at){
+  const h = frozen;
+  frozen = null;
+  if(h){
+    for(const e of [h.b, h.lip, ...h.inner, ...h.under]) e.style.transform = "";
+    h.b.style.opacity = "";
+    h.lip.style.removeProperty("--open");
+    if(h.bar) h.bar.style.removeProperty("--dash");
+    h.st.classList.remove("frozen");
+  }
+  lay(t, at);
+}
 // The map inside at `h`, its top where it was (the map keeps it, js/livemap.js).
 function sizeCanvas(h){
   const slot = document.getElementById("live-slot");
@@ -2456,16 +2502,19 @@ async function settle(n, at = reading()){
   busy(true);
   markLabel(n > 0);
   const slot = document.getElementById("live-slot");
-  const was = renderAfter;   // a page drawn again was put off while a finger dragged
   if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
-  await glide(stageH(), stageOf(n), at);
+  const from = stageH(), to = stageOf(n);
+  freeze(Math.max(from, to), from, at);
+  await glide(from, to, at);
+  land(to, at);
   moving = false;
+  const again = renderAfter;   // a page drawn again was put off while the drawer moved
   renderAfter = false;
   if(!n){ keepReading(() => { sizeIs(0); render(); }, at); refocus("[data-map]"); return; }
   sizeCanvas(mapHeight(n));
   sizeIs(n);
   busy(false);
-  if(was) keepReading(render);
+  if(again) keepReading(render);
 }
 function glide(from, to, at){
   const d = Math.round((ms("enter") || 0) * Math.min(1, .45 + Math.abs(to - from) / 500));
@@ -2502,6 +2551,7 @@ document.addEventListener("pointermove", e => {
     drag.t0 = stageH(); drag.base = drag.dy; drag.at = reading();
     busy(true);
     sizeCanvas(mapHeight(3));
+    freeze(stageOf(3), drag.t0, drag.at);
   }
   if(!drag.frame) drag.frame = requestAnimationFrame(() => {
     if(!drag) return;
@@ -3276,8 +3326,8 @@ function goToNow(smooth = false){
 
 function render(){
   // A finger dragging the map's drawer: the page is drawn again once it lets go (the
-  // element it touched must stay, TM10).
-  if(drag && drag.moved){ renderAfter = true; return; }
+  // element it touched must stay, TM10); the drawer moving: once it is still.
+  if((drag && drag.moved) || frozen){ renderAfter = true; return; }
   const r = route();
   renderStrip(r);
   // While the page is rebuilt the interactive map is out of it, and the page is shorter
@@ -3416,8 +3466,11 @@ $app.addEventListener("click", e => {
   if(rate){
     const id = rate.dataset.costRate;
     if(S.openCosts.has(id)) S.openCosts.delete(id); else S.openCosts.add(id);
+    // Opened and closed in place, in one motion (TM6).
+    const line = () => $app.querySelector(`[data-cost-rate="${CSS.escape(id)}"]`).closest(".costrow"), h0 = line().offsetHeight;
     render();
     refocus(`[data-cost-rate="${CSS.escape(id)}"]`);
+    fold(line(), h0);
     return;
   }
   const tap = e.target.closest("[data-open]");
@@ -3453,9 +3506,12 @@ $app.addEventListener("click", e => {
   }
   const meRowBtn = e.target.closest("[data-me-row]");
   if(meRowBtn){
-    S.meRow = S.meRow === meRowBtn.dataset.meRow ? null : meRowBtn.dataset.meRow;
+    // Opened and closed in place, in one motion (TM6).
+    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
+    S.meRow = S.meRow === k ? null : k;
     render();
-    refocus(`[data-me-row="${meRowBtn.dataset.meRow}"]`);
+    refocus(`[data-me-row="${k}"]`);
+    fold(rows(), h0);
     return;
   }
   const themeBtn = e.target.closest("[data-theme-choice]");
@@ -3723,18 +3779,22 @@ $app.addEventListener("click", e => {
   const sum = e.target.closest && e.target.closest("[data-costs] > summary");
   if(!sum || !ms("expand")) return;
   e.preventDefault();
-  const done = open => { S.ui.costsOpen = open; saveUi(); render(); refocus("[data-costs] > summary"); };
   const costs = () => $app.querySelector("[data-costs]"), h0 = costs().offsetHeight;
-  // Closed: its body folds away first (light: at once), then the page is drawn.
-  const body = costs().querySelector(".costsbody");
-  if(S.ui.costsOpen && !light()){
-    watch();
-    body.animate([{height: body.offsetHeight + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}).finished.then(() => done(false), () => done(false));
-    return;
-  }
-  done(!S.ui.costsOpen);
-  if(S.ui.costsOpen) fold(costs(), h0);
+  S.ui.costsOpen = !S.ui.costsOpen;
+  saveUi();
+  render();
+  refocus("[data-costs] > summary");
+  fold(costs(), h0);
 }, true);
+// The other phone's steps (YO3), unfolded in one motion (TM6), their line going with it.
+$app.addEventListener("click", e => {
+  const sum = e.target.closest && e.target.closest(".others > summary");
+  if(!sum) return;
+  e.preventDefault();
+  const more = sum.parentElement, h0 = more.offsetHeight;
+  more.open = true;
+  fold(more, h0);
+});
 $app.addEventListener("toggle", e => {
   if(!e.target.matches || !e.target.matches("[data-costs]") || S.ui.costsOpen === e.target.open) return;
   S.ui.costsOpen = e.target.open;

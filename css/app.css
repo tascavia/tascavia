@@ -908,6 +908,12 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 /* The map in a box of its size (TM3), changed at once (resizing the map every frame made the
    page lag, and the list must keep the stop read at its line, M10). */
 .mapstage .mapbox{position:relative;height:var(--mh,360px);overflow:hidden;opacity:var(--seen,1)}
+/* Moving (js: freeze), laid out at its largest and only moved: no background of its own below
+   the lip, where the list rises; its top cut at the row (under the frosted bar it would show);
+   its edge and shadow on the lip, which moves. All under it moved by the graphics chip. */
+.mapstage.frozen{background:none;border-bottom-color:transparent;box-shadow:none;clip-path:inset(0 0 -48px)}
+.mapstage.frozen .maplip{box-shadow:0 1px 0 color-mix(in srgb,var(--line-strong) calc(100% * var(--open,1)),transparent),0 11px 18px -10px rgba(27,27,31,calc(.7 * var(--open,1)))}
+.mapstage.frozen ~ *,.mapstage.frozen .mapbox,.mapstage.frozen .mapbox > *,.mapstage.frozen .maplip{will-change:transform}
 .mapstage .live{height:100%;border-radius:var(--r-none)}
 /* The day's row (TM10): fixed under the days, 44 px, all of it the map's tab (a button over
    it). The day of the trip (the title while the map shows), "Map" while closed, what is done. */

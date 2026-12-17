@@ -357,7 +357,12 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   the finger. What is pinned to the drawer's bottom (the zones' names) hides while it
   moves. The map inside is never resized while the drawer moves: grown before (to the
   size it goes to; to the largest when dragged), shrunk after, its top kept. Its shadow and edge
-  come with its height: nothing dark under the row while it is thin. Resized or put back on
+  come with its height: nothing dark under the row while it is thin. While it moves (a
+  finger, a glide) the page is laid out once, at the largest height the motion reaches, and
+  at each frame what shows is only moved: the map's box and what is in it (a window
+  opening), the lip, the dash and all under it; the page is laid out again once it is still,
+  where it was, nothing seen moving (laid out at every frame, an iPhone in Low Power Mode
+  missed frames, 5.2.4). The page is drawn again only once it is still. Resized or put back on
   the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
   iPhone otherwise).
 
@@ -481,18 +486,19 @@ height moving stuttered on iPhones and on Android, 5.2.2). On a
 phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
 eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
 place only fades in, a page, a sheet and a message only fade; the map's drawer
-still follows the finger and glides. Nothing to set: back at 60 frames, motions are full again.
+still follows the finger and glides: while it moves, nothing is laid out (TM11). Nothing to set: back at 60 frames, motions are full again.
 
 Every motion of the app, in one place (the rules after it say why):
 
 | What | Moves how | Time, curve | Rule |
 |---|---|---|---|
-| The map's drawer, by a tap or a key | its height glides, the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
+| The map's drawer, by a tap or a key | its height glides (moved, not laid out: TM11), the heading and the list pushed with it; the map shows as it grows; its shadow comes with it | `--dur-enter` scaled by the distance (×0.45–1), ease-out | TM4, TM11 |
 | The map's drawer, by a finger | follows the finger both ways; let go, glides to the next size that way | as above, from where it was let go | TM11 |
 | The page under the drawer | follows it to the pixel: nearly shut, the drawer takes no more room than when it is not there (the page's gap after it closes with it), so nothing hops as it leaves or comes | with the drawer | TM11 |
 | The drawer's dash | goes down and up with the drawer, from under "Map" onto the lip: one dash, never two | with the drawer | TM10 |
 | A stop unfolded or folded | its card's height, from one to the other; its description's colour along | `--dur-expand`, `--ease` | TM6 |
-| What the trip costs (Info) | its body's height and opacity | `--dur-expand`, `--ease` | TM6 |
+| What the trip costs (Info) | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
+| A row of You, a cost in your own currency, the other phone's steps | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
 | A sheet | rises from the bottom, the page dims | `--dur-enter`, `--ease` | TM5 |
 | A question | appears in place (opacity, scale from .96) | `--dur-state` | TM5 |
 | A tick | the circle pops (.7 → 1.18 → 1), a ring goes out of it | `--dur-enter`, `--ease` | TM7 |
@@ -501,7 +507,7 @@ Every motion of the app, in one place (the rules after it say why):
 | A message | rises from the bottom | `--dur-enter`, `--ease` | TM9 |
 | The day's line (its notes) opened or closed | its height, from one to the other | `--dur-expand`, `--ease` | TM6 |
 | A group of alternatives opened or closed | its card's height, from one to the other | `--dur-expand`, `--ease` | TM6 |
-| A row of a sheet opened or closed (one open at a time) | the sheet takes its new shape at once and moves to it from where its top was (its own colour under it while it moves); the row opened fades in. Taller than the screen, the row only fades in | `--dur-expand`, `--ease` | TM6 |
+| A row of a sheet opened or closed (one open at a time), a version in the history, the small map of a position found | the sheet takes its new shape at once and moves to it from where its top was (its own colour under it while it moves); its Cancel and Save stay still at the bottom of the screen; the row opened fades in. Taller than the screen, the row only fades in | `--dur-expand`, `--ease` | TM6 |
 | "Map" and "List" in the day's row | change as the drawer starts to move, fading in | `--dur-state` | TM10 |
 | Light (few frames) | what opens in place, a page, a sheet, a message: a fade only | `--dur-state`, `--ease` | Light |
 
@@ -513,8 +519,10 @@ Every motion of the app, in one place (the rules after it say why):
 - **TM6** A stop unfolds what it has to say from its title, and folds it back: one motion
   from its height to the other, drawn as it ends (nothing comes back after it); its
   description at the same place folded and unfolded, its colour changing along. What the trip
-  costs, at the end of Info, the day's line (its notes), a group of alternatives and a
-  sheet's rows, the same.
+  costs, at the end of Info, the day's line (its notes), a group of alternatives, the rows of
+  You, a cost in your own currency and a sheet's rows, the same: on a page, everything that
+  opens in place moves its height; in a sheet, the sheet moves and what opened fades in, the
+  buttons at its bottom never moving.
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,

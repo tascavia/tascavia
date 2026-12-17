@@ -8,6 +8,7 @@ import { diffTrips } from "./diff.js";
 import { shortId, isIntact } from "./version.js";
 import { ask } from "./ask.js";
 import { openSheet } from "./sheet.js";
+import { reshape } from "./motion.js";
 
 const day = date => dateParts(date, getLang()).long;
 const fields = fs => fs.map(f => t("field_" + f)).join(", ");
@@ -75,6 +76,8 @@ export async function openHistory({trip, versions, onRestore, who, forAll = null
     <p class="foot">${esc(t("historyHelp"))}</p>
     <ol class="versions" aria-busy="true"><li class="foot">${esc(t("mapLoading"))}</li></ol>`});
   const list = dialog.querySelector(".versions");
+  // A version opened fades in, as a sheet's row does (TM6).
+  dialog.addEventListener("toggle", e => { if(e.target.open) reshape(dialog, () => e.target.querySelector(".body")); }, true);
   dialog.addEventListener("click", async e => {
     // An open version closes with a tap anywhere on it, Restore excepted: a long one
     // need not be scrolled back to its top.

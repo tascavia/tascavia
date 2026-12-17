@@ -317,6 +317,10 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("the interface language can be chosen on the device", async () => {
     await run(`location.hash = "#me";`);
     await until("the trips page", `document.querySelector('[data-lang="it"]')`);
+    // A row opened and closed in place, in one motion (TM6).
+    const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().length;`;
+    assert.equal(await run(row), 1, "opened in one motion");
+    assert.equal(await run(row), 1, "closed in one motion");
     await click('[data-lang="it"]');
     assert.equal(await run(`return document.documentElement.lang;`), "it");
     await run(`location.hash = "#day-1";`);
@@ -485,10 +489,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Shut, the row pulled down a little: the drawer follows, then glides to the first size.
     await run(`const t = document.querySelector(".dr-tab"), r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
       const ev = (type, yy) => t.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 11, isPrimary: true, clientX: x, clientY: yy}));
-      ev("pointerdown", y); for(let k = 1; k <= 8; k++){ ev("pointermove", y + k * 8); await new Promise(r => requestAnimationFrame(r)); }
-      window.__mid = document.querySelector(".mapstage") ? document.querySelector(".mapstage").offsetHeight : -1;
+      window.__laid = new Set(); window.__shown = new Set();
+      ev("pointerdown", y); for(let k = 1; k <= 8; k++){ ev("pointermove", y + k * 8); await new Promise(r => requestAnimationFrame(r)); const s = document.querySelector(".mapstage"); if(s){ __laid.add(s.offsetHeight); __shown.add(Math.round(document.querySelector("[data-lip]").getBoundingClientRect().bottom)); } }
+      window.__seen = () => document.querySelector("[data-lip]").getBoundingClientRect().bottom - document.querySelector(".dayrow").getBoundingClientRect().bottom;
+      window.__mid = document.querySelector("[data-lip]") ? __seen() : -1;
       ev("pointerup", y + 64); await new Promise(r => setTimeout(r, 600));`);
-    assert.ok(await run(`return window.__mid > 0 && window.__mid < document.querySelector(".mapstage").offsetHeight;`), "it follows the finger, then opens further");
+    assert.ok(await run(`return window.__mid > 0 && window.__mid < __seen();`), "it follows the finger, then opens further");
+    // Followed, not laid out (TM11): the page keeps one shape while the drawer shows several.
+    assert.deepEqual(await run(`return [__laid.size, __shown.size > 3];`), [1, true], "moved at each frame, laid out once");
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "1", "a short pull: the first size");
     // Shut by a drag and opened again, the map shows the same as before: its top kept.
     assert.equal(await run(`return ${pinsAt};`), pinsOpen, "the map where it was");
@@ -865,6 +873,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelectorAll("dialog.history .versions details[open]").length;`), 0, "versions start closed");
     await run(`[...document.querySelectorAll("dialog.history .versions > li")].find(li => li.textContent.includes("+ Sunset on the river")).querySelector("summary").click();`);
     assert.ok(await run(`const d = document.querySelector("dialog.history .versions details[open]"); return !!d && d.querySelector("[data-restore]").offsetParent !== null;`), "a tap opens the version");
+    assert.equal(await run(`await new Promise(r => setTimeout(r, 30)); return document.querySelector("dialog.history .versions details[open] .body").getAnimations().length;`), 1, "it fades in, as a sheet's row");
     await run(`document.querySelector("dialog.history .versions details[open] .what li").click();`);
     assert.equal(await run(`return document.querySelectorAll("dialog.history .versions details[open]").length;`), 0, "a tap on its changes closes it");
     // Back to the version that had "Sunset on the river".
@@ -1196,10 +1205,13 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
     // A shorter sheet: a row opened, it takes its new shape at once and moves up to it from
     // where its top was (a move only); closed, it moves down, its own colour under it (TM6).
+    // Its bar of buttons stays at the bottom of the screen meanwhile, both ways.
     const move = `await new Promise(r => setTimeout(r, 350)); const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-notes"]').click();
-      const a = d.getAnimations().find(a => /translateY/.test(a.effect.getKeyframes()[0].transform || "")); return a ? [a.effect.getKeyframes()[0].transform.startsWith("translateY(-"), / 0px [0-9]+px 0px 0px/.test(a.effect.getKeyframes()[0].boxShadow)] : null;`;
-    assert.deepEqual(await run(move), [false, false], "opened: from lower down");
-    assert.deepEqual(await run(move), [true, true], "closed: from higher up, filled under");
+      const dy = a => a ? parseFloat(/translateY\\((-?[\\d.]+)px/.exec(a.effect.getKeyframes()[0].transform)[1]) : NaN;
+      const a = d.getAnimations().find(a => /translateY/.test(a.effect.getKeyframes()[0].transform || "")), bar = d.querySelector(".sheet-actions").getAnimations()[0];
+      return a ? [a.effect.getKeyframes()[0].transform.startsWith("translateY(-"), / 0px [0-9]+px 0px 0px/.test(a.effect.getKeyframes()[0].boxShadow), dy(a) + dy(bar)] : null;`;
+    assert.deepEqual(await run(move), [false, false, 0], "opened: from lower down, the buttons still");
+    assert.deepEqual(await run(move), [true, true, 0], "closed: from higher up, filled under, the buttons still");
     await run(`await new Promise(r => setTimeout(r, 350));`);
     assert.equal(await run(`return document.getElementById("day-city").value;`), "Lisboa");
     // The trip's cities as chips, the day's own pressed (DY1); the night as the day before's: nothing to offer (DY3).
@@ -1355,7 +1367,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`${stop(ID("castelo"))}.querySelector("[data-open]").click();`);
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .y").textContent;`), "€30");
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .rate");`), null);
-    await run(`${stop(ID("castelo"))}.querySelector("[data-cost-rate]").click();`);
+    assert.equal(await run(`await new Promise(r => setTimeout(r, 350)); ${stop(ID("castelo"))}.querySelector("[data-cost-rate]").click(); return ${stop(ID("castelo"))}.querySelector(".costrow").getAnimations().length;`), 1, "opened in one motion (TM6)");
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .rate b").textContent;`), "≈ $37.50");
     assert.match(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .rate span").textContent;`), /^Today's rate, .+: 1 \$ = 0\.8 €\. It may change by then\.$/);
     // A stop without a description opens too, for its cost.
@@ -1390,7 +1402,8 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Unfolded in one motion (TM6); folded the same, then unfolded again.
     assert.equal(await run(`document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs]").getAnimations().length;`), 1);
     await until("the summary", `document.querySelector(".chero")`);
-    await run(`document.querySelector("[data-costs] summary").click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs]").getAnimations().length;`), 1);
+    await run(`await new Promise(r => setTimeout(r, 400));`);
     assert.equal(await run(`return document.querySelector("[data-costs]").open;`), false, "folded");
     await run(`document.querySelector("[data-costs] summary").click();`);
     await until("the summary", `document.querySelector(".chero")`);
@@ -2836,7 +2849,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");
     assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaTaberna Exemplo, Rua dos Remédios, LisboaFood · 0\.\d km from the other stops/);
     // A tap on the row shows the point on a small map in the sheet, with the day's stops (SH3).
-    await run(`document.querySelector("dialog.sheet[open] [data-show]").click();`);
+    assert.equal(await run(`document.querySelector("dialog.sheet[open] [data-show]").click(); return document.querySelector("dialog.sheet[open] .live.mini").getAnimations().length;`), 1, "it fades in, as a sheet's row");
     await until("the small map", `document.querySelector("dialog.sheet[open] .live.mini.maplibregl-map") && document.querySelector("dialog.sheet[open] .mini-here")`, 15000);
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-show]").getAttribute("aria-expanded");`), "true");
     assert.ok(await run(`return document.querySelectorAll("dialog.sheet[open] .mini-dot").length;`) > 0, "the day's other stops around it");
