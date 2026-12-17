@@ -867,14 +867,29 @@ async function choosePlanHere(pid){
   }
   return !!reach;
 }
-// "Choose" on what is looked at: done, the look ends (cancelled, it stays).
+// "Choose" on what is looked at: done, the look ends (cancelled, it stays). `sel`: what
+// was looked at, kept where it was on the screen, the focus on it.
 let choosing = Promise.resolve();
-function chooseLooked(fn, id){
+function chooseLooked(fn, id, sel){
+  const top0 = topOf(sel);
   choosing = choosing.then(async () => {
     try{ if(await fn(id)) S.look = null; }
     catch(e){ toast(String(e && e.message || e)); }
     render();
+    holdStill(sel, top0);
   });
+}
+// What the traveller looks at keeps its place on the screen while the day is drawn again
+// around it (an option looked at or chosen: its group changes above it, or closes): the
+// page scrolls by as much as it moved, and the focus stays on it (TM12).
+function topOf(sel){
+  const e = sel && $app.querySelector(sel), card = e && (e.closest(".stop, .stops > li") || e);
+  return card ? card.getBoundingClientRect().top : null;
+}
+function holdStill(sel, top0){
+  const top1 = topOf(sel);
+  if(top0 !== null && top1 !== null && Math.abs(top1 - top0) >= 1) scrollToY(scrollTop() + top1 - top0);
+  if(sel) refocus(sel);
 }
 
 // My option of a group, or none (the group's): in my marks, never in the trip.
@@ -2862,7 +2877,8 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const isDone = !!S.state.done[id], isSkipped = !isDone && !!S.state.skipped[id];
     const isNext = i >= 0 && i === now.next;
     // The next stop of today is open, unless the traveller closed it (R14).
-    const open = S.openStops.has(id) ? S.openStops.get(id) : (S.ui.expandAll || isNext || !!s.looking);
+    // An option looked at stays as it was: opened by a tap, like any stop (TM12).
+    const open = S.openStops.has(id) ? S.openStops.get(id) : (S.ui.expandAll || isNext);
     const compact = now.today && isDone && !open;
     const past = now.today && i >= 0 && (now.next < 0 || i < now.next);
     const q = placeQuery(s);
@@ -2949,10 +2965,12 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // Chosen only for me (P3): marked, the group's named.
     const theirs = options.find(o => o.theirs);
     // Who goes where, of those who show it (G2, G7).
-    const goers = goersIn(options, theirs || (chosen && !chosen.mine ? chosen : null)), at_ = o => goers.get(o) || [];
+    // Who follows the group goes to the group's option: the trip's, never the one looked at here.
+    const groupGoes = theirs || options.find(o => o.going && !o.mine) || (chosen && !chosen.mine && !chosen.looking ? chosen : null);
+    const goers = goersIn(options, groupGoes), at_ = o => goers.get(o) || [];
     const mark = o => o.looking ? ""
       : o.going ? `<span class="gtag">${CHECK}${esc(t("altChosen"))}</span>` : o.mine ? youMark(at_(o)) : o.theirs ? `<span class="gtag">${esc(t("altTheirs"))}</span>` : "";
-    const elsewhere = chosen && !chosen.mine ? options.filter(o => o !== chosen).flatMap(at_) : [];
+    const elsewhere = groupGoes && !theirs ? options.filter(o => o !== groupGoes).flatMap(at_) : [];
     const key = `${day.date}|${planId || ""}|${g}`, opened = S.openGroups.has(key) || options.some(o => o.looking);
     // Where the group sits in the day: the chosen option's place, or the next stop's.
     const at = all.indexOf(s), nx = list.findIndex(x => all.indexOf(x) > at), slot = chosen ? list.indexOf(chosen) : nx < 0 ? list.length : nx;
@@ -2963,7 +2981,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
-      stopEl(o, -1, {group: g, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o), goers: at_(o).length && !o.mine ? t("altChosenBy", {who: at_(o).join(", ")}) : "",
+      stopEl(o, -1, {group: g, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o), goers: at_(o).length && !o.mine ? t(at_(o).length === 1 ? "altGoes" : "altGo", {who: at_(o).join(", ")}) : "",
         act: o.looking ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>` : ""}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
@@ -3415,13 +3433,13 @@ $app.addEventListener("click", e => {
     return;
   }
   const choose = e.target.closest("[data-choose]");
-  if(choose){ lookAt({opt: choose.dataset.choose}); refocus(`[data-choose="${CSS.escape(choose.dataset.choose)}"]`); return; }
+  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, top0 = topOf(sel); lookAt({opt: choose.dataset.choose}); holdStill(sel, top0); return; }
   const lookChoose = e.target.closest("[data-look-choose]");
-  if(lookChoose){ chooseLooked(chooseHere, lookChoose.dataset.lookChoose); return; }
+  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`); return; }
   const altAdd = e.target.closest("[data-alt-add]");
   if(altAdd){ S.menuFor = null; render(); addAlternativeHere(altAdd.dataset.altAdd); return; }
   const planAll = e.target.closest("[data-plan-choose]");
-  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose); return; }
+  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null); return; }
   const tick = e.target.closest("[data-tick]");
   if(tick){
     const id = tick.dataset.tick;

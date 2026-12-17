@@ -1194,6 +1194,14 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`document.querySelector("#paste-text").value = ${JSON.stringify(PLACE)}; document.querySelector("#paste-text").closest("form").requestSubmit();`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
+    // A row opened and written in, the sheet scrolled back a little, the row closed: nothing
+    // moves, the sheet neither shorter nor scrolled back (TM6).
+    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-text"]');
+      await new Promise(r => setTimeout(r, 350)); h.click(); await new Promise(r => setTimeout(r, 350));
+      document.getElementById("stop-text").value = "one\\ntwo\\nthree\\nfour\\nfive"; d.scrollTop = d.scrollHeight; await new Promise(r => setTimeout(r, 50)); d.scrollTop -= 40;
+      const at = () => [Math.round(d.getBoundingClientRect().top), Math.round(h.getBoundingClientRect().top), d.scrollTop], was = at();
+      if(d.scrollTop < 20) return "not scrolled: " + was;
+      h.click(); await new Promise(r => setTimeout(r, 350)); return at().map((x, i) => x - was[i]);`), [0, 0, 0]);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
   });
 
@@ -1204,14 +1212,16 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`document.querySelector("[data-day-edit]").click();`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
     // A shorter sheet: a row opened, it takes its new shape at once and moves up to it from
-    // where its top was (a move only); closed, it moves down, its own colour under it (TM6).
-    // Its bar of buttons stays at the bottom of the screen meanwhile, both ways.
+    // where its top was (a move only), its bar of buttons still at the bottom of the screen;
+    // closed, nothing moves: an open sheet never gets shorter (TM6).
     const move = `await new Promise(r => setTimeout(r, 350)); const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-notes"]').click();
       const dy = a => a ? parseFloat(/translateY\\((-?[\\d.]+)px/.exec(a.effect.getKeyframes()[0].transform)[1]) : NaN;
       const a = d.getAnimations().find(a => /translateY/.test(a.effect.getKeyframes()[0].transform || "")), bar = d.querySelector(".sheet-actions").getAnimations()[0];
       return a ? [a.effect.getKeyframes()[0].transform.startsWith("translateY(-"), / 0px [0-9]+px 0px 0px/.test(a.effect.getKeyframes()[0].boxShadow), dy(a) + dy(bar)] : null;`;
     assert.deepEqual(await run(move), [false, false, 0], "opened: from lower down, the buttons still");
-    assert.deepEqual(await run(move), [true, true, 0], "closed: from higher up, filled under, the buttons still");
+    const top = `await new Promise(r => setTimeout(r, 350)); return Math.round(document.querySelector("dialog.sheet[open]").getBoundingClientRect().top);`, top0 = await run(top);
+    assert.equal(await run(move), null, "closed: nothing moves");
+    assert.equal(await run(top), top0, "closed: the sheet as tall as it was");
     await run(`await new Promise(r => setTimeout(r, 350));`);
     assert.equal(await run(`return document.getElementById("day-city").value;`), "Lisboa");
     // The trip's cities as chips, the day's own pressed (DY1); the night as the day before's: nothing to offer (DY3).
@@ -2438,14 +2448,20 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector(".alts-line").click();`);
     await until("the options", `document.querySelector('.opts [role="radio"]')`);
     const casa = await run(`return [...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Casa Exemplo")).querySelector('[role="radio"]').dataset.choose;`);
-    // Its circle shows it (G3); "Choose", read only, is only for me at once.
+    // Its circle shows it (G3); "Choose", read only, is only for me at once. The option stays
+    // where it was on the screen, the focus on it, while its group changes around it (TM12).
+    const still = `const c = document.querySelector('[data-choose="${casa}"]'); return [Math.round(c.closest(".stop").getBoundingClientRect().top), document.activeElement === c];`;
+    await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
+    const [at0] = await run(still);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
+    assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");
     // "Choose" at the end of the option's name line, not inside the name.
     assert.deepEqual(await run(`const b = document.querySelector("[data-look-choose]"); return [b.parentElement.className, !!b.closest(".tt")];`), ["ttline", false]);
     assert.equal(mine(), null, "looking saves nothing");
     await run(`document.querySelector("[data-look-choose]").click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
+    assert.deepEqual(await run(still), [at0, true], "chosen: in its place, the focus on it");
     assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null, "nothing asked: read only has one answer");
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
       [["Casa ExemploFOnly you", "true"], ["Lunch in AlfamaThe group's", "false"]]);
@@ -2511,7 +2527,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     const u = service.trips.get("t-ugo"), v = u.versions.get(u.head), stops = v.days[0].stops;
     const casa = stops.find(s => s.title === "Casa Exemplo").id, first = stops.find(s => !s.choice), second = stops.filter(s => !s.choice)[1];
     const key = s => `2027-05-14||${s.id}`, sheet = `document.querySelector("dialog.tripmenu[open]")`;
-    service.groups.set("t-ugo", {people: new Map([["ugo", {where: {chosen: {[casa]: 1}, plans: {}}, ticks: true}]]), marks: {done: {[key(first)]: {by: "ugo", at: "2026-11-24T09:00:00.000Z"}}, skipped: {}}});
+    service.groups.set("t-ugo", {people: new Map([["ugo", {where: {chosen: {[casa]: 1}, plans: {}}, ticks: true}], ["mia", {where: {chosen: {}, plans: {}}, ticks: false}]]), marks: {done: {[key(first)]: {by: "ugo", at: "2026-11-24T09:00:00.000Z"}}, skipped: {}}});
     const ugoCard = `[...document.querySelectorAll(".tripcard")].find(c => c.querySelector('[data-id="from-ugo"]'))`;
     await run(`location.hash = "#trips";`);
     await until("synced", `document.querySelector('[data-act="sync"]') && ${ugoCard}`, 15000);
@@ -2537,8 +2553,14 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // Opened: who chose his option, in its line (G2, G7); closed: where he goes.
     if(!(await run(`return !!document.querySelector(".group.open");`))) await run(`document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 100));`);
     // Who chose it, said once, in words under its name: no circles beside it.
-    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), "Chosen by ugo");
+    assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), "ugo is going");
     assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelectorAll(".who").length;`), 0);
+    // mia follows the group: at the group's option, even while I look at another (TM12).
+    const by = `return [...document.querySelectorAll(".opts > .stop")].map(o => (o.querySelector(".by") || {}).textContent || "");`;
+    assert.deepEqual(await run(by), ["ugo is going", "mia is going"]);
+    await run(`document.querySelector('[data-choose="${casa}"]').click(); await new Promise(r => setTimeout(r, 100));`);
+    assert.deepEqual(await run(by), ["ugo is going", "mia is going"], "looking moves nobody");
+    await run(`document.querySelector('.opts > .stop:not(:has([data-choose="${casa}"])) [data-choose]').click(); await new Promise(r => setTimeout(r, 100));`);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return [...document.querySelectorAll(".group .theirs")].map(p => p.textContent).join();`), "Elsewhere: ugo", "where ugo goes (G2)");
     // Mine: to the group, with my name (none under it, here).
