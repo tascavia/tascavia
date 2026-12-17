@@ -6,6 +6,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Back where you were**: a sheet opened from a trip's sheet (Share, History, Lock,
+  Delete…) and closed with ×, Cancel or a tap outside brings the trip's sheet back.
+- **A change of what you may do shows by itself**: made read only, or able to change a
+  trip, or the trip locked or unlocked by its owner, the page changes at the next check (a
+  few seconds), without going elsewhere first.
 - **Read only is read only**: a trip shared with you read only is to look at; nothing on
   it changes or ticks (before, changes stayed on that phone only, lost with it). To do
   anything with it, **Make a copy**: a trip of your own, on your account, with your ticks,

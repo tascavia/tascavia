@@ -8,6 +8,14 @@ import { reshape } from "./motion.js";
 
 let n = 0;
 
+// A sheet opened from a row of another (a trip's sheet: Share, History…): dismissed (×,
+// Cancel, the backdrop, Escape), the one it came from comes back, drawn again; done (saved,
+// made, sent), not (SH7). `reopen` is taken by the next sheet or question opened, within a
+// moment (what it opens may wait for the phone's storage first).
+let comeBack = null;
+export function cameFrom(reopen){ comeBack = {reopen, at: Date.now()}; }
+export function takeCameFrom(){ const c = comeBack; comeBack = null; return c && Date.now() - c.at < 2000 ? c.reopen : null; }
+
 /**
  * @param {{title: string, body: string, id?: string, form?: boolean, cls?: string}} o
  *   id: the title's; form: a <form method="dialog"> (Enter submits it), whose × says
@@ -22,12 +30,15 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   dlg.innerHTML = `<${open} class="sheet-form"><div class="sheet-head"><h2 id="${esc(id)}">${esc(title)}</h2>` +
     `<button type="button" class="iconbtn" data-close aria-label="${esc(t(form ? "cancel" : "close"))}">×</button></div>${body}</${close}>`;
   document.body.appendChild(dlg);
+  const back = takeCameFrom();
+  let dismissed = false;
+  dlg.addEventListener("cancel", () => { dismissed = true; });
   dlg.addEventListener("click", e => {
-    if(e.target === dlg || e.target.closest("[data-close]")) return dlg.close();
+    if(e.target === dlg || e.target.closest("[data-close]")){ dismissed = true; return dlg.close(); }
     const head = e.target.closest(".dhead[aria-controls]");
     if(head) openRow(dlg, head.getAttribute("aria-expanded") === "true" ? null : head);
   });
-  dlg.addEventListener("close", () => dlg.remove());
+  dlg.addEventListener("close", () => { dlg.remove(); if(dismissed && back) back(); });
   dlg.showModal();
   // A row of chips wider than the sheet fades at the edge it goes on past (ST2).
   const edges = el => { el.classList.toggle("edge-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); el.classList.toggle("edge-l", el.scrollLeft > 1); };

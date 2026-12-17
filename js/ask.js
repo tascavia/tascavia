@@ -19,6 +19,7 @@
 // focus, and Enter answers with that button.
 
 import { esc } from "./util.js";
+import { takeCameFrom } from "./sheet.js";
 
 const same = (a, b) => String(a).trim().replace(/\s+/g, " ").toLowerCase() === String(b).trim().replace(/\s+/g, " ").toLowerCase();
 
@@ -35,11 +36,14 @@ export function ask({title, text = "", actions, check, type}){
     d.innerHTML = `<h2 id="ask-title">${esc(title)}</h2>${body}${box}${field}` +
       `<div class="ask-actions">${actions.map(a => `<button type="button" class="btn ${esc(a.kind || "")}" data-answer="${esc(a.id)}"${a.needsType ? " data-needs-type disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>`;
     document.body.appendChild(d);
+    // Asked from a row of a sheet: cancelled, that sheet comes back (SH7).
+    const back = takeCameFrom();
     const done = answer => {
       d.querySelectorAll(".ask-check input").forEach((input, i) => { checks[i].checked = input.checked; });
       if(d.open) d.close();
       d.remove();
       resolve(answer);
+      if(back && (answer === null || answer === "no" || answer === "cancel")) back();
     };
     d.addEventListener("click", e => {
       const b = e.target.closest("[data-answer]");
