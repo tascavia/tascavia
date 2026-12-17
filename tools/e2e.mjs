@@ -2672,7 +2672,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(blocked(), []);
   });
 
-  await step("with the group (T1–T5, G1–G7): two boxes; ugo's ✓✓ with his name; mine ✓, then ✓✓ from the small menu; not done by me, not done by the group with Undo; receiving off", async () => {
+  await step("with the group (T1–T5, G1–G7): two boxes; ugo's ✓✓, his name said to a screen reader; mine ✓, then ✓✓ from the small menu; not done by me, not done by the group with Undo; receiving off", async () => {
     // Ugo's trip, shared with me (I can change it): ugo shows he goes to Casa Exemplo, and did the first stop with the group.
     const u = service.trips.get("t-ugo"), v = u.versions.get(u.head), stops = v.days[0].stops;
     const casa = stops.find(s => s.title === "Casa Exemplo").id, first = stops.find(s => !s.choice), second = stops.filter(s => !s.choice)[1];
@@ -2698,7 +2698,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     const circle = s => run(`const b = ${tk(s)}; return [b.getAttribute("aria-pressed"), b.classList.contains("two"), (b.closest(".stop").querySelector(".by") || {}).textContent || ""];`);
     await run(`${ugoCard}.querySelector('[data-act="open"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1";`);
     await until("ugo's tick", `${tk(first)} && ${tk(first)}.getAttribute("aria-pressed") === "true"`, 15000);
-    assert.deepEqual(await circle(first), ["true", true, "ugo"]);
+    assert.deepEqual(await circle(first), ["true", true, ""], "✓✓ in the circle; who made it said to a screen reader, not under the name");
     assert.match(await run(`return ${tk(first)}.getAttribute("aria-label");`), /^Done with the group: .*, by ugo$/);
     // Opened: who chose his option, in its line (G2, G7); closed: where he goes.
     if(!(await run(`return !!document.querySelector(".group.open");`))) await run(`document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 100));`);
@@ -2752,7 +2752,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(await circle(third), ["false", false, ""]);
     await box("receive", true);
     await syncHere();
-    assert.deepEqual(await circle(third), ["true", true, "ugo"], "receiving again: it comes");
+    assert.deepEqual(await circle(third), ["true", true, ""], "receiving again: it comes");
     assert.deepEqual(blocked(), []);
   });
 

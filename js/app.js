@@ -333,6 +333,12 @@ async function openRecord(rec){
     const saved = await store.getKV("state:" + rec.id);
     if(saved && typeof saved === "object") S.state = {done: saved.done || {}, skipped: saved.skipped || {}, plans: saved.plans || {},
       ...(saved.notesOpen ? {notesOpen: true} : {}), ...(saved.found ? {found: saved.found} : {})};
+    // What the group did that this phone has and has not taken yet (an app of before kept it
+    // apart, and a trip with nothing new is not synced at start): taken now (T5).
+    if(rec.group && rec.share && S.account){
+      const took = withGroup(rec, rec.group, S.account.handle);
+      if(took !== rec && canonical(took) !== canonical(rec)){ rec = took; S.rec = rec; S.records = S.records.map(r => r.id === rec.id ? rec : r); await store.putTrip(rec); }
+    }
     S.state = marksInto(S.state, rec.priv);
     S.wxLog = (await store.getKV("wxlog:" + rec.id).catch(() => null)) || {};
     followNewIds();
@@ -3071,9 +3077,10 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     }
     // Done or skipped with the group: ✓✓, who made it under the name when not me (T2).
     const me = S.account && S.account.handle, tk = tickOf(id, S.state, S.rec.group, me, isSkipped ? "skipped" : "done"), two = isDone && tk.mark === "group";
-    // An option: who goes there, of those who show it (G2, G7).
-    const by = opt.goers || tk.by || "";
-    const tick = opt.choose !== undefined || ro ? "" : `<button class="tick${two ? " two" : ""}" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(two ? t("doneGroupLabel") : t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}"${groupMarks() && isDone ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>${isSkipped ? DASH : two ? CHECK2 : CHECK}</button>`;
+    // An option: who goes there, of those who show it (G2, G7). Who did a stop with the
+    // group is not said under its name (the card keeps to the trip): the screen reader hears it.
+    const by = opt.goers || "", doneBy = tk.by || "";
+    const tick = opt.choose !== undefined || ro ? "" : `<button class="tick${two ? " two" : ""}" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(two ? t("doneGroupLabel") : t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${doneBy ? esc(t("tickBy", {h: doneBy})) : ""}"${groupMarks() && isDone ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>${isSkipped ? DASH : two ? CHECK2 : CHECK}</button>`;
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
     return `<${tag} class="${cls}"><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${tick}</${tag}>`;
   };
