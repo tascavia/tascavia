@@ -120,9 +120,10 @@ export const SHAPES = {
   },
   group: {
     where: {type: "bool", req: true, doc: "Mine shown (\"Where I go\"): the people on the trip see my options and plans chosen only for me."},
-    ticks: {type: "bool", req: true, doc: "Mine joined (\"Ticks for everyone\"): my ticks and skips are the group's."},
+    ticks: {type: "bool", req: true, doc: "Mine joined (\"Ticks for everyone\", apps 5.2 and before): my ticks and skips are the group's."},
+    receive: {type: "bool", req: true, doc: "Mine: \"Receive from the group\" (apps 5.3 and after): the alternatives chosen for the group and the stops done or skipped with it show on my phones. True until I say otherwise."},
     shown: {type: "list", of: "groupShown", req: true, doc: "The others on the trip who show where they go; never mine."},
-    marks: {type: "any", req: true, null: true, doc: "The group's ticks and skips, {done: {key: {by, at}}, skipped: {…}} by the stop keys of the personal set (`by` a handle, null for an account deleted), when `ticks` is on; null otherwise."}
+    marks: {type: "any", req: true, null: true, doc: "The group's ticks and skips, {done: {key: {by, at}}, skipped: {…}} by the stop keys of the personal set (`by` a handle, null for an account deleted), for everyone on the trip (services before 1.24: only when `ticks` is on, null otherwise)."}
   },
   groupShown: {
     handle: text("Who."),
@@ -245,12 +246,13 @@ export const ROUTES = {
   getGroup: {method: "GET", path: "/v1/trips/:id/group", auth: true, answer: "group", doc: "What the people on a shared trip show each other (alternatives, step 3): mine, the others' choices, the group's ticks. Never to a linked chat."},
   putGroup: {method: "PUT", path: "/v1/trips/:id/group", auth: true, body: {
     where: {type: "any", req: true, null: true, doc: "My choices to show, {chosen, plans} as the personal set's marks, or null: not shown (removed at once)."},
-    ticks: {type: "bool", req: true, doc: "Whether my ticks and skips are the group's."}
+    ticks: {type: "bool", req: true, doc: "Whether my ticks and skips are the group's (apps 5.2 and before; 5.3 sends false)."},
+    receive: {type: "bool", doc: "Whether I receive from the group (\"Receive from the group\"); kept as it was when left out."}
   }, answer: "group", doc: "What I show the group of this trip; nothing at all removes my row."},
   markGroup: {method: "POST", path: "/v1/trips/:id/group/marks", auth: true, body: {
     done: {type: "any", req: true, doc: "Stop keys → true (ticked) or false (unticked)."},
     skipped: {type: "any", req: true, doc: "The same, for skips."}
-  }, answer: "group", doc: "Changes the group's ticks, with who and when; only with my `ticks` on (403 otherwise). A key: the last one wins."},
+  }, answer: "group", doc: "Changes the group's ticks, with who and when: by who can change the trip (owner, edit), or with my `ticks` on (apps 5.2); 403 otherwise. A key: the last one wins."},
   putPrivate: {method: "PUT", path: "/v1/trips/:id/private", auth: true, body: {data: {type: "any", req: true, null: true, doc: "The whole set, or null to remove it."}, rev: num("The revision it was made from.")}, answer: "privateSet", doc: "Replaces them, if `rev` is still the one here (409 otherwise, with `current`)."},
   invite: {method: "POST", path: "/v1/trips/:id/invites", auth: true, body: {role: text("read or edit.", {values: ["read", "edit"]})}, answer: "invite", doc: "The owner invites one person."},
   acceptInvite: {method: "POST", path: "/v1/invites/accept", auth: true, body: {token: text("The invite's token.")}, answer: "tripSummary", doc: "The trip joins the user's \"Shared with you\"."},
@@ -258,6 +260,8 @@ export const ROUTES = {
   invites: {method: "GET", path: "/v1/trips/:id/invites", auth: true, answer: {invites: {type: "list", of: "pendingInvite", req: true}}, doc: "The owner sees the invites not accepted yet and not expired."},
   revokeInvite: {method: "DELETE", path: "/v1/trips/:id/invites/:invite", auth: true, answer: "ok", doc: "The owner takes back an invite not accepted yet: its link opens nothing."},
   removeMember: {method: "DELETE", path: "/v1/trips/:id/members/:user", auth: true, answer: "ok", doc: "The owner takes someone off; anyone can leave."},
+  setRole: {method: "PUT", path: "/v1/trips/:id/members/:user", auth: true, body: {role: text("read or edit.", {values: ["read", "edit"]})}, answer: "ok",
+    doc: "The owner changes what someone on the trip may do, at once, without a new invite. 404 if they are not on it."},
   oauthRequest: {method: "POST", path: "/v1/oauth/request", auth: true, body: {request: text("The id in the app's address (#authorize=…).")}, answer: "oauthRequest", doc: "A chat app asks to reach the user's trips (MCP): what it is and what it asks, to show before the answer."},
   oauthApprove: {method: "POST", path: "/v1/oauth/approve", auth: true, body: {request: text("The request's id."),
     scopes: {type: "list", of: "text", doc: "What the user allows, among what was asked (the private expenses only if they ticked it); all of it if left out."}},

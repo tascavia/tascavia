@@ -180,6 +180,9 @@ export const deleteFromAccount = id => call("deleteTrip", {params: {id}});
 /** The owner locks a trip on the account at its version, or unlocks it: its summary. */
 export const lockOnAccount = (id, locked) => call("lockTrip", {params: {id}, body: {locked}});
 
+/** The owner changes what someone on the trip may do: "read" or "edit", at once (RO5). */
+export const setMemberRole = (id, userId, role) => call("setRole", {params: {id, user: userId}, body: {role}});
+
 /** Leaves a trip someone shared with this account. */
 export const leaveTrip = (id, userId) => call("removeMember", {params: {id, user: userId}});
 

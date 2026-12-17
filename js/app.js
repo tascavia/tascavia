@@ -15,7 +15,7 @@ import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
 import { EASE, ms, light, watch, fold } from "./motion.js";
-import { openSheet, copyText } from "./sheet.js";
+import { openSheet, copyText, focusFirst, cameFrom } from "./sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
 import { convert, monthsFor, formatMoney, formatRate, symbolOf, homeOf, currencies, currencyName } from "./money.js";
@@ -372,6 +372,7 @@ async function importChanges(data){
   // goes to the assistant asks for the whole trip, which its chat has.
   if(!rec && data.trip){ S.importError = {title: t("changesNoTripTitle"), items: [t("changesNoTripWhy", {id: data.trip})], all: [], ai: t("changesNoTripAi", {id: data.trip}), help: t("changesNoTripHelp")}; render(); scrollToY(0); return; }
   if(!rec) return fail([t("changesNoOpen")]);
+  if(readOnly(rec)) return fail([t("readOnlyNoChanges", {t: rec.trip.title})]);
   if(isLocked(rec) && data.changes.some(c => !Object.values(c || {}).some(x => x && x.private))) return fail([lockedText(rec, "lockedNoChanges", {t: rec.trip.title})]);
   // Written for the version the outline showed: when the trip changed since, applied
   // to that version and joined with what came after. A version this phone does not
@@ -587,7 +588,12 @@ function showHistory(id){
 const isLocked = rec => !!(rec && (rec.locked || rec.public || (rec.share && !rec.share.gone && rec.share.locked)));
 // What a locked trip says when something would change it: its own words for a trip of someone else's.
 const lockedText = (rec, key, vars) => rec && rec.public ? t("publicNoEdit", {h: rec.public.by}) : t(key, vars);
-const editable = (rec = S.rec) => { if(!isLocked(rec)) return true; toast(lockedText(rec, "lockedNoEdit")); return false; };
+// Shared with me read only (RO1): to look at; to change it or tick it, a copy of my own.
+const readOnly = (rec = S.rec) => !!(rec && rec.share && !rec.share.gone && rec.share.role === "read");
+const editable = (rec = S.rec) => {
+  if(readOnly(rec)){ toast(t("readOnlyNoEdit"), {label: t("makeCopy"), run: () => makeCopy(rec.id)}); return false; }
+  if(!isLocked(rec)) return true; toast(lockedText(rec, "lockedNoEdit")); return false;
+};
 
 async function toggleLock(id){
   const rec = S.records.find(r => r.id === id);
@@ -618,6 +624,7 @@ async function toggleLock(id){
 async function applyEdit(change, message, extra = {}, privMessage = "privSaved", {form = false} = {}){
   const cur = S.rec.trip, had = privOf();
   const out = change(cur);
+  if(readOnly() && !editable()) return;
   if(isLocked(S.rec) && canonical(contentOf(out.trip)) !== canonical(contentOf(cur))){ toast(lockedText(S.rec, "lockedNoEdit")); return; }
   const {trip: next, changed} = await saveEdit(versions, cur, out.trip);
   const priv = out.priv === undefined ? had : emptySet(out.priv) ? null : out.priv;
@@ -1461,7 +1468,9 @@ function accountSection(){
 
 // Trips with something this phone has not sent yet: a version, ticks, private expenses.
 const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id
-  || (r.share.role !== "read" && r.share.head !== r.trip.version.id)
+  || r.share.head !== r.trip.version.id
+  // Read only, not looked at since 5.3: its changes or marks of before become a copy (RO4).
+  || (r.share.role === "read" && !r.share.roKept)
   || canonical(r.priv || null) !== canonical(r.share.privBase || null)
   || !!(r.share.groupPending && ["done", "skipped"].some(k => Object.keys(r.share.groupPending[k] || {}).length)));
 
@@ -1641,9 +1650,10 @@ function syncNow(scope = "all"){
   S.syncDir = {up: S.records.some(r => inScope(r) && unsent(r)), down: scope instanceof Set};
   showSync();
   syncing = (async () => {
-    // What the screen shows of the trips: a new version, or ticks come from another phone or
-    // the group (their marks), redraws it.
-    const shownNow = () => canonical(S.records.map(r => [r.id, r.trip.version.id, r.share && r.share.head, r.priv && r.priv.marks || null, r.group || null]));
+    // What the screen shows of the trips: a new version, ticks come from another phone or
+    // the group (their marks), what I may do with it (made read only or able to change it,
+    // locked or unlocked) redraws it.
+    const shownNow = () => canonical(S.records.map(r => [r.id, r.trip.version.id, r.share && r.share.head, r.share && r.share.role || null, !!(r.share && r.share.locked), r.priv && r.priv.marks || null, r.group || null]));
     const before = shownNow(), openWas = S.rec && S.rec.trip.version.id, openId = S.rec && S.rec.id;
     try{
       const api = serviceApi(), remote = await api.list(), arrived = new Set();
@@ -1681,7 +1691,7 @@ function syncNow(scope = "all"){
               if(x.kind === "newer") next = {...rec, trip: await apply(versions, x, "take"), share: {...rec.share, head: remoteOf.head}};
               else if(x.kind !== "same") errors.set(rec.id, t("lockedWaiting"));
             }
-          }else next = await syncTrip(versions, rec, remoteOf, api);
+          }else next = await syncTrip(versions, await keepReadOnlyChanges(rec, remoteOf, api), remoteOf, api);
           // The group first: its ticks become mine, which then go with the personal set.
           next = await syncGroup(next, remoteOf, api);
           next = await syncPrivate(next, api);
@@ -1717,6 +1727,7 @@ function syncNow(scope = "all"){
       // The open trip changed by someone else (another phone, a person, a chat): said once.
       if(S.rec && S.rec.id === openId && openWas && S.rec.trip.version.id !== openWas) toast(t("tripArrived", {t: S.rec.trip.title}));
       if(!termsAsked){ termsAsked = true; checkTerms(); }
+      sayReadOnlyCopies();
     }catch(e){
       S.sync = e && e.status === 0 ? "offline" : "error";
       if(e && e.status === 401){ S.account = null; }
@@ -1878,6 +1889,67 @@ async function useAsBase(page, known){
   await importText(JSON.stringify(copy), "", {said: t("baseDone", {t: copy.title, h: pub.by})});
 }
 
+/* ---------- a copy of my own (RO2–RO5) ---------- */
+
+// A trip of mine made from `rec` as it is now, with my marks and private expenses on it;
+// kept on this phone (the next sync puts it on the account), not opened.
+async function copyOf(rec, title){
+  const {id: _id, version: _version, basedOn: _was, ...rest} = contentOf(rec.trip);
+  let {trip} = await prepare({...rest, title});
+  if(S.records.some(r => r.id === trip.id)) trip = await separate(versions, trip, new Set(S.records.map(r => r.id)));
+  await versions.put(trip);
+  const copy = {id: trip.id, trip, importedAt: Date.now(), fileName: "", ...(rec.priv ? {priv: structuredClone(rec.priv), privUnsaved: true} : {})};
+  const marks = await store.getKV("state:" + rec.id).catch(() => null);
+  if(marks) await store.setKV("state:" + copy.id, marks).catch(() => {});
+  await store.putTrip(copy);
+  S.records = S.records.concat(copy);
+  return copy;
+}
+
+// "Make a copy" (RO2, RO3): its name, what it takes, then it opens on the same day.
+function makeCopy(id){
+  const rec = S.records.find(r => r.id === id);
+  if(!rec) return;
+  const day = route().name === "day" ? location.hash : "#day-1";
+  const dlg = openSheet({title: t("makeCopy"), form: true, cls: "copysheet", body: `
+    <div class="field"><label for="copy-title">${esc(t("copyName"))}</label><input id="copy-title" type="text" maxlength="120" autocomplete="off" value="${esc(t("copyOf", {t: rec.trip.title}))}"></div>
+    <p class="foot">${esc(t("copyHelp"))}</p><p class="foot">${esc(t("copyStays", {t: rec.trip.title}))}</p>
+    <div class="sheet-actions fixed"><span class="grow"></span><button type="button" class="btn" data-close>${esc(t("cancel"))}</button><button type="submit" class="btn primary">${esc(t("copyGo"))}</button></div>`});
+  focusFirst(dlg.querySelector("#copy-title"));
+  dlg.querySelector("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = dlg.querySelector("#copy-title").value.trim() || t("copyOf", {t: rec.trip.title});
+    dlg.close();
+    const copy = await copyOf(rec, title);
+    await openRecord(copy);
+    location.hash = day;
+    render();
+    toast(t("copyDone", {t: title}));
+    syncSoon();
+  });
+}
+
+// A trip shared with me read only, with changes or marks of mine on it (5.2 and before; or
+// its owner made it read only before they were sent, RO4, RO5): a copy of mine with them,
+// said once after the sync; the trip back to the account's version. Its marks are kept
+// (they are in the copy), and looked for once.
+const readOnlyCopies = [];
+async function keepReadOnlyChanges(rec, remoteOf, api){
+  if(!remoteOf || remoteOf.role !== "read" || !rec.share || rec.public) return rec;
+  const changed = !!rec.share.head && rec.trip.version.id !== rec.share.head;
+  const p = rec.priv || {}, m = p.marks || {};
+  const marked = !rec.share.roKept && (["done", "skipped", "chosen", "plans"].some(k => m[k] && Object.keys(m[k]).length) || !!(p.expenses || []).length);
+  if(!changed && !marked) return rec.share.roKept ? rec : {...rec, share: {...rec.share, roKept: true}};
+  readOnlyCopies.push({from: rec.trip.title, copy: await copyOf(rec, t("copyChanges", {t: rec.trip.title}))});
+  let trip = rec.trip;
+  if(changed){ trip = await api.version(remoteOf.id, remoteOf.head); await versions.put(trip); }
+  return {...rec, trip, share: {...rec.share, head: changed ? remoteOf.head : rec.share.head, roKept: true}};
+}
+function sayReadOnlyCopies(){
+  const x = readOnlyCopies.splice(0)[0];
+  if(x) toast(t("readOnlyCopied", {t: x.from, c: x.copy.trip.title}), {label: t("open"), run: async () => { const r = S.records.find(y => y.id === x.copy.id); if(r){ await openRecord(r); location.hash = "#day-1"; render(); } }});
+}
+
 /* ---------- a trip shared with this person ---------- */
 
 // Someone sent an invite: its link opens the app with #invite=<token>. Signed in (or
@@ -2014,6 +2086,7 @@ function tripMenu(id){
   const row = (act, label, value = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-act="${act}" data-id="${esc(r.id)}">${esc(label)}${value ? `<span class="val">${esc(value)}</span>` : ""}</button>`;
   const rows = [
     r.public && row("base-copy", t("useAsBase")),
+    readOnly(r) && row("make-copy", t("makeCopy")),
     onAcc && sh.role === "owner" && S.account && row("share-trip", t("share")),
     row("history", t("history"), n === 1 ? t("versionsOne") : t("versionsN", {n})),
     row("save", t("saveFile")),
@@ -2034,7 +2107,8 @@ function tripMenu(id){
     <nav class="me-list" aria-label="${esc(t("remove"))}">${row("remove", t("removeAsk"), "", "danger")}</nav>`});
   dlg.addEventListener("click", e => {
     const act = e.target.closest("[data-act]");
-    if(act){ dlg.close(); runAct(act); }
+    // What it opens, dismissed, brings this sheet back (SH7).
+    if(act){ dlg.close(); if(!["open", "remove-done"].includes(act.dataset.act)) cameFrom(() => tripMenu(r.id)); runAct(act); }
   });
   dlg.addEventListener("change", e => { if(e.target.matches("[data-group-box]")) setGroupBox(r.id, e.target); });
 }
@@ -2195,7 +2269,7 @@ function costsSection(){
     const seg = (attr, list, cur, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([id, name]) => `<button type="button" ${attr}="${esc(id)}" aria-pressed="${id === cur}">${esc(name)}</button>`).join("")}</div>`;
     body = `<div class="costtools">${seg("data-cost-view", [["sum", t("costSummary")], ["receipt", t("costReceipt")]], view, t("costView"))}${seg("data-cost-cur", choices.map(c => [c, c]), to, t("fCurrency"))}</div>` +
       (!items.length ? `<p class="foot">${esc(t("costNone"))}</p>` : view === "sum" ? costSummary(items, to, all) : costReceipt(items, to, all)) +
-      (items.length && view === "sum" ? "" : `<button type="button" class="btn small" data-expense-add>${esc(t("addExpense"))}</button>`) +
+      (items.length && view === "sum" || readOnly() ? "" : `<button type="button" class="btn small" data-expense-add>${esc(t("addExpense"))}</button>`) +
       (all.missing.length ? `<p class="foot warnline">${esc(t(S.online ? "costMissingOnline" : "costMissing", {a: all.missing.map(x => money(x.amount, x.currency)).join(" + ")}))}</p>` : "") +
       `<p class="foot">${esc(t("costNote"))}</p>`;
   }
@@ -2245,7 +2319,7 @@ function costSummary(items, to, all){
     return `<button type="button" class="crow" ${mine ? "data-private-expense" : "data-expense"}="${esc(x.expense.id)}" style="--c:var(--muted)"><span class="n ic">${mine ? LOCK : esc(symbolOf(x.currency, lang))}</span>` +
       `<span class="w"><b>${esc(mine ? privateTitle(x.expense) : x.expense.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>` +
       `<span class="a">${c ? esc(approxMoney(c, to, {round: true})) : esc(money(x.amount, x.currency))}</span></button>`;
-  }).join("") + `<button type="button" class="crow add" data-expense-add>+ ${esc(t("addExpense"))}</button>`;
+  }).join("") + (readOnly() ? "" : `<button type="button" class="crow add" data-expense-add>+ ${esc(t("addExpense"))}</button>`);
   const total = all.value || 1;
   // Under the total: in the stops and outside them; with private expenses, the trip's and those.
   const round = r => money(r.value, to, {round: true});
@@ -2867,7 +2941,7 @@ const canChange = () => !isLocked(S.rec) && !(S.rec.share && !S.rec.share.gone &
 function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: false, next: -1}){
   const dayIndex = trip().days.indexOf(day);
   const skippedAt = j => { const k = stopKey(day, planId, list[j], j); return !S.state.done[k] && !!S.state.skipped[k]; };
-  const change = canChange();
+  const change = canChange(), ro = readOnly();
   // Looking at a plan I do not go with (G3): its stops are not ticked nor skipped.
   const quiet = planShown(day) !== planOf(day);
   // i: its place in `list` (-1 for an option the day does not go to); opt.slot: the
@@ -2897,9 +2971,11 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
       : s.lat === undefined ? `<span class="nopos-sign" role="img" aria-label="${esc(t("noPosTag") + (kind ? ", " + kind : ""))}">${NO_POS}</span>` : `<span class="nb blank" aria-hidden="true"></span>`;
     // Above the name: when, after dark, how you get there, what it costs (R13).
     const night = parts && i >= 0 && parts[i] === "night" && !["sunset", "evening", "night"].includes(partOf(s.time)) ? `<span class="nightmark" role="img" aria-label="${esc(t("afterDark"))}" title="${esc(t("afterDark"))}">${icon("moon", 13)}</span>` : "";
-    const when = s.time || night || s.travel || (hasCost && !compact)
-      ? `<p class="when">${s.time ? timeHTML(s.time) : ""}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}</p>` : "";
-    const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button>${opt.mark || ""}</h2>`;
+    // An option's mark ("✓ Chosen", "Only you") on this line, which an option always has:
+    // looking at another adds or takes away no line (TM12).
+    const when = s.time || night || s.travel || (hasCost && !compact) || opt.choose !== undefined
+      ? `<p class="when">${s.time ? timeHTML(s.time) : ""}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
+    const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
     const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped);
@@ -2917,7 +2993,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
         q ? `<a class="maplink" href="${esc(dirUrl(q, comingFrom(dayIndex, list, i >= 0 ? i : opt.slot, skippedAt)))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>` : "",
         review ? `<a class="maplink" href="${esc(review.url)}" target="_blank" rel="noopener" aria-label="${esc(t("reviewsOn", {s: review.site}))}">${esc(review.site)} ↗</a>` : ""
       ].filter(Boolean);
-      const changes = [
+      const changes = ro ? [] : [
         s.id ? `<button type="button" data-edit="${esc(s.id)}">${EDIT}${esc(t("editStop"))}</button>` : "",
         // An option is not in the day's program: nothing to skip.
         isDone || quiet || opt.choose !== undefined ? "" : `<button type="button" data-skip="${esc(id)}" aria-pressed="${isSkipped}">${SKIP}${esc(t(isSkipped ? "unskip" : "skip"))}</button>`,
@@ -2935,7 +3011,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const gm = S.rec.group && S.rec.group.marks, gby = gm && (isDone ? gm.done[id] : isSkipped ? gm.skipped[id] : null);
     // An option: who goes there, of those who show it (G2, G7).
     const by = opt.goers || (gby && gby.by && (!S.account || gby.by !== S.account.handle) ? gby.by : "");
-    const tick = opt.choose !== undefined ? "" : `<button class="tick" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
+    const tick = opt.choose !== undefined || ro ? "" : `<button class="tick" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
     return `<${tag} class="${cls}"><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${tick}</${tag}>`;
   };
@@ -2982,7 +3058,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
       stopEl(o, -1, {group: g, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o), goers: at_(o).length && !o.mine ? t(at_(o).length === 1 ? "altGoes" : "altGo", {who: at_(o).join(", ")}) : "",
-        act: o.looking ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>` : ""}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
+        act: o.looking && !ro ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>` : ""}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
@@ -3157,15 +3233,15 @@ function renderDay(i){
     // "Choose" at the row's end while looking (G3).
     html += `<div class="plans"><div class="seg" role="group" aria-label="${esc(t("choosePlan"))}">` + d.plans.map(p =>
       `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}"${p === plan && plan !== mine ? ' class="looked"' : ""}>${esc(p.name)}${p === mine ? `<span class="ck" role="img" aria-label="${esc(t("altChosen"))}">${CHECK}</span>` : ""}${whoCircles(on(p))}</button>`).join("") + `</div>` +
-      (plan !== mine ? `<button type="button" class="btn small primary" data-plan-choose="${esc(pid)}">${esc(t("altChoose"))}</button>` : "") + `</div>`;
+      (plan !== mine && !readOnly() ? `<button type="button" class="btn small primary" data-plan-choose="${esc(pid)}">${esc(t("altChoose"))}</button>` : "") + `</div>`;
     // Mine only for me (P4): the group's plan said quietly.
     if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
   html += stopsHTML(d, pid, list, light ? parts : null, paint, all, now);
   // Adding is always the last row (R3, V2): a new stop, or what a chat wrote.
-  if(!isLocked(S.rec)) html += `<div class="addrow"><button type="button" data-add-stop>${PLUS}${esc(t("addStop"))}</button><button type="button" data-add-paste>${CLIP}${esc(t("addPaste"))}</button></div>`;
+  if(!isLocked(S.rec) && !readOnly()) html += `<div class="addrow"><button type="button" data-add-stop>${PLUS}${esc(t("addStop"))}</button><button type="button" data-add-paste>${CLIP}${esc(t("addPaste"))}</button></div>`;
   // Changing the day itself: quiet, at the end (R2).
-  html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
+  html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) || readOnly() ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
   // The next stop's bar (V3): its number, its name, how long until it, Directions from
   // where the traveller is (no origin: the phone's position).
   let bar = "";
@@ -3204,6 +3280,7 @@ function dayLine(d, pid, list, all){
   if(missing && !(S.state.found && S.state.found[d.date])) items.push({level: "info", kind: "nopos", text: t(missing === 1 ? "posMissingOne" : "posMissing", {n: missing}),
     act: `<button type="button" class="sigact" data-find-pos>${esc(t("posFind"))}</button>`});
   if(isLocked(S.rec)) items.push({level: "info", kind: "note", text: S.rec.public ? t("publicNote", {h: S.rec.public.by}) : t("lockedNote"), locked: true});
+  else if(readOnly()) items.push({level: "info", kind: "note", text: t("readOnlyNote"), locked: true, act: `<button type="button" class="sigact" data-act="make-copy" data-id="${esc(S.rec.id)}">${esc(t("makeCopy"))}</button>`});
   for(const n of d.notes || []) items.push({level: "info", kind: "note", html: rich(n), text: String(n).replace(/\*\*/g, "")});
   if(!items.length) return "";
   const open = !!S.state.notesOpen;
@@ -3393,6 +3470,9 @@ function renderKeepingFocus(){
 
 /* ---------- events ---------- */
 
+// What changes a trip or marks it, of the taps on a day: none on a trip shared read only.
+const CHANGES_IT = "[data-tick],[data-skip],[data-edit],[data-day-move],[data-day-edit],[data-alt-add],[data-add-stop],[data-add-paste],[data-expense-add],[data-expense],[data-private-expense],[data-look-choose],[data-plan-choose],[data-find-pos],[data-draft]";
+
 function refocus(selector){
   const el = document.querySelector(selector);
   if(el) el.focus({preventScroll: true});
@@ -3414,6 +3494,8 @@ $app.addEventListener("toggle", e => {
 $app.addEventListener("click", e => {
   // Any tap outside the open ⋯ menu closes it first (its own button toggles it below).
   if(S.menuFor && !e.target.closest(".menu") && !e.target.closest("[data-more]")) hideMenu();
+  // Read only (RO1): nothing that would change it, or tick it; said, with a copy to make.
+  if(readOnly() && e.target.closest(CHANGES_IT)){ editable(); return; }
   // On the map, a stop's number shows its pin (M3).
   const num = S.ui.mapSize > 0 && live && e.target.closest(".stops .nb[data-pin]");
   if(num){ live.handle.focus(+num.dataset.pin); pickStop(+num.dataset.pin); return; }
@@ -3424,10 +3506,14 @@ $app.addEventListener("click", e => {
     const looked = S.look && S.look.opt && group.closest(".group.open");
     if(looked) S.look = {...S.look, opt: null};
     if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
-    // Opened and closed in place, in one motion (TM6).
+    // Opened and closed in place, in one motion (TM6). The group keeps its top on the
+    // screen, also when closing it moves it in the day (an option looked at, at another
+    // time, had it at that option's place): the page scrolls by as much (TM12).
     const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
-    const was = card(), h0 = was ? was.offsetHeight : 0;
+    const was = card(), h0 = was ? was.offsetHeight : 0, top0 = was ? was.getBoundingClientRect().top : null;
     render();
+    const now = card(), dy = now && top0 !== null ? now.getBoundingClientRect().top - top0 : 0;
+    if(Math.abs(dy) >= 1) scrollToY(scrollTop() + dy);
     refocus(`[data-group="${CSS.escape(k)}"]`);
     if(h0) fold(card(), h0);
     return;
@@ -3641,6 +3727,7 @@ function runAct(act){
   else if(a === "unhide"){ S.hidden.clear(); store.delKV("share:hidden").catch(() => {}); render(); syncNow(); }
   else if(a === "reup") putBackOnAccount(act.dataset.id);
   else if(a === "lock") toggleLock(act.dataset.id);
+  else if(a === "make-copy"){ document.querySelectorAll("dialog.tripmenu[open]").forEach(d => d.close()); makeCopy(act.dataset.id); }
   else if(a === "base-copy"){
     const rec = S.records.find(r => r.id === act.dataset.id);
     if(rec && rec.public) useAsBase(rec.public.page, {trip: contentOf(rec.trip), by: rec.public.by, dates: rec.public.dates});

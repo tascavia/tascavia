@@ -38,7 +38,9 @@ async function atOnce(run, tap, what){
 // A trip's actions are in its sheet (TR3): ⋯ on its card opens it at once; `act` is a
 // row of it, as code in the page.
 // `id` null: the open trip's.
-const tripSheet = id => `(document.querySelector('${id ? `[data-act="trip-menu"][data-id="${id}"]` : `.active-trip [data-act="trip-menu"]`}').click(), document.querySelector("dialog.tripmenu[open]"))`;
+// A trip's sheet, opened afresh: one left open (it comes back when a sheet opened from it is
+// dismissed, SH7) is closed first.
+const tripSheet = id => `(document.querySelectorAll("dialog.tripmenu[open]").forEach(d => d.close()), document.querySelector('${id ? `[data-act="trip-menu"][data-id="${id}"]` : `.active-trip [data-act="trip-menu"]`}').click(), document.querySelector("dialog.tripmenu[open]"))`;
 const inSheet = (id, act) => `${tripSheet(id)}.querySelector('[data-act="${act}"]')`;
 // Save the file's question: the boxes whose label starts with one of `ticks` ticked, then Save.
 const saveAnswer = (...ticks) => `document.querySelectorAll("dialog.ask .ask-check").forEach(l => { l.querySelector("input").checked = ${JSON.stringify(ticks)}.some(x => l.textContent.startsWith(x)); });
@@ -1975,6 +1977,11 @@ function fakeService(){
       if(what === "invites" && method === "POST"){ const token = "invite-token-" + ++n + "-abcdefgh"; invites.set(token, {trip: id, role: body.role}); return ok({token, role: body.role, expires: "2026-12-04T00:00:00.000Z"}); }
       if(what === "invites" && method === "GET") return ok({invites: [...invites].filter(([, i]) => i.trip === id && !i.usedBy && !i.revoked).map(([tk, i]) => ({id: "id-" + tk, role: i.role, expires: "2026-12-04T00:00:00.000Z"}))});
       if(what === "invites" && method === "DELETE"){ const i = invites.get(sub.replace(/^id-/, "")); if(!i) return no(404, "invite: not found"); i.revoked = true; return ok({ok: true}); }
+      if(what === "members" && method === "PUT" && sub){
+        const ms = members.get(id), u = sub.replace(/^u-/, "");
+        if(!ms || !ms.has(u)) return no(404, "member: not on this trip");
+        ms.set(u, body.role); return ok({ok: true});
+      }
       if(what === "members" && method === "GET") return ok({members: [{handle: who, role: "owner"}, ...[...(members.get(id) || [])].map(([u, r]) => ({id: "u-" + u, handle: u, role: r}))]});
       return no(404, "not found");
     }
@@ -2020,13 +2027,18 @@ function fakeService(){
     if(m && m[1] && m[2] === "group"){
       const g = groups.get(m[1]) || {people: new Map(), marks: {done: {}, skipped: {}}};
       groups.set(m[1], g);
-      if(method === "PUT"){ if(body.where === null && !body.ticks) g.people.delete(who); else g.people.set(who, {where: body.where, ticks: body.ticks}); }
+      if(method === "PUT"){
+        const receive = typeof body.receive === "boolean" ? body.receive : (g.people.get(who) || {receive: true}).receive !== false;
+        if(body.where === null && !body.ticks && receive) g.people.delete(who); else g.people.set(who, {where: body.where, ticks: body.ticks, receive});
+      }
       if(method === "POST"){
-        if(!(g.people.get(who) || {}).ticks) return {status: 403, body: {error: "group: ticks for everyone is off"}};
+        // By who can change the trip; read only, only with the box of apps 5.2 ticked.
+        const role = trips.get(m[1]).owner === who ? "owner" : (members.get(m[1]) || new Map()).get(who);
+        if(role === "read" && !(g.people.get(who) || {}).ticks) return {status: 403, body: {error: "group: read only, the group's ticks are not yours to change"}};
         for(const k of ["done", "skipped"]) for(const [key, on] of Object.entries(body[k])){ if(on) g.marks[k][key] = {by: who, at: "2026-11-24T10:00:00.000Z"}; else delete g.marks[k][key]; }
       }
-      const mine = g.people.get(who) || {where: null, ticks: false};
-      return ok({where: !!mine.where, ticks: !!mine.ticks, shown: [...g.people].filter(([h, x]) => h !== who && x.where).map(([h, x]) => ({handle: h, ...x.where})), marks: mine.ticks ? clone(g.marks) : null});
+      const mine = g.people.get(who) || {where: null, ticks: false, receive: true};
+      return ok({where: !!mine.where, ticks: !!mine.ticks, receive: mine.receive !== false, shown: [...g.people].filter(([h, x]) => h !== who && x.where).map(([h, x]) => ({handle: h, chosen: x.where.chosen, plans: x.where.plans})), marks: clone(g.marks)});
     }
     if(m && m[1] && m[2] === "private"){
       const k = who + "|" + m[1], cur = privs.get(k) || {data: null, rev: 0};
@@ -2395,7 +2407,36 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return location.hash;`), "#day-1", "opened, the invite gone from the address");
     await run(`location.hash = "#trips";`);
     await until("its card", `document.querySelector(".active-trip .open b") && document.querySelector(".active-trip .open b").textContent === "Ugo's trip"`);
-    assert.equal(await run(sheetSays(null, ".where")), "Shared with you, read only: your changes stay on this phone");
+    assert.equal(await run(sheetSays(null, ".where")), "Shared with you, read only: make a copy to change it");
+    // Read only (RO1): nothing to change or tick on its day; the day says so.
+    await run(`location.hash = "#day-1";`);
+    await until("Ugo's day", `document.title === "Ugo's trip" && document.querySelector(".stop")`);
+    assert.deepEqual(await run(`return [document.querySelectorAll("[data-tick]").length, !!document.querySelector("[data-add-stop]"), !!document.querySelector("[data-day-edit]")];`), [0, false, false], "no tick, no add, no edit");
+    assert.match(await run(`return document.querySelector(".dayline").textContent;`), /Shared with you read only: to look at/);
+    // A copy of my own (RO2, RO3), from its sheet: named, then open, mine to change.
+    await run(`location.hash = "#trips";`);
+    await until("its card", `document.querySelector('[data-act="trip-menu"][data-id="from-ugo"]')`);
+    await run(`document.querySelector('[data-act="trip-menu"][data-id="from-ugo"]').click(); document.querySelector('dialog.tripmenu[open] [data-act="make-copy"]').click();`);
+    await until("its name", `document.querySelector("dialog.copysheet[open] #copy-title")`);
+    assert.equal(await run(`return document.getElementById("copy-title").value;`), "Ugo's trip, mine");
+    await run(`document.querySelector("dialog.copysheet[open] form").requestSubmit();`);
+    await until("made", `/“Ugo's trip, mine” made: yours to change/.test(document.getElementById("toast").textContent)`, 15000);
+    await until("open, mine", `document.title === "Ugo's trip, mine" && document.querySelector("[data-add-stop]") && document.querySelector("[data-tick]")`);
+    // Changed on this phone before 5.3 (RO4): at the next start, a copy with the change, said
+    // once; ugo's trip back to his version.
+    await run(`const st = await import("./js/store.js"), vr = await import("./js/version.js");
+      const r = (await st.listTrips()).find(x => x.id === "from-ugo"), c = vr.contentOf(r.trip);
+      c.days[0].stops[0].title = "Changed here"; r.trip = await vr.childOf(c, r.trip.version); await st.putTrip(r);`);
+    await reload();
+    await until("said", `/“Ugo's trip” is read only for you: your changes are in your copy, “Ugo's trip, your changes”/.test(document.getElementById("toast").textContent)`, 20000);
+    assert.deepEqual(await run(`const st = await import("./js/store.js"), all = await st.listTrips();
+      return ["from-ugo", null].map(id => { const r = id ? all.find(x => x.id === id) : all.find(x => x.trip.title === "Ugo's trip, your changes"); return r && r.trip.days[0].stops[0].title; });`),
+      [ugo.days[0].stops[0].title, "Changed here"]);
+    // Back to ugo's, for the steps after.
+    await run(`location.hash = "#trips";`);
+    await until("its card", `document.querySelector('[data-act="open"][data-id="from-ugo"]')`);
+    await run(`document.querySelector('[data-act="open"][data-id="from-ugo"]').click();`);
+    await until("ugo's again", `document.title === "Ugo's trip"`);
     // The same link again, by someone else: refused.
     service.invites.get("for-fra-from-ugo-0001").usedBy = "eve";
     await run(`location.hash = "#invite=for-fra-from-ugo-0001";`);
@@ -2441,31 +2482,50 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.deepEqual(blocked(), []);
   });
 
-  await step("only for me: read only, an option is chosen for me at once, marked, the group's named; ticks too reach my set, never the trip", async () => {
+  await step("only for me: an option chosen only for me, marked, the group's named; ticks too reach my set, never the trip", async () => {
+    // ugo lets me change his trip now: read only has nothing to choose (RO1). Seen on its
+    // day at the next check, without going anywhere (RO5).
+    await run(`location.hash = "#day-1";`);
+    await until("read only", `document.title === "Ugo's trip" && document.querySelector(".stop") && !document.querySelector("[data-tick]")`);
+    service.members.get("t-ugo").set("fra", "edit");
+    await run(`document.dispatchEvent(new Event("visibilitychange"));`);   // the check made when the app comes back in sight
+    await until("its ticks, at once", `document.querySelector("[data-tick]") && document.querySelector("[data-add-stop]")`, 15000);
+    await run(`location.hash = "#trips";`);
+    await until("its card", `document.querySelector('[data-act="trip-menu"][data-id="from-ugo"]')`);
+    for(let i = 0; i < 30 && !/you can change it/.test(await run(sheetSays("from-ugo", ".where"))); i++) await new Promise(r => setTimeout(r, 300));
+    assert.match(await run(sheetSays("from-ugo", ".where")), /you can change it/);
     await run(`location.hash = "#day-1";`);
     await until("Ugo's lunch", `document.title === "Ugo's trip" && document.querySelector(".alts-line")`);
     const head = service.trips.get("t-ugo").head, mine = () => (service.privs.get("fra|t-ugo") || {data: null}).data;
     await run(`document.querySelector(".alts-line").click();`);
     await until("the options", `document.querySelector('.opts [role="radio"]')`);
     const casa = await run(`return [...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("Casa Exemplo")).querySelector('[role="radio"]').dataset.choose;`);
-    // Its circle shows it (G3); "Choose", read only, is only for me at once. The option stays
+    // Its circle shows it (G3); "Choose" asks, and only for me. The option stays
     // where it was on the screen, the focus on it, while its group changes around it (TM12).
     const still = `const c = document.querySelector('[data-choose="${casa}"]'); return [Math.round(c.closest(".stop").getBoundingClientRect().top), document.activeElement === c];`;
     await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
     const [at0] = await run(still);
+    // Looking changes no height: its mark on the time's line, "Choose" within the name's.
+    // (Measured once the group has opened: its height moves while it opens.)
+    const heights = `await new Promise(r => setTimeout(r, 400)); const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
     assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");
+    assert.deepEqual(await run(heights), h0, "looked at: the group and its options as tall as before");
     // "Choose" at the end of the option's name line, not inside the name.
     assert.deepEqual(await run(`const b = document.querySelector("[data-look-choose]"); return [b.parentElement.className, !!b.closest(".tt")];`), ["ttline", false]);
     assert.equal(mine(), null, "looking saves nothing");
     await run(`document.querySelector("[data-look-choose]").click();`);
+    await until("asked", `document.querySelector('dialog.ask[open] [data-answer="me"]')`);
+    await run(`document.querySelector('dialog.ask[open] [data-answer="me"]').click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
     assert.deepEqual(await run(still), [at0, true], "chosen: in its place, the focus on it");
-    assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null, "nothing asked: read only has one answer");
-    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .you, .when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
       [["Casa ExemploFOnly you", "true"], ["Lunch in AlfamaThe group's", "false"]]);
+    // Closed: the group's top where it was on the screen (TM12).
+    const groupTop = `return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
+    assert.equal(await run(groupTop), g0, "closed: the group where it was");
     assert.equal(await text(".group .gh"), "LunchFOnly you");
     assert.equal(await text(".group .theirs"), "The group: Lunch in Alfama, 14:00");
     // Ticked, then on the account: in my set, with my lunch; the trip has no new version.
@@ -2518,6 +2578,24 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector('dialog.ask[open] [data-answer="all"]').click();`);
     await until("for everyone", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
     assert.equal(await run(`return document.querySelector(".you");`), null);
+    // What ugo may do, changed by me in the Share sheet at once, with Undo (RO5).
+    await run(`location.hash = "#trips";`);
+    await until("the trip on the account", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
+    await run(`${inSheet("demo-lisbon", "share-trip")}.click();`);
+    await until("ugo", `document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]')`);
+    const may = `return [...document.querySelectorAll('dialog.sheet[open] [data-handle="ugo"][data-role-set]')].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"));`;
+    assert.deepEqual(await run(may), ["Can change:true", "Read only:false"]);
+    await run(`document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]').click();`);
+    await until("said", `/@ugo: Read only now/.test(document.getElementById("toast").textContent)`);
+    assert.equal(service.members.get(id).get("ugo"), "read");
+    assert.deepEqual(await run(may), ["Can change:false", "Read only:true"]);
+    await run(`document.querySelector("#toast .act").click();`);
+    for(let i = 0; i < 20 && service.members.get(id).get("ugo") !== "edit"; i++) await new Promise(r => setTimeout(r, 100));
+    assert.equal(service.members.get(id).get("ugo"), "edit", "undone");
+    // Closed with ×: back to the trip's sheet it was opened from (SH7).
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await until("the trip's sheet again", `document.querySelector('dialog.tripmenu[open] [data-act="share-trip"]')`);
+    await run(`document.querySelector("dialog.tripmenu[open]").close();`);
     service.members.delete(id);
     assert.deepEqual(blocked(), []);
   });
@@ -2929,8 +3007,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("looked at", `document.querySelector('[data-look-choose="${casa}"]')`);
     // The option in the day has the stop's number; the others an empty circle (P1).
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts [data-choose]')].map(r => [r.classList.contains("nb"), /^\\d+$/.test(r.textContent)]);`), [[false, false], [true, true]]);
-    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
-      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
+      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]], "the group's own marked on its time's line");
     assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
     await new Promise(r => setTimeout(r, 400));
     assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "looking chose nothing");

@@ -7,7 +7,7 @@ import { t, getLang } from "./i18n.js";
 import { esc } from "./util.js";
 import { openSheet, copyText } from "./sheet.js";
 import { ask } from "./ask.js";
-import { createInvite, pendingInvites, revokeInvite, tripMembers, leaveTrip, inviteLink, pageUrl, unpublishTrip } from "./share.js";
+import { createInvite, pendingInvites, revokeInvite, tripMembers, leaveTrip, setMemberRole, inviteLink, pageUrl, unpublishTrip } from "./share.js";
 import { accountError } from "./account.js";
 import { openPublishSheet } from "./publishing.js";
 import { shortId } from "./version.js";
@@ -55,9 +55,12 @@ export async function openShareSheet({rec, toast, onPublication = () => {}}){
   const published = p => { pub = p; drawPub(); onPublication(p); };
   const draw = () => {
     $("[data-people]").removeAttribute("aria-busy");
-    $("[data-people]").innerHTML = people.map(m => `<div class="person" data-person="${esc(m.id || "")}">
+    // Under each person, what they may do: two buttons, the one pressed is it (RO5).
+    const may = m => `<div class="seg" role="group" aria-label="${esc(t("roleWhat", {h: m.handle}))}">${["edit", "read"].map(r =>
+      `<button type="button" data-role-set="${r}" data-user="${esc(m.id)}" data-handle="${esc(m.handle)}" aria-pressed="${m.role === r}">${esc(t(r === "edit" ? "roleCanChange" : "roleReadOnly"))}</button>`).join("")}</div>`;
+    $("[data-people]").innerHTML = people.map(m => `<div class="person${m.role !== "owner" ? " member" : ""}" data-person="${esc(m.id || "")}">
       <span class="who"><b>@${esc(m.handle)}</b><small>${esc(role(m.role))}${m.role === "owner" ? " · " + esc(t("you")) : ""}</small></span>
-      ${m.role !== "owner" ? `<button type="button" class="btn small danger" data-remove="${esc(m.id)}" data-handle="${esc(m.handle)}">${esc(t("removePerson"))}</button>` : ""}</div>`).join("");
+      ${m.role !== "owner" ? `<button type="button" class="btn small danger" data-remove="${esc(m.id)}" data-handle="${esc(m.handle)}">${esc(t("removePerson"))}</button>${may(m)}` : ""}</div>`).join("");
     $("[data-pending-box]").hidden = !pending.length;
     $("[data-pending]").innerHTML = pending.map(i => `<div class="person" data-invite="${esc(i.id)}">
       <span class="who"><b>${esc(role(i.role))}</b><small>${esc(t("inviteUntil", {d: until(i.expires)}))}</small></span>
@@ -99,6 +102,12 @@ export async function openShareSheet({rec, toast, onPublication = () => {}}){
         await unpublishTrip(id);
         published(null);
         toast(t("unpublished"));
+      }else if(b.dataset.roleSet){
+        if(b.getAttribute("aria-pressed") === "true") return;
+        const user = b.dataset.user, h = b.dataset.handle, was = b.dataset.roleSet === "edit" ? "read" : "edit";
+        await setMemberRole(id, user, b.dataset.roleSet);
+        await load();
+        toast(t("roleChanged", {h, r: t(b.dataset.roleSet === "edit" ? "roleCanChange" : "roleReadOnly")}), {label: t("undo"), run: async () => { await setMemberRole(id, user, was).catch(() => {}); await load(); }});
       }else if(b.dataset.revoke){
         await revokeInvite(id, b.dataset.revoke);
         toast(t("inviteRevoked"));
