@@ -4,15 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.3.0
 
-- **The rows of You stay still as they open and close**: a part folding kept its content at
-  its top (a grid spread its rows over the old height: the row tapped jumped down, then up).
-- **Back where you were**: a sheet opened from a trip's sheet (Share, History, Lock,
-  Delete…) and closed with ×, Cancel or a tap outside brings the trip's sheet back.
-- **A change of what you may do shows by itself**: made read only, or able to change a
-  trip, or the trip locked or unlocked by its owner, the page changes at the next check (a
-  few seconds), without going elsewhere first.
 - **Read only is read only**: a trip shared with you read only is to look at; nothing on
   it changes or ticks (before, changes stayed on that phone only, lost with it). To do
   anything with it, **Make a copy**: a trip of your own, on your account, with your ticks,
@@ -21,12 +14,19 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   sync, a copy with your changes, said once; the original goes back to its owner's version.
 - **Who may change it, at any time**: in the Share sheet, under each person, "Can change"
   or "Read only", changed at once, with Undo; no new invite (Tascavia's service 1.24).
+- **A change of what you may do shows by itself**: made read only, or able to change a
+  trip, or the trip locked or unlocked by its owner, the page changes at the next check (a
+  few seconds), without going elsewhere first.
+- **Back where you were**: a sheet opened from a trip's sheet (Share, History, Lock,
+  Delete…) and closed with ×, Cancel or a tap outside brings the trip's sheet back.
 - **A group of alternatives stays where it is as it closes**: its top keeps its place on the
   screen, also when closing takes it back to the place of the option chosen (after looking
   at one at another time, it went down out of sight).
 - **Looking at an option changes no height**: "✓ Chosen" and "Only you" are on the option's
   time line, and "Choose" fits its name's line; the group no longer grew by a line as you
   looked from one option to another.
+- **The rows of You stay still as they open and close**: a part folding kept its content at
+  its top (a grid spread its rows over the old height: the row tapped jumped down, then up).
 
 ## 5.2.5
 
