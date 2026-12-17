@@ -2672,40 +2672,38 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(blocked(), []);
   });
 
-  await step("with the group: two boxes in a shared trip's sheet; where ugo goes and his tick seen, with his name; mine reach the group", async () => {
-    // Ugo's trip, shared with me: ugo shows he goes to Casa Exemplo, and ticked the first stop for everyone.
+  await step("with the group (T1–T5, G1–G7): two boxes; ugo's ✓✓ with his name; mine ✓, then ✓✓ from the small menu; not done by me, not done by the group with Undo; receiving off", async () => {
+    // Ugo's trip, shared with me (I can change it): ugo shows he goes to Casa Exemplo, and did the first stop with the group.
     const u = service.trips.get("t-ugo"), v = u.versions.get(u.head), stops = v.days[0].stops;
     const casa = stops.find(s => s.title === "Casa Exemplo").id, first = stops.find(s => !s.choice), second = stops.filter(s => !s.choice)[1];
-    const key = s => `2027-05-14||${s.id}`, sheet = `document.querySelector("dialog.tripmenu[open]")`;
-    service.groups.set("t-ugo", {people: new Map([["ugo", {where: {chosen: {[casa]: 1}, plans: {}}, ticks: true}], ["mia", {where: {chosen: {}, plans: {}}, ticks: false}]]), marks: {done: {[key(first)]: {by: "ugo", at: "2026-11-24T09:00:00.000Z"}}, skipped: {}}});
+    const key = s => `2027-05-14||${s.id}`, sheet = `document.querySelector("dialog.tripmenu[open]")`, marks = () => service.groups.get("t-ugo").marks.done;
+    service.groups.set("t-ugo", {people: new Map([["ugo", {where: {chosen: {[casa]: 1}, plans: {}}, ticks: false}], ["mia", {where: {chosen: {}, plans: {}}, ticks: false}]]), marks: {done: {[key(first)]: {by: "ugo", at: "2026-11-24T09:00:00.000Z"}}, skipped: {}}});
     const ugoCard = `[...document.querySelectorAll(".tripcard")].find(c => c.querySelector('[data-id="from-ugo"]'))`;
     await run(`location.hash = "#trips";`);
     await until("synced", `document.getElementById("me-btn").dataset.sync && ${ugoCard}`, 15000);
     await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]')`, 15000);
-    // In its sheet, two boxes, unticked (G1); not in a trip shared with nobody.
+    // In its sheet, two boxes: receiving from the group, ticked to start; where I go, not (T5, T6); not in a trip shared with nobody.
     await run(`${ugoCard}.querySelector('[data-act="trip-menu"]').click();`);
-    assert.deepEqual(await run(`return [...${sheet}.querySelectorAll("[data-group-box]")].map(b => [b.dataset.groupBox, b.checked]);`), [["where", false], ["ticks", false]]);
+    assert.deepEqual(await run(`return [...${sheet}.querySelectorAll("[data-group-box]")].map(b => [b.dataset.groupBox, b.checked]);`), [["receive", true], ["where", false]]);
     await run(`${sheet}.close();`);
     assert.equal(await run(`const d = ${tripSheet("demo-lisbon")}, n = d.querySelectorAll("[data-group-box]").length; d.close(); return n;`), 0, "my trip, shared with nobody: no boxes");
-    // Ticked: saved on the service at once; joining the ticks takes mine so far there (G3).
-    const box = k => run(`${ugoCard}.querySelector('[data-act="trip-menu"]').click(); const b = ${sheet}.querySelector('[data-group-box="${k}"]'); b.checked = true; b.dispatchEvent(new Event("change", {bubbles: true}));
-      for(let i = 0; i < 50 && b.disabled !== false; i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 300)); ${sheet} && ${sheet}.close();`);
-    await box("where");
+    const box = (k, on) => run(`const was = location.hash; location.hash = "#trips"; for(let i = 0; i < 60 && !(${ugoCard}); i++) await new Promise(r => setTimeout(r, 50));
+      ${ugoCard}.querySelector('[data-act="trip-menu"]').click(); const b = ${sheet}.querySelector('[data-group-box="${k}"]'); b.checked = ${on}; b.dispatchEvent(new Event("change", {bubbles: true}));
+      for(let i = 0; i < 50 && b.disabled !== false; i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 300)); ${sheet} && ${sheet}.close(); location.hash = was; await new Promise(r => setTimeout(r, 300));`);
+    await box("where", true);
     assert.deepEqual(service.groups.get("t-ugo").people.get("fra").where, {chosen: {}, plans: {}}, "my choices shown: none for now");
-    await box("ticks");
-    assert.equal(service.groups.get("t-ugo").people.get("fra").ticks, true);
-    // The day: ugo's tick done here too, his name under it; Lunch: ugo goes elsewhere.
+    // The day: ugo's stop done with the group here too, ✓✓, his name under it (T2).
+    const tk = s => `document.querySelector('[data-tick="${key(s)}"]')`;
+    const circle = s => run(`const b = ${tk(s)}; return [b.getAttribute("aria-pressed"), b.classList.contains("two"), (b.closest(".stop").querySelector(".by") || {}).textContent || ""];`);
     await run(`${ugoCard}.querySelector('[data-act="open"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1";`);
-    await until("ugo's tick", `document.querySelector('[data-tick="${key(first)}"]') && document.querySelector('[data-tick="${key(first)}"]').getAttribute("aria-pressed") === "true"`, 15000);
-    assert.equal(await run(`return document.querySelector('[data-tick="${key(first)}"]').closest(".stop").querySelector(".by").textContent;`), "ugo");
-    assert.match(await run(`return document.querySelector('[data-tick="${key(first)}"]').getAttribute("aria-label");`), /, by ugo$/);
+    await until("ugo's tick", `${tk(first)} && ${tk(first)}.getAttribute("aria-pressed") === "true"`, 15000);
+    assert.deepEqual(await circle(first), ["true", true, "ugo"]);
+    assert.match(await run(`return ${tk(first)}.getAttribute("aria-label");`), /^Done with the group: .*, by ugo$/);
     // Opened: who chose his option, in its line (G2, G7); closed: where he goes.
     if(!(await run(`return !!document.querySelector(".group.open");`))) await run(`document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 100));`);
-    // Who chose it, said once, in words under its name: no circles beside it.
     assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelector(".by").textContent;`), "ugo is going");
     assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').closest(".stop").querySelectorAll(".who").length;`), 0);
-    // mia follows the group: at the group's option, even while I look at another (TM12).
     const by = `return [...document.querySelectorAll(".opts > .stop")].map(o => (o.querySelector(".by") || {}).textContent || "");`;
     assert.deepEqual(await run(by), ["ugo is going", "mia is going"]);
     await run(`document.querySelector('[data-choose="${casa}"]').click(); await new Promise(r => setTimeout(r, 100));`);
@@ -2713,12 +2711,48 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await run(`document.querySelector('.opts > .stop:not(:has([data-choose="${casa}"])) [data-choose]').click(); await new Promise(r => setTimeout(r, 100));`);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return [...document.querySelectorAll(".group .theirs")].map(p => p.textContent).join();`), "Elsewhere: ugo", "where ugo goes (G2)");
-    // Mine: to the group, with my name (none under it, here).
-    await run(`document.querySelector('[data-tick="${key(second)}"]').click();`);
-    await new Promise(r => setTimeout(r, 200));
-    for(let i = 0; i < 50 && !service.groups.get("t-ugo").marks.done[key(second)]; i++){ await new Promise(r => setTimeout(r, 300)); if(i % 5 === 4) await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); ${SYNC} location.hash = "#day-1";`); }
-    assert.equal(service.groups.get("t-ugo").marks.done[key(second)].by, "fra");
-    assert.equal(await run(`return !!document.querySelector('[data-tick="${key(second)}"]').closest(".stop").querySelector(".by");`), false);
+    // A tap on an empty circle: ✓, mine only, at once (T1); nothing goes to the group.
+    const syncHere = () => run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); ${SYNC} for(let i = 0; i < 80 && !document.querySelector('[data-sync="ok"]'); i++) await new Promise(r => setTimeout(r, 100)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`);
+    await run(`${tk(second)}.click(); await new Promise(r => setTimeout(r, 100));`);
+    assert.deepEqual(await circle(second), ["true", false, ""]);
+    await syncHere();
+    assert.equal(marks()[key(second)], undefined, "a tick of mine stays mine");
+    // A tap on ✓: the small menu at its side (T3): what it is, then Done with the group (who it reaches under it) · Not done.
+    const menu = s => run(`${tk(s)}.click(); await new Promise(r => setTimeout(r, 80)); const m = document.querySelector(".smenu");
+      return m ? [m.querySelector(".cur").textContent, ...[...m.querySelectorAll("[role=menuitem]")].map(b => b.querySelector(".l").textContent + (b.querySelector("small") ? " / " + b.querySelector("small").textContent : ""))] : null;`);
+    const pick = i => run(`document.querySelectorAll(".smenu [role=menuitem]")[${i}].click(); await new Promise(r => setTimeout(r, 150));`);
+    const m1 = await menu(second);
+    assert.deepEqual([m1[0], m1[1].replace(/ \/ .*/, ""), m1[2]], ["Done by you", "Done with the group", "Not done"]);
+    await pick(0);
+    assert.deepEqual(await circle(second), ["true", true, ""], "✓✓ at once, mine: no name");
+    for(let i = 0; i < 6 && !marks()[key(second)]; i++) await syncHere();
+    assert.equal(marks()[key(second)].by, "fra", "sent to the group");
+    // On ugo's ✓✓: Not done by me · Not done by the group; not done by me empties mine, the group keeps it, a sync does not bring it back (T4).
+    assert.deepEqual((await menu(first)).map(x => x.replace(/ \/ .*/, "")), ["Done with the group, by ugo", "Not done by me", "Not done by the group"]);
+    await pick(0);
+    assert.deepEqual(await circle(first), ["false", false, ""]);
+    await syncHere();
+    assert.deepEqual([await circle(first), marks()[key(first)].by], [["false", false, ""], "ugo"]);
+    // On mine: not done by the group, said with Undo; mine stays ✓; Undo makes it the group's again, then done again it goes.
+    await menu(second); await pick(1);
+    assert.deepEqual(await circle(second), ["true", false, ""]);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /not done by the group/);
+    await run(`document.querySelector("#toast .act").click(); await new Promise(r => setTimeout(r, 150));`);
+    assert.deepEqual(await circle(second), ["true", true, ""], "Undo");
+    await menu(second); await pick(1);
+    for(let i = 0; i < 6 && marks()[key(second)]; i++) await syncHere();
+    assert.equal(marks()[key(second)], undefined, "gone from the group");
+    assert.deepEqual(await circle(second), ["true", false, ""], "mine stays");
+    // Not receiving (T5): saved on the service; ugo's next mark does not reach me.
+    await box("receive", false);
+    assert.equal(service.groups.get("t-ugo").people.get("fra").receive, false);
+    const third = stops.filter(s => !s.choice)[2];
+    service.groups.get("t-ugo").marks.done[key(third)] = {by: "ugo", at: "2026-11-24T11:00:00.000Z"};
+    await syncHere();
+    assert.deepEqual(await circle(third), ["false", false, ""]);
+    await box("receive", true);
+    await syncHere();
+    assert.deepEqual(await circle(third), ["true", true, "ugo"], "receiving again: it comes");
     assert.deepEqual(blocked(), []);
   });
 

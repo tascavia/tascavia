@@ -6,6 +6,13 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Done by me, done with the group**: a tick is yours (✓); on a trip shared with others,
+  a tap on it opens a small menu beside it: **Done with the group** makes it ✓✓ on the
+  others' phones, with your name under it. On ✓✓: **Not done by me** (only your circle
+  empties) or **Not done by the group** (gone for everyone, yours stays; with Undo).
+  Replaces "Ticks for everyone", which made all of your ticks the group's or none.
+- **Receive from the group**, in the trip's sheet, ticked to start: off, what the others
+  do with the group does not reach your phone; on again, it comes.
 - **Under it**: a small menu for the whole app, opened by what is tapped (for the choices of
   5.5: for me or for the group), checked in a gallery of the app's pieces, in Chrome and in
   Safari's engine; the code of the old ⋯ menu, unused, went.

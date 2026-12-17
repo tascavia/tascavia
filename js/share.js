@@ -166,7 +166,7 @@ export function serviceApi(){
     getPrivate: id => call("getPrivate", {params: {id}}),
     putPrivate: (id, data, rev) => call("putPrivate", {params: {id}, body: {data, rev}}),
     getGroup: id => call("getGroup", {params: {id}}),
-    putGroup: (id, where, ticks) => call("putGroup", {params: {id}, body: {where, ticks}}),
+    putGroup: (id, where, ticks, receive) => call("putGroup", {params: {id}, body: receive === undefined ? {where, ticks} : {where, ticks, receive}}),
     markGroup: (id, done, skipped) => call("markGroup", {params: {id}, body: {done, skipped}})
   };
 }

@@ -38,7 +38,8 @@ import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acc
 import { openShareSheet } from "./sharing.js";
 import { chooseFirstDay } from "./publishing.js";
 import { asBase } from "./publish.js";
-import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, pendingTicks } from "./sync.js";
+import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, pendWith } from "./sync.js";
+import { openMenu } from "./menu.js";
 import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
 import { TERMS } from "./share-api.js";
 import { searchTrip } from "./search.js";
@@ -58,6 +59,8 @@ const LOCK = '<svg class="lock" viewBox="0 0 16 16" fill="none" aria-hidden="tru
 // the kind the icon (design/README.md, W5).
 const SWAP = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 5h9.5M10 2.5L12.5 5 10 7.5M13 11H3.5M6 8.5L3.5 11 6 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SKIP = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h8M8 4.5L11.5 8 8 11.5M13.5 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Done with the group (T2): two ticks, the second a little after the first.
+const CHECK2 = '<svg viewBox="0 0 20 14" fill="none" aria-hidden="true"><path d="M1.5 7.5l3 3L11 3.5M8.5 9l1.5 1.5L16.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DASH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 8h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 // The sky of a day (WX1), and the weather as a signal: a cloud with its rain.
 const RAIN = '<path d="M4.5 10.5a3 3 0 01.4-6 4 4 0 017.6 1.2 2.4 2.4 0 01-.5 4.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>';
@@ -258,9 +261,7 @@ function saveState(){
   if(!S.rec.share || S.rec.share.gone) return;
   const priv = withMarks(privOf(), S.state);
   if(canonical(priv) === canonical(privOf())) return;
-  // Ticks for everyone (G3): what changed waits to go to the group, at the next sync.
-  const g = S.rec.group, share = g && g.ticks ? {...S.rec.share, groupPending: pendingTicks((privOf() || {}).marks, S.state, S.rec.share.groupPending)} : S.rec.share;
-  S.rec = {...S.rec, priv, share};
+  S.rec = {...S.rec, priv};
   S.records = S.records.map(r => r.id === S.rec.id ? S.rec : r);
   store.putTrip(S.rec).catch(() => {});
   syncSoon();
@@ -778,6 +779,63 @@ function tidyIn(tr, {date, plan}){
   const p = plan && d.plans ? d.plans.find(x => x.id === plan) : null;
   if(p) p.stops = tidyGroups(p.stops); else if(d.stops) d.stops = tidyGroups(d.stops);
   return out;
+}
+
+// Whether ticks can go to the group here (T3): a trip shared with others, which I may change
+// (a lock leaves ticks), signed in.
+const groupMarks = () => !!(S.account && S.rec && S.rec.share && S.rec.share.id && S.rec.share.shared && !S.rec.share.gone && S.rec.share.role !== "read" && !readOnly(S.rec));
+
+// Who the group reaches, for the lines of the small menu (T10): the others on the trip, as
+// last known (asked once a session per trip, in the background); "" when not known yet.
+const othersSeen = new Map();
+function othersShort(){
+  const sid = S.rec && S.rec.share && S.rec.share.id;
+  if(!sid) return "";
+  if(!othersSeen.has(sid)){ othersSeen.set(sid, null); othersOnTrip().then(o => { if(o && o.length) othersSeen.set(sid, o); else othersSeen.delete(sid); }); }
+  const o = othersSeen.get(sid);
+  return o && o.length ? namesShort(o) : "";
+}
+
+// What I did with the group: shown at once (the group's marks as they will be), sent at the
+// next sync (groupPending). `on`: the mark made, or taken back.
+function markWithGroup(kind, key, on){
+  const me = S.account.handle, g = S.rec.group || {where: false, receive: true, shown: [], marks: null};
+  const marks = {done: {...((g.marks && g.marks.done) || {})}, skipped: {...((g.marks && g.marks.skipped) || {})}};
+  if(on){ marks[kind][key] = {by: me, at: new Date().toISOString()}; delete marks[kind === "done" ? "skipped" : "done"][key]; }
+  else delete marks[kind][key];
+  // Taken back by me: what the group's mark had given my circle is mine now (T4: my ✓ stays).
+  const seen = S.rec.share.groupSeen, kept = seen && seen[kind] && seen[kind][key] ? {...seen, [kind]: Object.fromEntries(Object.entries(seen[kind]).filter(([k]) => k !== key))} : seen;
+  S.rec = {...S.rec, group: {...g, marks}, share: {...S.rec.share, groupPending: pendWith(S.rec.share.groupPending, kind, key, on), groupSeen: kept || null}};
+  S.records = S.records.map(r => r.id === S.rec.id ? S.rec : r);
+  store.putTrip(S.rec).catch(() => {});
+  syncSoon();
+}
+
+// The small menu on a ticked circle (T3, T4): on ✓, "Done with the group" · "Not done"; on
+// ✓✓, "Not done by me" · "Not done by the group" (said with Undo: it changes the others').
+async function tickMenu(btn, id){
+  const me = S.account.handle, tk = tickOf(id, S.state, S.rec.group, me), name = stopTitleOf(id), who = othersShort();
+  const two = tk.mark === "group";
+  const items = two
+    ? [{id: "me", label: t("notDoneMe"), mark: "○"}, {id: "group", label: t("notDoneGroup"), mark: "✓", note: who}]
+    : [{id: "group", label: t("doneWithGroup"), mark: "✓✓", note: who}, {id: "none", label: t("notDone"), mark: "○"}];
+  const title = !two ? t("tickMine") : tk.by ? t("tickGroupBy", {h: tk.by}) : t("tickGroupMine");
+  const pick = await openMenu({anchor: btn, title, label: `${title}: ${name}`, items});
+  if(!pick) return;
+  const sel = `[data-tick="${CSS.escape(id)}"]`;
+  if(!two && pick === "group"){ markWithGroup("done", id, true); render(); refocus(sel); return; }
+  if(pick === "none" || pick === "me"){ delete S.state.done[id]; saveState(); render(); refocus(sel); return; }
+  if(two && pick === "group"){
+    const was = S.rec.group.marks.done[id];
+    markWithGroup("done", id, false); render(); refocus(sel);
+    toast(t("notDoneGroupMsg", {s: name}), {label: t("undo"), run: () => { markWithGroup("done", id, true); if(was) S.rec.group.marks.done[id] = was; render(); }});
+  }
+}
+
+// A stop's name by its key in the ticks (the day's date, the plan, the stop).
+function stopTitleOf(key){
+  const el = $app.querySelector(`[data-tick="${CSS.escape(key)}"]`), st = el && el.closest(".stop"), n = st && st.querySelector(".tt .tap, .tt");
+  return n ? n.textContent.trim() : "";
 }
 
 // Whoever else will see a change of the trip's programme: null when nobody else has the
@@ -1694,7 +1752,7 @@ function syncNow(scope = "all"){
             }
           }else next = await syncTrip(versions, await keepReadOnlyChanges(rec, remoteOf, api), remoteOf, api);
           // The group first: its ticks become mine, which then go with the personal set.
-          next = await syncGroup(next, remoteOf, api);
+          next = await syncGroup(next, remoteOf, api, S.account && S.account.handle);
           next = await syncPrivate(next, api);
           if(remoteOf && !!remoteOf.locked !== !!(next.share && next.share.locked)) next = {...next, share: {...next.share, locked: !!remoteOf.locked}};
           // Shared with someone (theirs, or mine with people in it): the group's boxes (G1).
@@ -2098,9 +2156,10 @@ function tripMenu(id){
   ].filter(Boolean).join("");
   const notes = [S.syncErrors.has(r.id) && t("notSynced", {why: S.syncErrors.get(r.id)}), needsSaving(r) && t("unsaved")].filter(Boolean);
   // With the group (G1): two boxes, on a trip shared with someone, signed in.
-  const g = r.group || {where: false, ticks: false};
+  // "Receive from the group", ticked to start (T5), and "Where I go" (T6).
+  const g = {where: false, ...(r.group || {}), receive: !(r.group && r.group.receive === false)};
   const box = (k, label, help) => `<label class="found-row"><input type="checkbox" data-group-box="${k}"${g[k] ? " checked" : ""}><span><b>${esc(label)}</b><small>${esc(help)}</small></span></label>`;
-  const group = onAcc && sh.shared && S.account ? `<section class="groupbox"><h3 class="sheet-h">${esc(t("groupTitle"))}</h3>${box("where", t("groupWhere"), t("groupWhereHelp"))}${box("ticks", t("groupTicks"), t("groupTicksHelp"))}</section>` : "";
+  const group = onAcc && sh.shared && S.account ? `<section class="groupbox"><h3 class="sheet-h">${esc(t("groupTitle"))}</h3>${box("receive", t("groupReceive"), t("groupReceiveHelp"))}${box("where", t("groupWhere"), t("groupWhereHelp"))}</section>` : "";
   const dlg = openSheet({title: r.trip.title, cls: "tripmenu", body: `
     <p class="sub"><span class="where">${esc(where)}</span> · <span data-version="${esc(r.trip.version.id)}">${esc(ver)}</span></p>
     ${r.trip.basedOn ? `<p class="sub" data-based-on>${esc(t("basedOnLine", {t: r.trip.basedOn.title, h: r.trip.basedOn.by}))} <a href="${esc(r.trip.basedOn.url)}" target="_blank" rel="noopener">↗</a></p>` : ""}
@@ -2116,20 +2175,17 @@ function tripMenu(id){
   dlg.addEventListener("change", e => { if(e.target.matches("[data-group-box]")) setGroupBox(r.id, e.target); });
 }
 
-// A box of "With the group" (G1): saved on the service at once; offline or refused, it
-// goes back as it was. Joining the ticks makes mine so far the group's too (G3).
+// A box of "With the group" (G1, T5): saved on the service at once; offline or refused, it
+// goes back as it was. Receiving again, what the group did meanwhile comes (fromGroup).
 async function setGroupBox(id, input){
   const rec = S.records.find(r => r.id === id);
   if(!rec || !rec.share || !rec.share.id) return;
-  const was = rec.group || {where: false, ticks: false}, want = {...was, [input.dataset.groupBox]: input.checked};
+  const was = {where: false, ...(rec.group || {}), receive: !(rec.group && rec.group.receive === false)}, want = {...was, [input.dataset.groupBox]: input.checked};
   input.disabled = true;
   try{
-    const api = serviceApi(), sid = rec.share.id;
-    let g = await api.putGroup(sid, want.where ? whereOf(rec.priv) : null, want.ticks);
-    const m = (rec.priv && rec.priv.marks) || {}, all = k => Object.fromEntries(Object.keys(m[k] || {}).map(x => [x, true]));
-    if(want.ticks && !was.ticks && (Object.keys(all("done")).length || Object.keys(all("skipped")).length)) g = await api.markGroup(sid, all("done"), all("skipped"));
+    const g = await serviceApi().putGroup(rec.share.id, want.where ? whereOf(rec.priv) : null, false, want.receive);
     const now = S.records.find(r => r.id === id);
-    await keepSynced(withGroup({...now, share: {...now.share, groupSent: g.where ? canonical(whereOf(now.priv)) : null}}, g));
+    await keepSynced(withGroup({...now, share: {...now.share, groupSent: g.where ? canonical(whereOf(now.priv)) : null}}, g, S.account && S.account.handle));
     render();
   }catch(e){ input.checked = !input.checked; toast(e && e.status === 0 ? t("groupOffline") : accountError(e)); }
   finally{ input.disabled = false; }
@@ -3013,11 +3069,11 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
         (changes.length ? `<div class="chg" role="group" aria-label="${esc(t("changeZone"))}">${changes.join("")}</div>` : "") +
         `</div>`;
     }
-    // Ticked for everyone by someone else: who, quietly (G3).
-    const gm = S.rec.group && S.rec.group.marks, gby = gm && (isDone ? gm.done[id] : isSkipped ? gm.skipped[id] : null);
+    // Done or skipped with the group: ✓✓, who made it under the name when not me (T2).
+    const me = S.account && S.account.handle, tk = tickOf(id, S.state, S.rec.group, me, isSkipped ? "skipped" : "done"), two = isDone && tk.mark === "group";
     // An option: who goes there, of those who show it (G2, G7).
-    const by = opt.goers || (gby && gby.by && (!S.account || gby.by !== S.account.handle) ? gby.by : "");
-    const tick = opt.choose !== undefined || ro ? "" : `<button class="tick" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}">${isSkipped ? DASH : CHECK}</button>`;
+    const by = opt.goers || tk.by || "";
+    const tick = opt.choose !== undefined || ro ? "" : `<button class="tick${two ? " two" : ""}" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(two ? t("doneGroupLabel") : t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${by ? esc(t("tickBy", {h: by})) : ""}"${groupMarks() && isDone ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>${isSkipped ? DASH : two ? CHECK2 : CHECK}</button>`;
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
     return `<${tag} class="${cls}"><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${tick}</${tag}>`;
   };
@@ -3532,6 +3588,8 @@ $app.addEventListener("click", e => {
   const tick = e.target.closest("[data-tick]");
   if(tick){
     const id = tick.dataset.tick;
+    // Ticked, on a trip shared with others where I may change it: its small menu (T3).
+    if(S.state.done[id] && groupMarks()){ tickMenu(tick, id); return; }
     if(S.state.done[id]) delete S.state.done[id];
     else { S.state.done[id] = 1; delete S.state.skipped[id]; }
     saveState();
