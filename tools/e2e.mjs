@@ -2998,8 +2998,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("looked at", `document.querySelector('[data-look-choose="${casa}"]')`);
     // The option in the day has the stop's number; the others an empty circle (P1).
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts [data-choose]')].map(r => [r.classList.contains("nb"), /^\\d+$/.test(r.textContent)]);`), [[false, false], [true, true]]);
-    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
-      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
+      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]], "the group's own marked on its time's line");
     assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
     await new Promise(r => setTimeout(r, 400));
     assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "looking chose nothing");
