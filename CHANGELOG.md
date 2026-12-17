@@ -6,6 +6,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **The rows of You stay still as they open and close**: a part folding kept its content at
+  its top (a grid spread its rows over the old height: the row tapped jumped down, then up).
 - **Back where you were**: a sheet opened from a trip's sheet (Share, History, Lock,
   Delete…) and closed with ×, Cancel or a tap outside brings the trip's sheet back.
 - **A change of what you may do shows by itself**: made read only, or able to change a

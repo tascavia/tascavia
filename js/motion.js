@@ -41,7 +41,10 @@ export function fold(el, h0){
   if(slow) return el.animate([{opacity: .3}, {opacity: 1}], {duration: ms("state"), easing: EASE});
   const h1 = el.offsetHeight;
   if(h0 === h1) return null;
-  return el.animate([{height: h0 + "px", overflow: "hidden"}, {height: h1 + "px", overflow: "hidden"}], {duration: ms("expand"), easing: EASE});
+  // Its content stays at its top meanwhile: a grid or a flex box (the rows of You) would
+  // spread it over a height not its own, and the rows jumped down, then up (TM6).
+  const kept = {overflow: "hidden", alignContent: "start"};
+  return el.animate([{height: h0 + "px", ...kept}, {height: h1 + "px", ...kept}], {duration: ms("expand"), easing: EASE});
 }
 
 // An open sheet never gets shorter, nor scrolls back by itself (TM6): what closed leaves its
