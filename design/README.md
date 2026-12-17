@@ -194,7 +194,7 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   the day. Who goes there under its name, in words ("ugo is going", G2): who chose it,
   or who follows the group to the group's option; never the one looked at here.
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
-  read only or locked, only for me at once, said with Undo; the group's own option
+  locked, only for me at once, said with Undo (read only chooses nothing, RO1); the group's own option
   again, back to it; my own again, nothing.
 - **P3** Mine is marked: the circle of you and "Only you" (never the circle alone, A8);
   under it, quietly, "The group: …". Opened, the group's option says "The group's". The
@@ -233,6 +233,24 @@ On a shared trip, each person decides what the others see of their own choices (
 - **G6** Without an account, nothing of this.
 - **G7** Many people: three circles (a plan), then "+N"; two names, then "+N"; every name
   said, and all of them in an option's line.
+
+## Read only
+
+A trip shared with me read only is to look at (5.3). To do anything with it, a copy of
+my own.
+
+- **RO1** Nothing to change: no Add, no Edit, no Skip, no Choose, no ticks, no expenses.
+  A tap that would change it says so, with "Make a copy".
+- **RO2** One way to act: "Make a copy", in the day's line and in the trip's sheet. The
+  copy is a trip of mine: on my account, synced, mine to change and to share again.
+- **RO3** The copy takes the trip as it is now, and my marks on it (ticks, choices only
+  for me, private expenses). Not the owner's next changes: said when it is made, with
+  its name to choose. The original stays among my trips, to look at.
+- **RO4** Nothing lost: a trip read only with changes or marks of mine on this phone
+  (5.2 and before) becomes, at the first sync, a copy with them, said once with Open;
+  the original goes back to the account's version.
+- **RO5** Made read only by its owner with changes not sent yet: the same, a copy.
+- **RO6** The lock is not read only: a trip locked stays mine to tick.
 
 ## Signals and warnings
 
