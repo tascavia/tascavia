@@ -7,6 +7,9 @@
 // download everything again and offer an update.
 
 const VERSION = "dev";
+// Each file's SHA-256 as published (its first 16 hex digits), stamped by tools/build.mjs:
+// a copy is kept only if it is that very file. Empty while developing.
+const SUMS = {};
 const SHELL = "timp-shell-" + VERSION;
 const DEV = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 
@@ -80,10 +83,26 @@ const FILES = [
 // Some hosts answer index.html with a redirect to the folder (Cloudflare's static files).
 // A redirected answer given to the app's own page is refused by Chrome, and the app would
 // not open: the copy keeps only the content.
+//
+// A version is kept whole or not at all: every file asked with the version in its address
+// (a cache on the way may still hold the file of before for the plain one), and checked
+// against its sum. A file of another version (a copy kept while the site was being
+// published: the new script with the old styles) is asked again; still wrong, the
+// install fails and the version of before stays, to be tried again later.
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 async function keep(cache, url){
-  const res = await fetch(new Request(url, {cache: "reload"}));
-  if(!res.ok) throw new Error(`${url}: ${res.status}`);
-  await cache.put(url, res.redirected ? new Response(await res.blob(), {status: res.status, statusText: res.statusText, headers: res.headers}) : res);
+  for(let tries = 0; ; tries++){
+    const ask = SUMS[url] ? `${url}${url.includes("?") ? "&" : "?"}v=${encodeURIComponent(VERSION)}${tries ? "&r=" + Date.now() : ""}` : url;
+    const res = await fetch(new Request(ask, {cache: "reload"}));
+    if(!res.ok) throw new Error(`${url}: ${res.status}`);
+    const body = await res.arrayBuffer();
+    if(SUMS[url] && hex(await crypto.subtle.digest("SHA-256", body)).slice(0, 16) !== SUMS[url]){
+      if(tries < 2) continue;
+      throw new Error(`${url}: not the version ${VERSION}`);
+    }
+    await cache.put(url, new Response(body, {status: res.status, statusText: res.statusText, headers: res.headers}));
+    return;
+  }
 }
 
 self.addEventListener("install", event => {

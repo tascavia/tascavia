@@ -103,7 +103,6 @@ hash.update(stampSw(contents.get("sw.js").toString("utf8"), "", []));
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const version = option("version", `${pkg.version}+${hash.digest("hex").slice(0, 8)}`);
 
-contents.set("sw.js", Buffer.from(stampSw(contents.get("sw.js").toString("utf8"), version, precacheList())));
 
 // Browsers keep icons by address, for a long time and apart from the page: the same
 // address would show the old icon after an update. Each version gets its own.
@@ -115,6 +114,15 @@ for(const name of ["manifest.webmanifest", "manifest-basic.webmanifest"]){
   manifest.icons = manifest.icons.map(i => ({...i, src: i.src + tag}));
   contents.set(name, Buffer.from(JSON.stringify(manifest, null, 2) + "\n"));
 }
+
+// The worker last, with each file's sum as it is published (the page and the manifests
+// carry the icons' version, above): it keeps a version whole or not at all.
+const list = precacheList(), sums = {};
+for(const url of list){
+  const data = contents.get(url === "./" ? "index.html" : url);
+  if(data) sums[url] = createHash("sha256").update(data).digest("hex").slice(0, 16);
+}
+contents.set("sw.js", Buffer.from(stampSw(contents.get("sw.js").toString("utf8"), version, list, sums)));
 
 rmSync(out, {recursive: true, force: true});
 for(const [f, data] of contents){
