@@ -17,7 +17,7 @@ import { versionStore } from "./objects.js";
 import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
-import { EASE, ms, light, watch, fold } from "./motion.js";
+import { EASE, ms, light, watch, fold, keepPlace } from "./motion.js";
 import { draw } from "./draw.js";
 import { openSheet, copyText, focusFirst, cameFrom } from "./sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
@@ -884,26 +884,19 @@ async function choosePlanHere(pid){
 // was looked at, kept where it was on the screen, the focus on it.
 let choosing = Promise.resolve();
 function chooseLooked(fn, id, sel){
-  const top0 = topOf(sel);
+  const back = keepPlace(() => cardOf(sel), PAGE);
   choosing = choosing.then(async () => {
     try{ if(await fn(id)) S.look = null; }
     catch(e){ toast(String(e && e.message || e)); }
     render();
-    holdStill(sel, top0);
+    back();
+    if(sel) refocus(sel);
   });
 }
-// What the traveller looks at keeps its place on the screen while the day is drawn again
-// around it (an option looked at or chosen: its group changes above it, or closes): the
-// page scrolls by as much as it moved, and the focus stays on it (TM12).
-function topOf(sel){
-  const e = sel && $app.querySelector(sel), card = e && (e.closest(".stop, .stops > li") || e);
-  return card ? card.getBoundingClientRect().top : null;
-}
-function holdStill(sel, top0){
-  const top1 = topOf(sel);
-  if(top0 !== null && top1 !== null && Math.abs(top1 - top0) >= 1) scrollToY(scrollTop() + top1 - top0);
-  if(sel) refocus(sel);
-}
+// The page's scroll, for what keeps its place on the screen (js/motion.js, keepPlace).
+const PAGE = {top: () => scrollTop(), to: y => scrollToY(y)};
+// The card of what `sel` finds on the page: the stop, or the day's item it is in.
+const cardOf = sel => { const e = sel && $app.querySelector(sel); return e ? e.closest(".stop, .stops > li") || e : null; };
 
 // My option of a group, or none (the group's): in my marks, never in the trip.
 function setMine(options, s){
@@ -1758,10 +1751,12 @@ async function checkTerms(){
   try{
     const user = await whoAmI();
     S.account = user;
-    if(document.querySelector("dialog[open]")) return;
+    // Over a sheet, or a question already: asked at the next check instead (not at the
+    // next start: a phone added would go unsaid for a day).
+    if(document.querySelector("dialog[open]")){ termsAsked = false; return; }
     if(user.terms !== TERMS) return openTerms({onAccept: async () => { S.account = await acceptTerms(); toast(t("termsThanks")); }});
     if(user.linked) await askLinked(user.linked);
-  }catch(e){}
+  }catch(e){ termsAsked = false; }   // offline or failing: the next check asks again
 }
 
 // A phone added to the account with a code (LK4): asked once on each of its other
@@ -3518,16 +3513,15 @@ $app.addEventListener("click", e => {
     // screen, also when closing it moves it in the day (an option looked at, at another
     // time, had it at that option's place): the page scrolls by as much (TM12).
     const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
-    const was = card(), h0 = was ? was.offsetHeight : 0, top0 = was ? was.getBoundingClientRect().top : null;
+    const was = card(), h0 = was ? was.offsetHeight : 0, back = keepPlace(card, PAGE);
     render();
-    const now = card(), dy = now && top0 !== null ? now.getBoundingClientRect().top - top0 : 0;
-    if(Math.abs(dy) >= 1) scrollToY(scrollTop() + dy);
+    back();
     refocus(`[data-group="${CSS.escape(k)}"]`);
     if(h0) fold(card(), h0);
     return;
   }
   const choose = e.target.closest("[data-choose]");
-  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, top0 = topOf(sel); lookAt({opt: choose.dataset.choose}); holdStill(sel, top0); return; }
+  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return; }
   const lookChoose = e.target.closest("[data-look-choose]");
   if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`); return; }
   const altAdd = e.target.closest("[data-alt-add]");

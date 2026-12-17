@@ -6,6 +6,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **A phone added to your account is asked about even when a sheet was open**: the question
+  waits for the next check (every 20 seconds) instead of the next start.
 - **You, tidier**: Synced and Sync now inside the account's box, under who you are, and
   only there; no "You" title (the box says whose it is).
 - **Your trips, from a small pile**: before the trip's title, at the far left, a small pile
