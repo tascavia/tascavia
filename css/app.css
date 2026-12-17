@@ -765,6 +765,9 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 /* Done: a full tick in ink, not green (green means "in order"). Skipped: a dash. */
 .stop.done .tick{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .stop.skipped .tick{color:var(--muted)}
+/* Done with the group (T2): a pill, as wide as the two ticks. */
+.stop .tick.two{width:34px;margin-right:-5px}
+.stop .tick.two svg{width:20px;height:14px}
 /* Today: the next stop, lifted; the ones done, in one line (R14). */
 .stops .next{border-color:transparent;box-shadow:0 0 0 2px var(--accent);box-shadow:0 0 0 2px var(--accent),0 8px 20px -12px color-mix(in srgb,var(--ink) 35%,transparent)}
 .stop.compact{align-items:center;padding-block:var(--sp-3)}

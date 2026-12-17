@@ -7,11 +7,12 @@
 //   head      the version both had at the last sync
 //   privRev, privBase  the revision of the private expenses, and the set, at the last sync
 //   groupSent  my choices as last shown to the group ("Where I go"), canonical
-//   groupPending  my ticks and skips for the group not sent yet: {done, skipped} key → bool
+//   groupPending  what I did with the group not sent yet: {done, skipped} key → bool
+//   groupSeen  the group's marks already taken into mine: {done, skipped} key → {at, took}
 // and `group`: what the service answered of the trip's group (js/share-api.js, "group").
 //
 // api: {create(trip), push(id, trip), version(id, versionId), getPrivate(id), putPrivate(id, data, rev),
-//   getGroup(id), putGroup(id, where, ticks), markGroup(id, done, skipped)}
+//   getGroup(id), putGroup(id, where, ticks, receive), markGroup(id, done, skipped)}
 // (js/share.js gives it, on the routes of js/share-api.js).
 
 import { inspect, apply } from "./trips.js";
@@ -84,40 +85,74 @@ const ones = m => Object.fromEntries(Object.keys(m || {}).map(k => [k, 1]));
 export const whereOf = priv => ({chosen: {...((priv && priv.marks && priv.marks.chosen) || {})}, plans: {...((priv && priv.marks && priv.marks.plans) || {})}});
 
 /**
- * My ticks and skips changed from `before` (the personal set's marks) to `state`, added to
- * what still waits (`pending`): key → true or false, for the group.
+ * One stop's circle (T1, T2): "none", "me" (✓, done by me) or "group" (✓✓, done with the
+ * group; `by` who made it, null when I did). `kind`: "done" or "skipped". The group's mark
+ * shows only on a circle of mine: "Not done by me" empties mine and leaves the group's to
+ * the others (T4). Not receiving from the group (T5): only the marks I made.
  */
-export function pendingTicks(before, state, pending){
-  const out = {done: {...((pending && pending.done) || {})}, skipped: {...((pending && pending.skipped) || {})}};
+export function tickOf(key, state, group, me, kind = "done"){
+  const mine = !!(state && state[kind] && state[kind][key]);
+  const m = group && group.marks && group.marks[kind] && group.marks[kind][key];
+  if(mine && m && (group.receive !== false || m.by === me)) return {mark: "group", by: m.by && m.by !== me ? m.by : null};
+  return {mark: mine ? "me" : "none", by: null};
+}
+
+/**
+ * The group's ticks and skips into mine, each once (T2, T5): a mark someone else made ticks
+ * my circle the first time it is seen (`seen`, key → {at, took}); taken back by the group, it
+ * goes from mine too when it was the group's that ticked it, and stays when I had ticked it
+ * myself. A circle I emptied ("Not done by me") stays empty until the group marks it again.
+ * Not receiving: nothing taken, nothing seen (all of it comes when I receive again).
+ */
+export function fromGroup(marks, g, seen, me){
+  const mk = marks || {};
+  if(!g || g.receive === false || !g.marks) return {marks: mk, seen: seen || null};
+  const out = {...mk, done: {...(mk.done || {})}, skipped: {...(mk.skipped || {})}};
+  const now = {done: {...((seen && seen.done) || {})}, skipped: {...((seen && seen.skipped) || {})}};
   for(const k of ["done", "skipped"]){
-    const a = (before && before[k]) || {}, b = state[k] || {};
-    for(const key of new Set([...Object.keys(a), ...Object.keys(b)])) if(!!a[key] !== !!b[key]) out[k][key] = !!b[key];
+    const gm = g.marks[k] || {}, other = k === "done" ? "skipped" : "done";
+    for(const [key, m] of Object.entries(gm)){
+      const at = (m && m.at) || "", was = now[k][key];
+      if(was && was.at === at) continue;
+      const take = !(m && m.by && m.by === me) && !out[k][key];
+      now[k][key] = {at, took: take || !!(was && was.took)};
+      if(take){ out[k][key] = 1; delete out[other][key]; }
+    }
+    for(const key of Object.keys(now[k])) if(!(key in gm)){ if(now[k][key].took) delete out[k][key]; delete now[k][key]; }
   }
-  return Object.keys(out.done).length || Object.keys(out.skipped).length ? out : null;
+  return {marks: out, seen: now};
+}
+
+/** The group's answer kept with the trip, its marks taken into mine (fromGroup). */
+export function withGroup(rec, g, me){
+  const priv = rec.priv || null, {marks, seen} = fromGroup(priv && priv.marks, g, rec.share && rec.share.groupSeen, me);
+  const next = {...rec, group: g};
+  if(canonical(marks) !== canonical((priv && priv.marks) || {})) next.priv = {...(priv || {expenses: []}), marks};
+  if(rec.share && canonical(seen) !== canonical(rec.share.groupSeen || null)) next.share = {...rec.share, groupSeen: seen};
+  return next;
+}
+
+/** What I did with the group, waiting to be sent: one key, on or off, added to the rest. */
+export function pendWith(pending, kind, key, on){
+  const out = {done: {...((pending && pending.done) || {})}, skipped: {...((pending && pending.skipped) || {})}};
+  out[kind][key] = on;
+  return out;
 }
 
 /**
- * The group's answer kept with the trip; with "Ticks for everyone" on, the group's ticks
- * become mine (the personal set's), so the day shows them as it shows mine.
+ * A shared trip's group: what I did with it sent (by who may change the trip: T4), my
+ * choices sent if shown and changed, the group read and its marks taken into mine. "Ticks
+ * for everyone" (apps 5.2 and before) is turned off: a tick is mine, ✓✓ the group's. A trip
+ * nobody else has (mine, never shared): nothing asked. `me`: my handle.
  */
-export function withGroup(rec, g){
-  let priv = rec.priv || null;
-  if(g.ticks && g.marks) priv = {...(priv || {expenses: []}), marks: {...((priv && priv.marks) || {}), done: ones(g.marks.done), skipped: ones(g.marks.skipped)}};
-  return {...rec, group: g, priv};
-}
-
-/**
- * A shared trip's group: my ticks waiting sent, my choices sent if shown and changed, the
- * group read. A trip nobody else has (mine, never shared): nothing asked.
- */
-export async function syncGroup(rec, remote, api){
+export async function syncGroup(rec, remote, api, me){
   if(!rec.share || !rec.share.id || !remote || (remote.role === "owner" && remote.visibility === "private")) return rec;
   const id = rec.share.id, pend = rec.share.groupPending;
   let g = await api.getGroup(id);
-  if(g.ticks && pend) g = await api.markGroup(id, pend.done, pend.skipped);
+  if(pend && (remote.role === "owner" || remote.role === "edit")) g = await api.markGroup(id, pend.done, pend.skipped);
   const where = whereOf(rec.priv);
-  if(g.where && canonical(where) !== rec.share.groupSent) g = await api.putGroup(id, where, g.ticks);
+  if((g.where && canonical(where) !== rec.share.groupSent) || g.ticks) g = await api.putGroup(id, g.where ? where : null, false, g.receive !== false);
   const share = {...rec.share, groupSent: g.where ? canonical(where) : null, groupPending: null};
-  if(canonical(g) === canonical(rec.group || null) && canonical(share) === canonical(rec.share)) return rec;
-  return withGroup({...rec, share}, g);
+  const next = withGroup({...rec, share}, g, me);
+  return canonical(next) === canonical(rec) ? rec : next;
 }

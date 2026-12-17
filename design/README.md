@@ -219,20 +219,36 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
 On a shared trip, each person decides what the others see of their own choices (P1–P6).
 
 - **G1** Two boxes per trip, in the trip's sheet under its rows, on a trip shared with
-  others: "Where I go" and "Ticks for everyone". Unticked to start. Never a question at
-  each choice or tick.
+  others: "Receive from the group" (ticked to start, T5) and "Where I go" (unticked).
+  Never a question at each choice or tick.
 - **G2** Where I go: the options and plans I chose only for me are seen by the trip's
   people: under each option "ugo is going" (one line, no circles: said once), their
   circles on each plan; mine says "You and ugo"; following the group, a line says who goes
   elsewhere.
-- **G3** Ticks for everyone: a stop ticked or skipped is so for whoever ticked the box
-  too, with who made it under it (said to a screen reader). Who did not keeps their own.
+- **G3** Done with the group: ✓✓ on every phone that receives the group, who made it
+  under the stop's name (said to a screen reader); a tick of mine stays mine (T1–T5).
 - **G4** Seen by the trip's people only: never a linked chat, a published page, a file.
-- **G5** Unticked or off the trip: my choices leave at once; ticks made for everyone stay
-  the group's.
+- **G5** Unticked or off the trip: my choices leave at once; what was done with the group
+  stays the group's.
 - **G6** Without an account, nothing of this.
 - **G7** Many people: three circles (a plan), then "+N"; two names, then "+N"; every name
   said, and all of them in an option's line.
+- **T1** One tick, ✓: done by me. A tap on an empty circle ticks it at once, on any trip;
+  seen by nobody else.
+- **T2** Two ticks, ✓✓ (a pill): done with the group. Under the stop's name who made it,
+  when not me; "Done with the group, by ugo" to a screen reader.
+- **T3** On a trip shared with others that I may change (a lock leaves ticks), a tap on a
+  ticked circle opens the small menu (SM1–SM6): on ✓, "Done with the group" · "Not
+  done"; on ✓✓, "Not done by me" · "Not done by the group". Under each line for the
+  group, who it reaches (G7); at its right, the mark it leaves. A trip of mine only: a tap
+  on ✓ takes it back, as before.
+- **T4** "Not done by me": my circle empties, the group keeps it for the others, and it
+  does not come back by itself. "Not done by the group": gone for everyone, my ✓ stays;
+  said with Undo. The group's mark comes into my circle once; taken back by the group,
+  it goes from my circle only when it was the group's that ticked it.
+- **T5** Receive from the group, mine to decide: off, the others' ✓✓ do not reach my
+  phone (and an alternative chosen for everyone leaves mine where it was); on again, what
+  the group did meanwhile comes.
 
 ## Read only
 
