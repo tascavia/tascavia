@@ -265,6 +265,17 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`await new Promise(r => setTimeout(r, 300)); document.querySelectorAll(".stop.open [data-open]").forEach(b => b.click());`);
   });
 
+  await step("the map's drawer dragged with the list scrolled a little: its box stays opaque, only the map fades (the day's title showed through)", async () => {
+    assert.deepEqual(await run(`const was = location.hash; location.hash = "#day-2"; await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0); window.scrollBy(0, 60); await new Promise(r => setTimeout(r, 300));
+      const tab = document.querySelector(".dr-tab"); if(!tab) return "no tab"; const r = tab.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const ev = (type, yy) => tab.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 9, isPrimary: true, clientX: x, clientY: yy}));
+      ev("pointerdown", y); for(const dy of [20, 45, 70]){ ev("pointermove", y + dy); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+      const b = document.querySelector(".mapstage.frozen .mapbox"), out = b ? [getComputedStyle(b).opacity, getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)", [...b.children].some(c => +getComputedStyle(c).opacity < 1)] : "not frozen";
+      ev("pointerup", y + 70); await new Promise(r => setTimeout(r, 900));
+      const m = document.querySelector("[data-map]"); if(m && +m.dataset.size) { m.click(); await new Promise(r => setTimeout(r, 900)); }
+      scrollTo(0, 0); location.hash = was; await new Promise(r => setTimeout(r, 400)); return out;`), ["1", true, true], "the box opaque, the map in it fading");
+  });
+
   await step("offline, the map is the sketch by itself (M6): done stops dashed, skipped ones off the route", async () => {
     await mapTo(2);
     assert.equal(await count("[data-view], [data-route]"), 0, "no view and no lines to choose (M4, M6)");

@@ -931,6 +931,9 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
    the lip, where the list rises; its top cut at the row (under the frosted bar it would show);
    its edge and shadow on the lip, which moves. All under it moved by the graphics chip. */
 .mapstage.frozen{background:none;border-bottom-color:transparent;box-shadow:none;clip-path:inset(0 0 -48px)}
+/* While it moves, the map's box is opaque (what fades is the map in it): the page scrolled
+   under the drawer never shows through it (the day's title did, for a few pixels). */
+.mapstage.frozen .mapbox{background:var(--bg)}
 .mapstage.frozen .maplip{box-shadow:0 1px 0 color-mix(in srgb,var(--line-strong) calc(100% * var(--open,1)),transparent),0 11px 18px -10px rgba(27,27,31,calc(.7 * var(--open,1)))}
 .mapstage.frozen ~ *,.mapstage.frozen .mapbox,.mapstage.frozen .mapbox > *,.mapstage.frozen .maplip{will-change:transform}
 .mapstage .live{height:100%;border-radius:var(--r-none)}

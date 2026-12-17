@@ -2542,7 +2542,9 @@ function float(t){
   h.b.style.transform = h.lip.style.transform = y(d);
   for(const e of h.inner) e.style.transform = y(-d);
   for(const e of h.under) e.style.transform = under;
-  h.b.style.opacity = Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2);
+  // The map fades in its box, not the box: the box stays opaque over the page under it.
+  const seen = Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2);
+  for(const e of h.inner) e.style.opacity = seen;
   h.lip.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
   if(h.bar) h.bar.style.setProperty("--dash", t + "px");
 }
@@ -2551,7 +2553,7 @@ function land(t, at){
   frozen = null;
   if(h){
     for(const e of [h.b, h.lip, ...h.inner, ...h.under]) e.style.transform = "";
-    h.b.style.opacity = "";
+    for(const e of h.inner) e.style.opacity = "";
     h.lip.style.removeProperty("--open");
     if(h.bar) h.bar.style.removeProperty("--dash");
     h.st.classList.remove("frozen");

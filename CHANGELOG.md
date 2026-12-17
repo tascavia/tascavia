@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Nothing shows through the map while you drag it**: with the list scrolled a little,
+  the day's title showed through the map for a few pixels as it opened or closed; the map's
+  box stays opaque, only the map in it fades.
 - **An update is whole, or waits**: the app keeps a new version only once every file is that
   version's very file (checked against the sums made when it is published); a copy of the
   site caught half published (the new script with the old styles: a giant icon in the bar)
