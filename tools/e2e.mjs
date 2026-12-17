@@ -6,7 +6,7 @@
 
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { withApp } from "./lib/browser.mjs";
 import { prepare, historyText } from "../js/trips.js";
 import { commit, relation, commonBase, commitMerge } from "../js/version.js";
@@ -2156,7 +2156,9 @@ function fakeService(){
   return handler;
 }
 
-async function accountSteps({run, until, reload, page, blocked, service}){
+async function accountSteps({run, until, reload, page, blocked, service, capture}){
+  // Screenshots for a person to look at, only when asked: E2E_SHOTS=<folder>.
+  const shot = async name => { if(process.env.E2E_SHOTS) writeFileSync(`${process.env.E2E_SHOTS}/${name}.png`, await capture()); };
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   let authenticatorId = "";
   const openMe = async () => {
@@ -2230,6 +2232,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return document.getElementById("me-btn").dataset.sync;`), "ok");
     assert.match(await run(`return document.getElementById("me-btn").getAttribute("aria-label");`), /· Synced at \d\d:\d\d$/);
     assert.match(await text(".sync-line small[data-sync-text]"), /^Synced at \d\d:\d\d$/);
+    if(process.env.E2E_SHOTS){ const was = await run(`return location.hash;`); await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400));`); await shot("you"); await run(`location.hash = ${JSON.stringify(was)}; await new Promise(r => setTimeout(r, 300));`); }
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
     // In step: the time once, at the top; a card says nothing of its own (SY7).
@@ -2609,6 +2612,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("ugo", `document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]')`);
     const may = `return [...document.querySelectorAll('dialog.sheet[open] [data-handle="ugo"][data-role-set]')].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"));`;
     assert.deepEqual(await run(may), ["Can change:true", "Read only:false"]);
+    await shot("share");
     await run(`document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]').click();`);
     await until("said", `/@ugo: Read only now/.test(document.getElementById("toast").textContent)`);
     assert.equal(service.members.get(id).get("ugo"), "read");

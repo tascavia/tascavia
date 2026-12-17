@@ -11,6 +11,16 @@ import { createInvite, pendingInvites, revokeInvite, tripMembers, leaveTrip, set
 import { accountError } from "./account.js";
 import { openPublishSheet } from "./publishing.js";
 import { shortId } from "./version.js";
+import { getKV, setKV } from "./store.js";
+import { draw as put } from "./draw.js";
+
+// Who has a trip and its invites, as last seen: the sheet shows them at once, then brings
+// them up to date in place (the sheet's parts no longer jump as they arrive). Kept on this
+// phone by trip.
+const known = new Map();
+const seenKey = id => "share:people:" + id;
+// The first time, before anyone is known: the room of two people, quietly pulsing.
+const SKELETON = `<div class="person skel" aria-hidden="true"><span class="who"><b></b><small></small></span></div>`.repeat(2);
 
 /**
  * @param {object} o
@@ -23,7 +33,7 @@ export async function openShareSheet({rec, toast, onPublication = () => {}}){
   const copied = async field => { if(await copyText(field.value)) toast(t("linkCopied")); else field.select(); };
   const id = rec.share.id;
   const dlg = openSheet({id: "share-title", title: t("shareTitle", {t: rec.trip.title}), cls: "tall", body: `
-    <section><h3 class="sheet-h">${esc(t("whoSees"))}</h3><div class="people" data-people aria-busy="true"><p class="foot">…</p></div></section>
+    <section><h3 class="sheet-h">${esc(t("whoSees"))}</h3><div class="people" data-people aria-busy="true">${SKELETON}</div></section>
     <section data-pending-box hidden><h3 class="sheet-h">${esc(t("pendingInvites"))}</h3><div class="people" data-pending></div></section>
     <section><h3 class="sheet-h">${esc(t("invitePerson"))}</h3>
       <div class="invite-new">
@@ -55,19 +65,24 @@ export async function openShareSheet({rec, toast, onPublication = () => {}}){
   const published = p => { pub = p; drawPub(); onPublication(p); };
   const draw = () => {
     $("[data-people]").removeAttribute("aria-busy");
+    known.set(id, {people, pending});
     // Under each person, what they may do: two buttons, the one pressed is it (RO5).
     const may = m => `<div class="seg" role="group" aria-label="${esc(t("roleWhat", {h: m.handle}))}">${["edit", "read"].map(r =>
       `<button type="button" data-role-set="${r}" data-user="${esc(m.id)}" data-handle="${esc(m.handle)}" aria-pressed="${m.role === r}">${esc(t(r === "edit" ? "roleCanChange" : "roleReadOnly"))}</button>`).join("")}</div>`;
-    $("[data-people]").innerHTML = people.map(m => `<div class="person${m.role !== "owner" ? " member" : ""}" data-person="${esc(m.id || "")}">
+    put($("[data-people]"), people.map(m => `<div class="person${m.role !== "owner" ? " member" : ""}" data-key="person-${esc(m.id || "owner")}" data-person="${esc(m.id || "")}">
       <span class="who"><b>@${esc(m.handle)}</b><small>${esc(role(m.role))}${m.role === "owner" ? " · " + esc(t("you")) : ""}</small></span>
-      ${m.role !== "owner" ? `<button type="button" class="btn small danger" data-remove="${esc(m.id)}" data-handle="${esc(m.handle)}">${esc(t("removePerson"))}</button>${may(m)}` : ""}</div>`).join("");
+      ${m.role !== "owner" ? `<button type="button" class="btn small danger" data-remove="${esc(m.id)}" data-handle="${esc(m.handle)}">${esc(t("removePerson"))}</button>${may(m)}` : ""}</div>`).join(""));
     $("[data-pending-box]").hidden = !pending.length;
-    $("[data-pending]").innerHTML = pending.map(i => `<div class="person" data-invite="${esc(i.id)}">
+    put($("[data-pending]"), pending.map(i => `<div class="person" data-key="invite-${esc(i.id)}" data-invite="${esc(i.id)}">
       <span class="who"><b>${esc(role(i.role))}</b><small>${esc(t("inviteUntil", {d: until(i.expires)}))}</small></span>
-      <button type="button" class="btn small" data-revoke="${esc(i.id)}">${esc(t("revoke"))}</button></div>`).join("");
+      <button type="button" class="btn small" data-revoke="${esc(i.id)}">${esc(t("revoke"))}</button></div>`).join(""));
   };
   const load = async () => {
-    try{ [people, pending] = await Promise.all([tripMembers(id), pendingInvites(id)]); draw(); }
+    try{
+      [people, pending] = await Promise.all([tripMembers(id), pendingInvites(id)]);
+      draw();
+      setKV(seenKey(id), {people, pending}).catch(() => {});
+    }
     catch(e){ $("[data-people]").removeAttribute("aria-busy"); $("[data-people]").innerHTML = `<p class="errbox" role="alert">${esc(accountError(e))}</p>`; }
   };
   dlg.addEventListener("click", async e => {
@@ -124,7 +139,10 @@ export async function openShareSheet({rec, toast, onPublication = () => {}}){
     }catch(err){ toast(accountError(err)); }
     finally{ b.disabled = false; }
   });
-  // The sheet is open and tall already (SH2): who sees the trip arrives inside it.
+  // The sheet is open and tall already (SH2): who sees the trip, as last seen, at once;
+  // then brought up to date in place.
   drawPub();
+  const seen = known.get(id) || await getKV(seenKey(id)).catch(() => null);
+  if(seen && Array.isArray(seen.people)){ ({people, pending} = {people: seen.people, pending: seen.pending || []}); draw(); }
   await load();
 }
