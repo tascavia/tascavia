@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **Under it**: a small menu for the whole app, opened by what is tapped (for the choices of
+  5.5: for me or for the group), checked in a gallery of the app's pieces, in Chrome and in
+  Safari's engine; the code of the old ⋯ menu, unused, went.
+
 ## 5.4.0
 
 - **Your trips, from a small pile**: before the trip's title, at the far left, a small pile

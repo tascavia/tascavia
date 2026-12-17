@@ -145,7 +145,6 @@ const S = {
   openStops: new Map(),   // descriptions opened or closed one by one, until the page is closed
   openGroups: new Set(),  // groups of alternatives opened ("date|plan|name"), until the page is closed
   look: null,             // a plan or an option looked at here (G3): {rec, date, plan, opt}; never saved
-  menuFor: null,          // the stop whose ⋯ menu is open
   deviceKey: "",
   useGoogle: true,        // false: always OpenStreetMap, even with a key (saves Google map loads)
   importError: null,      // {title, items, all}: items shown, all copied for an assistant
@@ -3499,8 +3498,6 @@ $app.addEventListener("toggle", e => {
 }, true);
 
 $app.addEventListener("click", e => {
-  // Any tap outside the open ⋯ menu closes it first (its own button toggles it below).
-  if(S.menuFor && !e.target.closest(".menu") && !e.target.closest("[data-more]")) hideMenu();
   // Read only (RO1): nothing that would change it, or tick it; said, with a copy to make.
   if(readOnly() && e.target.closest(CHANGES_IT)){ editable(); return; }
   // On the map, a stop's number shows its pin (M3).
@@ -3529,7 +3526,7 @@ $app.addEventListener("click", e => {
   const lookChoose = e.target.closest("[data-look-choose]");
   if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`); return; }
   const altAdd = e.target.closest("[data-alt-add]");
-  if(altAdd){ S.menuFor = null; render(); addAlternativeHere(altAdd.dataset.altAdd); return; }
+  if(altAdd){ addAlternativeHere(altAdd.dataset.altAdd); return; }
   const planAll = e.target.closest("[data-plan-choose]");
   if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null); return; }
   const tick = e.target.closest("[data-tick]");
@@ -3552,26 +3549,16 @@ $app.addEventListener("click", e => {
   const skip = e.target.closest("[data-skip]");
   if(skip){
     const id = skip.dataset.skip;
-    S.menuFor = null;
     if(S.state.skipped[id]) delete S.state.skipped[id]; else S.state.skipped[id] = 1;
     saveState();
     render();
     refocus(`[data-skip="${CSS.escape(id)}"]`);
     return;
   }
-  const more = e.target.closest("[data-more]");
-  if(more){
-    S.menuFor = S.menuFor === more.dataset.more ? null : more.dataset.more;
-    render();
-    const menu = S.menuFor && document.querySelector(`[data-more="${CSS.escape(S.menuFor)}"] + .menu`);
-    if(menu){ placeMenu(menu); menu.querySelector("[role=menuitem]").focus({preventScroll: true}); }
-    else refocus(`[data-more="${CSS.escape(more.dataset.more)}"]`);
-    return;
-  }
   const edit = e.target.closest("[data-edit]");
-  if(edit){ S.menuFor = null; render(); editStop(edit.dataset.edit); return; }
-  if(e.target.closest("[data-day-edit]")){ S.menuFor = null; render(); editDay(); return; }
-  if(e.target.closest("[data-day-move]")){ S.menuFor = null; moveDay(); return; }
+  if(edit){ editStop(edit.dataset.edit); return; }
+  if(e.target.closest("[data-day-edit]")){ editDay(); return; }
+  if(e.target.closest("[data-day-move]")){ moveDay(); return; }
   const rate = e.target.closest("[data-cost-rate]");
   if(rate){
     const id = rate.dataset.costRate;
@@ -3834,35 +3821,6 @@ function toggleStop(id){
   if(d1 && ink0) d1.animate([{color: ink0}, {color: getComputedStyle(d1).color}], {duration: ms("expand"), easing: EASE});
 }
 
-// The ⋯ menu opens upwards when there is no room below it (the + button is there).
-function placeMenu(menu){
-  menu.classList.toggle("up", menu.getBoundingClientRect().bottom > window.innerHeight - 76);
-}
-
-// Closes the menu where it is, without redrawing the page.
-function hideMenu(){
-  S.menuFor = null;
-  document.querySelectorAll(".menu").forEach(m => { m.hidden = true; });
-  document.querySelectorAll("[data-more]").forEach(b => b.setAttribute("aria-expanded", "false"));
-}
-
-function closeMenu(){
-  const id = S.menuFor;
-  hideMenu();
-  if(id) refocus(`[data-more="${CSS.escape(id)}"]`);
-}
-
-// Menu keys: Escape closes it, arrows move between its items.
-document.addEventListener("keydown", e => {
-  if(!S.menuFor) return;
-  if(e.key === "Escape"){ e.preventDefault(); closeMenu(); return; }
-  const items = [...document.querySelectorAll(".menu:not([hidden]) [role=menuitem]")];
-  const at = items.indexOf(document.activeElement);
-  if(at < 0 || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-  e.preventDefault();
-  items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
-});
-
 // The description is a button for the keyboard too.
 $app.addEventListener("keydown", e => {
   if(e.key !== "Enter" && e.key !== " ") return;
@@ -3942,7 +3900,7 @@ window.addEventListener("hashchange", () => {
   const pageLink = publicLink(location.hash);
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
-  S.importError = null; S.menuFor = null;
+  S.importError = null;
   const to = route(), from = lastRoute;
   lastRoute = to;
   // What was looked at lasts while on its day (G3).
@@ -3974,7 +3932,6 @@ function slideIn(from, to){
 }
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
-document.addEventListener("click", e => { if(S.menuFor && !e.composedPath().includes($app)) closeMenu(); });
 window.addEventListener("resize", () => { markTail(); fitHeadline(); });
 window.addEventListener("online", () => { S.online = true; retryRates(); render(); setTimeout(checkStamps, 200); });
 // Back in the app after a while, on the day itself: the list goes to now again (R14).

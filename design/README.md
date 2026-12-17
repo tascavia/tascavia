@@ -669,6 +669,25 @@ positions, sharing, the account. One for all (`js/sheet.js`).
   Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
   from, drawn again with what changed; done (saved, made, sent), it does not.
 
+## The small menu
+
+A small menu opens by what was tapped, for a choice with two or three ways to take it
+(for me or for the group, done or not): no sheet over the page for that. One for all
+(`js/menu.js`), seen in its states in `tools/gallery/`.
+
+- **SM1** By what opened it: under it, its right edge with it; above it when there is no
+  room under it. Always inside the screen, 8 px from its edges; it floats, never cut by
+  what scrolls.
+- **SM2** At most 232 px wide, at least 160: on a phone it never covers the day.
+- **SM3** On top, the name of what it is about (a stop, an option, a plan), muted, in two
+  lines at most: a longer one ends with "…".
+- **SM4** A line is what it does in a few words, on one line; under it, small, who it
+  reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○).
+- **SM5** A line picked closes it and is done (with Undo where it takes something away);
+  a tap outside, Escape or a scroll of the page close it with nothing done.
+- **SM6** The focus goes to its first line and back to what opened it; arrows move
+  between lines; a screen reader hears a menu with its name.
+
 ## Trips
 
 The list of trips (`#trips`): the open one first, larger; the others grouped by when.

@@ -72,6 +72,31 @@ await withApp(async ({run, until, reload, blocked}) => {
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
 
+  await step("the small menu (SM1–SM6, the gallery): by what opened it, at most 232 px, inside the screen, above near the bottom, its name in two lines at most; Escape, a tap outside, a scroll close it, a line picked answers", async () => {
+    await run(`location.href = "/tools/gallery/";`);
+    await until("the gallery", `window.gallery`);
+    for(const name of ["short", "long", "italian", "bottom"]){
+      const out = await run(`gallery.menu("${name}"); await new Promise(r => requestAnimationFrame(r));
+        await Promise.all(document.querySelector(".smenu").getAnimations().map(x => x.finished));
+        const m = document.querySelector(".smenu"), a = document.querySelector('[data-demo="${name}"]'), r = m.getBoundingClientRect(), ar = a.getBoundingClientRect(), cur = m.querySelector(".cur");
+        const lh = parseFloat(getComputedStyle(cur).lineHeight), oneLine = [...m.querySelectorAll(".l")].every(l => l.getBoundingClientRect().height < parseFloat(getComputedStyle(l).fontSize) * 1.9);
+        const o = {w: Math.round(r.width), inside: r.left >= 8 && r.right <= innerWidth - 8 && r.top >= 8 && r.bottom <= innerHeight - 8, below: r.top >= ar.bottom, above: r.bottom <= ar.top,
+          titleLines: Math.round((cur.getBoundingClientRect().height - parseFloat(getComputedStyle(cur).paddingTop)) / lh), oneLine, expanded: a.getAttribute("aria-expanded"), focus: document.activeElement === m.querySelector("[role=menuitem]")};
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
+        o.closed = !document.querySelector(".smenu") && a.getAttribute("aria-expanded") === "false" && document.activeElement === a && gallery.picked.at(-1) === null;
+        return o;`);
+      assert.ok(out.w >= 160 && out.w <= 232, `${name}: ${out.w} px wide`);
+      assert.deepEqual([out.inside, name === "bottom" ? out.above : out.below, out.titleLines <= 2, out.oneLine, out.expanded, out.focus, out.closed], [true, true, true, true, "true", true, true], `${name}: ${JSON.stringify(out)}`);
+    }
+    assert.deepEqual(await run(`const out = [];
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.querySelectorAll('.smenu [role=menuitem]')[1].click(); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1));
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1), !!document.querySelector(".smenu"));
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 50)); out.push(!!document.querySelector(".smenu"));
+      return out;`), ["group", null, false, false], "picked, a tap outside, a scroll");
+    await run(`location.href = "/";`);
+    await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
+  });
+
   await step("draw (the UI framework): only what differs changes; the same elements kept, keyed ones moved, a field typed in left alone, another's inside untouched", async () => {
     assert.deepEqual(await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
       const out = {};
