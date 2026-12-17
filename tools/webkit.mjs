@@ -208,15 +208,17 @@ try{
     await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300));`);
   });
 
-  await check("a sheet's row opened and closed: its buttons still at the bottom of the screen meanwhile (TM6)", async () => {
+  await check("a sheet's row opened and closed: its buttons still at the bottom of the screen meanwhile, the sheet never shorter (TM6)", async () => {
     await run(`document.querySelector("[data-day-edit]").click(); await new Promise(r => setTimeout(r, 400));`);
     for(const way of ["opened", "closed"]){
-      // Halfway through the motion, held there.
-      const out = await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-stay"]').click();
+      // Halfway through the motion, held there. Closed, nothing moves: an open sheet never
+      // gets shorter.
+      const out = await run(`const d = document.querySelector("dialog.sheet[open]"), top = Math.round(d.getBoundingClientRect().top); d.querySelector('.dhead[aria-controls="row-stay"]').click();
         const all = d.getAnimations({subtree: true}); all.forEach(a => { a.pause(); a.currentTime = 70; });
-        const r = {bar: Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().bottom), h: innerHeight, moving: all.length};
+        const r = {bar: Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().bottom), h: innerHeight, moving: all.length, top: Math.round(d.getBoundingClientRect().top) - top};
         all.forEach(a => a.finish()); await new Promise(r => setTimeout(r, 100)); return r;`);
-      ok(out.moving > 1, `${way}: the sheet did not move`);
+      if(way === "opened") ok(out.moving > 1, `${way}: the sheet did not move`);
+      else ok(out.top === 0, `${way}: the sheet's top moved by ${out.top}`);
       ok(Math.abs(out.bar - out.h) <= 2, `${way}: the buttons end at ${out.bar}, the screen at ${out.h}`);
     }
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);

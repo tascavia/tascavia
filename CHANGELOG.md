@@ -4,6 +4,17 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **What you look at stays where it is**: looking at an alternative, or choosing it, keeps it
+  at its place on the screen with the focus on it, while its group changes around it.
+  Looking at an option no longer unfolds it: a tap on it does, like any stop.
+- **An open sheet never gets shorter**: closing a row of a form (a note, where you sleep)
+  leaves its room empty at the end, so nothing moves, even with the form scrolled.
+- **Who goes where, right while you look**: whoever follows the group stays at the group's
+  option while you look at another one (they showed at the one looked at). "ugo is going"
+  instead of "Chosen by ugo".
+
 ## 5.2.4
 
 - **Dragging the map is smooth on a phone in Low Power Mode**: while the map opens, closes or
