@@ -35,6 +35,7 @@ export function precacheList(root = ROOT){
 
 const FILES_BLOCK = /const FILES = \[[\s\S]*?\];/;
 const VERSION_LINE = /const VERSION = "[^"]*";/;
+const SUMS_LINE = /const SUMS = \{[^;]*\};/;
 
 export function readSw(source){
   const block = source.match(FILES_BLOCK);
@@ -43,9 +44,12 @@ export function readSw(source){
   return {version: version[1], files: [...block[0].matchAll(/"([^"]+)"/g)].map(m => m[1])};
 }
 
-export function stampSw(source, version, files){
-  if(!FILES_BLOCK.test(source) || !VERSION_LINE.test(source)) throw new Error("sw.js: VERSION or FILES not found");
+// `sums`: each file's SHA-256 (its first 16 hex digits) as published, which the worker
+// checks as it keeps a copy; none while developing.
+export function stampSw(source, version, files, sums = {}){
+  if(!FILES_BLOCK.test(source) || !VERSION_LINE.test(source) || !SUMS_LINE.test(source)) throw new Error("sw.js: VERSION, FILES or SUMS not found");
   return source
     .replace(VERSION_LINE, `const VERSION = ${JSON.stringify(version)};`)
+    .replace(SUMS_LINE, `const SUMS = ${JSON.stringify(sums)};`)
     .replace(FILES_BLOCK, `const FILES = [\n${files.map(f => `  ${JSON.stringify(f)}`).join(",\n")}\n];`);
 }
