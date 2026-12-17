@@ -208,6 +208,20 @@ try{
     await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300));`);
   });
 
+  await check("a sheet's row opened and closed: its buttons still at the bottom of the screen meanwhile (TM6)", async () => {
+    await run(`document.querySelector("[data-day-edit]").click(); await new Promise(r => setTimeout(r, 400));`);
+    for(const way of ["opened", "closed"]){
+      // Halfway through the motion, held there.
+      const out = await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-stay"]').click();
+        const all = d.getAnimations({subtree: true}); all.forEach(a => { a.pause(); a.currentTime = 70; });
+        const r = {bar: Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().bottom), h: innerHeight, moving: all.length};
+        all.forEach(a => a.finish()); await new Promise(r => setTimeout(r, 100)); return r;`);
+      ok(out.moving > 1, `${way}: the sheet did not move`);
+      ok(Math.abs(out.bar - out.h) <= 2, `${way}: the buttons end at ${out.bar}, the screen at ${out.h}`);
+    }
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
+  });
+
   await check("a phone by code: the code on one line, the sheets as wide as the screen at most, the code's field not zoomed by Safari (LK1-LK5)", async () => {
     // Nothing wider than the screen, in the sheet or the page.
     const fits = async name => {

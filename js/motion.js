@@ -65,5 +65,11 @@ export function reshape(dlg, change){
   // (a shadow, the sheet's copy below it), never the page showing through.
   const cs = getComputedStyle(dlg), own = cs.boxShadow === "none" ? [] : [cs.boxShadow];
   const shadow = (dy < 0 ? [...own, `0 ${-dy}px 0 0 ${cs.backgroundColor}`] : own).join(", ") || "none";
-  dlg.animate([{transform: `translateY(${dy}px)`, boxShadow: shadow}, {transform: "none", boxShadow: shadow}], {duration: ms("expand"), easing: EASE});
+  // Its bar of buttons stays at the bottom of the screen meanwhile, never pushed off it nor
+  // coming down with it: shorter, the sheet lets it show past its edge (it no longer
+  // scrolls, nothing else is there).
+  const how = {duration: ms("expand"), easing: EASE}, bar = dlg.querySelector(".sheet-actions.fixed");
+  const frame = dy < 0 ? {boxShadow: shadow, overflow: "visible"} : {boxShadow: shadow};
+  dlg.animate([{transform: `translateY(${dy}px)`, ...frame}, {transform: "none", ...frame}], how);
+  if(bar) bar.animate([{transform: `translateY(${-dy}px)`}, {transform: "none"}], how);
 }
