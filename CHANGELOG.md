@@ -6,6 +6,10 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **An update is whole, or waits**: the app keeps a new version only once every file is that
+  version's very file (checked against the sums made when it is published); a copy of the
+  site caught half published (the new script with the old styles: a giant icon in the bar)
+  is asked again, else the version of before stays until the next try.
 - **You, tidier**: Synced and Sync now inside the account's box, under who you are, and
   only there; no "You" title (the box says whose it is).
 - **Your trips, from a small pile**: before the trip's title, at the far left, a small pile
