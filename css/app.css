@@ -822,8 +822,15 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 /* "Choose" on the option looked at: at the end of its name's line (P1). */
 .ttline{display:flex;align-items:center;gap:var(--sp-3)}
 .ttline > .tt{flex:1 1 auto;min-width:0}
-/* An option's first line, there even without a time: its mark comes and goes in it. */
-.stop.in-group .when{min-height:calc(var(--fs-m) * 1.3)}
+/* An option's first line, there even without a time: its mark comes and goes in it, last,
+   a little apart; one line whatever it holds, the cost the one to give way (TM12). */
+.stop.in-group .when{min-height:calc(var(--fs-m) * 1.3);flex-wrap:nowrap;min-width:0;column-gap:var(--sp-2)}
+.stop.in-group .when > *{flex:none}
+/* Short of room: the cost gives way first, then the way there; the time never. */
+.stop.in-group .when .cost{flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stop.in-group .when .tvchip{flex:0 1 20px;min-width:0;overflow:hidden}
+.stop.in-group .when > .gtag,.stop.in-group .when > .you{margin-left:var(--sp-2)}
+.stop.in-group .when > .you{margin-block:-2px}
 /* "Choose" no taller than the name's line: looking at an option changes no height (TM12). */
 .ttline > .btn{flex:none;margin-block:-7px}
 .gtag{margin-left:var(--sp-2);font:600 var(--fs-xs) var(--f-body);color:var(--muted)}
