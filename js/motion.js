@@ -95,3 +95,24 @@ export function reshape(dlg, change){
   dlg.animate([{transform: `translateY(${dy}px)`, ...frame}, {transform: "none", ...frame}], how);
   if(bar) bar.animate([{transform: `translateY(${-dy}px)`}, {transform: "none"}], how);
 }
+
+/**
+ * What the reader looks at keeps its place on the screen while the page is drawn again
+ * around it (TM12): call it before the change with how to find that element (before and
+ * after: the page may have made it anew), then call what it returns after the change. The
+ * page scrolls by as much as the element moved; it returns the element, or null.
+ * @param {() => Element|null} find
+ * @param {{top: () => number, to: (y: number) => void}} scroll  the page's scroll
+ */
+export function keepPlace(find, scroll){
+  const was = find(), top0 = was ? was.getBoundingClientRect().top : null;
+  return () => {
+    const now = find();
+    if(now && top0 !== null){
+      const dy = now.getBoundingClientRect().top - top0;
+      if(Math.abs(dy) >= 1) scroll.to(scroll.top() + dy);
+    }
+    return now;
+  };
+}
+
