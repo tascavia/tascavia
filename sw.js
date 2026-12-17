@@ -27,6 +27,7 @@ const FILES = [
   "js/choices.js",
   "js/config.js",
   "js/diff.js",
+  "js/draw.js",
   "js/edit.js",
   "js/editor.js",
   "js/geo.js",

@@ -16,7 +16,7 @@ export const LAYERS = {
   // sync are the trip's as written today; made generic, they go down to the context
   // (design: the contract a domain gives the context).
   trip: ["trip", "ids", "edit", "trips", "merge", "diff", "changes", "private", "sync", "publish", "places", "gmaps", "geocode", "search", "weather", "geo"],
-  ui: ["motion", "sheet", "ask", "theme"],
+  ui: ["draw", "motion", "sheet", "ask", "theme"],
   screens: ["app", "editor", "history", "account", "sharing", "publishing", "search-sheet", "positions", "livemap", "google", "icons", "mapsketch"]
 };
 const RANK = {context: 1, program: 2, trip: 3, ui: 4, screens: 5};

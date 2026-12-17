@@ -96,6 +96,17 @@ try{
     {title: "Lunch in the garden of the museum of the azulejos, if the weather holds", choice: "Lunch", lat: 38.724, lng: -9.113});
   // Pasted, as from a chat: WebKitGTK cannot be handed a file the way Chrome is.
   await until("the app", `document.querySelector('[data-act="demo"]')`);
+  await check("draw (the UI framework) in Safari's engine: the same elements kept, a field typed in left alone, the focus and its caret kept when a field moves", async () => {
+    const out = await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
+      draw(box, '<p>one</p><input data-key="a" id="ka"><input data-key="b" id="kb" value="v">');
+      const p = box.querySelector("p"), kb = box.querySelector("#kb"); kb.focus(); kb.value = "abcdef"; kb.setSelectionRange(2, 4);
+      draw(box, '<p>two</p><input data-key="b" id="kb" value="w"><input data-key="a" id="ka">');
+      const r = {same: box.querySelector("p") === p, text: p.textContent, first: box.querySelector("input") === kb, focus: document.activeElement === kb, value: kb.value, caret: [kb.selectionStart, kb.selectionEnd]};
+      box.remove(); return r;`);
+    ok(out.same && out.text === "two" && out.first, `the elements: ${JSON.stringify(out)}`);
+    ok(out.focus && out.value === "abcdef" && out.caret[0] === 2 && out.caret[1] === 4, `the focus, what was typed, the caret: ${JSON.stringify(out)}`);
+  });
+
   await check("welcome: the headline on one line, in English and in Italian (WL1)", async () => {
     for(const lang of ["en", "it"]){
       const fits = await run(`const {setLang, t} = await import(new URL("js/i18n.js", location.href)); setLang(${JSON.stringify(lang)});
