@@ -2470,7 +2470,10 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null, "nothing asked: read only has one answer");
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
       [["Casa ExemploFOnly you", "true"], ["Lunch in AlfamaThe group's", "false"]]);
+    // Closed: the group's top where it was on the screen (TM12).
+    const groupTop = `return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
+    assert.equal(await run(groupTop), g0, "closed: the group where it was");
     assert.equal(await text(".group .gh"), "LunchFOnly you");
     assert.equal(await text(".group .theirs"), "The group: Lunch in Alfama, 14:00");
     // Ticked, then on the account: in my set, with my lunch; the trip has no new version.

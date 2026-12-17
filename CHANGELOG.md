@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **A group of alternatives stays where it is as it closes**: its top keeps its place on the
+  screen, also when closing takes it back to the place of the option chosen (after looking
+  at one at another time, it went down out of sight).
+
 ## 5.2.5
 
 - **What you look at stays where it is**: looking at an alternative, or choosing it, keeps it

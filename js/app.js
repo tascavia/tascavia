@@ -3424,10 +3424,14 @@ $app.addEventListener("click", e => {
     const looked = S.look && S.look.opt && group.closest(".group.open");
     if(looked) S.look = {...S.look, opt: null};
     if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
-    // Opened and closed in place, in one motion (TM6).
+    // Opened and closed in place, in one motion (TM6). The group keeps its top on the
+    // screen, also when closing it moves it in the day (an option looked at, at another
+    // time, had it at that option's place): the page scrolls by as much (TM12).
     const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
-    const was = card(), h0 = was ? was.offsetHeight : 0;
+    const was = card(), h0 = was ? was.offsetHeight : 0, top0 = was ? was.getBoundingClientRect().top : null;
     render();
+    const now = card(), dy = now && top0 !== null ? now.getBoundingClientRect().top - top0 : 0;
+    if(Math.abs(dy) >= 1) scrollToY(scrollTop() + dy);
     refocus(`[data-group="${CSS.escape(k)}"]`);
     if(h0) fold(card(), h0);
     return;
