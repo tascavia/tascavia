@@ -337,6 +337,10 @@
     "type": "bool",
     "req": true
    },
+   "receive": {
+    "type": "bool",
+    "req": true
+   },
    "shown": {
     "type": "list",
     "of": "groupShown",
@@ -882,6 +886,9 @@
     "ticks": {
      "type": "bool",
      "req": true
+    },
+    "receive": {
+     "type": "bool"
     }
    },
    "answer": "group"
@@ -981,6 +988,22 @@
    "method": "DELETE",
    "path": "/v1/trips/:id/members/:user",
    "auth": true,
+   "answer": "ok"
+  },
+  "setRole": {
+   "method": "PUT",
+   "path": "/v1/trips/:id/members/:user",
+   "auth": true,
+   "body": {
+    "role": {
+     "type": "text",
+     "req": true,
+     "values": [
+      "read",
+      "edit"
+     ]
+    }
+   },
    "answer": "ok"
   },
   "oauthRequest": {

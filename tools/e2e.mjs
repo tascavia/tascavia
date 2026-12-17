@@ -2020,13 +2020,18 @@ function fakeService(){
     if(m && m[1] && m[2] === "group"){
       const g = groups.get(m[1]) || {people: new Map(), marks: {done: {}, skipped: {}}};
       groups.set(m[1], g);
-      if(method === "PUT"){ if(body.where === null && !body.ticks) g.people.delete(who); else g.people.set(who, {where: body.where, ticks: body.ticks}); }
+      if(method === "PUT"){
+        const receive = typeof body.receive === "boolean" ? body.receive : (g.people.get(who) || {receive: true}).receive !== false;
+        if(body.where === null && !body.ticks && receive) g.people.delete(who); else g.people.set(who, {where: body.where, ticks: body.ticks, receive});
+      }
       if(method === "POST"){
-        if(!(g.people.get(who) || {}).ticks) return {status: 403, body: {error: "group: ticks for everyone is off"}};
+        // By who can change the trip; read only, only with the box of apps 5.2 ticked.
+        const role = trips.get(m[1]).owner === who ? "owner" : (members.get(m[1]) || new Map()).get(who);
+        if(role === "read" && !(g.people.get(who) || {}).ticks) return {status: 403, body: {error: "group: read only, the group's ticks are not yours to change"}};
         for(const k of ["done", "skipped"]) for(const [key, on] of Object.entries(body[k])){ if(on) g.marks[k][key] = {by: who, at: "2026-11-24T10:00:00.000Z"}; else delete g.marks[k][key]; }
       }
-      const mine = g.people.get(who) || {where: null, ticks: false};
-      return ok({where: !!mine.where, ticks: !!mine.ticks, shown: [...g.people].filter(([h, x]) => h !== who && x.where).map(([h, x]) => ({handle: h, ...x.where})), marks: mine.ticks ? clone(g.marks) : null});
+      const mine = g.people.get(who) || {where: null, ticks: false, receive: true};
+      return ok({where: !!mine.where, ticks: !!mine.ticks, receive: mine.receive !== false, shown: [...g.people].filter(([h, x]) => h !== who && x.where).map(([h, x]) => ({handle: h, chosen: x.where.chosen, plans: x.where.plans})), marks: clone(g.marks)});
     }
     if(m && m[1] && m[2] === "private"){
       const k = who + "|" + m[1], cur = privs.get(k) || {data: null, rev: 0};

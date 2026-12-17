@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.2.5
 
 - **Read only is read only**: a trip shared with you read only is to look at; nothing on
   it changes or ticks (before, changes stayed on that phone only, lost with it). To do
