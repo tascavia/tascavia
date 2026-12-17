@@ -886,7 +886,7 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .triptitle{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--touch);color:var(--ink);text-decoration:none;border-radius:var(--r-s)}
 .triptitle .tt2{display:grid;min-width:0}
 .triptitle b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:650 var(--fs-xl)/1.15 var(--f-display);letter-spacing:-.02em}
-.triptitle .sel{flex:none;width:9px;height:13px;color:var(--muted)}
+.triptitle .pile{flex:none;width:18px;height:18px;margin-left:-2px;color:var(--muted)}
 .triptitle small{font:500 var(--fs-s)/1.3 var(--f-body);color:var(--muted)}
 .strip .me-btn{width:36px;height:36px;margin-top:0}
 #days{gap:var(--sp-1);padding:var(--sp-1) 0 26px;margin-bottom:-24px}

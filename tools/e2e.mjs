@@ -2157,6 +2157,11 @@ function fakeService(){
 }
 
 async function accountSteps({run, until, reload, page, blocked, service, capture}){
+  // Sync now and what it says are on You (the owner, 17 December): there and back.
+  const SYNC = `{ const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector('[data-act="sync"]'); i++) await new Promise(r => setTimeout(r, 50));
+    document.querySelector('[data-act="sync"]').click(); location.hash = was; await new Promise(r => setTimeout(r, 200)); }`;
+  const syncSays = () => run(`const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector(".sync-line small[data-sync-text]"); i++) await new Promise(r => setTimeout(r, 50));
+    const v = document.querySelector(".sync-line small[data-sync-text]").textContent; location.hash = was; await new Promise(r => setTimeout(r, 200)); return v;`);
   // Screenshots for a person to look at, only when asked: E2E_SHOTS=<folder>.
   const shot = async name => { if(process.env.E2E_SHOTS) writeFileSync(`${process.env.E2E_SHOTS}/${name}.png`, await capture()); };
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
@@ -2231,7 +2236,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Said at once, on the circle of you and in words (SY1–SY3), and kept for the next opening.
     assert.equal(await run(`return document.getElementById("me-btn").dataset.sync;`), "ok");
     assert.match(await run(`return document.getElementById("me-btn").getAttribute("aria-label");`), /· Synced at \d\d:\d\d$/);
-    assert.match(await text(".sync-line small[data-sync-text]"), /^Synced at \d\d:\d\d$/);
+    assert.match(await syncSays(), /^Synced at \d\d:\d\d$/);
     if(process.env.E2E_SHOTS){ const was = await run(`return location.hash;`); await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400));`); await shot("you"); await run(`location.hash = ${JSON.stringify(was)}; await new Promise(r => setTimeout(r, 300));`); }
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
@@ -2271,8 +2276,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(service.trips.size, 1, "still on the account");
     // A sync does not bring it back.
     await run(`location.hash = "#trips";`);
-    await until("the account", `document.querySelector('[data-act="sync"]')`);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await until("the account", `document.getElementById("me-btn").dataset.sync`);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]') && !document.querySelector('[data-sync="busy"]')`, 15000);
     await new Promise(r => setTimeout(r, 500));
     assert.equal(await run(`return !!${card};`), false, "not downloaded again");
@@ -2380,18 +2385,18 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("said on its card", `${demoCard} && ${demoCard}.querySelector("[data-sync-error]")`, 15000);
     assert.equal(await run(`return ${demoCard}.querySelector("[data-sync-error]").textContent;`), "Not synced");
     assert.equal(await run(sheetSays("demo-lisbon", ".unsaved")), "Not synced: server: something went wrong. It will try again.", "why, in its sheet");
-    assert.equal(await text(".sync-line small[data-sync-text]"), "1 trip(s) not synced: see the cards below");
+    assert.equal(await syncSays(), "1 trip(s) not synced: see their cards in Trips");
     // Trips sync side by side now: the other one went all the way all the same.
     assert.ok(service.calls.includes("POST /v1/trips") && service.calls.includes("GET /v1/trips/t-other/private"), "the other trip was still synced: " + service.calls.join(", "));
     // The service works again: the next sync takes it, the card says nothing more.
     service.refuse.clear();
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]') && !${demoCard}.querySelector("[data-sync-error]")`, 15000);
     assert.equal(service.trips.size, 2);
     // Deleted from the account on another phone: kept here, marked; on request, back on the account.
     const id = [...service.trips.values()].find(t => t.localId === "demo-lisbon").id;
     service.trips.delete(id);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await run(`${SYNC}`);
     await until("marked", `${demoCard}.querySelector("[data-gone]")`, 15000);
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "No longer on your account: on this phone only");
     await run(`${inSheet("demo-lisbon", "reup")}.click();`);
@@ -2579,8 +2584,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the trip", `${card}`, 15000);
     await run(`const b = ${card}.querySelector('[data-act="open"]'); if(b) b.click(); await new Promise(r => setTimeout(r, 400));`);
     await run(`location.hash = "#trips";`);
-    await until("synced", `document.querySelector('[data-act="sync"]')`, 15000);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await until("synced", `document.getElementById("me-btn").dataset.sync`, 15000);
+    await run(`${SYNC}`);
     await run(`location.hash = "#day-1";`);
     // Its lunch, open as Ugo's was (the same day and group).
     await until("its lunch", `document.title.includes("Lisbon") && [...document.querySelectorAll('.opts > .stop')].some(o => o.querySelector(".tt").textContent.includes("Casa"))`, 15000);
@@ -2636,8 +2641,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     service.groups.set("t-ugo", {people: new Map([["ugo", {where: {chosen: {[casa]: 1}, plans: {}}, ticks: true}], ["mia", {where: {chosen: {}, plans: {}}, ticks: false}]]), marks: {done: {[key(first)]: {by: "ugo", at: "2026-11-24T09:00:00.000Z"}}, skipped: {}}});
     const ugoCard = `[...document.querySelectorAll(".tripcard")].find(c => c.querySelector('[data-id="from-ugo"]'))`;
     await run(`location.hash = "#trips";`);
-    await until("synced", `document.querySelector('[data-act="sync"]') && ${ugoCard}`, 15000);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await until("synced", `document.getElementById("me-btn").dataset.sync && ${ugoCard}`, 15000);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]')`, 15000);
     // In its sheet, two boxes, unticked (G1); not in a trip shared with nobody.
     await run(`${ugoCard}.querySelector('[data-act="trip-menu"]').click();`);
@@ -2672,7 +2677,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Mine: to the group, with my name (none under it, here).
     await run(`document.querySelector('[data-tick="${key(second)}"]').click();`);
     await new Promise(r => setTimeout(r, 200));
-    for(let i = 0; i < 50 && !service.groups.get("t-ugo").marks.done[key(second)]; i++){ await new Promise(r => setTimeout(r, 300)); if(i % 5 === 4) await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); document.querySelector('[data-act="sync"]').click(); location.hash = "#day-1";`); }
+    for(let i = 0; i < 50 && !service.groups.get("t-ugo").marks.done[key(second)]; i++){ await new Promise(r => setTimeout(r, 300)); if(i % 5 === 4) await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); ${SYNC} location.hash = "#day-1";`); }
     assert.equal(service.groups.get("t-ugo").marks.done[key(second)].by, "fra");
     assert.equal(await run(`return !!document.querySelector('[data-tick="${key(second)}"]').closest(".stop").querySelector(".by");`), false);
     assert.deepEqual(blocked(), []);
@@ -2700,7 +2705,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.match(await text(".active-trip .d"), /^May · 4 days · by @fra$/);
     assert.equal(await run(`const d = ${tripSheet(null)}, x = !!d.querySelector('[data-act="lock"]') || !!d.querySelector('[data-act="share-trip"]'); d.close(); return x;`), false);
     // Never sent to the account, however often it syncs.
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]') && !document.querySelector('[data-sync="busy"]')`, 15000);
     assert.equal(service.trips.size, before);
     // Used as a base: the first day asked (its dates were hidden), then a copy of your own.
