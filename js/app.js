@@ -3466,8 +3466,11 @@ $app.addEventListener("click", e => {
   if(rate){
     const id = rate.dataset.costRate;
     if(S.openCosts.has(id)) S.openCosts.delete(id); else S.openCosts.add(id);
+    // Opened and closed in place, in one motion (TM6).
+    const line = () => $app.querySelector(`[data-cost-rate="${CSS.escape(id)}"]`).closest(".costrow"), h0 = line().offsetHeight;
     render();
     refocus(`[data-cost-rate="${CSS.escape(id)}"]`);
+    fold(line(), h0);
     return;
   }
   const tap = e.target.closest("[data-open]");
@@ -3503,9 +3506,12 @@ $app.addEventListener("click", e => {
   }
   const meRowBtn = e.target.closest("[data-me-row]");
   if(meRowBtn){
-    S.meRow = S.meRow === meRowBtn.dataset.meRow ? null : meRowBtn.dataset.meRow;
+    // Opened and closed in place, in one motion (TM6).
+    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
+    S.meRow = S.meRow === k ? null : k;
     render();
-    refocus(`[data-me-row="${meRowBtn.dataset.meRow}"]`);
+    refocus(`[data-me-row="${k}"]`);
+    fold(rows(), h0);
     return;
   }
   const themeBtn = e.target.closest("[data-theme-choice]");
@@ -3773,18 +3779,22 @@ $app.addEventListener("click", e => {
   const sum = e.target.closest && e.target.closest("[data-costs] > summary");
   if(!sum || !ms("expand")) return;
   e.preventDefault();
-  const done = open => { S.ui.costsOpen = open; saveUi(); render(); refocus("[data-costs] > summary"); };
   const costs = () => $app.querySelector("[data-costs]"), h0 = costs().offsetHeight;
-  // Closed: its body folds away first (light: at once), then the page is drawn.
-  const body = costs().querySelector(".costsbody");
-  if(S.ui.costsOpen && !light()){
-    watch();
-    body.animate([{height: body.offsetHeight + "px", opacity: 1, overflow: "hidden"}, {height: "0px", opacity: 0, overflow: "hidden"}], {duration: ms("expand"), easing: EASE}).finished.then(() => done(false), () => done(false));
-    return;
-  }
-  done(!S.ui.costsOpen);
-  if(S.ui.costsOpen) fold(costs(), h0);
+  S.ui.costsOpen = !S.ui.costsOpen;
+  saveUi();
+  render();
+  refocus("[data-costs] > summary");
+  fold(costs(), h0);
 }, true);
+// The other phone's steps (YO3), unfolded in one motion (TM6), their line going with it.
+$app.addEventListener("click", e => {
+  const sum = e.target.closest && e.target.closest(".others > summary");
+  if(!sum) return;
+  e.preventDefault();
+  const more = sum.parentElement, h0 = more.offsetHeight;
+  more.open = true;
+  fold(more, h0);
+});
 $app.addEventListener("toggle", e => {
   if(!e.target.matches || !e.target.matches("[data-costs]") || S.ui.costsOpen === e.target.open) return;
   S.ui.costsOpen = e.target.open;
