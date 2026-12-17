@@ -389,7 +389,13 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **TM12** What the traveller looks at keeps its place on the screen while the page is drawn
   again around it: an option looked at or chosen stays where it was, the focus on it, its
   group changing above or below it (the page scrolls by as much as it moved); an option
-  looked at is not unfolded by it (it jumped, 5.2.4).
+  looked at is not unfolded by it (it jumped, 5.2.4). A group opened or closed keeps its
+  top, also when closing takes it back to its chosen option's place in the day (an option
+  looked at, at another time, had moved it: closed, it went down out of sight, 5.2.5).
+  Looking changes no height: an option's mark ("✓ Chosen", "Only you") is the last of its
+  time's line, a little apart; the line, which an option always has, stays one line
+  whatever it holds (short of room, the cost gives way first, then the way there, the time
+  never); "Choose" is no taller than the name's line.
 
 ## A stop's form
 

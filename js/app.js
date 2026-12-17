@@ -2969,9 +2969,11 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
       : s.lat === undefined ? `<span class="nopos-sign" role="img" aria-label="${esc(t("noPosTag") + (kind ? ", " + kind : ""))}">${NO_POS}</span>` : `<span class="nb blank" aria-hidden="true"></span>`;
     // Above the name: when, after dark, how you get there, what it costs (R13).
     const night = parts && i >= 0 && parts[i] === "night" && !["sunset", "evening", "night"].includes(partOf(s.time)) ? `<span class="nightmark" role="img" aria-label="${esc(t("afterDark"))}" title="${esc(t("afterDark"))}">${icon("moon", 13)}</span>` : "";
-    const when = s.time || night || s.travel || (hasCost && !compact)
-      ? `<p class="when">${s.time ? timeHTML(s.time) : ""}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}</p>` : "";
-    const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button>${opt.mark || ""}</h2>`;
+    // An option's mark ("✓ Chosen", "Only you") on this line, which an option always has:
+    // looking at another adds or takes away no line (TM12).
+    const when = s.time || night || s.travel || (hasCost && !compact) || opt.choose !== undefined
+      ? `<p class="when">${s.time ? timeHTML(s.time) : ""}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
+    const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
     const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped);
@@ -3502,10 +3504,14 @@ $app.addEventListener("click", e => {
     const looked = S.look && S.look.opt && group.closest(".group.open");
     if(looked) S.look = {...S.look, opt: null};
     if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
-    // Opened and closed in place, in one motion (TM6).
+    // Opened and closed in place, in one motion (TM6). The group keeps its top on the
+    // screen, also when closing it moves it in the day (an option looked at, at another
+    // time, had it at that option's place): the page scrolls by as much (TM12).
     const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
-    const was = card(), h0 = was ? was.offsetHeight : 0;
+    const was = card(), h0 = was ? was.offsetHeight : 0, top0 = was ? was.getBoundingClientRect().top : null;
     render();
+    const now = card(), dy = now && top0 !== null ? now.getBoundingClientRect().top - top0 : 0;
+    if(Math.abs(dy) >= 1) scrollToY(scrollTop() + dy);
     refocus(`[data-group="${CSS.escape(k)}"]`);
     if(h0) fold(card(), h0);
     return;

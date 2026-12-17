@@ -2499,9 +2499,13 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     const still = `const c = document.querySelector('[data-choose="${casa}"]'); return [Math.round(c.closest(".stop").getBoundingClientRect().top), document.activeElement === c];`;
     await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
     const [at0] = await run(still);
+    // Looking changes no height: its mark on the time's line, "Choose" within the name's.
+    // (Measured once the group has opened: its height moves while it opens.)
+    const heights = `await new Promise(r => setTimeout(r, 400)); const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
     assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");
+    assert.deepEqual(await run(heights), h0, "looked at: the group and its options as tall as before");
     // "Choose" at the end of the option's name line, not inside the name.
     assert.deepEqual(await run(`const b = document.querySelector("[data-look-choose]"); return [b.parentElement.className, !!b.closest(".tt")];`), ["ttline", false]);
     assert.equal(mine(), null, "looking saves nothing");
@@ -2510,9 +2514,12 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector('dialog.ask[open] [data-answer="me"]').click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
     assert.deepEqual(await run(still), [at0, true], "chosen: in its place, the focus on it");
-    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .you, .when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
       [["Casa ExemploFOnly you", "true"], ["Lunch in AlfamaThe group's", "false"]]);
+    // Closed: the group's top where it was on the screen (TM12).
+    const groupTop = `return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
+    assert.equal(await run(groupTop), g0, "closed: the group where it was");
     assert.equal(await text(".group .gh"), "LunchFOnly you");
     assert.equal(await text(".group .theirs"), "The group: Lunch in Alfama, 14:00");
     // Ticked, then on the account: in my set, with my lunch; the trip has no new version.
@@ -2991,8 +2998,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("looked at", `document.querySelector('[data-look-choose="${casa}"]')`);
     // The option in the day has the stop's number; the others an empty circle (P1).
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts [data-choose]')].map(r => [r.classList.contains("nb"), /^\\d+$/.test(r.textContent)]);`), [[false, false], [true, true]]);
-    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent, o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
-      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]);`),
+      [["Lunch in AlfamaChosen", "false"], ["Casa Exemplo", "true"]], "the group's own marked on its time's line");
     assert.ok(await run(`return document.querySelector('[data-look-choose="${casa}"]').closest(".stop").classList.contains("open");`), "its description open");
     await new Promise(r => setTimeout(r, 400));
     assert.deepEqual(lunchOf(await tripNow()).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"], "looking chose nothing");
