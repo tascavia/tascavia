@@ -6,8 +6,12 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
-- **You, tidier**: Synced and Sync now inside the account's box, under who you are; no
-  "You" title (the box says whose it is).
+- **You, tidier**: Synced and Sync now inside the account's box, under who you are, and
+  only there; no "You" title (the box says whose it is).
+- **Your trips, from a small pile**: before the trip's title, at the far left, a small pile
+  of trips says where your trips are (the two arrows after the title went). Trips has no
+  title nor sync line any more: each card says what it has of its own (to send, new
+  changes, or how long since it last agreed when it is old).
 - **Share opens still**: who has the trip shows at once, as last seen, then comes up to date
   in place; the first time, their room waits for them, quietly pulsing.
 - **Drawn without rebuilding**: You is the first page the app updates by changing only what
