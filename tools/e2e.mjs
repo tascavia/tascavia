@@ -72,6 +72,28 @@ await withApp(async ({run, until, reload, blocked}) => {
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
 
+  await step("draw (the UI framework): only what differs changes; the same elements kept, keyed ones moved, a field typed in left alone, another's inside untouched", async () => {
+    assert.deepEqual(await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
+      const out = {};
+      draw(box, '<p class="a" title="x">one</p><ul><li data-key="k1">1</li><li data-key="k2">2</li><li data-key="k3">3</li></ul><input id="f" value="v"><input type="checkbox" id="c"><div data-own>theirs</div>');
+      const p = box.querySelector("p"), lis = [...box.querySelectorAll("li")], f = box.querySelector("#f"), c = box.querySelector("#c"), own = box.querySelector("[data-own]");
+      own.innerHTML = "<canvas></canvas>";
+      f.focus(); f.value = "typing";
+      draw(box, '<p class="b">two</p><ul><li data-key="k3">3</li><li data-key="k1">one</li></ul><input id="f" value="w"><input type="checkbox" id="c" checked><div data-own>theirs</div>');
+      out.sameP = box.querySelector("p") === p; out.p = [p.className, p.textContent, p.hasAttribute("title")];
+      const now = [...box.querySelectorAll("li")]; out.moved = now[0] === lis[2] && now[1] === lis[0]; out.removed = !box.contains(lis[1]); out.li = now.map(x => x.textContent);
+      out.typed = f.value; out.ticked = c.checked; out.own = own.innerHTML;
+      f.blur(); draw(box, '<p class="b">two</p><ul></ul><input id="f" value="w"><input type="checkbox" id="c"><div data-own></div>');
+      out.after = [f.value, c.checked, box.querySelectorAll("li").length];
+      // A field with the focus moved by a redraw (keyed, before another): the focus and its caret stay.
+      draw(box, '<input data-key="a" id="ka"><input data-key="b" id="kb">');
+      const kb = box.querySelector("#kb"); kb.focus(); kb.value = "abcdef"; kb.setSelectionRange(2, 4);
+      draw(box, '<input data-key="b" id="kb"><input data-key="a" id="ka">');
+      out.focusKept = [document.activeElement === kb, kb.selectionStart, kb.selectionEnd, box.firstElementChild === kb];
+      box.remove(); return out;`),
+      {sameP: true, p: ["b", "two", false], moved: true, removed: true, li: ["3", "one"], typed: "typing", ticked: true, own: "<canvas></canvas>", focusKept: [true, 2, 4, true], after: ["w", false, 0]});
+  });
+
   await step("welcome: your AI as the main action, the headline on one line; the example trip opens on its first day", async () => {
     assert.deepEqual(await run(`const h = document.querySelector(".welcome .say h1"); return [h.textContent, h.scrollWidth <= h.clientWidth, document.querySelector(".welcome .big").dataset.act, [...document.querySelectorAll(".welcome .already .tbtn")].map(b => b.textContent)];`),
       ["Your AI is your travel agent.", true, "assistant", ["See an example", "Load a file", "Paste trip"]]);
