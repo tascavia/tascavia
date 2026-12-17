@@ -2237,6 +2237,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return document.getElementById("me-btn").dataset.sync;`), "ok");
     assert.match(await run(`return document.getElementById("me-btn").getAttribute("aria-label");`), /· Synced at \d\d:\d\d$/);
     assert.match(await syncSays(), /^Synced at \d\d:\d\d$/);
+    if(process.env.E2E_SHOTS){ await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 400));`); await shot("trips"); }
     if(process.env.E2E_SHOTS){ const was = await run(`return location.hash;`); await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400));`); await shot("you"); await run(`location.hash = ${JSON.stringify(was)}; await new Promise(r => setTimeout(r, 300));`); }
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
