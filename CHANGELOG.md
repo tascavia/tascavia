@@ -11,6 +11,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   others' phones, with your name under it. On ✓✓: **Not done by me** (only your circle
   empties) or **Not done by the group** (gone for everyone, yours stays; with Undo).
   Replaces "Ticks for everyone", which made all of your ticks the group's or none.
+  ✓✓ sits in the same circle as ✓, in line with the others; who made it is not written under
+  the stop's name (a screen reader says it). What the group did before you updated comes as
+  you open the trip, without waiting for a change.
 - **Receive from the group**, in the trip's sheet, ticked to start: off, what the others
   do with the group does not reach your phone; on again, it comes.
 - **Under it**: a small menu for the whole app, opened by what is tapped (for the choices of
