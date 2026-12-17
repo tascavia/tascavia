@@ -2,14 +2,17 @@ import { validateTrip, upgrade, citiesOf, stayOf, placeQuery, formatBrief, FORMA
 import * as store from "./store.js";
 import { t, setLang, deviceLang, getLang, LANGS } from "./i18n.js";
 import { esc, rich, mapsUrl, dirUrl, dateParts as calendarParts, todayIn, jsonIn, cutShort, weekdayName } from "./util.js";
-import { zonesOf, routeUrl, zoneSVG, painter, TYPE_COLORS } from "./geo.js";
-import { daylight, partsOfDay, clockOf } from "./sun.js";
+import { zonesOf, routeUrl } from "./geo.js";
+import { zoneSVG, painter, TYPE_COLORS } from "./mapsketch.js";
+import { daylight, clockOf } from "./sun.js";
 import { reviewSite, closedOn, regionOf, localLang } from "./places.js";
 import { clockMinutes } from "./edit.js";
 import { icon, partSign, CHECK, EDIT } from "./icons.js";
 import { AHEAD, placeOf, localHours, dayWeather, stopWeather } from "./weather.js";
 import { createLiveMap } from "./livemap.js";
-import { googleNeedsReload, googleRefusedKey } from "./google.js";
+import { loadGoogle, googleNeedsReload, googleRefusedKey } from "./google.js";
+// The search for a position loads Google through the screens (js/geocode.js).
+useGoogleLoader(loadGoogle);
 import { versionStore } from "./objects.js";
 import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
@@ -25,7 +28,7 @@ import { newOwner, splitPrivate, onLoad as privateOnLoad, join as joinPrivate, e
 import { needsStopIds } from "./ids.js";
 import { openFindPositions } from "./positions.js";
 import { groupOf, groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "./choices.js";
-import { areaAround } from "./geocode.js";
+import { areaAround, useGoogleLoader } from "./geocode.js";
 import { isChanges, applyChanges, outline, changesBrief } from "./changes.js";
 import { diffTrips, counts } from "./diff.js";
 import { describe, openHistory } from "./history.js";
@@ -38,7 +41,7 @@ import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, pendingTicks } fr
 import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
 import { TERMS } from "./share-api.js";
 import { searchTrip } from "./search.js";
-import { PARTS, partOf, minutesOf, atTime } from "./parts.js";
+import { PARTS, partOf, minutesOf, atTime, partsOfDay } from "./parts.js";
 import { openSearch, closeSearch, searching } from "./search-sheet.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
@@ -313,7 +316,7 @@ function syncThemeColor(){
 
 // The interface follows the trip's language, unless one was chosen on this device.
 function applyLang(){
-  setLang(S.langPref !== "auto" ? S.langPref : ((trip() && trip().lang) || deviceLang()));
+  document.documentElement.lang = setLang(S.langPref !== "auto" ? S.langPref : ((trip() && trip().lang) || deviceLang()));
 }
 
 /* ---------- loading and switching trips ---------- */

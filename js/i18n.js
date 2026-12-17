@@ -812,8 +812,7 @@ let lang = "en";
 export function setLang(code){
   const short = String(code || "").toLowerCase().slice(0, 2);
   lang = STRINGS[short] ? short : "en";
-  document.documentElement.lang = lang;
-  return lang;
+  return lang;   // the page's own language is the screens' to set
 }
 
 export function deviceLang(){

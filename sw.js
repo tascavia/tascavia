@@ -30,6 +30,7 @@ const FILES = [
   "js/edit.js",
   "js/editor.js",
   "js/geo.js",
+  "js/mapsketch.js",
   "js/geocode.js",
   "js/gmaps.js",
   "js/google.js",

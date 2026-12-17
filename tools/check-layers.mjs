@@ -10,11 +10,11 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 export const LAYERS = {
-  context: ["version", "objects", "merge", "diff", "changes", "private", "sync", "share-api", "share", "store", "i18n", "money", "rates", "sun", "geo", "util", "config"],
+  context: ["version", "objects", "merge", "diff", "changes", "private", "sync", "share-api", "share", "store", "i18n", "money", "rates", "sun", "util", "config"],
   program: ["choices", "parts"],
-  trip: ["trip", "ids", "edit", "trips", "publish", "places", "gmaps", "geocode", "search", "weather"],
+  trip: ["trip", "ids", "edit", "trips", "publish", "places", "gmaps", "geocode", "search", "weather", "geo"],
   ui: ["motion", "sheet", "ask", "theme"],
-  screens: ["app", "editor", "history", "account", "sharing", "publishing", "search-sheet", "positions", "livemap", "google", "icons"]
+  screens: ["app", "editor", "history", "account", "sharing", "publishing", "search-sheet", "positions", "livemap", "google", "icons", "mapsketch"]
 };
 const RANK = {context: 1, program: 2, trip: 3, ui: 4, screens: 5};
 const layerOf = Object.fromEntries(Object.entries(LAYERS).flatMap(([l, fs]) => fs.map(f => [f, l])));

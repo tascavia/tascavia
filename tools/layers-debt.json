@@ -3,17 +3,11 @@
  "changes → edit (context uses trip)",
  "changes → ids (context uses trip)",
  "changes → trip (context uses trip)",
- "choices → edit (program uses trip)",
  "diff → ids (context uses trip)",
- "geo → icons (context uses screens)",
- "geo → trip (context uses trip)",
- "geocode → google (trip uses screens)",
- "i18n uses the page (context)",
  "merge → edit (context uses trip)",
  "merge → ids (context uses trip)",
  "objects → trip (context uses trip)",
  "private → edit (context uses trip)",
  "private → ids (context uses trip)",
- "sun → parts (context uses program)",
  "sync → trips (context uses trip)"
 ]
