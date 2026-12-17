@@ -43,6 +43,7 @@ const FILES = [
   "js/icons.js",
   "js/ids.js",
   "js/livemap.js",
+  "js/menu.js",
   "js/merge.js",
   "js/money.js",
   "js/motion.js",

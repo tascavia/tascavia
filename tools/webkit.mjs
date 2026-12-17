@@ -94,6 +94,23 @@ try{
     {title: "Lunch at the restaurant with the longest name of the whole old town", choice: "Lunch", chosen: true, lat: 38.711, lng: -9.136},
     {title: "Lunch at the market hall by the river, upstairs, with the view on the bridge", choice: "Lunch", lat: 38.707, lng: -9.146},
     {title: "Lunch in the garden of the museum of the azulejos, if the weather holds", choice: "Lunch", lat: 38.724, lng: -9.113});
+  // The gallery first: the small menu in Safari's engine (SM1–SM6).
+  await wd("POST", `/session/${sid}/url`, {url: app + "tools/gallery/"});
+  await until("the gallery", `window.gallery`);
+  await check("the small menu in Safari's engine: inside the screen, at most 232 px, above near the bottom, its name in two lines at most, Escape closes it (SM1–SM6)", async () => {
+    for(const name of ["long", "italian", "bottom"]){
+      const o = await run(`gallery.menu("${name}"); await new Promise(r => setTimeout(r, 300));
+        const m = document.querySelector(".smenu"), a = document.querySelector('[data-demo="${name}"]'), r = m.getBoundingClientRect(), ar = a.getBoundingClientRect(), cur = m.querySelector(".cur");
+        const lh = parseFloat(getComputedStyle(cur).lineHeight);
+        const v = {w: m.offsetWidth, inside: r.left >= 8 && r.right <= innerWidth - 8 && r.top >= 8 && r.bottom <= innerHeight - 8, side: ${name === "bottom"} ? r.bottom <= ar.top : r.top >= ar.bottom,
+          lines: Math.round((cur.getBoundingClientRect().height - parseFloat(getComputedStyle(cur).paddingTop)) / lh)};
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
+        v.closed = !document.querySelector(".smenu"); return v;`);
+      ok(o.w >= 160 && o.w <= 232 && o.inside && o.side && o.lines <= 2 && o.closed, `${name}: ${JSON.stringify(o)}`);
+    }
+  });
+  await wd("POST", `/session/${sid}/url`, {url: app});
+
   // Pasted, as from a chat: WebKitGTK cannot be handed a file the way Chrome is.
   await until("the app", `document.querySelector('[data-act="demo"]')`);
   await check("draw (the UI framework) in Safari's engine: the same elements kept, a field typed in left alone, the focus and its caret kept when a field moves", async () => {
