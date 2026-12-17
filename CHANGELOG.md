@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.2.4
 
 - **Dragging the map is smooth on a phone in Low Power Mode**: while the map opens, closes or
   follows the finger, the list is moved as it is, not laid out again at every frame; the page
