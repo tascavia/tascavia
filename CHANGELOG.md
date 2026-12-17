@@ -6,6 +6,14 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Read only is read only**: a trip shared with you read only is to look at; nothing on
+  it changes or ticks (before, changes stayed on that phone only, lost with it). To do
+  anything with it, **Make a copy**: a trip of your own, on your account, with your ticks,
+  choices and private expenses; its owner's next changes do not come into it.
+- **Nothing lost**: a trip read only you had changed on this phone becomes, at the first
+  sync, a copy with your changes, said once; the original goes back to its owner's version.
+- **Who may change it, at any time**: in the Share sheet, under each person, "Can change"
+  or "Read only", changed at once, with Undo; no new invite (Tascavia's service 1.24).
 - **A group of alternatives stays where it is as it closes**: its top keeps its place on the
   screen, also when closing takes it back to the place of the option chosen (after looking
   at one at another time, it went down out of sight).
