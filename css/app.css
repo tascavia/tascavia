@@ -622,6 +622,8 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .person{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:12px;padding:10px 12px}
 .person .who{display:grid;gap:2px;flex:1 1 auto;min-width:0}
 .person .who small{font:500 .74rem var(--f-mono);color:var(--muted)}
+.person.member{flex-wrap:wrap}
+.person.member .seg{flex:1 0 100%}
 .invite-new{display:flex;gap:8px;flex-wrap:wrap}
 .invite-new select{flex:1 1 140px}
 .invite-link{display:grid;gap:8px}
