@@ -17,6 +17,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **A group of alternatives stays where it is as it closes**: its top keeps its place on the
   screen, also when closing takes it back to the place of the option chosen (after looking
   at one at another time, it went down out of sight).
+- **Looking at an option changes no height**: "✓ Chosen" and "Only you" are on the option's
+  time line, and "Choose" fits its name's line; the group no longer grew by a line as you
+  looked from one option to another.
 
 ## 5.2.5
 

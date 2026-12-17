@@ -392,6 +392,8 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   looked at is not unfolded by it (it jumped, 5.2.4). A group opened or closed keeps its
   top, also when closing takes it back to its chosen option's place in the day (an option
   looked at, at another time, had moved it: closed, it went down out of sight, 5.2.5).
+  Looking changes no height: an option's mark ("✓ Chosen", "Only you") is on its time's
+  line, which an option always has, and "Choose" is no taller than the name's line.
 
 ## A stop's form
 
