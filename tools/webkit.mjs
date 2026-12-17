@@ -184,7 +184,10 @@ try{
     ok(out.ms <= empty + 100, `open in ${out.ms} ms, at most 100 more than an empty frame (${empty} ms)`);
     ok(out.right <= await run(`return innerWidth;`) + 1, `it ends at ${out.right}`);
     ok(Math.abs(out.h - out.tall) <= 2, `${out.h}px tall, ${out.tall} expected`);
-    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await run(`document.querySelector("dialog.sheet.history[open] [data-close]").click();`);
+    // Dismissed, back to the trip's sheet it came from (SH7); closed, nothing left.
+    ok(await run(`return !document.querySelector("dialog.history") && !!document.querySelector("dialog.tripmenu[open]");`), "closed: the trip's sheet back, the history gone");
+    await run(`document.querySelector("dialog.tripmenu[open] [data-close]").click();`);
     ok(await run(`return !document.querySelector("dialog.sheet");`), "closed, it is still on the page");
   });
 
