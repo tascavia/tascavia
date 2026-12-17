@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **You, tidier**: Synced and Sync now inside the account's box, under who you are; no
+  "You" title (the box says whose it is).
+- **Share opens still**: who has the trip shows at once, as last seen, then comes up to date
+  in place; the first time, their room waits for them, quietly pulsing.
+- **Drawn without rebuilding**: You is the first page the app updates by changing only what
+  differs, faster and without losing your place.
+
 ## 5.3.0
 
 - **Read only is read only**: a trip shared with you read only is to look at; nothing on

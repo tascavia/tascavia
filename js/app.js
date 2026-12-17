@@ -18,6 +18,7 @@ import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
 import { EASE, ms, light, watch, fold } from "./motion.js";
+import { draw } from "./draw.js";
 import { openSheet, copyText, focusFirst, cameFrom } from "./sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
@@ -1458,8 +1459,9 @@ function accountSection(){
     S.acctValues = null;
     Promise.all([linkedApps(), passkeys()]).then(([apps, keys]) => { S.acctValues = {ai: apps.map(a => a.client), keys: keys.length}; if(route().name === "me") render(); }, () => {});
   }
+  // Synced, and Sync, inside the account's box: where the trips are with it.
   return `<section class="acct me" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${esc(u.handle.slice(0, 1).toUpperCase())}</span>` +
-    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span></section>` +
+    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine()}</section>` +
     `<nav class="me-list" aria-label="${esc(t("account"))}">
       <button type="button" data-me="chats">${esc(t("chatsTitle"))}${val(v && v.ai.join(", "))}</button>
       <button type="button" data-me="devices">${esc(t("devicesTitle"))}${val(v && (v.keys === 1 ? t("passkeysOne") : t("passkeysMany", {n: v.keys})))}</button>
@@ -1592,11 +1594,11 @@ const meRow = (k, label, value, body) => `<div class="srow"><button type="button
 function renderMe(){
   const lang = S.langPref === "auto" ? `${t("langAuto")} · ${LANGS[getLang()]}` : LANGS[S.langPref];
   const theme = t({auto: "themeAuto", light: "themeLight", dark: "themeDark"}[S.theme] || "themeAuto");
+  // No title to see: the account's box says whose it is (the title stays for screen readers).
   return `
-  <h1>${esc(t("meTitle"))}</h1>
+  <h1 class="sr-only">${esc(t("meTitle"))}</h1>
   ${errorBox()}
   ${accountSection()}
-  ${syncLine()}
   <h2 class="part">${esc(t("settings"))}</h2>
   <div class="srows">
     ${meRow("lang", t("language"), lang, langPicker())}
@@ -3437,7 +3439,7 @@ function render(){
   if(live) live.handle.el.remove(); // keep the map alive while the page is rebuilt
   let wanted = null, bar = "";
   if(r.name === "welcome") $app.innerHTML = renderWelcome();
-  else if(r.name === "me") $app.innerHTML = renderMe();
+  else if(r.name === "me") draw($app, renderMe());   // the UI framework's drawing (layer 4)
   else if(r.name === "trips") $app.innerHTML = renderTrips();
   else if(r.name === "info") $app.innerHTML = renderInfo();
   else { const out = renderDay(r.i); $app.innerHTML = out.html; wanted = out.wanted; bar = out.bar; }
