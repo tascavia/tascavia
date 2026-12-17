@@ -342,7 +342,9 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`location.hash = "#me";`);
     await until("the trips page", `document.querySelector('[data-lang="it"]')`);
     // A row opened and closed in place, in one motion (TM6).
-    const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().length;`;
+    // (Only the motions of its height: the page's own entry may still run on a slow machine,
+    // on the same element now that You is updated, not rebuilt.)
+    const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().filter(a => a.effect.getKeyframes().some(k => "height" in k)).length;`;
     assert.equal(await run(row), 1, "opened in one motion");
     assert.equal(await run(row), 1, "closed in one motion");
     await click('[data-lang="it"]');
