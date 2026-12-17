@@ -4,8 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.4.0
 
+- **Your trips, from a small pile**: before the trip's title, at the far left, a small pile
+  of trips says where your trips are (the two arrows after the title went). Trips has no
+  title nor sync line any more: each card says what it has of its own (to send, new
+  changes, or how long since it last agreed when it is old).
+- **You, tidier**: Synced and Sync now inside the account's box, under who you are, and
+  only there; no "You" title (the box says whose it is).
+- **Share opens still**: who has the trip shows at once, as last seen, then comes up to date
+  in place; the first time, their room waits for them, quietly pulsing.
 - **Nothing shows through the map while you drag it**: with the list scrolled a little,
   the day's title showed through the map for a few pixels as it opened or closed; the map's
   box stays opaque, only the map in it fades.
@@ -15,14 +23,6 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   is asked again, else the version of before stays until the next try.
 - **A phone added to your account is asked about even when a sheet was open**: the question
   waits for the next check (every 20 seconds) instead of the next start.
-- **You, tidier**: Synced and Sync now inside the account's box, under who you are, and
-  only there; no "You" title (the box says whose it is).
-- **Your trips, from a small pile**: before the trip's title, at the far left, a small pile
-  of trips says where your trips are (the two arrows after the title went). Trips has no
-  title nor sync line any more: each card says what it has of its own (to send, new
-  changes, or how long since it last agreed when it is old).
-- **Share opens still**: who has the trip shows at once, as last seen, then comes up to date
-  in place; the first time, their room waits for them, quietly pulsing.
 - **Drawn without rebuilding**: You is the first page the app updates by changing only what
   differs, faster and without losing your place.
 
