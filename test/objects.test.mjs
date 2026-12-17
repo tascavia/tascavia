@@ -76,3 +76,11 @@ test("a long history costs little: fifty edits of one stop each", async () => {
   assert.ok(total * 5 < first * 51, `51 versions in ${total} bytes; as full copies ${first * 51}`);
   assert.ok(perEdit < 1500, `${Math.round(perEdit)} bytes per edit`);
 });
+
+test("a version read back goes through the upgrade it was given (the trip's, from the app); none, as kept", async () => {
+  const db = memoryBackend(), {trip} = await prepare(demo());
+  await versionStore(db).put(trip);
+  const upgraded = await versionStore(db, {upgrade: t => ({...t, upgraded: true})}).get(trip.id, trip.version.id);
+  assert.equal(upgraded.upgraded, true);
+  assert.equal((await versionStore(db).get(trip.id, trip.version.id)).upgraded, undefined);
+});

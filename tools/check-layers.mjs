@@ -10,9 +10,12 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 export const LAYERS = {
-  context: ["version", "objects", "merge", "diff", "changes", "private", "sync", "share-api", "share", "store", "i18n", "money", "rates", "sun", "util", "config"],
+  context: ["version", "objects", "share-api", "share", "store", "i18n", "money", "rates", "sun", "util", "config"],
   program: ["choices", "parts"],
-  trip: ["trip", "ids", "edit", "trips", "publish", "places", "gmaps", "geocode", "search", "weather", "geo"],
+  // The trip's join, its differences, the changes an AI writes, the personal set and the
+  // sync are the trip's as written today; made generic, they go down to the context
+  // (design: the contract a domain gives the context).
+  trip: ["trip", "ids", "edit", "trips", "merge", "diff", "changes", "private", "sync", "publish", "places", "gmaps", "geocode", "search", "weather", "geo"],
   ui: ["motion", "sheet", "ask", "theme"],
   screens: ["app", "editor", "history", "account", "sharing", "publishing", "search-sheet", "positions", "livemap", "google", "icons", "mapsketch"]
 };
