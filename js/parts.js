@@ -72,3 +72,36 @@ export function minutesOf(time, light){
   const p = partOf(time);
   return p ? windowOf(p, light)[0] : null;
 }
+
+// A clock time ("09:30", "21.05") in minutes from midnight; null for anything else.
+export function clockMinutes(time){
+  const m = /^\s*(\d{1,2})[:.](\d{2})\s*$/.exec(String(time));
+  if(!m) return null;
+  const h = +m[1], min = +m[2];
+  return h < 24 && min < 60 ? h * 60 + min : null;
+}
+
+// The light of each part of the day (js/parts.js): morning, afternoon, or after dark.
+const LIGHT_OF = {sunrise: "morning", morning: "morning", midday: "afternoon", afternoon: "afternoon", sunset: "night", evening: "night", night: "night"};
+
+/**
+ * The part of the day of each stop of a list: "morning", "afternoon" or "night" (after
+ * sunset or before sunrise). Clock times are compared with `light`; words such as
+ * "Evening" say it themselves; a stop with neither takes the part of the stop before.
+ * @param {(time: string) => number|null} minutesOf  reads "09:30" (clockMinutes, here)
+ */
+export function partsOfDay(list, light, minutesOf){
+  const noon = light ? (light.sunrise + light.sunset) / 2 : 13 * 60;
+  const rise = light ? light.sunrise : 7 * 60, set = light ? light.sunset : 19 * 60;
+  let last = "morning";
+  return list.map(s => {
+    const m = s.time ? minutesOf(s.time) : null;
+    if(m !== null){
+      last = m < rise || m >= set ? "night" : m < noon ? "morning" : "afternoon";
+    }else if(s.time){
+      const part = partOf(s.time);
+      if(part) last = LIGHT_OF[part];
+    }
+    return last;
+  });
+}

@@ -2428,6 +2428,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
       const r = (await st.listTrips()).find(x => x.id === "from-ugo"), c = vr.contentOf(r.trip);
       c.days[0].stops[0].title = "Changed here"; r.trip = await vr.childOf(c, r.trip.version); await st.putTrip(r);`);
     await reload();
+    // The copy made at the first sync (slower on a busy machine), then said.
+    await until("the copy", `await (async () => (await (await import("./js/store.js")).listTrips()).some(x => x.trip.title === "Ugo's trip, your changes"))()`, 40000);
     await until("said", `/“Ugo's trip” is read only for you: your changes are in your copy, “Ugo's trip, your changes”/.test(document.getElementById("toast").textContent)`, 20000);
     assert.deepEqual(await run(`const st = await import("./js/store.js"), all = await st.listTrips();
       return ["from-ugo", null].map(id => { const r = id ? all.find(x => x.id === id) : all.find(x => x.trip.title === "Ugo's trip, your changes"); return r && r.trip.days[0].stops[0].title; });`),
