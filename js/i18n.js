@@ -234,7 +234,7 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     syncedToday: "Synced at {t}", syncedOn: "Synced on {t}", syncNever: "Not synced yet", syncWaiting: "Changes to send…", syncOfflineWaiting: "Offline: your changes go when the connection is back",
     syncNow: "Sync now", syncBusy: "Syncing…", syncOffline: "Offline: syncs when the connection is back",
     syncError: "Sync did not work: it will try again", onAccount: "On your account",
-    syncPartial: "{n} trip(s) not synced: see the cards below", notSynced: "Not synced: {why}. It will try again.",
+    syncPartial: "{n} trip(s) not synced: see their cards in Trips", notSynced: "Not synced: {why}. It will try again.",
     putOnAccount: "Put on my account", putBack: "Back on your account.", sharedEdit: "Shared with you: you can change it",
     sharedRead: "Shared with you, read only: make a copy to change it",
     readOnlyNote: "Shared with you read only: to look at. To change it or tick it, a copy of your own.", readOnlyNoEdit: "Read only: make a copy of your own to change it or tick it.",
@@ -634,7 +634,7 @@ fWhat: "Nome", fWhatPh: "Nome, indirizzo o link", fLocalAdd: "Nome sull'insegna"
     syncedToday: "Sincronizzato alle {t}", syncedOn: "Sincronizzato il {t}", syncNever: "Non ancora sincronizzato", syncWaiting: "Modifiche da inviare…", syncOfflineWaiting: "Offline: le tue modifiche partono quando torna la rete",
     syncNow: "Sincronizza", syncBusy: "Sincronizzazione…", syncOffline: "Offline: sincronizzo quando torna la rete",
     syncError: "Sincronizzazione non riuscita: riprovo", onAccount: "Sul tuo account",
-    syncPartial: "Viaggi non sincronizzati: {n}, vedi le schede qui sotto", notSynced: "Non sincronizzato: {why}. Riprovo.",
+    syncPartial: "Viaggi non sincronizzati: {n}, vedi le loro schede in Viaggi", notSynced: "Non sincronizzato: {why}. Riprovo.",
     putOnAccount: "Rimetti sull'account", putBack: "Di nuovo sul tuo account.", sharedEdit: "Condiviso con te: puoi modificarlo",
     sharedRead: "Condiviso con te in sola lettura: fanne una copia per cambiarlo",
     readOnlyNote: "Condiviso con te in sola lettura: da guardare. Per cambiarlo o spuntarlo, una copia tua.", readOnlyNoEdit: "Sola lettura: fanne una copia tua per cambiarlo o spuntarlo.",
@@ -812,8 +812,7 @@ let lang = "en";
 export function setLang(code){
   const short = String(code || "").toLowerCase().slice(0, 2);
   lang = STRINGS[short] ? short : "en";
-  document.documentElement.lang = lang;
-  return lang;
+  return lang;   // the page's own language is the screens' to set
 }
 
 export function deviceLang(){

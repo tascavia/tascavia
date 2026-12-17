@@ -6,7 +6,7 @@
 
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { withApp } from "./lib/browser.mjs";
 import { prepare, historyText } from "../js/trips.js";
 import { commit, relation, commonBase, commitMerge } from "../js/version.js";
@@ -71,6 +71,28 @@ await withApp(async ({run, until, reload, blocked}) => {
   const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 650)); } await new Promise(r => setTimeout(r, 80));`);
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
+
+  await step("draw (the UI framework): only what differs changes; the same elements kept, keyed ones moved, a field typed in left alone, another's inside untouched", async () => {
+    assert.deepEqual(await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
+      const out = {};
+      draw(box, '<p class="a" title="x">one</p><ul><li data-key="k1">1</li><li data-key="k2">2</li><li data-key="k3">3</li></ul><input id="f" value="v"><input type="checkbox" id="c"><div data-own>theirs</div>');
+      const p = box.querySelector("p"), lis = [...box.querySelectorAll("li")], f = box.querySelector("#f"), c = box.querySelector("#c"), own = box.querySelector("[data-own]");
+      own.innerHTML = "<canvas></canvas>";
+      f.focus(); f.value = "typing";
+      draw(box, '<p class="b">two</p><ul><li data-key="k3">3</li><li data-key="k1">one</li></ul><input id="f" value="w"><input type="checkbox" id="c" checked><div data-own>theirs</div>');
+      out.sameP = box.querySelector("p") === p; out.p = [p.className, p.textContent, p.hasAttribute("title")];
+      const now = [...box.querySelectorAll("li")]; out.moved = now[0] === lis[2] && now[1] === lis[0]; out.removed = !box.contains(lis[1]); out.li = now.map(x => x.textContent);
+      out.typed = f.value; out.ticked = c.checked; out.own = own.innerHTML;
+      f.blur(); draw(box, '<p class="b">two</p><ul></ul><input id="f" value="w"><input type="checkbox" id="c"><div data-own></div>');
+      out.after = [f.value, c.checked, box.querySelectorAll("li").length];
+      // A field with the focus moved by a redraw (keyed, before another): the focus and its caret stay.
+      draw(box, '<input data-key="a" id="ka"><input data-key="b" id="kb">');
+      const kb = box.querySelector("#kb"); kb.focus(); kb.value = "abcdef"; kb.setSelectionRange(2, 4);
+      draw(box, '<input data-key="b" id="kb"><input data-key="a" id="ka">');
+      out.focusKept = [document.activeElement === kb, kb.selectionStart, kb.selectionEnd, box.firstElementChild === kb];
+      box.remove(); return out;`),
+      {sameP: true, p: ["b", "two", false], moved: true, removed: true, li: ["3", "one"], typed: "typing", ticked: true, own: "<canvas></canvas>", focusKept: [true, 2, 4, true], after: ["w", false, 0]});
+  });
 
   await step("welcome: your AI as the main action, the headline on one line; the example trip opens on its first day", async () => {
     assert.deepEqual(await run(`const h = document.querySelector(".welcome .say h1"); return [h.textContent, h.scrollWidth <= h.clientWidth, document.querySelector(".welcome .big").dataset.act, [...document.querySelectorAll(".welcome .already .tbtn")].map(b => b.textContent)];`),
@@ -243,6 +265,17 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`await new Promise(r => setTimeout(r, 300)); document.querySelectorAll(".stop.open [data-open]").forEach(b => b.click());`);
   });
 
+  await step("the map's drawer dragged with the list scrolled a little: its box stays opaque, only the map fades (the day's title showed through)", async () => {
+    assert.deepEqual(await run(`const was = location.hash; location.hash = "#day-2"; await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0); window.scrollBy(0, 60); await new Promise(r => setTimeout(r, 300));
+      const tab = document.querySelector(".dr-tab"); if(!tab) return "no tab"; const r = tab.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const ev = (type, yy) => tab.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 9, isPrimary: true, clientX: x, clientY: yy}));
+      ev("pointerdown", y); for(const dy of [20, 45, 70]){ ev("pointermove", y + dy); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+      const b = document.querySelector(".mapstage.frozen .mapbox"), out = b ? [getComputedStyle(b).opacity, getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)", [...b.children].some(c => +getComputedStyle(c).opacity < 1)] : "not frozen";
+      ev("pointerup", y + 70); await new Promise(r => setTimeout(r, 900));
+      const m = document.querySelector("[data-map]"); if(m && +m.dataset.size) { m.click(); await new Promise(r => setTimeout(r, 900)); }
+      scrollTo(0, 0); location.hash = was; await new Promise(r => setTimeout(r, 400)); return out;`), ["1", true, true], "the box opaque, the map in it fading");
+  });
+
   await step("offline, the map is the sketch by itself (M6): done stops dashed, skipped ones off the route", async () => {
     await mapTo(2);
     assert.equal(await count("[data-view], [data-route]"), 0, "no view and no lines to choose (M4, M6)");
@@ -320,7 +353,9 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`location.hash = "#me";`);
     await until("the trips page", `document.querySelector('[data-lang="it"]')`);
     // A row opened and closed in place, in one motion (TM6).
-    const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().length;`;
+    // (Only the motions of its height: the page's own entry may still run on a slow machine,
+    // on the same element now that You is updated, not rebuilt.)
+    const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().filter(a => a.effect.getKeyframes().some(k => "height" in k)).length;`;
     assert.equal(await run(row), 1, "opened in one motion");
     assert.equal(await run(row), 1, "closed in one motion");
     await click('[data-lang="it"]');
@@ -2134,7 +2169,14 @@ function fakeService(){
   return handler;
 }
 
-async function accountSteps({run, until, reload, page, blocked, service}){
+async function accountSteps({run, until, reload, page, blocked, service, capture}){
+  // Sync now and what it says are on You (the owner, 17 December): there and back.
+  const SYNC = `{ const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector('[data-act="sync"]'); i++) await new Promise(r => setTimeout(r, 50));
+    document.querySelector('[data-act="sync"]').click(); location.hash = was; await new Promise(r => setTimeout(r, 200)); }`;
+  const syncSays = () => run(`const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector(".sync-line small[data-sync-text]"); i++) await new Promise(r => setTimeout(r, 50));
+    const v = document.querySelector(".sync-line small[data-sync-text]").textContent; location.hash = was; await new Promise(r => setTimeout(r, 200)); return v;`);
+  // Screenshots for a person to look at, only when asked: E2E_SHOTS=<folder>.
+  const shot = async name => { if(process.env.E2E_SHOTS) writeFileSync(`${process.env.E2E_SHOTS}/${name}.png`, await capture()); };
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   let authenticatorId = "";
   const openMe = async () => {
@@ -2207,7 +2249,9 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // Said at once, on the circle of you and in words (SY1–SY3), and kept for the next opening.
     assert.equal(await run(`return document.getElementById("me-btn").dataset.sync;`), "ok");
     assert.match(await run(`return document.getElementById("me-btn").getAttribute("aria-label");`), /· Synced at \d\d:\d\d$/);
-    assert.match(await text(".sync-line small[data-sync-text]"), /^Synced at \d\d:\d\d$/);
+    assert.match(await syncSays(), /^Synced at \d\d:\d\d$/);
+    if(process.env.E2E_SHOTS){ await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 400));`); await shot("trips"); }
+    if(process.env.E2E_SHOTS){ const was = await run(`return location.hash;`); await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400));`); await shot("you"); await run(`location.hash = ${JSON.stringify(was)}; await new Promise(r => setTimeout(r, 300));`); }
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
     // In step: the time once, at the top; a card says nothing of its own (SY7).
@@ -2246,8 +2290,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.equal(service.trips.size, 1, "still on the account");
     // A sync does not bring it back.
     await run(`location.hash = "#trips";`);
-    await until("the account", `document.querySelector('[data-act="sync"]')`);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await until("the account", `document.getElementById("me-btn").dataset.sync`);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]') && !document.querySelector('[data-sync="busy"]')`, 15000);
     await new Promise(r => setTimeout(r, 500));
     assert.equal(await run(`return !!${card};`), false, "not downloaded again");
@@ -2355,18 +2399,18 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("said on its card", `${demoCard} && ${demoCard}.querySelector("[data-sync-error]")`, 15000);
     assert.equal(await run(`return ${demoCard}.querySelector("[data-sync-error]").textContent;`), "Not synced");
     assert.equal(await run(sheetSays("demo-lisbon", ".unsaved")), "Not synced: server: something went wrong. It will try again.", "why, in its sheet");
-    assert.equal(await text(".sync-line small[data-sync-text]"), "1 trip(s) not synced: see the cards below");
+    assert.equal(await syncSays(), "1 trip(s) not synced: see their cards in Trips");
     // Trips sync side by side now: the other one went all the way all the same.
     assert.ok(service.calls.includes("POST /v1/trips") && service.calls.includes("GET /v1/trips/t-other/private"), "the other trip was still synced: " + service.calls.join(", "));
     // The service works again: the next sync takes it, the card says nothing more.
     service.refuse.clear();
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]') && !${demoCard}.querySelector("[data-sync-error]")`, 15000);
     assert.equal(service.trips.size, 2);
     // Deleted from the account on another phone: kept here, marked; on request, back on the account.
     const id = [...service.trips.values()].find(t => t.localId === "demo-lisbon").id;
     service.trips.delete(id);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await run(`${SYNC}`);
     await until("marked", `${demoCard}.querySelector("[data-gone]")`, 15000);
     assert.equal(await run(sheetSays("demo-lisbon", ".where")), "No longer on your account: on this phone only");
     await run(`${inSheet("demo-lisbon", "reup")}.click();`);
@@ -2428,6 +2472,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
       const r = (await st.listTrips()).find(x => x.id === "from-ugo"), c = vr.contentOf(r.trip);
       c.days[0].stops[0].title = "Changed here"; r.trip = await vr.childOf(c, r.trip.version); await st.putTrip(r);`);
     await reload();
+    // The copy made at the first sync (slower on a busy machine), then said.
+    await until("the copy", `await (async () => (await (await import("./js/store.js")).listTrips()).some(x => x.trip.title === "Ugo's trip, your changes"))()`, 40000);
     await until("said", `/“Ugo's trip” is read only for you: your changes are in your copy, “Ugo's trip, your changes”/.test(document.getElementById("toast").textContent)`, 20000);
     assert.deepEqual(await run(`const st = await import("./js/store.js"), all = await st.listTrips();
       return ["from-ugo", null].map(id => { const r = id ? all.find(x => x.id === id) : all.find(x => x.trip.title === "Ugo's trip, your changes"); return r && r.trip.days[0].stops[0].title; });`),
@@ -2552,8 +2598,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("the trip", `${card}`, 15000);
     await run(`const b = ${card}.querySelector('[data-act="open"]'); if(b) b.click(); await new Promise(r => setTimeout(r, 400));`);
     await run(`location.hash = "#trips";`);
-    await until("synced", `document.querySelector('[data-act="sync"]')`, 15000);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await until("synced", `document.getElementById("me-btn").dataset.sync`, 15000);
+    await run(`${SYNC}`);
     await run(`location.hash = "#day-1";`);
     // Its lunch, open as Ugo's was (the same day and group).
     await until("its lunch", `document.title.includes("Lisbon") && [...document.querySelectorAll('.opts > .stop')].some(o => o.querySelector(".tt").textContent.includes("Casa"))`, 15000);
@@ -2585,6 +2631,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await until("ugo", `document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]')`);
     const may = `return [...document.querySelectorAll('dialog.sheet[open] [data-handle="ugo"][data-role-set]')].map(b => b.textContent + ":" + b.getAttribute("aria-pressed"));`;
     assert.deepEqual(await run(may), ["Can change:true", "Read only:false"]);
+    await shot("share");
     await run(`document.querySelector('dialog.sheet[open] [data-role-set="read"][data-handle="ugo"]').click();`);
     await until("said", `/@ugo: Read only now/.test(document.getElementById("toast").textContent)`);
     assert.equal(service.members.get(id).get("ugo"), "read");
@@ -2608,8 +2655,8 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     service.groups.set("t-ugo", {people: new Map([["ugo", {where: {chosen: {[casa]: 1}, plans: {}}, ticks: true}], ["mia", {where: {chosen: {}, plans: {}}, ticks: false}]]), marks: {done: {[key(first)]: {by: "ugo", at: "2026-11-24T09:00:00.000Z"}}, skipped: {}}});
     const ugoCard = `[...document.querySelectorAll(".tripcard")].find(c => c.querySelector('[data-id="from-ugo"]'))`;
     await run(`location.hash = "#trips";`);
-    await until("synced", `document.querySelector('[data-act="sync"]') && ${ugoCard}`, 15000);
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await until("synced", `document.getElementById("me-btn").dataset.sync && ${ugoCard}`, 15000);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]')`, 15000);
     // In its sheet, two boxes, unticked (G1); not in a trip shared with nobody.
     await run(`${ugoCard}.querySelector('[data-act="trip-menu"]').click();`);
@@ -2644,7 +2691,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     // Mine: to the group, with my name (none under it, here).
     await run(`document.querySelector('[data-tick="${key(second)}"]').click();`);
     await new Promise(r => setTimeout(r, 200));
-    for(let i = 0; i < 50 && !service.groups.get("t-ugo").marks.done[key(second)]; i++){ await new Promise(r => setTimeout(r, 300)); if(i % 5 === 4) await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); document.querySelector('[data-act="sync"]').click(); location.hash = "#day-1";`); }
+    for(let i = 0; i < 50 && !service.groups.get("t-ugo").marks.done[key(second)]; i++){ await new Promise(r => setTimeout(r, 300)); if(i % 5 === 4) await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); ${SYNC} location.hash = "#day-1";`); }
     assert.equal(service.groups.get("t-ugo").marks.done[key(second)].by, "fra");
     assert.equal(await run(`return !!document.querySelector('[data-tick="${key(second)}"]').closest(".stop").querySelector(".by");`), false);
     assert.deepEqual(blocked(), []);
@@ -2672,7 +2719,7 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     assert.match(await text(".active-trip .d"), /^May · 4 days · by @fra$/);
     assert.equal(await run(`const d = ${tripSheet(null)}, x = !!d.querySelector('[data-act="lock"]') || !!d.querySelector('[data-act="share-trip"]'); d.close(); return x;`), false);
     // Never sent to the account, however often it syncs.
-    await run(`document.querySelector('[data-act="sync"]').click();`);
+    await run(`${SYNC}`);
     await until("synced", `document.querySelector('[data-sync="ok"]') && !document.querySelector('[data-sync="busy"]')`, 15000);
     assert.equal(service.trips.size, before);
     // Used as a base: the first day asked (its dates were hidden), then a copy of your own.

@@ -4,6 +4,28 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.4.0
+
+- **Your trips, from a small pile**: before the trip's title, at the far left, a small pile
+  of trips says where your trips are (the two arrows after the title went). Trips has no
+  title nor sync line any more: each card says what it has of its own (to send, new
+  changes, or how long since it last agreed when it is old).
+- **You, tidier**: Synced and Sync now inside the account's box, under who you are, and
+  only there; no "You" title (the box says whose it is).
+- **Share opens still**: who has the trip shows at once, as last seen, then comes up to date
+  in place; the first time, their room waits for them, quietly pulsing.
+- **Nothing shows through the map while you drag it**: with the list scrolled a little,
+  the day's title showed through the map for a few pixels as it opened or closed; the map's
+  box stays opaque, only the map in it fades.
+- **An update is whole, or waits**: the app keeps a new version only once every file is that
+  version's very file (checked against the sums made when it is published); a copy of the
+  site caught half published (the new script with the old styles: a giant icon in the bar)
+  is asked again, else the version of before stays until the next try.
+- **A phone added to your account is asked about even when a sheet was open**: the question
+  waits for the next check (every 20 seconds) instead of the next start.
+- **Drawn without rebuilding**: You is the first page the app updates by changing only what
+  differs, faster and without losing your place.
+
 ## 5.3.0
 
 - **Read only is read only**: a trip shared with you read only is to look at; nothing on

@@ -12,7 +12,6 @@
 // No DOM here: the backend (js/store.js) is passed in, the tests pass the memory one.
 
 import { canonical, contentOf, withVersion, historyFrom } from "./version.js";
-import { upgrade } from "./trip.js";
 
 const REF = "\u0000";
 const SPLIT = 200;
@@ -83,8 +82,10 @@ async function load(db, root){
  *                      versions kept before format 2 come back converted (upgrade)
  *   ids(tripId)        the versions kept for a trip
  *   drop(tripId)       forgets all the versions of a trip
+ * `upgrade`: what turns a version kept in an older format into today's (the trip's, given
+ * by the app: this store knows no format).
  */
-export function versionStore(db){
+export function versionStore(db, {upgrade = x => x} = {}){
   const known = new Set();   // pieces already in the store, to skip writing them again
   const key = (tripId, id) => tripId + "@" + id;
 

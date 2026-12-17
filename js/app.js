@@ -2,19 +2,23 @@ import { validateTrip, upgrade, citiesOf, stayOf, placeQuery, formatBrief, FORMA
 import * as store from "./store.js";
 import { t, setLang, deviceLang, getLang, LANGS } from "./i18n.js";
 import { esc, rich, mapsUrl, dirUrl, dateParts as calendarParts, todayIn, jsonIn, cutShort, weekdayName } from "./util.js";
-import { zonesOf, routeUrl, zoneSVG, painter, TYPE_COLORS } from "./geo.js";
-import { daylight, partsOfDay, clockOf } from "./sun.js";
+import { zonesOf, routeUrl } from "./geo.js";
+import { zoneSVG, painter, TYPE_COLORS } from "./mapsketch.js";
+import { daylight, clockOf } from "./sun.js";
 import { reviewSite, closedOn, regionOf, localLang } from "./places.js";
 import { clockMinutes } from "./edit.js";
 import { icon, partSign, CHECK, EDIT } from "./icons.js";
 import { AHEAD, placeOf, localHours, dayWeather, stopWeather } from "./weather.js";
 import { createLiveMap } from "./livemap.js";
-import { googleNeedsReload, googleRefusedKey } from "./google.js";
+import { loadGoogle, googleNeedsReload, googleRefusedKey } from "./google.js";
+// The search for a position loads Google through the screens (js/geocode.js).
+useGoogleLoader(loadGoogle);
 import { versionStore } from "./objects.js";
 import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
-import { EASE, ms, light, watch, fold } from "./motion.js";
+import { EASE, ms, light, watch, fold, keepPlace } from "./motion.js";
+import { draw } from "./draw.js";
 import { openSheet, copyText, focusFirst, cameFrom } from "./sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
@@ -25,7 +29,7 @@ import { newOwner, splitPrivate, onLoad as privateOnLoad, join as joinPrivate, e
 import { needsStopIds } from "./ids.js";
 import { openFindPositions } from "./positions.js";
 import { groupOf, groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "./choices.js";
-import { areaAround } from "./geocode.js";
+import { areaAround, useGoogleLoader } from "./geocode.js";
 import { isChanges, applyChanges, outline, changesBrief } from "./changes.js";
 import { diffTrips, counts } from "./diff.js";
 import { describe, openHistory } from "./history.js";
@@ -38,7 +42,7 @@ import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, pendingTicks } fr
 import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
 import { TERMS } from "./share-api.js";
 import { searchTrip } from "./search.js";
-import { PARTS, partOf, minutesOf, atTime } from "./parts.js";
+import { PARTS, partOf, minutesOf, atTime, partsOfDay } from "./parts.js";
 import { openSearch, closeSearch, searching } from "./search-sheet.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
@@ -75,7 +79,11 @@ const SIG_ICON = {
   warn: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.6 11.7H1.4z" fill="currentColor"/><path d="M8 6.2v3.6M8 11.6v.1" stroke="var(--warn-bg)" stroke-width="1.6" stroke-linecap="round"/></svg>'
 };
 const ROUTE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 13.5V8.5a3 3 0 013-3h5.5M10 3l2.5 2.5L10 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const SELECTOR = '<svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// The sign before the trip's title: a pile of trips, "your trips are here" (the owner, 17
+// December: small, at the far left; the two arrows after the title went).
+// Its size written on it too: drawn right even before the styles (an icon of an app
+// without its styles filled the bar, 17 December).
+const PILE = '<svg class="pile" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M6 4.5h9.5a2 2 0 0 1 2 2V14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FRAME = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg>';
 const LISTICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
 const MAPICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
@@ -313,7 +321,7 @@ function syncThemeColor(){
 
 // The interface follows the trip's language, unless one was chosen on this device.
 function applyLang(){
-  setLang(S.langPref !== "auto" ? S.langPref : ((trip() && trip().lang) || deviceLang()));
+  document.documentElement.lang = setLang(S.langPref !== "auto" ? S.langPref : ((trip() && trip().lang) || deviceLang()));
 }
 
 /* ---------- loading and switching trips ---------- */
@@ -878,26 +886,19 @@ async function choosePlanHere(pid){
 // was looked at, kept where it was on the screen, the focus on it.
 let choosing = Promise.resolve();
 function chooseLooked(fn, id, sel){
-  const top0 = topOf(sel);
+  const back = keepPlace(() => cardOf(sel), PAGE);
   choosing = choosing.then(async () => {
     try{ if(await fn(id)) S.look = null; }
     catch(e){ toast(String(e && e.message || e)); }
     render();
-    holdStill(sel, top0);
+    back();
+    if(sel) refocus(sel);
   });
 }
-// What the traveller looks at keeps its place on the screen while the day is drawn again
-// around it (an option looked at or chosen: its group changes above it, or closes): the
-// page scrolls by as much as it moved, and the focus stays on it (TM12).
-function topOf(sel){
-  const e = sel && $app.querySelector(sel), card = e && (e.closest(".stop, .stops > li") || e);
-  return card ? card.getBoundingClientRect().top : null;
-}
-function holdStill(sel, top0){
-  const top1 = topOf(sel);
-  if(top0 !== null && top1 !== null && Math.abs(top1 - top0) >= 1) scrollToY(scrollTop() + top1 - top0);
-  if(sel) refocus(sel);
-}
+// The page's scroll, for what keeps its place on the screen (js/motion.js, keepPlace).
+const PAGE = {top: () => scrollTop(), to: y => scrollToY(y)};
+// The card of what `sel` finds on the page: the stop, or the day's item it is in.
+const cardOf = sel => { const e = sel && $app.querySelector(sel); return e ? e.closest(".stop, .stops > li") || e : null; };
 
 // My option of a group, or none (the group's): in my marks, never in the trip.
 function setMine(options, s){
@@ -1140,7 +1141,7 @@ function renderStrip(r){
   // elsewhere). Its dates under it.
   const tr = trip(), first = tr.days[0], last = tr.days[tr.days.length - 1];
   const title = document.getElementById("trip-title");
-  title.innerHTML = `<span class="tt2"><b>${esc(tr.title)}</b>${first ? `<small>${esc(dateRange(tr, lang))}</small>` : ""}</span>${SELECTOR}`;
+  title.innerHTML = `${PILE}<span class="tt2"><b>${esc(tr.title)}</b>${first ? `<small>${esc(dateRange(tr, lang))}</small>` : ""}</span>`;
   title.setAttribute("aria-label", t("tripsOf", {s: tr.title}));
   if(r.name === "trips") title.setAttribute("aria-current", "page"); else title.removeAttribute("aria-current");
   // Search, on every page of a trip (S1).
@@ -1455,8 +1456,9 @@ function accountSection(){
     S.acctValues = null;
     Promise.all([linkedApps(), passkeys()]).then(([apps, keys]) => { S.acctValues = {ai: apps.map(a => a.client), keys: keys.length}; if(route().name === "me") render(); }, () => {});
   }
+  // Synced, and Sync, inside the account's box: where the trips are with it.
   return `<section class="acct me" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${esc(u.handle.slice(0, 1).toUpperCase())}</span>` +
-    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span></section>` +
+    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine()}</section>` +
     `<nav class="me-list" aria-label="${esc(t("account"))}">
       <button type="button" data-me="chats">${esc(t("chatsTitle"))}${val(v && v.ai.join(", "))}</button>
       <button type="button" data-me="devices">${esc(t("devicesTitle"))}${val(v && (v.keys === 1 ? t("passkeysOne") : t("passkeysMany", {n: v.keys})))}</button>
@@ -1589,11 +1591,11 @@ const meRow = (k, label, value, body) => `<div class="srow"><button type="button
 function renderMe(){
   const lang = S.langPref === "auto" ? `${t("langAuto")} · ${LANGS[getLang()]}` : LANGS[S.langPref];
   const theme = t({auto: "themeAuto", light: "themeLight", dark: "themeDark"}[S.theme] || "themeAuto");
+  // No title to see: the account's box says whose it is (the title stays for screen readers).
   return `
-  <h1>${esc(t("meTitle"))}</h1>
+  <h1 class="sr-only">${esc(t("meTitle"))}</h1>
   ${errorBox()}
   ${accountSection()}
-  ${syncLine()}
   <h2 class="part">${esc(t("settings"))}</h2>
   <div class="srows">
     ${meRow("lang", t("language"), lang, langPicker())}
@@ -1751,10 +1753,12 @@ async function checkTerms(){
   try{
     const user = await whoAmI();
     S.account = user;
-    if(document.querySelector("dialog[open]")) return;
+    // Over a sheet, or a question already: asked at the next check instead (not at the
+    // next start: a phone added would go unsaid for a day).
+    if(document.querySelector("dialog[open]")){ termsAsked = false; return; }
     if(user.terms !== TERMS) return openTerms({onAccept: async () => { S.account = await acceptTerms(); toast(t("termsThanks")); }});
     if(user.linked) await askLinked(user.linked);
-  }catch(e){}
+  }catch(e){ termsAsked = false; }   // offline or failing: the next check asks again
 }
 
 // A phone added to the account with a code (LK4): asked once on each of its other
@@ -2168,11 +2172,12 @@ function renderTrips(){
     </div>`;
   const cards = activeCard + (others.length ? `<section class="sec my-trips"><div class="list-head"><h2>${esc(t("myTrips", {n: others.length}))}</h2></div>${tools}
     ${list || `<p class="foot">${esc(t("noTripsFound"))}</p>`}</section>` : "");
+  // No title to see (the pile in the bar says where you are), and no sync line: the account
+  // is synced from You; a card says what it has of its own (SY7).
   return `
-  <h1>${esc(t("yourTrips"))}</h1>
+  <h1 class="sr-only">${esc(t("yourTrips"))}</h1>
   ${movedCard()}
   ${errorBox()}
-  ${syncLine()}
   ${cards}
   <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>
     <div class="actions">
@@ -2537,7 +2542,9 @@ function float(t){
   h.b.style.transform = h.lip.style.transform = y(d);
   for(const e of h.inner) e.style.transform = y(-d);
   for(const e of h.under) e.style.transform = under;
-  h.b.style.opacity = Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2);
+  // The map fades in its box, not the box: the box stays opaque over the page under it.
+  const seen = Math.max(0, Math.min(1, (t - LIP_H) / 120)).toFixed(2);
+  for(const e of h.inner) e.style.opacity = seen;
   h.lip.style.setProperty("--open", Math.min(1, t / 96).toFixed(2));
   if(h.bar) h.bar.style.setProperty("--dash", t + "px");
 }
@@ -2546,7 +2553,7 @@ function land(t, at){
   frozen = null;
   if(h){
     for(const e of [h.b, h.lip, ...h.inner, ...h.under]) e.style.transform = "";
-    h.b.style.opacity = "";
+    for(const e of h.inner) e.style.opacity = "";
     h.lip.style.removeProperty("--open");
     if(h.bar) h.bar.style.removeProperty("--dash");
     h.st.classList.remove("frozen");
@@ -3434,7 +3441,7 @@ function render(){
   if(live) live.handle.el.remove(); // keep the map alive while the page is rebuilt
   let wanted = null, bar = "";
   if(r.name === "welcome") $app.innerHTML = renderWelcome();
-  else if(r.name === "me") $app.innerHTML = renderMe();
+  else if(r.name === "me") draw($app, renderMe());   // the UI framework's drawing (layer 4)
   else if(r.name === "trips") $app.innerHTML = renderTrips();
   else if(r.name === "info") $app.innerHTML = renderInfo();
   else { const out = renderDay(r.i); $app.innerHTML = out.html; wanted = out.wanted; bar = out.bar; }
@@ -3510,16 +3517,15 @@ $app.addEventListener("click", e => {
     // screen, also when closing it moves it in the day (an option looked at, at another
     // time, had it at that option's place): the page scrolls by as much (TM12).
     const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
-    const was = card(), h0 = was ? was.offsetHeight : 0, top0 = was ? was.getBoundingClientRect().top : null;
+    const was = card(), h0 = was ? was.offsetHeight : 0, back = keepPlace(card, PAGE);
     render();
-    const now = card(), dy = now && top0 !== null ? now.getBoundingClientRect().top - top0 : 0;
-    if(Math.abs(dy) >= 1) scrollToY(scrollTop() + dy);
+    back();
     refocus(`[data-group="${CSS.escape(k)}"]`);
     if(h0) fold(card(), h0);
     return;
   }
   const choose = e.target.closest("[data-choose]");
-  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, top0 = topOf(sel); lookAt({opt: choose.dataset.choose}); holdStill(sel, top0); return; }
+  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return; }
   const lookChoose = e.target.closest("[data-look-choose]");
   if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`); return; }
   const altAdd = e.target.closest("[data-alt-add]");
@@ -4060,7 +4066,7 @@ function pasteAnything(){
 /* ---------- start ---------- */
 
 async function start(){
-  versions = versionStore(await store.backend());
+  versions = versionStore(await store.backend(), {upgrade});
   // 2.0 and 2.1 kept each version as a full copy: move them into pieces, once.
   const legacy = await store.legacyVersions();
   if(legacy.length){

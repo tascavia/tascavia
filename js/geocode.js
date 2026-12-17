@@ -8,7 +8,10 @@
 // its town ("Via Roma, 3"), and there is one in every town.
 // The address leaves the device only here, and only for this.
 
-import { loadGoogle } from "./google.js";
+// Google's script is loaded by the screens (js/google.js), which give its loader here once
+// (useGoogleLoader): this module does not touch the page.
+let loadGoogle = () => Promise.reject(new Error("Google: no loader given"));
+export function useGoogleLoader(load){ loadGoogle = load; }
 import { typeFrom, TYPES } from "./trip.js";
 import { RESOLVER_URL } from "./config.js";
 import { queryOf } from "./gmaps.js";

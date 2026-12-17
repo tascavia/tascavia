@@ -5,7 +5,9 @@
 // A stop is found by the day (its date), the plan (its id, or null) and its own id.
 // ref: {date, plan, id}
 
-import { minutesOf } from "./parts.js";
+import { minutesOf, clockMinutes } from "./parts.js";
+// Where it was before the parts of the day had it: callers of before keep working.
+export { clockMinutes };
 import { FIELDS, slug, tripId } from "./trip.js";
 import { newStopId, uniqueStopIds } from "./ids.js";
 import { groupOf, choose, tidyGroups } from "./choices.js";
@@ -18,14 +20,6 @@ export function newId(title, taken){
   let id = base, n = 2;
   while(taken.has(id)) id = `${base}-${n++}`;
   return id;
-}
-
-// Minutes since midnight for times like "9:30", "09:30" or "09.30"; null for "Evening".
-export function clockMinutes(time){
-  const m = /^\s*(\d{1,2})[:.](\d{2})\s*$/.exec(String(time));
-  if(!m) return null;
-  const h = +m[1], min = +m[2];
-  return h < 24 && min < 60 ? h * 60 + min : null;
 }
 
 // Where a stop at `time` goes in a list: after the last stop with a time not later than

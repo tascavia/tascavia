@@ -8,8 +8,7 @@
 // phones chose apart, and the join kept both): the first by time, then by title, the
 // same on every phone, until the next choice settles it. No DOM here.
 
-import { minutesOf } from "./parts.js";
-import { clockMinutes } from "./edit.js";
+import { minutesOf, clockMinutes } from "./parts.js";
 
 const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 /** The group a stop is an option of, or null. */
