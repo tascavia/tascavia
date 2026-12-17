@@ -108,6 +108,11 @@ try{
         v.closed = !document.querySelector(".smenu"); return v;`);
       ok(o.w >= 160 && o.w <= 232 && o.inside && o.side && o.lines <= 2 && o.closed, `${name}: ${JSON.stringify(o)}`);
     }
+    // The tap that closes it does only that: on what opened it, it does not open it again.
+    const again = await run(`const el = document.querySelector('[data-demo="short"]'); gallery.menu("short"); await new Promise(r => setTimeout(r, 300));
+      el.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); el.dispatchEvent(new PointerEvent("pointerup", {bubbles: true})); el.click(); await new Promise(r => setTimeout(r, 100));
+      const open = !!document.querySelector(".smenu"); document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); return open;`);
+    ok(again === false, "closed by a tap on what opened it, not opened again");
   });
   await wd("POST", `/session/${sid}/url`, {url: app});
 

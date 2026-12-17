@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **A small menu closes with one tap**: a tap outside it, or on the circle that opened it,
+  only closes it; before, the circle opened it again at once, and a tap on the page
+  opened a stop or pressed a button under the finger.
 - **Done by me, done with the group**: a tick is yours (✓); on a trip shared with others,
   a tap on it opens a small menu beside it: **Done with the group** makes it ✓✓ on the
   others' phones, with your name under it. On ✓✓: **Not done by me** (only your circle

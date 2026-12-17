@@ -6,6 +6,9 @@
 // what opened it, or above it near the bottom of the screen; its name takes two lines at
 // most. A tap outside, Escape or a scroll of the page closes it; a line picked closes it
 // too. The focus goes into it and back to what opened it.
+//
+// The tap that closes it does only that (SM5): what is under the finger (what opened it,
+// a stop's name, a button) is not pressed too; a menu opened is closed first.
 
 import { esc } from "./util.js";
 import { ms, EASE } from "./motion.js";
@@ -49,7 +52,7 @@ export function openMenu({anchor, title = "", label = "", items}){
       if(back && anchor.isConnected) anchor.focus({preventScroll: true});
       resolve(id);
     };
-    const outside = e => { if(!m.contains(e.target)) close(null, !anchor.contains(e.target)); };
+    const outside = e => { if(!m.contains(e.target)){ close(null, !anchor.contains(e.target)); swallowClick(doc); } };
     const scrolled = e => { if(!m.contains(e.target)) close(null, false); };
     const keys = e => {
       if(e.key === "Escape"){ e.preventDefault(); close(null); return; }
@@ -65,6 +68,17 @@ export function openMenu({anchor, title = "", label = "", items}){
     const state = {close};
     open = state;
   });
+}
+
+// The click that ends the tap that closed a menu: stopped before anything sees it. A tap
+// that becomes a scroll sends no click (pointercancel): nothing then waits to stop the next.
+function swallowClick(doc){
+  const stop = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); done(); };
+  const done = () => { doc.removeEventListener("click", stop, true); doc.removeEventListener("pointercancel", done, true); doc.removeEventListener("pointerdown", done, true); clearTimeout(timer); };
+  const timer = setTimeout(done, 1000);
+  doc.addEventListener("click", stop, true);
+  doc.addEventListener("pointercancel", done, true);
+  doc.addEventListener("pointerdown", done, true);
 }
 
 /** Closes the menu showing, if any (the page drawn again elsewhere, another day). */

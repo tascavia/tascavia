@@ -93,6 +93,15 @@ await withApp(async ({run, until, reload, blocked}) => {
       gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1), !!document.querySelector(".smenu"));
       gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 50)); out.push(!!document.querySelector(".smenu"));
       return out;`), ["group", null, false, false], "picked, a tap outside, a scroll");
+    // The tap that closes it does only that (SM5): on what opened it, it does not open again;
+    // on another button, it does not press it (here: another menu would open).
+    assert.deepEqual(await run(`const tap = el => { el.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); el.dispatchEvent(new PointerEvent("pointerup", {bubbles: true})); el.click(); };
+      const out = [];
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); tap(document.querySelector('[data-demo="short"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); tap(document.querySelector('[data-demo="long"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
+      tap(document.querySelector('[data-demo="long"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
+      document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
+      return out;`), [false, false, true], "closed by a tap on what opened it, or on another button, without pressing it; the next tap works");
     await run(`location.href = "/";`);
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
   });
