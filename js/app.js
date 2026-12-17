@@ -15,7 +15,7 @@ import { REPO_URL, MOVED_TO } from "./config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "./ask.js";
 import { EASE, ms, light, watch, fold } from "./motion.js";
-import { openSheet, copyText, focusFirst } from "./sheet.js";
+import { openSheet, copyText, focusFirst, cameFrom } from "./sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "./edit.js";
 import { tidyGroups } from "./choices.js";
 import { convert, monthsFor, formatMoney, formatRate, symbolOf, homeOf, currencies, currencyName } from "./money.js";
@@ -1650,9 +1650,10 @@ function syncNow(scope = "all"){
   S.syncDir = {up: S.records.some(r => inScope(r) && unsent(r)), down: scope instanceof Set};
   showSync();
   syncing = (async () => {
-    // What the screen shows of the trips: a new version, or ticks come from another phone or
-    // the group (their marks), redraws it.
-    const shownNow = () => canonical(S.records.map(r => [r.id, r.trip.version.id, r.share && r.share.head, r.priv && r.priv.marks || null, r.group || null]));
+    // What the screen shows of the trips: a new version, ticks come from another phone or
+    // the group (their marks), what I may do with it (made read only or able to change it,
+    // locked or unlocked) redraws it.
+    const shownNow = () => canonical(S.records.map(r => [r.id, r.trip.version.id, r.share && r.share.head, r.share && r.share.role || null, !!(r.share && r.share.locked), r.priv && r.priv.marks || null, r.group || null]));
     const before = shownNow(), openWas = S.rec && S.rec.trip.version.id, openId = S.rec && S.rec.id;
     try{
       const api = serviceApi(), remote = await api.list(), arrived = new Set();
@@ -2106,7 +2107,8 @@ function tripMenu(id){
     <nav class="me-list" aria-label="${esc(t("remove"))}">${row("remove", t("removeAsk"), "", "danger")}</nav>`});
   dlg.addEventListener("click", e => {
     const act = e.target.closest("[data-act]");
-    if(act){ dlg.close(); runAct(act); }
+    // What it opens, dismissed, brings this sheet back (SH7).
+    if(act){ dlg.close(); if(!["open", "remove-done"].includes(act.dataset.act)) cameFrom(() => tripMenu(r.id)); runAct(act); }
   });
   dlg.addEventListener("change", e => { if(e.target.matches("[data-group-box]")) setGroupBox(r.id, e.target); });
 }

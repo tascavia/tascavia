@@ -38,7 +38,9 @@ async function atOnce(run, tap, what){
 // A trip's actions are in its sheet (TR3): ⋯ on its card opens it at once; `act` is a
 // row of it, as code in the page.
 // `id` null: the open trip's.
-const tripSheet = id => `(document.querySelector('${id ? `[data-act="trip-menu"][data-id="${id}"]` : `.active-trip [data-act="trip-menu"]`}').click(), document.querySelector("dialog.tripmenu[open]"))`;
+// A trip's sheet, opened afresh: one left open (it comes back when a sheet opened from it is
+// dismissed, SH7) is closed first.
+const tripSheet = id => `(document.querySelectorAll("dialog.tripmenu[open]").forEach(d => d.close()), document.querySelector('${id ? `[data-act="trip-menu"][data-id="${id}"]` : `.active-trip [data-act="trip-menu"]`}').click(), document.querySelector("dialog.tripmenu[open]"))`;
 const inSheet = (id, act) => `${tripSheet(id)}.querySelector('[data-act="${act}"]')`;
 // Save the file's question: the boxes whose label starts with one of `ticks` ticked, then Save.
 const saveAnswer = (...ticks) => `document.querySelectorAll("dialog.ask .ask-check").forEach(l => { l.querySelector("input").checked = ${JSON.stringify(ticks)}.some(x => l.textContent.startsWith(x)); });
@@ -2481,11 +2483,15 @@ async function accountSteps({run, until, reload, page, blocked, service}){
   });
 
   await step("only for me: an option chosen only for me, marked, the group's named; ticks too reach my set, never the trip", async () => {
-    // ugo lets me change his trip now: read only has nothing to choose (RO1).
+    // ugo lets me change his trip now: read only has nothing to choose (RO1). Seen on its
+    // day at the next check, without going anywhere (RO5).
+    await run(`location.hash = "#day-1";`);
+    await until("read only", `document.title === "Ugo's trip" && document.querySelector(".stop") && !document.querySelector("[data-tick]")`);
     service.members.get("t-ugo").set("fra", "edit");
+    await run(`document.dispatchEvent(new Event("visibilitychange"));`);   // the check made when the app comes back in sight
+    await until("its ticks, at once", `document.querySelector("[data-tick]") && document.querySelector("[data-add-stop]")`, 15000);
     await run(`location.hash = "#trips";`);
-    await until("synced", `document.querySelector('[data-act="sync"]')`, 15000);
-    await run(`document.querySelector('[data-act="sync"]').click(); await new Promise(r => setTimeout(r, 600));`);
+    await until("its card", `document.querySelector('[data-act="trip-menu"][data-id="from-ugo"]')`);
     for(let i = 0; i < 30 && !/you can change it/.test(await run(sheetSays("from-ugo", ".where"))); i++) await new Promise(r => setTimeout(r, 300));
     assert.match(await run(sheetSays("from-ugo", ".where")), /you can change it/);
     await run(`location.hash = "#day-1";`);
@@ -2586,7 +2592,10 @@ async function accountSteps({run, until, reload, page, blocked, service}){
     await run(`document.querySelector("#toast .act").click();`);
     for(let i = 0; i < 20 && service.members.get(id).get("ugo") !== "edit"; i++) await new Promise(r => setTimeout(r, 100));
     assert.equal(service.members.get(id).get("ugo"), "edit", "undone");
+    // Closed with ×: back to the trip's sheet it was opened from (SH7).
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await until("the trip's sheet again", `document.querySelector('dialog.tripmenu[open] [data-act="share-trip"]')`);
+    await run(`document.querySelector("dialog.tripmenu[open]").close();`);
     service.members.delete(id);
     assert.deepEqual(blocked(), []);
   });

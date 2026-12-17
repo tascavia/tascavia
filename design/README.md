@@ -665,6 +665,9 @@ positions, sharing, the account. One for all (`js/sheet.js`).
   keyboard comes with the field tapped (it would cover the sheet before it is seen, and an
   iPhone moves the page under it). With a mouse, the first field is ready. Where writing is
   the only thing to do (the search, a code, a note added, a text pasted), the field takes it.
+- **SH7** A sheet opened from a row of another (a trip's sheet: Share, History, Lock,
+  Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
+  from, drawn again with what changed; done (saved, made, sent), it does not.
 
 ## Trips
 
