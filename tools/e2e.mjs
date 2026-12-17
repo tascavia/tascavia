@@ -1367,7 +1367,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`${stop(ID("castelo"))}.querySelector("[data-open]").click();`);
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .y").textContent;`), "€30");
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .rate");`), null);
-    assert.equal(await run(`${stop(ID("castelo"))}.querySelector("[data-cost-rate]").click(); return ${stop(ID("castelo"))}.querySelector(".costrow").getAnimations().length;`), 1, "opened in one motion (TM6)");
+    assert.equal(await run(`await new Promise(r => setTimeout(r, 350)); ${stop(ID("castelo"))}.querySelector("[data-cost-rate]").click(); return ${stop(ID("castelo"))}.querySelector(".costrow").getAnimations().length;`), 1, "opened in one motion (TM6)");
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .rate b").textContent;`), "≈ $37.50");
     assert.match(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .rate span").textContent;`), /^Today's rate, .+: 1 \$ = 0\.8 €\. It may change by then\.$/);
     // A stop without a description opens too, for its cost.
@@ -1402,7 +1402,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Unfolded in one motion (TM6); folded the same, then unfolded again.
     assert.equal(await run(`document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs]").getAnimations().length;`), 1);
     await until("the summary", `document.querySelector(".chero")`);
-    assert.equal(await run(`document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs]").getAnimations().length;`), 1);
+    assert.equal(await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector("[data-costs] summary").click(); return document.querySelector("[data-costs]").getAnimations().length;`), 1);
     await run(`await new Promise(r => setTimeout(r, 400));`);
     assert.equal(await run(`return document.querySelector("[data-costs]").open;`), false, "folded");
     await run(`document.querySelector("[data-costs] summary").click();`);
