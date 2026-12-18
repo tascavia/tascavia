@@ -44,6 +44,7 @@ const FILES = [
   "js/screens/assistant.js",
   "js/screens/costs.js",
   "js/screens/day-actions.js",
+  "js/screens/day-taps.js",
   "js/screens/day.js",
   "js/screens/editor.js",
   "js/screens/files.js",
