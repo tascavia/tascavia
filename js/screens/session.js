@@ -26,7 +26,8 @@ import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup } from "../trip/sync.js";
-import { applyLang, editStop, googleKey, mayChange, offerSave, othersOnTrip, render, route, saveState, sureForAll, toast, todayIndex, trip, versions } from "./app.js";
+import { applyLang, googleKey, offerSave, render, route, saveState, toast, todayIndex, trip, versions } from "./app.js";
+import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
 
 export async function openRecord(rec){
   S.rec = rec || null;
