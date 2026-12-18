@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stopFacts, dayFacts } from "../js/facts.js";
+import { stopFacts, dayFacts } from "../js/trip/facts.js";
 
 test("a stop's facts (SM8): done by me or with the group, who and when; where its position came from", () => {
   const group = {receive: true, marks: {done: {a: {by: "ugo", at: "2026-12-18T11:05:00Z"}, b: {by: "fra", at: "t"}}, skipped: {}}};

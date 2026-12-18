@@ -49,41 +49,41 @@ taps, add a check to `tools/e2e.mjs`.
 |---|---|
 | `index.html`, `css/app.css` | The page and its styles. |
 | `design/` | The design system: `tokens.json` (colours, type, space, shapes, motion) and the rules every screen follows (`README.md`). `css/tokens.css` and the fonts in `css/fonts/` (Inter, SIL Open Font License) go with it. |
-| `js/app.js` | Screens, navigation, events. The only file that touches the page. |
-| `js/trip.js` | The trip file format: `FIELDS`, one table for every field, from which come the checks and the JSON Schema; the conversion of format 1; what the app works out (trip id, cities). No DOM. |
-| `js/geo.js` | Groups stops into map zones, draws the offline sketch, and gives pins and lines their colours (kind of place, part of the day). No DOM. |
-| `js/sun.js` | Sunrise and sunset from the date and the place (the sunrise equation), and the part of the day of each stop. Nothing about it goes in the trip file. No DOM. |
-| `js/money.js` | Amounts as people type them, in their currency, and what they make in another at the rate of their own day. No DOM, no network. |
-| `js/rates.js` | The exchange rates of a month, from Frankfurter, kept on the phone. No DOM. |
-| `js/places.js` | What the app works out about a place: its part of the world, its review site, closing days, the language of its local name. No DOM. |
-| `js/private.js` | Private expenses: in the file and on the phone, never in a version or a merge. No DOM. |
-| `js/publish.js` | What of a trip may be published, and what was found in it for the traveller to review: one function, `publishable`, for every way a trip leaves for a page. No DOM. |
-| `js/livemap.js` | The interactive map: Google Maps, or MapLibre with OpenStreetMap from OpenFreeMap. |
-| `js/google.js` | Loads Google's script once per page, shared by the map and the address search. |
-| `js/editor.js` | The form to add or change a stop. |
-| `js/ask.js` | A question with buttons in a dialog: confirmations and choices. Use it instead of `confirm()`. |
-| `js/edit.js` | Adds, changes, moves and removes stops, in time order. No DOM. |
-| `js/changes.js` | Changes written by an AI assistant: an outline of the trip to send, the changes format it answers with (`travel-in-my-pocket/changes`), and applying it as one version. No DOM. |
-| `js/gmaps.js` | Reads Google Maps links and shared text: name, address, position. No DOM. |
-| `js/geocode.js` | Finds the coordinates of an address: Google, then OpenStreetMap. |
-| `js/version.js` | Version ids, like Git's, and how two versions relate. No DOM. |
-| `js/merge.js` | Three-way merge of two versions of a trip. No DOM. |
-| `js/ids.js` | Stop ids: new ones, the fixed rule that converts the ids of before, copies told apart. No DOM. |
-| `js/diff.js` | What changed between two versions, stop by stop: the only comparison, used by the history and by the choice when a file is loaded. No DOM. |
-| `js/history.js` | The History sheet: the versions in words, and a way back to any of them. |
-| `js/trips.js` | What happens on an edit or a file received: `inspect` says how a file relates to the trip on the phone, `apply` carries out the traveller's choice. Versions, merges, restores, saved marks. No DOM. |
-| `js/objects.js` | Keeps versions the way Git does: snapshots made of shared pieces, each stored once under its SHA-256. No DOM. |
-| `js/share-api.js` | The contract with the sharing service: every route, what it takes and what it answers, the checks of both, and an OpenAPI page made from it. No DOM. |
-| `js/share.js` | The app's side of the sharing service: the account kept on the phone, passkeys (WebAuthn), every call checked against the contract, the answer to a chat app that asks for the trips. |
-| `js/sync.js` | Trips on the phone and on the account until they agree, with the same rules as two files: taken, joined, sent. No DOM. |
-| `js/publishing.js` | The sheet to publish a trip "with the link", with what was found in it to review first. |
-| `js/account.js`, `js/sharing.js` | The account's sheets (make one, passkeys and devices, recovery codes, linked chats, export, delete) and the sheet to share a trip (who sees it, invites). |
+| `js/screens/app.js` | Screens, navigation, events. The only file that touches the page. |
+| `js/trip/trip.js` | The trip file format: `FIELDS`, one table for every field, from which come the checks and the JSON Schema; the conversion of format 1; what the app works out (trip id, cities). No DOM. |
+| `js/trip/geo.js` | Groups stops into map zones, draws the offline sketch, and gives pins and lines their colours (kind of place, part of the day). No DOM. |
+| `js/context/sun.js` | Sunrise and sunset from the date and the place (the sunrise equation), and the part of the day of each stop. Nothing about it goes in the trip file. No DOM. |
+| `js/context/money.js` | Amounts as people type them, in their currency, and what they make in another at the rate of their own day. No DOM, no network. |
+| `js/context/rates.js` | The exchange rates of a month, from Frankfurter, kept on the phone. No DOM. |
+| `js/trip/places/places.js` | What the app works out about a place: its part of the world, its review site, closing days, the language of its local name. No DOM. |
+| `js/trip/private.js` | Private expenses: in the file and on the phone, never in a version or a merge. No DOM. |
+| `js/trip/publish.js` | What of a trip may be published, and what was found in it for the traveller to review: one function, `publishable`, for every way a trip leaves for a page. No DOM. |
+| `js/screens/livemap.js` | The interactive map: Google Maps, or MapLibre with OpenStreetMap from OpenFreeMap. |
+| `js/screens/google.js` | Loads Google's script once per page, shared by the map and the address search. |
+| `js/screens/editor.js` | The form to add or change a stop. |
+| `js/ui/ask.js` | A question with buttons in a dialog: confirmations and choices. Use it instead of `confirm()`. |
+| `js/trip/edit.js` | Adds, changes, moves and removes stops, in time order. No DOM. |
+| `js/trip/changes.js` | Changes written by an AI assistant: an outline of the trip to send, the changes format it answers with (`travel-in-my-pocket/changes`), and applying it as one version. No DOM. |
+| `js/trip/places/gmaps.js` | Reads Google Maps links and shared text: name, address, position. No DOM. |
+| `js/trip/places/geocode.js` | Finds the coordinates of an address: Google, then OpenStreetMap. |
+| `js/context/version.js` | Version ids, like Git's, and how two versions relate. No DOM. |
+| `js/trip/merge.js` | Three-way merge of two versions of a trip. No DOM. |
+| `js/trip/ids.js` | Stop ids: new ones, the fixed rule that converts the ids of before, copies told apart. No DOM. |
+| `js/trip/diff.js` | What changed between two versions, stop by stop: the only comparison, used by the history and by the choice when a file is loaded. No DOM. |
+| `js/screens/history.js` | The History sheet: the versions in words, and a way back to any of them. |
+| `js/trip/trips.js` | What happens on an edit or a file received: `inspect` says how a file relates to the trip on the phone, `apply` carries out the traveller's choice. Versions, merges, restores, saved marks. No DOM. |
+| `js/context/objects.js` | Keeps versions the way Git does: snapshots made of shared pieces, each stored once under its SHA-256. No DOM. |
+| `js/context/share-api.js` | The contract with the sharing service: every route, what it takes and what it answers, the checks of both, and an OpenAPI page made from it. No DOM. |
+| `js/context/share.js` | The app's side of the sharing service: the account kept on the phone, passkeys (WebAuthn), every call checked against the contract, the answer to a chat app that asks for the trips. |
+| `js/trip/sync.js` | Trips on the phone and on the account until they agree, with the same rules as two files: taken, joined, sent. No DOM. |
+| `js/screens/publishing.js` | The sheet to publish a trip "with the link", with what was found in it to review first. |
+| `js/screens/account.js`, `js/screens/sharing.js` | The account's sheets (make one, passkeys and devices, recovery codes, linked chats, export, delete) and the sheet to share a trip (who sees it, invites). |
 | `contract/` | `v1.lock.json`: the contract as released. Inside a version it only grows. |
-| `js/store.js` | Storage on the device: IndexedDB, or the same calls in memory when the browser refuses storage. The tests use the memory one. |
-| `js/i18n.js` | Interface texts. |
-| `js/util.js` | Escaping, links, dates. No DOM. |
-| `js/icons.js` | Icons for the kinds of places (`TYPES`) and the ways of travelling (`TRAVEL`). No DOM. |
-| `js/theme.js` | Applies the chosen theme before the page is drawn. Plain script. |
+| `js/context/store.js` | Storage on the device: IndexedDB, or the same calls in memory when the browser refuses storage. The tests use the memory one. |
+| `js/context/i18n.js` | Interface texts. |
+| `js/context/util.js` | Escaping, links, dates. No DOM. |
+| `js/screens/icons.js` | Icons for the kinds of places (`TYPES`) and the ways of travelling (`TRAVEL`). No DOM. |
+| `js/ui/theme.js` | Applies the chosen theme before the page is drawn. Plain script. |
 | `icons/` | `icon.svg` and `icon-maskable.svg` are the sources; the PNGs are made from them with `rsvg-convert` (192, 512, the maskable 512, and 180 for the iPhone, on a square without rounded corners). |
 | `sw.js` | Service worker: keeps the app available offline. |
 | `worker/` | The link resolver, a separate and optional service on Cloudflare Workers: a Google Maps link in, name, address, position and kind of place out. It keeps nothing. How to put it online: `worker/README.md`. |
@@ -103,17 +103,17 @@ two minutes.
 ## Rules for changes
 
 **Text from a trip file is untrusted.** A trip file can come from anyone. Everything
-from it goes through `esc()` or `rich()` in `js/util.js` before reaching the page, and
-values used in styles or URLs are validated in `js/trip.js`. A new field needs both: a
+from it goes through `esc()` or `rich()` in `js/context/util.js` before reaching the page, and
+values used in styles or URLs are validated in `js/trip/trip.js`. A new field needs both: a
 rule in the validator and escaping where it is shown.
 
 **Versions and merges must stay deterministic.** Two phones merging the same two
 versions must end with the same trip and the same version id: the merge picks the
 winner of a conflict by version id, never by which phone runs it. `test/versions.test.mjs`
-checks it; keep it passing when you touch `js/version.js`, `js/merge.js` or `js/edit.js`.
+checks it; keep it passing when you touch `js/context/version.js`, `js/trip/merge.js` or `js/trip/edit.js`.
 
 **A join never makes a trip invalid, doubles a stop or loses what one side did.**
-`test/merge-properties.test.mjs` holds the rules of `js/merge.js` (written at its top)
+`test/merge-properties.test.mjs` holds the rules of `js/trip/merge.js` (written at its top)
 on random edits made on two sides, and on three phones that edit, restore and sync in
 any order: 400 cases in every test run, 20,000 more each week (`merge-fuzz.yml`). A new
 kind of edit, or a new list in the format, gets its step in that generator in the same
@@ -127,9 +127,9 @@ is fine. Renaming, removing or changing the meaning of a field is a breaking cha
 needs a new format version and a conversion in `upgrade()`, the way format 1 becomes 2.
 A value of `type` or `travel` the app does not know is a warning, not an error, so a
 new kind of place needs no new format: add it to `TYPES`, with an icon in
-`js/icons.js` and a name in `js/i18n.js` (tests check both). When you add a field:
+`js/screens/icons.js` and a name in `js/context/i18n.js` (tests check both). When you add a field:
 
-1. one entry in `FIELDS` in `js/trip.js` (the checks and the JSON Schema follow), with
+1. one entry in `FIELDS` in `js/trip/trip.js` (the checks and the JSON Schema follow), with
    a test in `test/trip.test.mjs`;
 2. `docs/trip-format.md` (a test fails if a field of `FIELDS` is missing there);
 3. `docs/creating-a-trip.md`, if the field changes how a trip should be written;
@@ -142,13 +142,13 @@ into tool-specific files.
 
 Chat assistants (Gemini, ChatGPT…) do not clone the repository: they read one page,
 if they can open it at all. That page is `llms.txt`, made by `tools/lib/llms.mjs`: the
-format in short (`formatBrief()` in `js/trip.js`, about sixty lines made from `FIELDS`:
+format in short (`formatBrief()` in `js/trip/trip.js`, about sixty lines made from `FIELDS`:
 every field), how to write changes, the guide and the example. The field reference
 (`docs/trip-format.md`) stays for people: every line of `llms.txt` is read, and paid for,
 by every assistant that writes a trip. It is published with the site and kept at the
 root of the repository, because assistants open github.com pages more readily than a
 small site; the app's message for an assistant points there. Never edit it by hand: run
-`node tools/check-llms.mjs --fix` after changing `docs/`, `js/trip.js` or the example
+`node tools/check-llms.mjs --fix` after changing `docs/`, `js/trip/trip.js` or the example
 (`npm run check` fails until you do). When assistants keep making the same mistake, add
 a line to the rules in `formatBrief()`.
 
@@ -158,7 +158,7 @@ to touch the version: the build computes it from the content.
 
 **Styles follow the design system** ([design/README.md](design/README.md)): values from the tokens only, the rules of the components, accessibility as part of each. A colour, a size or a duration is changed in `design/tokens.json`, then `node tools/tokens.mjs --fix`; `test/design.test.mjs` checks the contrast of every pair, in both themes. A change to what a traveller sees updates the rules and the page (`design/index.html`) in the same change.
 
-**Interface texts go in `js/i18n.js`**, in every language. If you do not speak one of
+**Interface texts go in `js/context/i18n.js`**, in every language. If you do not speak one of
 them, write your best attempt and say so in the pull request. A test checks that all
 languages have the same keys.
 
@@ -187,8 +187,8 @@ where it may send requests. Keep it tight:
 A copy of the app can have a sharing service: accounts with passkeys, trips synced
 between phones and shared with other people, chat apps linked to the account. It is
 optional and separate. Its code is not in this repository; the app knows it only
-through the contract in `js/share-api.js`, and nothing of it runs while `SHARE_URL`
-in `js/config.js` is empty, as it is in this repository.
+through the contract in `js/context/share-api.js`, and nothing of it runs while `SHARE_URL`
+in `js/context/config.js` is empty, as it is in this repository.
 
 - **The contract is the only link.** Every route, its body and its answer are in
   `ROUTES` and `SHAPES`; the app checks every answer against them, and treats anything
@@ -211,7 +211,7 @@ Work goes on `develop`; `main` holds only releases. Every push to `develop` is c
 published there ("Tascavia dev": `--name` and `--icons tools/dev-icons`, its own service). A
 release is a pull request from `develop` to `main`, merged with a merge commit, then a
 tag `vX.Y.Z` on `main`, which is published to GitHub Pages: checks, tests and the browser run again, then `tools/build.mjs`
-fills in `js/config.js` from the repository's variables (`RESOLVER_URL`, `SHARE_URL`;
+fills in `js/context/config.js` from the repository's variables (`RESOLVER_URL`, `SHARE_URL`;
 empty, the copy works without them), adds their hosts to the Content-Security-Policy,
 and stamps the version of the offline copy. A fork publishes its own copy the same way,
 with its own variables or none. Releases are numbered in `package.json` and described
@@ -241,7 +241,7 @@ much better than silence.
 
 ## Adding a language
 
-1. Copy the `en` block in `js/i18n.js`, name it with the two-letter language code,
+1. Copy the `en` block in `js/context/i18n.js`, name it with the two-letter language code,
    translate the values.
 2. Run `npm test`.
 3. Trip files can then ask for it with `"lang": "xx"`.

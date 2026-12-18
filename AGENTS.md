@@ -66,22 +66,22 @@ The rules, in one line each:
   files). A change that breaks one is not merged. A change to what leaves the phone
   goes in `docs/privacy.md` in the same change.
 - **Text from a trip file is untrusted:** only through `esc()` or `rich()`
-  (`js/util.js`); values for styles or URLs validated in `js/trip.js`.
+  (`js/context/util.js`); values for styles or URLs validated in `js/trip/trip.js`.
 - **The Content-Security-Policy stays tight** (`index.html`): no inline scripts, never
   `'unsafe-inline'`; a new host in the one directive that needs it, with its reason.
 - **The trip format is a contract, and content only:** add optional fields (`FIELDS` in
-  `js/trip.js`, a test, `docs/trip-format.md`); anything else needs a new format
+  `js/trip/trip.js`, a test, `docs/trip-format.md`); anything else needs a new format
   version and a conversion in `upgrade()`.
 - **Joins are deterministic and lose nothing:** the same two versions give the same
   version on every phone (`test/versions.test.mjs`); `test/merge-properties.test.mjs`
-  holds the rules of `js/merge.js` on random edits. A new kind of edit, or a new list in
+  holds the rules of `js/trip/merge.js` on random edits. A new kind of edit, or a new list in
   the format, gets its step in that generator in the same change. A failure names its
   seed: fix the join, never the seed.
 - **The design system** ([design/README.md](design/README.md)): tokens only (`design/tokens.json`, then
   `node tools/tokens.mjs --fix`), the rules of the components, accessibility in each.
   A change to what a traveller sees updates its rules (`design/README.md`) and its page
   (`design/index.html`) in the same commit.
-- **Interface texts** in `js/i18n.js`, in every language (a test compares the keys).
+- **Interface texts** in `js/context/i18n.js`, in every language (a test compares the keys).
 - **No new dependencies, bundlers or frameworks**; no third-party scripts, fonts or
   requests at startup. **Never edit `VERSION` in `sw.js`**: the build stamps it.
 - **The README stays short:** details go in `docs/`. `llms.txt` is generated: never

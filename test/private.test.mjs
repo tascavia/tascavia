@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newOwner, splitPrivate, withPrivate, onLoad, join, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop } from "../js/private.js";
-import { ensureVersion, isIntact } from "../js/version.js";
-import { fileText } from "../js/trips.js";
-import { applyChanges, outline, CHANGES } from "../js/changes.js";
-import { ensureIds } from "../js/edit.js";
-import { oldStopId } from "../js/ids.js";
-import { validateTrip } from "../js/trip.js";
+import { newOwner, splitPrivate, withPrivate, onLoad, join, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop } from "../js/trip/private.js";
+import { ensureVersion, isIntact } from "../js/context/version.js";
+import { fileText } from "../js/trip/trips.js";
+import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
+import { ensureIds } from "../js/trip/edit.js";
+import { oldStopId } from "../js/trip/ids.js";
+import { validateTrip } from "../js/trip/trip.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 const D1 = "2027-05-14", D2 = "2027-05-15";

@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/choices.js";
-import { oldStopId } from "../js/ids.js";
-import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup } from "../js/edit.js";
-import { applyChanges, outline, CHANGES } from "../js/changes.js";
-import { validateTrip } from "../js/trip.js";
-import { diffTrips } from "../js/diff.js";
-import { describe } from "../js/history.js";
+import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/program/choices.js";
+import { oldStopId } from "../js/trip/ids.js";
+import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup } from "../js/trip/edit.js";
+import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
+import { validateTrip } from "../js/trip/trip.js";
+import { diffTrips } from "../js/trip/diff.js";
+import { describe } from "../js/screens/history.js";
 import { demo, ID } from "./demo.mjs";
 
 const D1 = "2027-05-14", D2 = "2027-05-15", D3 = "2027-05-16";

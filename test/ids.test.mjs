@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { sha256, isStopId, newStopId, oldStopId, uniqueStopIds, needsStopIds, findStopId } from "../js/ids.js";
-import { ensureIds } from "../js/edit.js";
-import { diffTrips } from "../js/diff.js";
-import { followIds } from "../js/trips.js";
-import { followIds as followIdsPrivate } from "../js/private.js";
+import { sha256, isStopId, newStopId, oldStopId, uniqueStopIds, needsStopIds, findStopId } from "../js/trip/ids.js";
+import { ensureIds } from "../js/trip/edit.js";
+import { diffTrips } from "../js/trip/diff.js";
+import { followIds } from "../js/trip/trips.js";
+import { followIds as followIdsPrivate } from "../js/trip/private.js";
 import { demo, demoFile, ID } from "./demo.mjs";
 
 const D1 = "2027-05-14", D3 = "2027-05-16";
@@ -30,7 +30,7 @@ test("a stop id: twelve characters, the last a check; ids of before are told apa
 });
 
 test("the rule that turns an id of before into one of its own never changes", () => {
-  // As written in js/ids.js, computed here a second way, and held to the first values.
+  // As written in js/trip/ids.js, computed here a second way, and held to the first values.
   const rule = text => { const n = BigInt("0x" + createHash("sha256").update(text).digest("hex").slice(0, 16)) % 36n ** 11n; return n.toString(36).padStart(11, "0"); };
   assert.equal(oldStopId("demo-lisbon", D1, "se").slice(0, 11), rule(`demo-lisbon|${D1}|se`));
   assert.equal(oldStopId("demo-lisbon", D3, "station", "sintra").slice(0, 11), rule(`demo-lisbon|${D3}|station|sintra`));
@@ -117,12 +117,12 @@ test("ticks and private expenses saved under the ids of before follow the trip t
 });
 
 test("a join an app of before made with a converted trip is made again, converting first: nothing twice, removals kept", async () => {
-  const { ensureVersion, commit, commitMerge, contentOf } = await import("../js/version.js");
-  const { prepare, rejoin } = await import("../js/trips.js");
-  const { updateStop, removeStop } = await import("../js/edit.js");
-  const { mergeTrips } = await import("../js/merge.js");
-  const { versionStore } = await import("../js/objects.js");
-  const { memoryBackend } = await import("../js/store.js");
+  const { ensureVersion, commit, commitMerge, contentOf } = await import("../js/context/version.js");
+  const { prepare, rejoin } = await import("../js/trip/trips.js");
+  const { updateStop, removeStop } = await import("../js/trip/edit.js");
+  const { mergeTrips } = await import("../js/trip/merge.js");
+  const { versionStore } = await import("../js/context/objects.js");
+  const { memoryBackend } = await import("../js/context/store.js");
   const store = versionStore(memoryBackend());
   // The trip from before; this phone changed it offline; meanwhile it was converted elsewhere.
   const H = await ensureVersion(demoFile());

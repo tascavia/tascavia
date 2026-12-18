@@ -171,7 +171,7 @@ order, error. The accent belongs to none of the palettes.
   (rising, morning, high, afternoon, setting), then the moon (evening, night). One
   family, in ink. From sunset on, the sign takes the place of the moon after sunset:
   never both.
-- **T4** For order and for now, a part counts from its start (`js/parts.js`): sunrise and
+- **T4** For order and for now, a part counts from its start (`js/program/parts.js`): sunrise and
   sunset from the real sun, the others from fixed hours around them.
 - **T5** All day is no time: the stop goes at the top of the day, before the timed ones.
 
@@ -292,7 +292,7 @@ moment (a message that passes, with Undo when there is one).
 
 ## The weather
 
-A signal like the others (W1–W5), from MET Norway through Tascavia's service (`js/weather.js`).
+A signal like the others (W1–W5), from MET Norway through Tascavia's service (`js/trip/weather.js`).
 
 - **WX1** The day's head says the day's weather next to sunrise and sunset: the sign of the
   worst sky from 8:00 to 20:00 and the lowest and highest temperature, in °C ("14–19°");
@@ -317,7 +317,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 - **S1** One field, the whole trip: a stop's name, its local name, description,
   address, label and group, the plan, the city and title of its day; a day's notes by
-  their own words. On the phone, offline (`js/search.js`, no DOM).
+  their own words. On the phone, offline (`js/trip/search.js`, no DOM).
 - **S2** Letters without accents or case; every word typed must be found.
 - **S3** A result is the stop's sign (its number in its kind's colour), its day and time,
   its name; the word found is marked, and where it was found when not in the name.
@@ -414,7 +414,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 ## A stop's form
 
-Adding a stop and changing one: the same sheet (`js/editor.js`).
+Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 
 - **ST1** What, found: one field for a name, an address or a link. A link or coordinates
   pasted are read at once; a name is searched with Search or Enter, never while typing
@@ -435,7 +435,7 @@ Adding a stop and changing one: the same sheet (`js/editor.js`).
   2", "Add to a new day 5", "Save", "Move to day 3".
 - **ST5** Before a stop goes to a day, what to know, once, under When: closed that day,
   booked (for the day it leaves), the time taken there, a choice of the same name there
-  (`moveWarnings`, `js/edit.js`). Nothing blocks.
+  (`moveWarnings`, `js/trip/edit.js`). Nothing blocks.
 - **ST6** A new day is the next after the last, in its city, said in a line.
 - **ST7** Opened on a stop, the field shows its name; searching again changes name and
   position only through a place taken.
@@ -444,7 +444,7 @@ Adding a stop and changing one: the same sheet (`js/editor.js`).
 
 ## Moving days
 
-A day's programme moves whole (`js/edit.js`, `swapDays`, `moveDayStops`).
+A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
 
 - **MV1** "Move day" among the day's own actions, at its end, with Edit day. One sheet,
   two ways (a choice of two): swap with another day, or move its stops to another day.
@@ -464,7 +464,7 @@ A day's programme moves whole (`js/edit.js`, `swapDays`, `moveDayStops`).
 
 ## A day's form
 
-A day's own sheet (`openDayEditor`, `js/editor.js`), on the stop form's parts (ST3, ST4).
+A day's own sheet (`openDayEditor`, `js/screens/editor.js`), on the stop form's parts (ST3, ST4).
 
 - **DY1** What the day is about and its city first, always open. Under the city, the
   trip's cities as chips (two or more, five at most): one tap, one spelling, so a day
@@ -530,7 +530,7 @@ move only where a thing opens in place in the page, for 200 ms, one element; a s
 changes height while it moves: it takes its new shape at once and moves to it (a sheet's
 height moving stuttered on iPhones and on Android, 5.2.2). On a
 phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
-eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
+eight frames while something moves, `js/ui/motion.js`), motions are **light**: what opens in
 place only fades in, a page, a sheet and a message only fade; the map's drawer
 still follows the finger and glides: while it moves, nothing is laid out (TM11). Nothing to set: back at 60 frames, motions are full again.
 
@@ -614,7 +614,7 @@ they are, above all when the app opens.
 
 ## Costs, your AI, devices
 
-Info's costs (`costsSection`) and the account's sheets (`js/account.js`).
+Info's costs (`costsSection`) and the account's sheets (`js/screens/account.js`).
 
 - **CO1** Closed, the costs say the real total: "…" while the rates are on their way, never a
   sum short of them ("≈ $0").
@@ -629,12 +629,12 @@ Info's costs (`costsSection`) and the account's sheets (`js/account.js`).
 - **DV1** Passkeys and devices as three rows with their value (passkeys, recovery codes
   left, devices signed in), opened in place; actions as text buttons, red when they cannot
   be undone, always asked.
-- A sheet opens and closes its rows itself (`js/sheet.js`): one open at a time.
+- A sheet opens and closes its rows itself (`js/ui/sheet.js`): one open at a time.
 
 ## A phone by code
 
 A phone joins an account with a code it shows, approved on a device already signed in
-(`openSignInHere`, `openLinkPhone`, `openApprove` in `js/account.js`; the service's
+(`openSignInHere`, `openLinkPhone`, `openApprove` in `js/screens/account.js`; the service's
 `src/core/links.ts`): how to add any phone, and how the app moves to a new address.
 
 - **LK1** The new phone shows the code, the signed-in device approves it: never the other
@@ -660,7 +660,7 @@ A phone joins an account with a code it shows, approved on a device already sign
 ## Sheets
 
 A sheet comes up over the page for what is done apart: a form, the history, finding
-positions, sharing, the account. One for all (`js/sheet.js`).
+positions, sharing, the account. One for all (`js/ui/sheet.js`).
 
 - **SH1** One shape: from the bottom on a phone, in the middle on a wide screen; the
   title and × at the top (× says Cancel on a form), the actions at the bottom. A tap
@@ -688,7 +688,7 @@ positions, sharing, the account. One for all (`js/sheet.js`).
 
 A small menu opens by what was tapped, for a choice with two or three ways to take it
 (for me or for the group, done or not): no sheet over the page for that. One for all
-(`js/menu.js`), seen in its states in `tools/gallery/`.
+(`js/ui/menu.js`), seen in its states in `tools/gallery/`.
 
 - **SM1** By what opened it: under it, its right edge with it; above it when there is no
   room under it. Always inside the screen, 8 px from its edges; it floats, never cut by
@@ -760,7 +760,7 @@ Part of every component, checked where it can be.
   somewhere; lists are lists; headings in order (the page, the day, the stops);
   landmarks (`header`, `nav`, `main`).
 - **A2 Every control has a name** a screen reader says, in the interface's language:
-  its text, or `aria-label` from `js/i18n.js`. An icon alone always has one.
+  its text, or `aria-label` from `js/context/i18n.js`. An icon alone always has one.
 - **A3 States are said, not only shown**: `aria-pressed` (the circle, a view),
   `aria-expanded` with `aria-controls` (what opens in place), `aria-current` (the day),
   `aria-checked` (an option), `aria-disabled` with the reason a tap gives.

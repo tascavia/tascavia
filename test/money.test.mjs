@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseAmount, formatMoney as fmt, formatPlain, convert, total, monthsFor, monthEnd, ratesFrom, homeOf, currencyOfRegion, decimals, symbolOf } from "../js/money.js";
+import { parseAmount, formatMoney as fmt, formatPlain, convert, total, monthsFor, monthEnd, ratesFrom, homeOf, currencyOfRegion, decimals, symbolOf } from "../js/context/money.js";
 
 // Euro rates of a few days of November 2026 (Frankfurter).
 const RATES = {

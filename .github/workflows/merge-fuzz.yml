@@ -1,6 +1,6 @@
 name: Merge fuzz
 
-# The joins of two versions (js/merge.js) on many more random edits than the tests run:
+# The joins of two versions (js/trip/merge.js) on many more random edits than the tests run:
 # 20,000 pairs and 5,000 groups of phones, from new seeds each week. A failure names
 # its seed: MERGE_SEEDS=1 MERGE_FIRST=<seed> node --test test/merge-properties.test.mjs
 on:

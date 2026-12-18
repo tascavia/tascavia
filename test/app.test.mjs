@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { esc, rich, dateParts, mapsUrl, jsonIn, cutShort } from "../js/util.js";
-import { zonesOf, routeUrl, distKm, legsOf, bridgesOf, pinGone } from "../js/geo.js";
-import { zoneSVG } from "../js/mapsketch.js";
-import { TRAVEL, TYPES, FIELDS, validateTrip, placeQuery, formatBrief } from "../js/trip.js";
-import { STRINGS } from "../js/i18n.js";
+import { esc, rich, dateParts, mapsUrl, jsonIn, cutShort } from "../js/context/util.js";
+import { zonesOf, routeUrl, distKm, legsOf, bridgesOf, pinGone } from "../js/trip/geo.js";
+import { zoneSVG } from "../js/screens/mapsketch.js";
+import { TRAVEL, TYPES, FIELDS, validateTrip, placeQuery, formatBrief } from "../js/trip/trip.js";
+import { STRINGS } from "../js/context/i18n.js";
 import { ROOT, precacheList, readSw } from "../tools/lib/app-files.mjs";
 import { llmsText } from "../tools/lib/llms.mjs";
-import { changesBrief } from "../js/changes.js";
+import { changesBrief } from "../js/trip/changes.js";
 
 /* ---------- text from trip files is never trusted ---------- */
 
@@ -181,7 +181,7 @@ test("every language has exactly the same texts as English", () => {
 });
 
 test("no text is written twice in a language: the second would hide the first", () => {
-  const src = readFileSync(join(ROOT, "js/i18n.js"), "utf8");
+  const src = readFileSync(join(ROOT, "js/context/i18n.js"), "utf8");
   for(const block of src.split(/^  \w+: \{$/m).slice(1)){
     const keys = [...block.split(/^  \},?$/m)[0].matchAll(/(?:^|[\s,{])(\w+): ["`]/gm)].map(m => m[1]);
     assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
@@ -202,11 +202,11 @@ test("the copy kept offline is never a redirect, as hosts that send index.html t
     addEventListener: (type, f) => { listeners[type] = f; }};
   const caches = {open: async () => ({put: async (url, r) => { stored.set(url, r); }})};
   const fetch = async req => res(req.url, /index\.html$/.test(req.url));
-  const source = readFileSync(join(ROOT, "sw.js"), "utf8").replace(/const FILES = \[[\s\S]*?\];/, `const FILES = ["index.html", "js/app.js"];`);
+  const source = readFileSync(join(ROOT, "sw.js"), "utf8").replace(/const FILES = \[[\s\S]*?\];/, `const FILES = ["index.html", "js/screens/app.js"];`);
   new Function("self", "caches", "fetch", "Request", "Response", source)(self, caches, fetch, class { constructor(url){ this.url = new URL(url, "https://app.example/").href; } }, Response);
   let done; listeners.install({waitUntil: p => { done = p; }});
   await done;
-  assert.deepEqual([...stored.keys()].sort(), ["index.html", "js/app.js"]);
+  assert.deepEqual([...stored.keys()].sort(), ["index.html", "js/screens/app.js"]);
   assert.equal(stored.get("index.html").redirected, false);
   assert.equal(await stored.get("index.html").text(), "<!doctype html>https://app.example/index.html");
 });
@@ -218,7 +218,7 @@ test("the manifest for Samsung Internet is the same, but shares text and links o
   assert.deepEqual(restBasic, restFull);
   assert.deepEqual([a.method, a.params.files.length > 0], ["POST", true]);
   assert.deepEqual([b.method, b.params.files], ["GET", undefined]);
-  assert.match(readFileSync(join(ROOT, "js/theme.js"), "utf8"), /SamsungBrowser[\s\S]*manifest-basic\.webmanifest/);
+  assert.match(readFileSync(join(ROOT, "js/ui/theme.js"), "utf8"), /SamsungBrowser[\s\S]*manifest-basic\.webmanifest/);
 });
 
 test("the build publishes only the app, stamped with a version", () => {
@@ -228,7 +228,7 @@ test("the build publishes only the app, stamped with a version", () => {
     const {version, files} = readSw(readFileSync(join(out, "sw.js"), "utf8"));
     assert.match(version, /^\d+\.\d+\.\d+\+[0-9a-f]{8}$/);
     for(const f of files.filter(f => f !== "./")) assert.ok(existsSync(join(out, f)), f);
-    assert.ok(readFileSync(join(out, "js/config.js"), "utf8").includes(`"https://github.com/someone/fork"`));
+    assert.ok(readFileSync(join(out, "js/context/config.js"), "utf8").includes(`"https://github.com/someone/fork"`));
     // Icons get an address per version, so browsers do not keep showing an old one.
     const v = version.split("+").pop();
     const html = readFileSync(join(out, "index.html"), "utf8");
@@ -248,7 +248,7 @@ test("a second app to try changes: its own name and icons", () => {
   const out = mkdtempSync(join(ROOT, ".build-test-"));
   try{
     execFileSync(process.execPath, [join(ROOT, "tools/build.mjs"), "--out", out, "--name", "Tascavia dev", "--icons", "tools/dev-icons", "--moved-to", "https://tascavia.example/"], {stdio: "pipe"});
-    assert.ok(readFileSync(join(out, "js/config.js"), "utf8").includes(`export const MOVED_TO = "https://tascavia.example";`), "the copy left at an old address");
+    assert.ok(readFileSync(join(out, "js/context/config.js"), "utf8").includes(`export const MOVED_TO = "https://tascavia.example";`), "the copy left at an old address");
     const html = readFileSync(join(out, "index.html"), "utf8");
     assert.ok(html.includes("<title>Tascavia dev</title>") && html.includes('content="Tascavia dev"'), "page and Home Screen name");
     const manifest = JSON.parse(readFileSync(join(out, "manifest.webmanifest"), "utf8"));

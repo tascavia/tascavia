@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateTrip, upgrade, tripSchema, tripId, typeFrom, citiesOf, FIELDS, FORMAT, FORMAT_1, TRAVEL, TYPES } from "../js/trip.js";
-import { hasIcon } from "../js/icons.js";
+import { validateTrip, upgrade, tripSchema, tripId, typeFrom, citiesOf, FIELDS, FORMAT, FORMAT_1, TRAVEL, TYPES } from "../js/trip/trip.js";
+import { hasIcon } from "../js/screens/icons.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 

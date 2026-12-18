@@ -1,9 +1,9 @@
-// Parts of the day (js/parts.js).
+// Parts of the day (js/program/parts.js).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PARTS, partOf, windowOf, minutesOf, clockOfTime, atTime } from "../js/parts.js";
-import { setLang } from "../js/i18n.js";
+import { PARTS, partOf, windowOf, minutesOf, clockOfTime, atTime } from "../js/program/parts.js";
+import { setLang } from "../js/context/i18n.js";
 
 test("seven parts, in the order of a day", () => {
   assert.deepEqual(PARTS, ["sunrise", "morning", "midday", "afternoon", "sunset", "evening", "night"]);
@@ -44,7 +44,7 @@ test("a time's place in the day: a clock time, or its part's start", () => {
 });
 
 test("the format: a clock time or a part is fine, a word of before too; another word warns", async () => {
-  const { validateTrip } = await import("../js/trip.js");
+  const { validateTrip } = await import("../js/trip/trip.js");
   const trip = time => ({format: "travel-in-my-pocket/2", title: "T", days: [{date: "2027-04-10", stops: [{title: "A", time, lat: 1, lng: 1}]}]});
   for(const t of ["09:30", "sunset", "Evening", "Pranzo"]) assert.deepEqual(validateTrip(trip(t)).warnings, [], t);
   assert.match(validateTrip(trip("after the museum")).warnings.join(), /days\[0\]\.stops\[0\]\.time: should be/);

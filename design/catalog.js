@@ -3,7 +3,7 @@
 // the switch between the light and the dark theme. Nothing here is copied from the
 // tokens: change design/tokens.json and this page follows.
 
-import { partSign } from "../js/icons.js";
+import { partSign } from "../js/screens/icons.js";
 
 const root = document.documentElement;
 const v = name => getComputedStyle(root).getPropertyValue(name).trim();

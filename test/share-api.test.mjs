@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ROUTES, SHAPES, checkRequest, checkAnswer, pathOf, lockOf, breaks, openApi, API } from "../js/share-api.js";
+import { ROUTES, SHAPES, checkRequest, checkAnswer, pathOf, lockOf, breaks, openApi, API } from "../js/context/share-api.js";
 
 const clone = v => JSON.parse(JSON.stringify(v));
 

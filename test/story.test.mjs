@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { storyOf } from "../js/story.js";
-import { ensureVersion, commit } from "../js/version.js";
+import { storyOf } from "../js/trip/story.js";
+import { ensureVersion, commit } from "../js/context/version.js";
 
 // The example trip, then a few versions: a stop added, the day's title changed, the stop's time.
 async function history(){

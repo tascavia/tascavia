@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Syntax
-        run: for f in js/*.js sw.js tools/*.mjs tools/lib/*.mjs; do node --check "$f"; done
+        run: for f in $(find js -name "*.js") sw.js tools/*.mjs tools/lib/*.mjs; do node --check "$f"; done
       - name: Example trip, offline file list, no private data
         run: npm run check
       - name: Tests

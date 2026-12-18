@@ -17,7 +17,7 @@ The app is static files: GitHub Pages runs no code. A browser may not follow a s
 link to the place (Google sends no CORS header), and the full link it leads to often
 has no position. A server can follow it; OpenStreetMap then gives the position and the
 kind of place. That is all this does: [`resolve.js`](resolve.js), about a hundred
-lines, reusing the app's own `js/gmaps.js` and `js/trip.js`.
+lines, reusing the app's own `js/trip/places/gmaps.js` and `js/trip/trip.js`.
 
 ## What it keeps: nothing
 
@@ -47,7 +47,7 @@ Open it: it answers with a line of usage. Then tell the app where it is:
    Variables → New repository variable**, name `RESOLVER_URL`, value the address.
 2. Publish the app again (push to `main`, or run the Deploy workflow by hand).
 
-The build puts the address in `js/config.js` and adds it to the
+The build puts the address in `js/context/config.js` and adds it to the
 Content-Security-Policy of `index.html`, the only place the page may reach it from.
 Without the variable the app works as before: it reads full links on its own and asks
 for the name of a short one.
