@@ -42,7 +42,9 @@ import { applyMapSettings } from "./google.js";
 
 export let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)
 export let dayWx = null;                            // the hours of the day drawn, on the trip's clock
-export let uid = 0;   // ids for aria-controls, unique on the page
+// An id for aria-controls from a stop's or a group's key: the same at each drawing, so
+// the page drawn again keeps its elements (js/ui/draw.js matches them by id).
+const idOf = (prefix, key) => prefix + "-" + String(key).replace(/[^\w-]/g, "_");
 export let live = null;          // {key, handle} — the interactive map survives re-renders
 // The opened stops drawn, by key, and the day drawn: what their menus and About need (SM7–SM10).
 export const stopCtx = new Map();
@@ -63,7 +65,7 @@ export function mapStage(zs, color, view, gone, paint){
     // box, not the map, which is resized once at the end, its top kept.
     // Never drawn while the drawer moves (render waits): at its size.
     const h = mapHeight(S.ui.mapSize), at = h + LIP_H;
-    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" style="height:${h}px"></div>` +
+    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" data-own style="height:${h}px"></div>` +
       // Top left, the whole day framed again (M5); top right, my position.
       `<div class="mctl l"><button type="button" class="mbtn" data-fit="" aria-label="${esc(t("mapAll"))}" title="${esc(t("mapAll"))}">${FRAME}</button></div>` +
       `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
@@ -464,7 +466,7 @@ export function stopsHTML(day, planId, list, parts, paint, all = list, now = {to
     const q = placeQuery(s);
     const paid = atStop(privOf(), day.date, s.id);
     const hasCost = typeof s.cost === "number" || paid.length > 0;
-    const mid = "more-" + (++uid);
+    const mid = idOf("more", id);
     // The rail: the stop's number, the same sign as on the map (M1); a crossed sign for a
     // stop without a position, which finds it (P1).
     const kind = TYPES.includes(s.type) ? t("type_" + s.type) : "";
@@ -520,7 +522,7 @@ export function stopsHTML(day, planId, list, parts, paint, all = list, now = {to
         cost: typeof s.cost === "number" ? money(s.cost, costCurrency(s)) : ""});
       side = `<div class="tcol">${tick}<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button></div>`;
     }
-    return `<${tag} class="${cls}"${s.id ? ` data-sid="${esc(s.id)}"` : ""}><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${side}</${tag}>`;
+    return `<${tag} class="${cls}" data-key="${esc(id)}"${s.id ? ` data-sid="${esc(s.id)}"` : ""}><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${side}</${tag}>`;
   };
   // The mark of now, on the line, before the next stop (R14).
   const nowMark = () => {
@@ -557,7 +559,7 @@ export function stopsHTML(day, planId, list, parts, paint, all = list, now = {to
     const key = `${day.date}|${planId || ""}|${g}`, opened = S.openGroups.has(key) || options.some(o => o.looking);
     // Where the group sits in the day: the chosen option's place, or the next stop's.
     const at = all.indexOf(s), nx = list.findIndex(x => all.indexOf(x) > at), slot = chosen ? list.indexOf(chosen) : nx < 0 ? list.length : nx;
-    const gid = "grp-" + (++uid);
+    const gid = idOf("grp", key);
     // Behind now, like the stops before the next one: its line dotted (R14).
     const behind = now.today && (now.next < 0 || slot < now.next) ? " past" : "";
     // Its options, a choice to make: one tap chooses (R1), asking first on a shared trip (A9).
@@ -570,13 +572,13 @@ export function stopsHTML(day, planId, list, parts, paint, all = list, now = {to
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
       // costs leave it out until one is chosen.
-      html += `<li class="group pending${behind}"><div class="ghead"><div class="rail"><span class="nb q" role="img" aria-label="${esc(t("altPendingSig"))}"></span></div><div class="body">` +
+      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"><div class="ghead"><div class="rail"><span class="nb q" role="img" aria-label="${esc(t("altPendingSig"))}"></span></div><div class="body">` +
         `${options[0].time ? `<p class="when">${timeHTML(options[0].time)}</p>` : ""}<h2 class="tt"><span class="gname">${esc(g)}</span></h2>` +
         `<p class="where">${esc(t("altOptions", {n: options.length}))}${groupRange(options)}</p><p class="sigline">${sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")})}</p></div></div>${options_}</li>`;
     }else if(opened){
-      html += `<li class="group open${behind}"><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
+      html += `<li class="group open${behind}" data-key="${esc("group|" + key)}"><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
     }else{
-      html += `<li class="group${slot === now.next ? " next" : ""}${behind}"><p class="gh"><b>${esc(g)}</b>${mark(chosen)}</p>${stopEl(chosen, slot, {group: g, chosen: true}, "div")}` +
+      html += `<li class="group${slot === now.next ? " next" : ""}${behind}" data-key="${esc("group|" + key)}"><p class="gh"><b>${esc(g)}</b>${mark(chosen)}</p>${stopEl(chosen, slot, {group: g, chosen: true}, "div")}` +
         (chosen.mine ? `<p class="theirs">${esc(t("altTheirsLine", {s: theirs ? optionLabel(theirs) : t("altPendingSig")}))}${theirs && at_(theirs).length ? " · " + esc(namesShort(at_(theirs))) : ""}</p>` : "") +
         (elsewhere.length ? `<p class="theirs">${esc(t("groupElsewhere", {who: namesShort(elsewhere)}))}</p>` : "") +
         `<button type="button" class="alts-line" data-group="${esc(key)}" aria-expanded="false" aria-label="${esc(t("altOthers", {s: others.map(o => o.title).join(", ")}))}"><span class="plus" aria-hidden="true">+${others.length}</span><span class="names" aria-hidden="true">${esc(others.map(o => o.title).join(" · "))}</span></button></li>`;

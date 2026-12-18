@@ -1086,3 +1086,7 @@ html{touch-action:pan-x pan-y}
 .ask.about .people small{color:var(--muted)}
 .dayend{height:calc(var(--touch) + var(--sp-2))}
 .stops.today ~ .dayend{height:calc(var(--touch) + var(--sp-2) + var(--sp-7))}
+
+/* The page keeps its place by itself (TM12, js/ui/motion.js keepPlace) as it is drawn again in
+   place (js/ui/draw.js): the browser's own scroll anchoring would correct the same move twice. */
+html, body, #app{overflow-anchor:none}

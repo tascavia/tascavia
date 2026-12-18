@@ -2633,10 +2633,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // where it was on the screen, the focus on it, while its group changes around it (TM12).
     const still = `const c = document.querySelector('[data-choose="${casa}"]'); return [Math.round(c.closest(".stop").getBoundingClientRect().top), document.activeElement === c];`;
     await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
-    const [at0] = await run(still);
     // Looking changes no height: its mark on the time's line, "Choose" within the name's.
-    // (Measured once the group has opened: its height moves while it opens.)
+    // (Measured once the group has opened: its height moves while it opens; its place too.)
     const heights = `await new Promise(r => setTimeout(r, 400)); const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
+    const [at0] = await run(still);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
     assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");
