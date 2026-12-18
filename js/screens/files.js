@@ -9,7 +9,8 @@ import { fileName, fileText, historyName, historyText, olderVersions } from "../
 import { importText, isLocked, keepRecord, openRecord } from "./session.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
-import { render, toast, versions } from "./app.js";
+import { render, versions } from "./app.js";
+import { toast } from "../ui/message.js";
 import { trip } from "./shell.js";
 
 export function download(file){

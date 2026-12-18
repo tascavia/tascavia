@@ -85,6 +85,7 @@ const FILES = [
   "js/ui/ask.js",
   "js/ui/draw.js",
   "js/ui/menu.js",
+  "js/ui/message.js",
   "js/ui/motion.js",
   "js/ui/sheet.js",
   "js/ui/theme.js",

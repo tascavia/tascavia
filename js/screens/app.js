@@ -34,6 +34,7 @@ import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, editEx
 import { loadDemo, removeRecord, saveFile } from "./files.js";
 import { saveState } from "./session.js";
 import { googleKey, route, saveUi, trip } from "./shell.js";
+import { toast } from "../ui/message.js";
 
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
@@ -44,46 +45,6 @@ for(const [type, kind] of [["pointerdown", "pointer"], ["keydown", "key"]]){
 }
 
 export let versions = null;      // every version of every trip on this phone (js/context/objects.js), set at start
-let toastTimer = 0;
-
-/* ---------- small helpers ---------- */
-
-let pendingOffer = null;  // a toast with a button waits behind short messages instead of being lost
-
-// A short message at the bottom: four seconds; with an action (Undo, Save the file), ten,
-// with its button and a ✕. A short message meanwhile puts it back after itself; once its
-// time is over it is gone: what it offered is still there (the history, the card's
-// signal). A finger or the focus on it keeps it while there.
-const TOAST_MS = 4000, OFFER_MS = 10000;
-export function toast(text, action){
-  $toast.innerHTML = `<span class="msg">${esc(text)}</span>` + (action
-    ? `<button type="button" class="act">${esc(action.label)}</button><button type="button" class="x" aria-label="${esc(t("close"))}">×</button>`
-    : "");
-  $toast.hidden = false;
-  onTop();
-  if(action){
-    pendingOffer = {text, action};
-    $toast.querySelector(".act").onclick = () => { pendingOffer = null; $toast.hidden = true; action.run(); };
-    $toast.querySelector(".x").onclick = () => { pendingOffer = null; $toast.hidden = true; };
-  }
-  toastFor(action ? OFFER_MS : TOAST_MS);
-}
-// Over an open sheet too: the toast goes to the top layer, above whatever was shown there
-// before it (a sheet covers anything that is not).
-function onTop(){
-  try{ if($toast.matches(":popover-open")) $toast.hidePopover(); $toast.showPopover(); }catch(e){ /* no popovers: under the sheet, as before */ }
-}
-function toastFor(ms){
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    const offer = pendingOffer, itself = !!$toast.querySelector(".act");
-    $toast.hidden = true;
-    pendingOffer = null;
-    if(offer && !itself) toast(offer.text, offer.action);
-  }, ms);
-}
-for(const [on, keep] of [["pointerenter", true], ["focusin", true], ["pointerleave", false], ["focusout", false]])
-  $toast.addEventListener(on, () => { if($toast.hidden) return; if(keep) clearTimeout(toastTimer); else toastFor($toast.querySelector(".act") ? OFFER_MS : TOAST_MS); });
 
 // After the key, the language or the trip changes: if Google's script is already in
 // the page with other settings, only a fresh page can apply the new ones.
