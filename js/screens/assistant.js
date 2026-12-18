@@ -155,3 +155,12 @@ export function pasteTrip(any = false){
   // From the Paste button the next tap is Paste in the sheet: no keyboard over it.
   if(!any) area.focus();
 }
+
+// The Paste button: the sheet first, then Paste in it reads what was copied into the
+// field, where the traveller sees it before going on. The phone asks for permission
+// (or shows its own Paste bubble) only then, on a tap meant for it.
+export function pasteAnything(){
+  pasteTrip(true);
+}
+
+/* ---------- start ---------- */

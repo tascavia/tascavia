@@ -8,7 +8,8 @@ import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupM
 import { box, dragged, isOpen, live, pickStop, planOf, setMapSize } from "./day.js";
 import { findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
-import { pasteAnything, refocus, render } from "./app.js";
+import { refocus, render } from "./app.js";
+import { pasteAnything } from "./assistant.js";
 
 // A tap on a day (its stops, their groups and ticks, the map, the plans, the menus):
 // true when it was one of the day's.

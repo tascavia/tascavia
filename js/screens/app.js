@@ -36,6 +36,7 @@ import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
 import { meTap, syncThemeColor } from "./me.js";
 import { costsTap } from "./costs.js";
+import { pasteAnything } from "./assistant.js";
 
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
@@ -392,15 +393,6 @@ export async function takeText(text, name){
   // The Maps app often repeats the link inside the text: keep each piece once.
   newStop([...new Set(String(text).split("\n").map(s => s.trim()).filter(Boolean))].join("\n"));
 }
-
-// The Paste button: the sheet first, then Paste in it reads what was copied into the
-// field, where the traveller sees it before going on. The phone asks for permission
-// (or shows its own Paste bubble) only then, on a tap meant for it.
-export function pasteAnything(){
-  pasteTrip(true);
-}
-
-/* ---------- start ---------- */
 
 export async function start(){
   versions = versionStore(await store.backend(), {upgrade});
