@@ -11,7 +11,8 @@ import { getLang, t } from "../context/i18n.js";
 import { makeCopy, useAsBase } from "./arrive.js";
 import { serviceApi } from "../context/share.js";
 import { whereOf, withGroup } from "../trip/sync.js";
-import { LOCK, SIG_ICON, assistantRow, errorBox, isLocked, keepSynced, movedCard, needsSaving, readOnly, render, runAct, saveFile, start, toast, trip, unsent } from "./app.js";
+import { LOCK, SIG_ICON, assistantRow, errorBox, isLocked, keepSynced, needsSaving, readOnly, render, runAct, saveFile, start, toast, trip, unsent } from "./app.js";
+import { movedCard } from "./me.js";
 import { box } from "./day.js";
 import { S } from "./shell.js";
 

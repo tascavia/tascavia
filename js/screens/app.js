@@ -1,13 +1,13 @@
 import { validateTrip, upgrade, citiesOf, formatBrief, FORMAT } from "../trip/trip.js";
 import * as store from "../context/store.js";
 import { t, setLang, deviceLang, getLang, LANGS } from "../context/i18n.js";
-import { esc, rich, dateParts as calendarParts, todayIn, jsonIn, cutShort, weekdayName, namesShort } from "../context/util.js";
+import { esc, dateParts as calendarParts, todayIn, jsonIn, cutShort, weekdayName, namesShort } from "../context/util.js";
 import { partSign } from "./icons.js";
 import { loadGoogle, googleNeedsReload } from "./google.js";
 // The search for a position loads Google through the screens (js/trip/places/geocode.js).
 useGoogleLoader(loadGoogle);
 import { versionStore } from "../context/objects.js";
-import { REPO_URL, MOVED_TO } from "../context/config.js";
+import { REPO_URL } from "../context/config.js";
 import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from "./editor.js";
 import { ask } from "../ui/ask.js";
 import { EASE, ms, light, watch, fold, keepPlace } from "../ui/motion.js";
@@ -15,7 +15,6 @@ import { draw } from "../ui/draw.js";
 import { openSheet, copyText } from "../ui/sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "../trip/edit.js";
 import { tidyGroups } from "../program/choices.js";
-import { currencies, currencyName } from "../context/money.js";
 import { prepare, saveEdit, inspect, apply, restore, moveMarks, followIds, rejoin, fileName, fileText, separate, joinChanges, isHistory, keepHistory, olderVersions, historyText, historyName } from "../trip/trips.js";
 import { newOwner, splitPrivate, onLoad as privateOnLoad, join as joinPrivate, emptySet, withMarks, marksInto, mergePrivate, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop, followIds as followIdsPrivate } from "../trip/private.js";
 import { needsStopIds } from "../trip/ids.js";
@@ -26,23 +25,24 @@ import { isChanges, applyChanges, outline, changesBrief } from "../trip/changes.
 import { diffTrips, counts } from "../trip/diff.js";
 import { describe, openHistory } from "./history.js";
 import { shortId, canonical, contentOf, isIntact } from "../context/version.js";
-import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acceptTerms, session as shareSession, signIn, signOut, serviceApi, deleteFromAccount, leaveTrip, chatRequestId, exportAccount, deleteAccount, lockOnAccount, inviteToken, publicLink, tripHistory, tripMembers } from "../context/share.js";
+import { weatherOf, hasService, removePasskey, whoAmI, acceptTerms, session as shareSession, signIn, signOut, serviceApi, deleteFromAccount, leaveTrip, chatRequestId, exportAccount, deleteAccount, lockOnAccount, inviteToken, publicLink, tripHistory, tripMembers } from "../context/share.js";
 import { openShareSheet } from "./sharing.js";
 import { syncTrip, syncPrivate, syncGroup, withGroup, tickOf, withGroupMark } from "../trip/sync.js";
 import { isDone, setDone, setSkipped } from "../program/marks.js";
 import { openMenu } from "../ui/menu.js";
 import { stopMenuItems, dayMenuItems, tickMenu, showStopAbout, showDayAbout } from "./actions.js";
 import { stopFacts, dayFacts } from "../trip/facts.js";
-import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
+import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, deviceName } from "./account.js";
 import { TERMS } from "../context/share-api.js";
 import { partOf, atTime } from "../program/parts.js";
 import { closeSearch, searching } from "./search-sheet.js";
 import { askRates, loadRates, money, moneyOptions, retryRates, shortDay, tripToday } from "./costs.js";
 import { mapSettings, renderInfo } from "./info.js";
 import { answerChatApp, keepReadOnlyChanges, makeCopy, openPublic, sayReadOnlyCopies, takeInvite, useAsBase } from "./arrive.js";
-import { dateRange, datesOf, renderTrips, seenText, tripMenu } from "./trips.js";
+import { dateRange, renderTrips, seenText, tripMenu } from "./trips.js";
 import { $app, $days, $file, $strip, $toast, S, scrollToY, scrollTop, scroller } from "./shell.js";
 import { $next, box, busy, canChange, dayCtx, dayLight, drag, dragged, drawerHolds, fitHeadline, float, goToNow, hhmm, isOpen, live, lookOf, markPlans, markTail, moving, pickStop, planOf, planShown, renderDay, reveal, setMapSize, stopCtx, syncLive, watchNext } from "./day.js";
+import { accountSection, homePicker, howToMove, installSteps, installed, langPicker, renderWelcome, themePicker } from "./me.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 export const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -1259,7 +1259,7 @@ function renderStrip(r){
 // The circle at the top right: who you are (your initial; a photo, one day), and the
 // way to the account and the settings. On a page without the bar of days (welcome, You
 // without a trip) it floats in the same place.
-const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.3 4-5 7.2-5s5.9 1.7 7.2 5"/></svg>';
+export const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.3 4-5 7.2-5s5.9 1.7 7.2 5"/></svg>';
 function drawMeButton(r){
   const b = document.getElementById("me-btn");
   const u = hasService() && S.account;
@@ -1441,118 +1441,6 @@ function pasteTrip(any = false){
   if(!any) area.focus();
 }
 
-// Installed, or open in a browser tab; and which phone, only to say its steps first.
-const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-const phoneOs = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios"
-  : /Android/.test(navigator.userAgent) ? "android" : "";
-// Adding Tascavia to the Home Screen (WL5, YO3): this phone's steps; the other phone's folded.
-function installSteps(){
-  const os = phoneOs(), step = k => `<li>${rich(t(k))}</li>`;
-  const mine = os === "ios" ? ["installIos"] : os === "android" ? ["installAndroid"] : ["installIos", "installAndroid"];
-  const other = os === "ios" ? "installAndroid" : os === "android" ? "installIos" : "";
-  return `<ol class="steps">${mine.map(step).join("")}${step("installOnce")}</ol>` +
-    (other ? `<details class="others"><summary class="tbtn quiet">${esc(t("otherPhones"))}</summary><ol class="steps">${step(other)}</ol></details>` : "");
-}
-
-function langPicker(){
-  const options = [["auto", t("langAuto")], ...Object.entries(LANGS)];
-  return `<div class="seg" role="group" aria-label="${esc(t("language"))}">${options.map(([id, name]) =>
-    `<button type="button" data-lang="${esc(id)}" aria-pressed="${S.langPref === id}">${esc(name)}</button>`).join("")}</div>`;
-}
-
-function themePicker(){
-  const options = [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]];
-  return `<div class="seg" role="group" aria-label="${esc(t("theme"))}">${options.map(([id, name]) =>
-    `<button type="button" data-theme-choice="${id}" aria-pressed="${S.theme === id}">${esc(name)}</button>`).join("")}</div>`;
-}
-
-// The traveller's own currency: what costs are converted into.
-function homePicker(){
-  const lang = getLang();
-  const common = ["EUR", "USD", "GBP", "CHF", "JPY"];
-  const all = [...new Set([S.home, ...common, ...currencies()])];
-  const opt = c => `<option value="${c}"${c === S.home ? " selected" : ""}>${esc(c + " · " + currencyName(c, lang))}</option>`;
-  return `<div class="field">
-    <select id="home-cur" aria-label="${esc(t("homeCurrency"))}">${all.map(opt).join("")}</select>
-    <p class="foot">${esc(t("homeCurrencyHelp"))}</p></div>`;
-}
-
-// Welcome, for whoever comes first (WL1–WL5): your AI is your travel agent; the account in
-// sight; the rest in a quiet row; the Home Screen's steps only when not installed.
-// The copy left at the old address (MO1): where the app went, at the top of Trips and
-// Welcome, with how to move.
-const movedHost = () => new URL(MOVED_TO).host;
-export const movedCard = () => !MOVED_TO ? "" : `<section class="moved" aria-labelledby="moved-h"><h2 id="moved-h">${esc(t("movedTitle", {u: movedHost()}))}</h2>
-  <p>${esc(t("movedText"))}</p><div class="acts"><a class="btn primary" href="${esc(MOVED_TO)}/" target="_blank" rel="noopener">${esc(t("movedOpen", {u: movedHost()}))}</a>
-  <button type="button" class="tbtn" data-act="how-to-move">${esc(t("movedHow"))}</button></div></section>`;
-
-// How to move (MO2), as this phone is: with an account, the new app approved from here;
-// each trip that is only here, saved as a file to load there.
-function howToMove(){
-  const u = movedHost(), lang = getLang();
-  const only = S.records.filter(r => !r.public && !(r.share && r.share.id && !r.share.gone));
-  const dlg = openSheet({id: "move-title", title: t("moveTitle", {u}), body: `
-    ${S.account ? `<div data-move-account><h3 class="trip-group">${esc(t("moveAccount", {h: S.account.handle}))}</h3>
-      <ol class="steps"><li>${esc(t("moveStep1", {u}))}</li><li>${esc(t("moveStep2"))}</li><li>${esc(t("moveStep3"))}</li></ol>
-      <button type="button" class="btn primary" data-approve>${esc(t("moveApprove"))}</button></div>` : ""}
-    ${only.length ? `<h3 class="trip-group">${esc(t("moveOnlyHere"))}</h3>
-      ${only.map(r => `<div class="chat"><span class="who"><b>${esc(r.trip.title)}</b><small>${esc(datesOf(r, lang))}</small></span><button type="button" class="tbtn" data-save="${esc(r.id)}">${esc(t("saveHistory"))}</button></div>`).join("")}
-      <p class="foot">${esc(t("moveLoadThere", {u}))}</p>` : ""}
-    ${!S.account && !only.length ? `<p class="foot">${esc(t("moveNothing", {u}))}</p>` : ""}`});
-  dlg.addEventListener("click", e => {
-    // Approved: said here, where the person is looking, with what is left to do there.
-    if(e.target.closest("[data-approve]")) return openApprove({toast, onDone(){
-      const box = dlg.querySelector("[data-move-account]");
-      if(box) box.outerHTML = `<div class="moved-done" role="status"><h3>${esc(t("moveDoneHead"))}</h3><p>${esc(t("moveDoneText", {u}))}</p>
-        <a class="btn primary" href="${esc(MOVED_TO)}/" target="_blank" rel="noopener">${esc(t("movedOpen", {u}))}</a></div>`;
-    }});
-    const save = e.target.closest("[data-save]"), rec = save && S.records.find(r => r.id === save.dataset.save);
-    if(rec) saveFile(rec, {history: true});
-  });
-}
-
-function renderWelcome(){
-  return `<section class="welcome">${movedCard()}
-    <div class="brand"><img class="on-light" src="icons/logo.svg" width="198" height="56" alt="Tascavia"><img class="on-dark" src="icons/logo-dark.svg" width="198" height="56" alt="Tascavia"></div>
-    <div class="say"><h1>${esc(t("welcomeHead"))}</h1><p>${esc(t("welcomeLine"))}</p></div>
-    ${errorBox()}
-    <button type="button" class="btn primary big" data-act="assistant">${esc(t("planWithAi"))}</button>
-    ${S.account ? syncLine() : hasService() ? `<div class="two"><button type="button" class="btn" data-act="signup">${esc(t("signUp"))}</button><button type="button" class="btn" data-act="signin">${esc(t("signIn"))}</button></div>` : ""}
-    <div class="already"><button type="button" class="tbtn" data-act="demo">${esc(t("seeExample"))}</button><span aria-hidden="true">·</span><button type="button" class="tbtn" data-act="pick">${esc(t("loadFile"))}</button><span aria-hidden="true">·</span><button type="button" class="tbtn" data-act="paste">${esc(t("pasteTripShort"))}</button></div>
-    ${installed() ? "" : `<section class="install"><h2>${esc(t("installTitle"))}</h2>${installSteps()}</section>`}
-    ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
-  </section>`;
-}
-
-// The account with the sharing service, on You (and on the welcome screen, for a new
-// phone, to sign in), only when this copy of the app has one (js/context/config.js). Without an
-// account the app is exactly as before.
-function accountSection(){
-  if(!hasService()) return "";
-  const u = S.account;
-  if(!u) return `<section class="acct" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${PERSON}</span>` +
-    `<span class="who"><b>${esc(t("account"))}</b><small>${esc(t("accountShort"))}</small></span>` +
-    `<span class="acts"><button type="button" class="btn small" data-act="signin">${esc(t("signIn"))}</button><button type="button" class="btn small primary" data-act="signup">${esc(t("signUp"))}</button></span></section>`;
-  const since = new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "long", year: "numeric"}).format(new Date(u.since));
-  // Your AI first, with the chats linked; the passkeys counted (AI1): asked once, again
-  // after their sheets close.
-  const v = S.acctValues, val = x => x ? `<span class="val">${esc(x)}</span>` : "";
-  if(v === undefined){
-    S.acctValues = null;
-    Promise.all([linkedApps(), passkeys()]).then(([apps, keys]) => { S.acctValues = {ai: apps.map(a => a.client), keys: keys.length}; if(route().name === "me") render(); }, () => {});
-  }
-  // Synced, and Sync, inside the account's box: where the trips are with it.
-  return `<section class="acct me" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${esc(u.handle.slice(0, 1).toUpperCase())}</span>` +
-    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine()}</section>` +
-    `<nav class="me-list" aria-label="${esc(t("account"))}">
-      <button type="button" data-me="chats">${esc(t("chatsTitle"))}${val(v && v.ai.join(", "))}</button>
-      <button type="button" data-me="devices">${esc(t("devicesTitle"))}${val(v && (v.keys === 1 ? t("passkeysOne") : t("passkeysMany", {n: v.keys})))}</button>
-      <button type="button" data-me="export">${esc(t("exportData"))}</button>
-      <button type="button" data-me="signout">${esc(t("signOut"))}</button>
-      <button type="button" class="danger" data-me="delete">${esc(t("deleteAccount"))}</button>
-    </nav>`;
-}
-
 // Trips with something this phone has not sent yet: a version, ticks, private expenses.
 export const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id
   || r.share.head !== r.trip.version.id
@@ -1661,7 +1549,7 @@ async function checkStamps(){
 setInterval(checkStamps, CHECK_EVERY);
 
 // On Trips and You, signed in: whether the trips agree with the account, and Sync now.
-function syncLine(){
+export function syncLine(){
   const st = syncState();
   if(!st) return "";
   return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><span class="sdot" aria-hidden="true"></span><span class="stx">${esc(st.text)}</span></small>` +
