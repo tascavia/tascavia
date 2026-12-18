@@ -3,19 +3,21 @@
 // phone (language, theme, home currency, the map, installing). A screen module.
 
 import { LANGS, getLang, t } from "../context/i18n.js";
-import { MOVED_TO } from "../context/config.js";
+import { MOVED_TO, REPO_URL } from "../context/config.js";
 import { S } from "./shell.js";
 import { box } from "./day.js";
 import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
-import { deleteAccount, hasService, linkedApps, passkeys, signIn, signOut } from "../context/share.js";
+import { deleteAccount, hasService, linkedApps, passkeys, signIn, signOut, exportAccount } from "../context/share.js";
 import { esc, rich } from "../context/util.js";
 import { light } from "../ui/motion.js";
-import { openApprove } from "./account.js";
+import { openApprove, accountError, legalUrl, openDevices, openLinkPhone, openLinkedApps, openRecover, openSignInHere } from "./account.js";
 import { openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
-import { PERSON, errorBox, render, route, saveFile, toast, trip } from "./app.js";
-import { syncLine } from "./sync.js";
+import { PERSON, errorBox, render, route, saveFile, toast, trip, handOver } from "./app.js";
+import { syncLine, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow } from "./sync.js";
+import { ask } from "../ui/ask.js";
+import { mapSettings } from "./info.js";
 
 // Installed, or open in a browser tab; and which phone, only to say its steps first.
 export const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -128,3 +130,110 @@ export function accountSection(){
       <button type="button" class="danger" data-me="delete">${esc(t("deleteAccount"))}</button>
     </nav>`;
 }
+
+// You (YO1–YO4): the account, then this phone's settings as rows with their value (the
+// open one kept across redraws), then the app, small.
+export const meRow = (k, label, value, body) => `<div class="srow"><button type="button" class="dhead${value ? " set" : ""}" data-me-row="${k}" aria-expanded="${S.meRow === k}" aria-controls="me-${k}"><span>${esc(label)}</span><span class="v">${esc(value || "")}</span></button>` +
+  `<div class="dbody" id="me-${k}"${S.meRow === k ? "" : " hidden"}>${body}</div></div>`;
+export function renderMe(){
+  const lang = S.langPref === "auto" ? `${t("langAuto")} · ${LANGS[getLang()]}` : LANGS[S.langPref];
+  const theme = t({auto: "themeAuto", light: "themeLight", dark: "themeDark"}[S.theme] || "themeAuto");
+  // No title to see: the account's box says whose it is (the title stays for screen readers).
+  return `
+  <h1 class="sr-only">${esc(t("meTitle"))}</h1>
+  ${errorBox()}
+  ${accountSection()}
+  <h2 class="part">${esc(t("settings"))}</h2>
+  <div class="srows">
+    ${meRow("lang", t("language"), lang, langPicker())}
+    ${meRow("theme", t("theme"), theme, themePicker())}
+    ${meRow("home", t("homeCurrency"), S.home, homePicker())}
+    ${meRow("map", t("mapProvider"), S.useGoogle ? "Google Maps" : "OpenStreetMap", mapSettings())}
+    ${installed() ? "" : meRow("install", t("installTitle"), "", installSteps())}
+  </div>
+  <section class="sec about"><p class="foot">Tascavia${S.version ? " · " + esc(t("version", {v: S.version})) : ""}${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
+    <p class="foot">${esc(t("wxCredit"))}</p>
+    ${hasService() ? `<p class="foot"><a href="${esc(legalUrl("privacy"))}" target="_blank" rel="noopener">${esc(t("legalPrivacy"))}</a> · <a href="${esc(legalUrl("terms"))}" target="_blank" rel="noopener">${esc(t("legalTerms"))}</a></p>` : ""}
+    ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
+  </section>`;
+}
+
+/* ---------- sync with the sharing service ---------- */
+// What the account's buttons on You lead to.
+export async function accountActions(what){
+  if(!S.account) return;
+  const again = dlg => dlg && dlg.addEventListener("close", () => { S.acctValues = undefined; if(route().name === "me") render(); });
+  if(what === "devices") again(await openDevices({toast, save: handOver, handle: S.account.handle}));
+  else if(what === "chats") again(await openLinkedApps(toast));
+  else if(what === "export") exportMyData();
+  else if(what === "signout"){ await signOut(); S.account = null; S.sync = ""; forgetSynced(); askTermsAgain(); render(); toast(t("signedOut")); }
+  else if(what === "delete") removeAccount();
+}
+
+// A copy of everything the service keeps about the account, as a file to keep.
+export async function exportMyData(){
+  try{
+    const data = await exportAccount();
+    const day = new Date().toISOString().slice(0, 10);
+    const file = new File([JSON.stringify(data, null, 2)], `tascavia-account-${S.account.handle}-${day}.json`, {type: "application/json"});
+    if(await handOver(file, t("exportData"))) toast(t("exportDone"));
+  }catch(e){ toast(accountError(e)); }
+}
+
+// The account deleted for good: the handle written again, then a passkey of it used now.
+// The trips on this phone stay, as this phone's only.
+export async function removeAccount(){
+  const handle = S.account.handle;
+  const sure = await ask({title: t("deleteAccountTitle"), text: t("deleteAccountText"), type: {label: t("deleteAccountLabel"), expected: handle},
+    actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteAccount"), kind: "danger", needsType: true}]});
+  if(sure !== "yes") return;
+  try{ if(!(await deleteAccount(handle))) return; }
+  catch(e){ toast(accountError(e)); return; }
+  for(const rec of S.records.filter(r => r.share)){ const {share, ...rest} = rec; await keepSynced(rest); }
+  S.account = null; S.sync = ""; S.syncErrors = new Map(); S.hidden.clear(); forgetSynced();
+  await store.delKV("share:hidden").catch(() => {});
+  render();
+  toast(t("accountDeleted"));
+}
+
+// A trip no longer on the account (deleted on another phone, no longer shared): on
+// request it goes on the account again, as the owner's, at the next sync.
+export async function putBackOnAccount(id){
+  const rec = S.records.find(r => r.id === id);
+  if(!rec || !rec.share || !rec.share.gone) return;
+  const {share, ...rest} = rec;
+  await keepSynced(rest);
+  render();
+  await syncNow();
+  toast(t(S.syncErrors.has(id) ? "syncPartial" : "putBack", {n: S.syncErrors.size}));
+}
+
+// Signed in on this phone, however: the account shown, said, and synced.
+export function signedInAs(user, said){
+  S.account = user;
+  render();
+  toast(said);
+  syncNow();
+}
+
+// No passkey of the account on this phone (or the prompt closed): the other ways in (LK5).
+export async function accountSignIn(){
+  try{
+    const user = await signIn();
+    if(user) return signedInAs(user, t("welcomeBack", {h: user.handle}));
+    openSignInHere({onLink: accountLink, onRetry: accountSignIn, onRecover: accountRecover});
+  }catch(e){ toast(accountError(e)); }
+}
+
+// This phone added from one already signed in, with a code (LK1-LK3). Not asked about itself.
+export function accountLink(){
+  openLinkPhone({onDone: user => { if(user.linked) seenLink(user.linked); signedInAs(user, t("linkedWelcome", {h: user.handle})); }});
+}
+
+// Every passkey lost: a recovery code and a new passkey on this phone. Resolves when the
+// form is closed, signed in or not.
+export function accountRecover(){
+  return new Promise(done => openRecover({onClose: done, onDone: user => signedInAs(user, t("recoveredDone", {h: user.handle}))}));
+}
+
+/* ---------- a published trip, from its page ---------- */
