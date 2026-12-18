@@ -2,7 +2,6 @@ import { upgrade, citiesOf, FORMAT } from "../trip/trip.js";
 import * as store from "../context/store.js";
 import { t, setLang, deviceLang, LANGS } from "../context/i18n.js";
 import { esc, dateParts as calendarParts, todayIn, jsonIn } from "../context/util.js";
-import { partSign } from "./icons.js";
 import { loadGoogle, googleNeedsReload } from "./google.js";
 // The search for a position loads Google through the screens (js/trip/places/geocode.js).
 useGoogleLoader(loadGoogle);
@@ -14,11 +13,10 @@ import { withMarks, followStops, followIds as followIdsPrivate } from "../trip/p
 import { needsStopIds } from "../trip/ids.js";
 import { useGoogleLoader } from "../trip/places/geocode.js";
 import { canonical, contentOf } from "../context/version.js";
-import { weatherOf, hasService, session as shareSession, chatRequestId, inviteToken, publicLink } from "../context/share.js";
+import { hasService, session as shareSession, chatRequestId, inviteToken, publicLink } from "../context/share.js";
 import { openShareSheet } from "./sharing.js";
 import { isDone, setDone } from "../program/marks.js";
 import { openSignUp } from "./account.js";
-import { partOf } from "../program/parts.js";
 import { closeSearch } from "./search-sheet.js";
 import { askRates, retryRates } from "./costs.js";
 import { renderInfo } from "./info.js";
@@ -76,45 +74,6 @@ export const INFO = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><ci
 export const SEARCH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 export const LOCATE = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 9.5L17 3l-6.5 14-1.6-5.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 export const CLOSE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
-// The parts of the day (design/README.md, T2): the sun on its arc, rising to setting;
-// after it, the moon. One family of signs, drawn here once.
-// A time in words (T2): a clock time as it is; a part of the day by its name, sunrise
-// and sunset with their real time where the day is; a word that names none, as written.
-export function timeText(time, light = dayLight){
-  const p = partOf(time);
-  if(!p) return String(time ?? "");
-  const real = light && (p === "sunrise" || p === "sunset") ? " · " + hhmm(p === "sunrise" ? light.sunrise : light.sunset) : "";
-  return t("part_" + p) + real;
-}
-// The same, drawn: a part of the day with its sign.
-export function timeHTML(time, light = dayLight){
-  const p = partOf(time);
-  return p ? `<span class="tm part">${partSign(p)}<span>${esc(timeText(time, light))}</span></span>` : `<span class="tm">${esc(time)}</span>`;
-}
-
-// The weather (design/README.md, WX1–WX7), kept on the phone by place: asked again after
-// an hour, trusted 12 hours (WX5). When it arrives, the day is drawn again.
-export const wx = new Map(), wxAsked = new Set();   // place → {at, forecast}
-export async function wantWeather(place){
-  if(!wx.has(place)){ const kept = await store.getKV("wx:" + place).catch(() => null); if(kept){ wx.set(place, kept); renderKeepingFocus(); } }
-  const k = wx.get(place);
-  if((k && Date.now() - k.at < 3600_000) || wxAsked.has(place) || !hasService() || !S.online) return;
-  wxAsked.add(place);
-  try{
-    const v = {at: Date.now(), forecast: await weatherOf(place)};
-    wx.set(place, v);
-    store.setKV("wx:" + place, v).catch(() => {});
-    renderKeepingFocus();
-  }catch(e){}
-  setTimeout(() => wxAsked.delete(place), 600_000);
-}
-// The last forecast of each day, kept for the days gone (WX6).
-export function keepWeather(date, w){
-  if(canonical(S.wxLog[date] || null) === canonical(w)) return;
-  S.wxLog = {...S.wxLog, [date]: w};
-  store.setKV("wxlog:" + S.rec.id, S.wxLog).catch(() => {});
-}
-
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
 // then shows a ring around a button that was only touched. The page says how the last

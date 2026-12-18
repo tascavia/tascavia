@@ -27,10 +27,13 @@ import { routeUrl, zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
 import { sig } from "./trips.js";
 import { tickOf } from "../trip/sync.js";
-import { CHECK2, CLIP, CLOSE, DASH, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON, applyMapSettings, cityColor, cityVar, dateParts, googleKey, keepWeather, mapColor, refocus, render, route, saveState, saveUi, timeHTML, timeText, toast, todayIndex, trip, wantWeather, wx } from "./app.js";
+import { CHECK2, CLIP, CLOSE, DASH, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON, applyMapSettings, cityColor, cityVar, dateParts, googleKey, mapColor, refocus, render, route, saveState, saveUi, toast, todayIndex, trip, renderKeepingFocus } from "./app.js";
 import { goersIn, groupMarks, optionLabel, whoCircles, youMark } from "./day-actions.js";
 import { isLocked, privOf, readOnly, stopsOfDay } from "./session.js";
 import { barBottom } from "./strip.js";
+import { canonical } from "../context/version.js";
+import { hasService, weatherOf } from "../context/share.js";
+import * as store from "../context/store.js";
 
 export let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)
 export let dayWx = null;                            // the hours of the day drawn, on the trip's clock
@@ -922,4 +925,43 @@ export function goToNow(smooth = false){
   if(smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches) (scroller || window).scrollTo({top: Math.max(0, y), behavior: "smooth"});
   else scrollToY(Math.max(0, y));
   return true;
+}
+
+// The parts of the day (design/README.md, T2): the sun on its arc, rising to setting;
+// after it, the moon. One family of signs, drawn here once.
+// A time in words (T2): a clock time as it is; a part of the day by its name, sunrise
+// and sunset with their real time where the day is; a word that names none, as written.
+export function timeText(time, light = dayLight){
+  const p = partOf(time);
+  if(!p) return String(time ?? "");
+  const real = light && (p === "sunrise" || p === "sunset") ? " · " + hhmm(p === "sunrise" ? light.sunrise : light.sunset) : "";
+  return t("part_" + p) + real;
+}
+// The same, drawn: a part of the day with its sign.
+export function timeHTML(time, light = dayLight){
+  const p = partOf(time);
+  return p ? `<span class="tm part">${partSign(p)}<span>${esc(timeText(time, light))}</span></span>` : `<span class="tm">${esc(time)}</span>`;
+}
+
+// The weather (design/README.md, WX1–WX7), kept on the phone by place: asked again after
+// an hour, trusted 12 hours (WX5). When it arrives, the day is drawn again.
+export const wx = new Map(), wxAsked = new Set();   // place → {at, forecast}
+export async function wantWeather(place){
+  if(!wx.has(place)){ const kept = await store.getKV("wx:" + place).catch(() => null); if(kept){ wx.set(place, kept); renderKeepingFocus(); } }
+  const k = wx.get(place);
+  if((k && Date.now() - k.at < 3600_000) || wxAsked.has(place) || !hasService() || !S.online) return;
+  wxAsked.add(place);
+  try{
+    const v = {at: Date.now(), forecast: await weatherOf(place)};
+    wx.set(place, v);
+    store.setKV("wx:" + place, v).catch(() => {});
+    renderKeepingFocus();
+  }catch(e){}
+  setTimeout(() => wxAsked.delete(place), 600_000);
+}
+// The last forecast of each day, kept for the days gone (WX6).
+export function keepWeather(date, w){
+  if(canonical(S.wxLog[date] || null) === canonical(w)) return;
+  S.wxLog = {...S.wxLog, [date]: w};
+  store.setKV("wxlog:" + S.rec.id, S.wxLog).catch(() => {});
 }

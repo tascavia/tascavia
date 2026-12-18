@@ -24,7 +24,8 @@ import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
 import { t } from "../context/i18n.js";
 import { tickOf, withGroupMark } from "../trip/sync.js";
-import { refocus, render, saveState, saveUi, timeText, toast, trip, versions } from "./app.js";
+import { refocus, render, saveState, saveUi, toast, trip, versions } from "./app.js";
+import { timeText } from "./day.js";
 
 // The list of the open day (its plan's), as it is in the trip, and where it is.
 export function hereList(){
