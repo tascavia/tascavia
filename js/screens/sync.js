@@ -19,7 +19,8 @@ import { ms } from "../ui/motion.js";
 import { seenText } from "./trips.js";
 import * as store from "../context/store.js";
 import { syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
-import { render, renderKeepingFocus, route, saveState, toast, trip, versions } from "./app.js";
+import { render, renderKeepingFocus, route, toast, trip, versions } from "./app.js";
+import { saveState } from "./session.js";
 import { openRecord } from "./session.js";
 
 // Trips with something this phone has not sent yet: a version, ticks, private expenses.

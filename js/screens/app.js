@@ -9,7 +9,7 @@ import { versionStore } from "../context/objects.js";
 import { EASE, ms, light, watch, fold, keepPlace } from "../ui/motion.js";
 import { draw } from "../ui/draw.js";
 import { prepare, moveMarks, followIds, rejoin } from "../trip/trips.js";
-import { withMarks, followStops, followIds as followIdsPrivate } from "../trip/private.js";
+import { followStops, followIds as followIdsPrivate } from "../trip/private.js";
 import { needsStopIds } from "../trip/ids.js";
 import { useGoogleLoader } from "../trip/places/geocode.js";
 import { canonical, contentOf } from "../context/version.js";
@@ -23,15 +23,16 @@ import { renderInfo } from "./info.js";
 import { answerChatApp, makeCopy, openPublic, takeInvite, useAsBase } from "./arrive.js";
 import { renderTrips, tripMenu } from "./trips.js";
 import { $app, $file, $toast, S, scrollToY, scrollTop } from "./shell.js";
-import { $next, box, busy, dayLight, dragged, drawerHolds, fitHeadline, goToNow, hhmm, isOpen, live, markPlans, markTail, pickStop, planOf, renderDay, reveal, setMapSize, syncLive, watchNext } from "./day.js";
+import { $next, box, busy, dragged, drawerHolds, fitHeadline, goToNow, isOpen, live, markPlans, markTail, pickStop, planOf, renderDay, reveal, setMapSize, syncLive, watchNext } from "./day.js";
 import { howToMove, installed, renderWelcome } from "./me.js";
-import { checkStamps, keepSynced, showSync, syncNow, syncSoon, syncing, unsent } from "./sync.js";
+import { checkStamps, keepSynced, showSync, syncNow, syncing, unsent } from "./sync.js";
 import { accountActions, accountRecover, accountSignIn, putBackOnAccount, renderMe, signedInAs } from "./me.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteTrip, setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
 import { editable, findPositions, importText, newStop, openRecord, privOf, readOnly, showHistory, toggleLock } from "./session.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, editExpense, groupMarks, lookAt, releaseRoom, stopMenu, tickMenuAt } from "./day-actions.js";
 import { loadDemo, removeRecord, saveFile } from "./files.js";
+import { saveState } from "./session.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 export const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -144,19 +145,6 @@ export const googleKey = () => S.useGoogle ? (S.deviceKey || tripKey()) : "";
 export function applyMapSettings(){
   if(googleNeedsReload(googleKey())){ location.reload(); return true; }
   return false;
-}
-// Ticks, skips, a plan and options of my own: on this phone, and for a trip on the
-// account in the personal set too, so they reach all my phones (js/trip/private.js).
-export function saveState(){
-  if(!S.rec) return;
-  store.setKV("state:" + S.rec.id, S.state).catch(() => {});
-  if(!S.rec.share || S.rec.share.gone) return;
-  const priv = withMarks(privOf(), S.state);
-  if(canonical(priv) === canonical(privOf())) return;
-  S.rec = {...S.rec, priv};
-  S.records = S.records.map(r => r.id === S.rec.id ? S.rec : r);
-  store.putTrip(S.rec).catch(() => {});
-  syncSoon();
 }
 export const saveUi = () => { store.setKV("ui", S.ui).catch(() => {}); };
 

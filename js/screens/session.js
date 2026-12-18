@@ -14,7 +14,7 @@ import { canonical, contentOf, shortId } from "../context/version.js";
 import { counts, diffTrips } from "../trip/diff.js";
 import { cutShort, weekdayName } from "../context/util.js";
 import { describe, openHistory } from "./history.js";
-import { emptySet, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop } from "../trip/private.js";
+import { emptySet, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
 import { getLang, t } from "../context/i18n.js";
 import { loadRates, money, moneyOptions, shortDay } from "./costs.js";
@@ -26,7 +26,7 @@ import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup } from "../trip/sync.js";
-import { applyLang, googleKey, render, route, saveState, toast, todayIndex, trip, versions } from "./app.js";
+import { applyLang, googleKey, render, route, toast, todayIndex, trip, versions } from "./app.js";
 import { offerSave } from "./files.js";
 import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
 
@@ -477,3 +477,17 @@ export async function findPositions(only = null){
 }
 
 /* ---------- alternatives (js/program/choices.js) ---------- */
+
+// Ticks, skips, a plan and options of my own: on this phone, and for a trip on the
+// account in the personal set too, so they reach all my phones (js/trip/private.js).
+export function saveState(){
+  if(!S.rec) return;
+  store.setKV("state:" + S.rec.id, S.state).catch(() => {});
+  if(!S.rec.share || S.rec.share.gone) return;
+  const priv = withMarks(privOf(), S.state);
+  if(canonical(priv) === canonical(privOf())) return;
+  S.rec = {...S.rec, priv};
+  S.records = S.records.map(r => r.id === S.rec.id ? S.rec : r);
+  store.putTrip(S.rec).catch(() => {});
+  syncSoon();
+}
