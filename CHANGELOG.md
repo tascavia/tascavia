@@ -9,7 +9,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **The day's line follows a group of alternatives**: at the end of a day it stops at the
   last option's sign at every frame as the group opens or closes (it went past it for a few
   frames, or stayed short of it, under the card when a stop had no position).
-- **A stop closes from its description too**: opened, a tap on what it says closes it.
+- **A stop closes from its description too**: opened, a tap on what it says closes it, an
+  alternative's too.
+- **The day's line reaches every sign**, not only the last one (a ring of the card's colour
+  left a gap around the others).
+- **One line under the bar on a day as it scrolls** (the bar added its own over the day's row).
 - **No flash on a stop's name**: a tap no longer greys it for a moment as a link pressed.
 - **No empty room under a day**: the room under the last row is kept only today, for the
   next stop's bar.

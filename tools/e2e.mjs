@@ -386,6 +386,16 @@ await withApp(async ({run, until, reload, blocked}) => {
       const was = li().classList.contains("open");
       li().querySelector(".xpand .desc").click(); await new Promise(r => setTimeout(r, 400)); return [was, li().classList.contains("open")].join();`), "true,false");
     assert.equal(await run(`return [...document.styleSheets].flatMap(s => { try{ return [...s.cssRules]; }catch(e){ return []; } }).some(r => r.selectorText && r.selectorText.includes(":active") && r.selectorText.replace(/[^a-z.-]+/g, " ").split(" ").includes(".tap"));`), false, "no pressed look on a stop's name");
+    // An option of a group closes from its description too; the line reaches every sign (no ring
+    // of the card's colour around a sign in the middle); scrolled, one line under the bar.
+    assert.equal(await run(`if(!document.querySelector(".stops > .group:last-child .gclose")){ document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 500)); }
+      const o = () => document.querySelector(".stops > .group:last-child .opts > .stop"), b = o().querySelector("[data-open]"), id = b.dataset.open;
+      const st = () => document.querySelector('[data-open="' + id + '"]').closest(".stop");
+      if(!st().classList.contains("open")){ b.click(); await new Promise(r => setTimeout(r, 400)); }
+      const was = st().classList.contains("open"); st().querySelector(".xpand .desc").click(); await new Promise(r => setTimeout(r, 400));
+      return [was, st().classList.contains("open")].join();`), "true,false", "an option closes from its description");
+    assert.equal(await run(`return [...document.querySelectorAll(".stops .nb")].every(n => !/0px 0px 0px 3px/.test(getComputedStyle(n).boxShadow));`), true, "no ring around a sign");
+    assert.equal(await run(`scrollTo(0, 400); await new Promise(r => setTimeout(r, 300)); const s = document.querySelector(".strip"); return s.classList.contains("scrolled") && getComputedStyle(s).borderBottomColor === "rgba(0, 0, 0, 0)" && getComputedStyle(s).boxShadow === "none";`), true, "one line under the bar on a day");
     // Not today: nothing under the last row but the page's own room.
     assert.equal(await run(`return document.querySelectorAll(".dayend").length;`), 0);
     await run(`location.hash = "#trips";`);
