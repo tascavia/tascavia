@@ -655,13 +655,16 @@ export function markPlans(center){
   sg.classList.toggle("more-r", sg.scrollLeft < max - 2);
 }
 document.addEventListener("scroll", e => { if(e.target.matches && e.target.matches(".plans .seg")) markPlans(false); }, true);
+// The day's line in a group that ends the day stops at its last sign: measured from the
+// group's top, not from its bottom, so it stays at the sign while the group opens or closes
+// (its height moving meanwhile, clipped: the line grows with it, never past the sign).
 export function markTail(){
   for(const g of document.querySelectorAll(".stops > .group:last-child")){
     const signs = g.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd");
     const last = signs[signs.length - 1];
     if(!last) continue;
     const box = g.getBoundingClientRect(), r = last.getBoundingClientRect();
-    g.style.setProperty("--tail", Math.max(0, Math.round(box.bottom - (r.top + r.height / 2))) + "px");
+    g.style.setProperty("--reach", Math.max(0, Math.round(r.top + r.height / 2 - box.top)) + "px");
   }
 }
 
@@ -757,9 +760,9 @@ export function renderDay(i){
       link: here ? `https://www.yr.no/en/forecast/daily-table/${(+here.lat).toFixed(2)},${(+here.lng).toFixed(2)}` : null} : null};
   // Adding is always the last row (R3, V2): a new stop, or what a chat wrote.
   if(!isLocked(S.rec) && !readOnly()) html += `<div class="addrow"><button type="button" data-add-stop>${PLUS}${esc(t("addStop"))}</button><button type="button" data-add-paste>${CLIP}${esc(t("addPaste"))}</button></div>`;
-  // Room at the end, where the day's actions were: a group closing near the bottom keeps its
-  // place (the page does not get shorter under it), and the next stop's bar covers nothing.
-  html += `<div class="dayend" aria-hidden="true"></div>`;
+  // Today, room at the end for the next stop's bar (V3), which would cover the last row. (A
+  // group closing near the bottom keeps its place by itself: keepPlace holds the page.)
+  if(now.today) html += `<div class="dayend" aria-hidden="true"></div>`;
   // The next stop's bar (V3): its number, its name, how long until it, Directions from
   // where the traveller is (no origin: the phone's position).
   let bar = "";

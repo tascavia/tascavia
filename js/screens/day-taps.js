@@ -77,7 +77,10 @@ export function dayTap(e){
   if(e.target.closest("[data-add-paste]")){ pasteAnything(); return true; }
   // A tap anywhere on a stop's card opens or closes it, like its name (R1), but not on
   // a link, a button or what the opened card shows.
-  const card = !e.target.closest("a, button, input, select, label, .xpand, .opts") && e.target.closest(".stop");
+  // Opened, its description too closes it (not what else the opened card shows, nor a word
+  // being selected in it).
+  const inside = e.target.closest(".xpand"), onDesc = inside && e.target.closest(".xpand .desc");
+  const card = !e.target.closest("a, button, input, select, label, .opts") && (!inside || onDesc) && e.target.closest(".stop");
   if(card){ const b = card.querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return true; }
   const stopMore = e.target.closest("[data-stop-more]");
   if(stopMore){ stopMenu(stopMore); return true; }
