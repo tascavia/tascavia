@@ -34,10 +34,17 @@ const A = `if(!window.__acts) window.__acts = (() => {
   const ids = () => [...document.querySelectorAll(".smenu [data-id]")].map(x => x.dataset.id);
   const pick = async id => { await wait(60); const b = document.querySelector('.smenu [data-id="' + id + '"]');
     if(!b) throw new Error("not in the menu: " + id + " (" + ids().join() + ")"); b.click(); await wait(150); };
+  // The ⋯ found again at each try: the page may be drawn again under the tap (the weather
+  // arriving, a sync), and a button gone does nothing.
+  const openWith = async find => {
+    for(let i = 0; i < 10; i++){ const b = find(); if(b) b.click(); for(let k = 0; k < 5; k++){ await wait(40); if(document.querySelector(".smenu")) return; } }
+    throw new Error("no menu opened");
+  };
   const openStop = async li => { li = typeof li === "string" ? document.querySelector(li) : li; const sid = li.dataset.sid;
-    if(!li.querySelector("[data-stop-more]")){ li.querySelector(".tap").click(); await wait(250); if(sid) li = document.querySelector('li.stop[data-sid="' + sid + '"]'); }
-    li.querySelector("[data-stop-more]").click(); await wait(60); };
-  const openDay = async () => { document.querySelector("[data-day-more]").click(); await wait(60); };
+    const now = () => sid ? document.querySelector('li.stop[data-sid="' + sid + '"]') : li;
+    if(!li.querySelector("[data-stop-more]")){ li.querySelector(".tap").click(); await wait(250); }
+    await openWith(() => now() && now().querySelector("[data-stop-more]")); };
+  const openDay = () => openWith(() => document.querySelector("[data-day-more]"));
   return {
     sid: id => document.querySelector('li.stop[data-sid="' + id + '"]'),
     openStop, openDay,
@@ -3053,8 +3060,11 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
       at: new Date(Date.now() + 1000).toISOString(), passkey: "k-intruder"});
     service.flags.stale = false;
     await reload();
-    // At the first check; over another dialog, at the next one (every 20 seconds, LK4).
-    await until("asked", `document.querySelector("dialog.ask[open] #ask-title") && document.querySelector("dialog.ask[open] #ask-title").textContent === "A phone joined your account"`, 25000);
+    // At a check (LK4): over another dialog, or while a sync runs, at the next one. The checks
+    // made when the app comes back in sight, every 2 seconds: not left to the clock.
+    const joined = `document.querySelector("dialog.ask[open] #ask-title") && document.querySelector("dialog.ask[open] #ask-title").textContent === "A phone joined your account"`;
+    for(let i = 0; i < 15 && !(await run(`return !!(${joined});`)); i++) await run(`document.dispatchEvent(new Event("visibilitychange")); await new Promise(r => setTimeout(r, 2000));`);
+    await until("asked", joined, 5000);
     assert.match(await text("dialog.ask[open] p"), /^Android · Chrome, .+, approved from Windows · Chrome\. Was it you\?$/);
     await run(`document.querySelector('dialog.ask[open] [data-answer="remove"]').click();`);
     await until("removed", `/^Removed: that phone is signed out/.test(document.getElementById("toast").textContent)`);
