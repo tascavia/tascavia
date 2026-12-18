@@ -22,13 +22,12 @@ needs a reason in its pull request.
 
 **R1. One element, one action.** Everything that can be tapped does one thing, and it
 is clear which. A closed stop: tapping it opens it; its circle marks it done. Going
-there (Map, Directions, TheFork) and changing it (Edit, Skip, Alternative) live in the
-opened stop.
+there (Map, Directions, TheFork) lives in the opened stop; changing it (Edit, Skip,
+Alternative) and what is known of it, in its ⋯ (SM7).
 
 **R2. Little on screen; actions grow only by opening.** A closed stop shows its time,
-name, place, one signal and its circle. Opened, actions sit in **zones by meaning,
-never mixed**: "Go" (leaves the app, ↗) above, "Change" (stays in the app) below a
-line, quieter. At most four per zone.
+name, place, one signal and its circle. Opened: "Go" (leaves the app, ↗), and one ⋯
+under the circle for the rest (SM7): no row of words to change it.
 
 **R3. One main action per screen, and it depends on the moment.** One filled element in
 the accent colour. On a day, adding is the last row of the list ("+ Add a stop ·
@@ -172,7 +171,7 @@ order, error. The accent belongs to none of the palettes.
   (rising, morning, high, afternoon, setting), then the moon (evening, night). One
   family, in ink. From sunset on, the sign takes the place of the moon after sunset:
   never both.
-- **T4** For order and for now, a part counts from its start (`js/parts.js`): sunrise and
+- **T4** For order and for now, a part counts from its start (`js/program/parts.js`): sunrise and
   sunset from the real sun, the others from fixed hours around them.
 - **T5** All day is no time: the stop goes at the top of the day, before the timed ones.
 
@@ -219,20 +218,36 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
 On a shared trip, each person decides what the others see of their own choices (P1–P6).
 
 - **G1** Two boxes per trip, in the trip's sheet under its rows, on a trip shared with
-  others: "Where I go" and "Ticks for everyone". Unticked to start. Never a question at
-  each choice or tick.
+  others: "Receive from the group" (ticked to start, T5) and "Where I go" (unticked).
+  Never a question at each choice or tick.
 - **G2** Where I go: the options and plans I chose only for me are seen by the trip's
   people: under each option "ugo is going" (one line, no circles: said once), their
   circles on each plan; mine says "You and ugo"; following the group, a line says who goes
   elsewhere.
-- **G3** Ticks for everyone: a stop ticked or skipped is so for whoever ticked the box
-  too, with who made it under it (said to a screen reader). Who did not keeps their own.
+- **G3** Done with the group: ✓✓ on every phone that receives the group, who made it
+  under the stop's name (said to a screen reader); a tick of mine stays mine (T1–T5).
 - **G4** Seen by the trip's people only: never a linked chat, a published page, a file.
-- **G5** Unticked or off the trip: my choices leave at once; ticks made for everyone stay
-  the group's.
+- **G5** Unticked or off the trip: my choices leave at once; what was done with the group
+  stays the group's.
 - **G6** Without an account, nothing of this.
 - **G7** Many people: three circles (a plan), then "+N"; two names, then "+N"; every name
   said, and all of them in an option's line.
+- **T1** One tick, ✓: done by me. A tap on an empty circle ticks it at once, on any trip;
+  seen by nobody else.
+- **T2** Two ticks, ✓✓ (a pill): done with the group. Under the stop's name who made it,
+  when not me; "Done with the group, by ugo" to a screen reader.
+- **T3** On a trip shared with others that I may change (a lock leaves ticks), a tap on a
+  ticked circle opens the small menu (SM1–SM6): on ✓, "Done with the group" · "Not
+  done"; on ✓✓, "Not done by me" · "Not done by the group". Under each line for the
+  group, who it reaches (G7); at its right, the mark it leaves. A trip of mine only: a tap
+  on ✓ takes it back, as before.
+- **T4** "Not done by me": my circle empties, the group keeps it for the others, and it
+  does not come back by itself. "Not done by the group": gone for everyone, my ✓ stays;
+  said with Undo. The group's mark comes into my circle once; taken back by the group,
+  it goes from my circle only when it was the group's that ticked it.
+- **T5** Receive from the group, mine to decide: off, the others' ✓✓ do not reach my
+  phone (and an alternative chosen for everyone leaves mine where it was); on again, what
+  the group did meanwhile comes.
 
 ## Read only
 
@@ -277,7 +292,7 @@ moment (a message that passes, with Undo when there is one).
 
 ## The weather
 
-A signal like the others (W1–W5), from MET Norway through Tascavia's service (`js/weather.js`).
+A signal like the others (W1–W5), from MET Norway through Tascavia's service (`js/trip/weather.js`).
 
 - **WX1** The day's head says the day's weather next to sunrise and sunset: the sign of the
   worst sky from 8:00 to 20:00 and the lowest and highest temperature, in °C ("14–19°");
@@ -302,7 +317,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 - **S1** One field, the whole trip: a stop's name, its local name, description,
   address, label and group, the plan, the city and title of its day; a day's notes by
-  their own words. On the phone, offline (`js/search.js`, no DOM).
+  their own words. On the phone, offline (`js/trip/search.js`, no DOM).
 - **S2** Letters without accents or case; every word typed must be found.
 - **S3** A result is the stop's sign (its number in its kind's colour), its day and time,
   its name; the word found is marked, and where it was found when not in the name.
@@ -399,7 +414,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 ## A stop's form
 
-Adding a stop and changing one: the same sheet (`js/editor.js`).
+Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 
 - **ST1** What, found: one field for a name, an address or a link. A link or coordinates
   pasted are read at once; a name is searched with Search or Enter, never while typing
@@ -420,7 +435,7 @@ Adding a stop and changing one: the same sheet (`js/editor.js`).
   2", "Add to a new day 5", "Save", "Move to day 3".
 - **ST5** Before a stop goes to a day, what to know, once, under When: closed that day,
   booked (for the day it leaves), the time taken there, a choice of the same name there
-  (`moveWarnings`, `js/edit.js`). Nothing blocks.
+  (`moveWarnings`, `js/trip/edit.js`). Nothing blocks.
 - **ST6** A new day is the next after the last, in its city, said in a line.
 - **ST7** Opened on a stop, the field shows its name; searching again changes name and
   position only through a place taken.
@@ -429,7 +444,7 @@ Adding a stop and changing one: the same sheet (`js/editor.js`).
 
 ## Moving days
 
-A day's programme moves whole (`js/edit.js`, `swapDays`, `moveDayStops`).
+A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
 
 - **MV1** "Move day" among the day's own actions, at its end, with Edit day. One sheet,
   two ways (a choice of two): swap with another day, or move its stops to another day.
@@ -449,7 +464,7 @@ A day's programme moves whole (`js/edit.js`, `swapDays`, `moveDayStops`).
 
 ## A day's form
 
-A day's own sheet (`openDayEditor`, `js/editor.js`), on the stop form's parts (ST3, ST4).
+A day's own sheet (`openDayEditor`, `js/screens/editor.js`), on the stop form's parts (ST3, ST4).
 
 - **DY1** What the day is about and its city first, always open. Under the city, the
   trip's cities as chips (two or more, five at most): one tap, one spelling, so a day
@@ -515,7 +530,7 @@ move only where a thing opens in place in the page, for 200 ms, one element; a s
 changes height while it moves: it takes its new shape at once and moves to it (a sheet's
 height moving stuttered on iPhones and on Android, 5.2.2). On a
 phone that draws few frames (an iPhone in Low Power Mode draws 30 a second; the app counts
-eight frames while something moves, `js/motion.js`), motions are **light**: what opens in
+eight frames while something moves, `js/ui/motion.js`), motions are **light**: what opens in
 place only fades in, a page, a sheet and a message only fade; the map's drawer
 still follows the finger and glides: while it moves, nothing is laid out (TM11). Nothing to set: back at 60 frames, motions are full again.
 
@@ -599,7 +614,7 @@ they are, above all when the app opens.
 
 ## Costs, your AI, devices
 
-Info's costs (`costsSection`) and the account's sheets (`js/account.js`).
+Info's costs (`costsSection`) and the account's sheets (`js/screens/account.js`).
 
 - **CO1** Closed, the costs say the real total: "…" while the rates are on their way, never a
   sum short of them ("≈ $0").
@@ -614,12 +629,12 @@ Info's costs (`costsSection`) and the account's sheets (`js/account.js`).
 - **DV1** Passkeys and devices as three rows with their value (passkeys, recovery codes
   left, devices signed in), opened in place; actions as text buttons, red when they cannot
   be undone, always asked.
-- A sheet opens and closes its rows itself (`js/sheet.js`): one open at a time.
+- A sheet opens and closes its rows itself (`js/ui/sheet.js`): one open at a time.
 
 ## A phone by code
 
 A phone joins an account with a code it shows, approved on a device already signed in
-(`openSignInHere`, `openLinkPhone`, `openApprove` in `js/account.js`; the service's
+(`openSignInHere`, `openLinkPhone`, `openApprove` in `js/screens/account.js`; the service's
 `src/core/links.ts`): how to add any phone, and how the app moves to a new address.
 
 - **LK1** The new phone shows the code, the signed-in device approves it: never the other
@@ -645,7 +660,7 @@ A phone joins an account with a code it shows, approved on a device already sign
 ## Sheets
 
 A sheet comes up over the page for what is done apart: a form, the history, finding
-positions, sharing, the account. One for all (`js/sheet.js`).
+positions, sharing, the account. One for all (`js/ui/sheet.js`).
 
 - **SH1** One shape: from the bottom on a phone, in the middle on a wide screen; the
   title and × at the top (× says Cancel on a form), the actions at the bottom. A tap
@@ -668,6 +683,52 @@ positions, sharing, the account. One for all (`js/sheet.js`).
 - **SH7** A sheet opened from a row of another (a trip's sheet: Share, History, Lock,
   Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
   from, drawn again with what changed; done (saved, made, sent), it does not.
+
+## The small menu
+
+A small menu opens by what was tapped, for a choice with two or three ways to take it
+(for me or for the group, done or not): no sheet over the page for that. One for all
+(`js/ui/menu.js`), seen in its states in `tools/gallery/`.
+
+- **SM1** By what opened it: under it, its right edge with it; above it when there is no
+  room under it. Always inside the screen, 8 px from its edges; it floats, never cut by
+  what scrolls.
+- **SM2** At most 232 px wide, at least 160: on a phone it never covers the day.
+- **SM3** On top, the name of what it is about (a stop, an option, a plan), muted, in two
+  lines at most: a longer one ends with "…".
+- **SM4** A line is what it does in a few words, on one line; under it, small, who it
+  reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○).
+- **SM5** A line picked closes it and is done (with Undo where it takes something away);
+  a tap outside, Escape or a scroll of the page close it with nothing done.
+- **SM6** The focus goes to its first line and back to what opened it; arrows move
+  between lines; a screen reader hears a menu with its name.
+- **SM5′** The tap that closes it does only that: on what opened it, it does not open it
+  again; on the page, it presses nothing under the finger.
+- **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
+  apart); closed, nothing more. Its menu: Edit · Skip (on a trip shared with others that I
+  may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
+  Not skipped by the group, with Undo) · Add an alternative · About this stop. Read only:
+  About only.
+- **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
+  closes it: added and last changed (who, when, what), done or skipped (by me, or with
+  the group: who, when), where its position came from, its cost, and on a shared trip who
+  it is shared with: a list that opens, scrolling inside itself when long. A line with
+  nothing known is not there.
+- **SM9** The day's ⋯ at the right of its title: Edit the day · Move the day · Descriptions
+  in full (short) · About this day. The row of these at the end of the day went; its room
+  stays, empty.
+- **SM10** About this day, the same dialog: its stops, done and skipped; done together;
+  the alternatives and the option each goes to; who goes elsewhere; the weather (who made
+  the forecast and when, when it reached the phone, the full forecast on yr.no) and the
+  daylight; created and last changed. Nothing about who the trip is with: it says it
+  elsewhere.
+- **T8** "Choose" on an alternative or a plan of a trip shared with others that I may
+  change: the small menu at its side, its name on top ("Lunch: Tasca B"), Only for me · For
+  the group (who it reaches under it); a tap outside cancels. For the group: a new
+  version, said with Undo. A trip of mine only: chosen at once; read only or locked:
+  only for me at once.
+- **SM11** About has its own sign, a card with lines; ⓘ stays the trip's info and the
+  signals'. One sign, one meaning.
 
 ## Trips
 
@@ -699,7 +760,7 @@ Part of every component, checked where it can be.
   somewhere; lists are lists; headings in order (the page, the day, the stops);
   landmarks (`header`, `nav`, `main`).
 - **A2 Every control has a name** a screen reader says, in the interface's language:
-  its text, or `aria-label` from `js/i18n.js`. An icon alone always has one.
+  its text, or `aria-label` from `js/context/i18n.js`. An icon alone always has one.
 - **A3 States are said, not only shown**: `aria-pressed` (the circle, a view),
   `aria-expanded` with `aria-controls` (what opens in place), `aria-current` (the day),
   `aria-checked` (an option), `aria-disabled` with the reason a tap gives.

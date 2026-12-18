@@ -5,7 +5,7 @@
 //
 // Chat assistants read one page when given a link; they do not clone the repository. The
 // page, made by the build: what to do and what to hand over (the guide's steps), the
-// format in short (formatBrief in js/trip.js: every field, the same text the app copies),
+// format in short (formatBrief in js/trip/trip.js: every field, the same text the app copies),
 // the guide's advice (docs/creating-a-trip.md, without what only matters inside the
 // repository: between <!-- llms.txt: skip --> and <!-- llms.txt: end -->) with the format
 // of changes where it says how to update a trip, and a complete example, compact. The
@@ -15,8 +15,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./app-files.mjs";
-import { formatBrief } from "../../js/trip.js";
-import { changesBrief } from "../../js/changes.js";
+import { formatBrief } from "../../js/trip/trip.js";
+import { changesBrief } from "../../js/trip/changes.js";
 
 const read = (root, f) => readFileSync(join(root, f), "utf8").trim();
 

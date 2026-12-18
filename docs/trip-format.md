@@ -16,7 +16,7 @@ out by the app from the content. How to write a *good* trip is in
   https://tascavia.com/trip.schema.json).
 
 The checker, the schema and the app are all made from one table in
-[`js/trip.js`](../js/trip.js) (`FIELDS`): what passes the checker loads in the app.
+[`js/trip/trip.js`](../js/trip/trip.js) (`FIELDS`): what passes the checker loads in the app.
 <!-- llms.txt: end -->
 
 ## Smallest valid file
@@ -351,7 +351,7 @@ which one and why, and changes nothing. The result is checked like any trip file
 phone since the outline was copied, the app applies the changes to that version and
 joins the result with what changed after, as it does with two files; without `from`,
 or with a version the phone does not have, they apply to the trip as it is.
-<!-- llms.txt: skip -->The rules are in [`js/changes.js`](../js/changes.js).<!-- llms.txt: end -->
+<!-- llms.txt: skip -->The rules are in [`js/trip/changes.js`](../js/trip/changes.js).<!-- llms.txt: end -->
 
 <!-- llms.txt: skip -->
 ## The old format

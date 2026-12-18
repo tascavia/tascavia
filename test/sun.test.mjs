@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sunTimes, daylight } from "../js/sun.js";
-import { partsOfDay, clockMinutes } from "../js/parts.js";
+import { sunTimes, daylight } from "../js/context/sun.js";
+import { partsOfDay, clockMinutes } from "../js/program/parts.js";
 
 const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const near = (actual, expected, label) => {

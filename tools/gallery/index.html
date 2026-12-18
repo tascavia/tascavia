@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tascavia: the gallery of components</title>
+<!-- The UI framework's components in each of their states, with the app's own styles:
+     looked at by a person, measured by the tests (tools/e2e.mjs, tools/webkit.mjs). -->
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/app.css">
+<style>
+  body{margin:0;padding:16px 16px 40vh;background:var(--bg);color:var(--ink);font:400 1rem/1.5 var(--f-body)}
+  section{margin:0 0 28px}
+  h1{font:700 1.4rem var(--f-display);margin:0 0 12px}
+  h2{font:600 .8rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .row{display:flex;justify-content:flex-end;gap:8px}
+  .bottom{position:fixed;right:16px;bottom:16px}
+</style>
+</head>
+<body>
+<h1>Components</h1>
+<section><h2>Small menu</h2>
+  <div class="row"><button type="button" class="btn small primary" data-demo="short">Choose</button></div>
+  <div class="row"><button type="button" class="btn small primary" data-demo="long">Choose</button></div>
+  <div class="row"><button type="button" class="btn small primary" data-demo="italian">Scegli</button></div>
+</section>
+<button type="button" class="btn small primary bottom" data-demo="bottom">Choose</button>
+<script type="module" src="gallery.js"></script>
+</body>
+</html>

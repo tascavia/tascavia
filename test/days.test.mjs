@@ -1,10 +1,10 @@
-// Moving days (js/edit.js, design/README.md MV1–MV6): two days swapped, a day's stops
+// Moving days (js/trip/edit.js, design/README.md MV1–MV6): two days swapped, a day's stops
 // joined to another; what follows them; what to know first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { swapDays, moveDayStops, moveWarnings } from "../js/edit.js";
-import { moveMarks } from "../js/trips.js";
-import { validateTrip } from "../js/trip.js";
+import { swapDays, moveDayStops, moveWarnings } from "../js/trip/edit.js";
+import { moveMarks } from "../js/trip/trips.js";
+import { validateTrip } from "../js/trip/trip.js";
 
 const trip = () => ({format: "travel-in-my-pocket/2", title: "T", days: [
   {date: "2027-05-14", city: "Lisboa", title: "Baixa", stay: {name: "Casa"}, notes: ["Card"], stops: [{id: "a", title: "Castle", time: "12:30", booking: "booked"}, {id: "b", title: "Bar", time: "18:00"}]},

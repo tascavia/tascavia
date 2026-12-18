@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { publishable, sensitiveIn, dateShift, MASK, moveDates, asBase } from "../js/publish.js";
-import { validateTrip } from "../js/trip.js";
+import { publishable, sensitiveIn, dateShift, MASK, moveDates, asBase } from "../js/trip/publish.js";
+import { validateTrip } from "../js/trip/trip.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 

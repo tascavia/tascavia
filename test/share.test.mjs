@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creationOptions, requestOptions, credentialJSON, hasService, chatRequestId, chatAddress, onThisComputer } from "../js/share.js";
+import { creationOptions, requestOptions, credentialJSON, hasService, chatRequestId, chatAddress, onThisComputer } from "../js/context/share.js";
 
 const b64 = s => Buffer.from(s).toString("base64url");
 
@@ -26,7 +26,7 @@ test("passkey options from the service become what the browser takes, and back",
 });
 
 test("without a service address, the account part is not there", () => {
-  assert.equal(hasService(), false, "js/config.js is empty while developing");
+  assert.equal(hasService(), false, "js/context/config.js is empty while developing");
 });
 
 test("a chat app's request: its id from the address, and only its own kinds of address back", () => {
@@ -39,7 +39,7 @@ test("a chat app's request: its id from the address, and only its own kinds of a
 });
 
 test("a device in a few words, from what its browser says", async () => {
-  const { deviceName } = await import("../js/account.js");
+  const { deviceName } = await import("../js/screens/account.js");
   const ua = {
     "iPhone · Safari": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
     "iPhone · Chrome": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1",

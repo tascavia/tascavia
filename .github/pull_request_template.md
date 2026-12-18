@@ -19,5 +19,5 @@
 - [ ] `npm run check`, `npm test` and `npm run e2e` pass
 - [ ] No real trip data and no API keys in the changes
 - [ ] If the trip format changed: validator, tests, `docs/trip-format.md` and the skill are updated
-- [ ] If interface texts changed: every language in `js/i18n.js` is updated
+- [ ] If interface texts changed: every language in `js/context/i18n.js` is updated
 - [ ] If files were added or removed: `node tools/check-precache.mjs --fix` was run

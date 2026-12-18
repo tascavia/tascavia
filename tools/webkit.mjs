@@ -94,10 +94,32 @@ try{
     {title: "Lunch at the restaurant with the longest name of the whole old town", choice: "Lunch", chosen: true, lat: 38.711, lng: -9.136},
     {title: "Lunch at the market hall by the river, upstairs, with the view on the bridge", choice: "Lunch", lat: 38.707, lng: -9.146},
     {title: "Lunch in the garden of the museum of the azulejos, if the weather holds", choice: "Lunch", lat: 38.724, lng: -9.113});
+  // The gallery first: the small menu in Safari's engine (SM1–SM6).
+  await wd("POST", `/session/${sid}/url`, {url: app + "tools/gallery/"});
+  await until("the gallery", `window.gallery`);
+  await check("the small menu in Safari's engine: inside the screen, at most 232 px, above near the bottom, its name in two lines at most, Escape closes it (SM1–SM6)", async () => {
+    for(const name of ["long", "italian", "bottom"]){
+      const o = await run(`gallery.menu("${name}"); await new Promise(r => setTimeout(r, 300));
+        const m = document.querySelector(".smenu"), a = document.querySelector('[data-demo="${name}"]'), r = m.getBoundingClientRect(), ar = a.getBoundingClientRect(), cur = m.querySelector(".cur");
+        const lh = parseFloat(getComputedStyle(cur).lineHeight);
+        const v = {w: m.offsetWidth, inside: r.left >= 8 && r.right <= innerWidth - 8 && r.top >= 8 && r.bottom <= innerHeight - 8, side: ${name === "bottom"} ? r.bottom <= ar.top : r.top >= ar.bottom,
+          lines: Math.round((cur.getBoundingClientRect().height - parseFloat(getComputedStyle(cur).paddingTop)) / lh)};
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
+        v.closed = !document.querySelector(".smenu"); return v;`);
+      ok(o.w >= 160 && o.w <= 232 && o.inside && o.side && o.lines <= 2 && o.closed, `${name}: ${JSON.stringify(o)}`);
+    }
+    // The tap that closes it does only that: on what opened it, it does not open it again.
+    const again = await run(`const el = document.querySelector('[data-demo="short"]'); gallery.menu("short"); await new Promise(r => setTimeout(r, 300));
+      el.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); el.dispatchEvent(new PointerEvent("pointerup", {bubbles: true})); el.click(); await new Promise(r => setTimeout(r, 100));
+      const open = !!document.querySelector(".smenu"); document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); return open;`);
+    ok(again === false, "closed by a tap on what opened it, not opened again");
+  });
+  await wd("POST", `/session/${sid}/url`, {url: app});
+
   // Pasted, as from a chat: WebKitGTK cannot be handed a file the way Chrome is.
   await until("the app", `document.querySelector('[data-act="demo"]')`);
   await check("draw (the UI framework) in Safari's engine: the same elements kept, a field typed in left alone, the focus and its caret kept when a field moves", async () => {
-    const out = await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
+    const out = await run(`const {draw} = await import("./js/ui/draw.js"), box = document.createElement("div"); document.body.append(box);
       draw(box, '<p>one</p><input data-key="a" id="ka"><input data-key="b" id="kb" value="v">');
       const p = box.querySelector("p"), kb = box.querySelector("#kb"); kb.focus(); kb.value = "abcdef"; kb.setSelectionRange(2, 4);
       draw(box, '<p>two</p><input data-key="b" id="kb" value="w"><input data-key="a" id="ka">');
@@ -109,12 +131,12 @@ try{
 
   await check("welcome: the headline on one line, in English and in Italian (WL1)", async () => {
     for(const lang of ["en", "it"]){
-      const fits = await run(`const {setLang, t} = await import(new URL("js/i18n.js", location.href)); setLang(${JSON.stringify(lang)});
+      const fits = await run(`const {setLang, t} = await import(new URL("js/context/i18n.js", location.href)); setLang(${JSON.stringify(lang)});
         const h = document.querySelector(".welcome .say h1"); h.textContent = t("welcomeHead"); window.dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 100));
         return [h.scrollWidth, h.clientWidth];`);
       ok(fits[0] <= fits[1], `${lang}: the headline is ${fits[0]}px in ${fits[1]}`);
     }
-    await run(`const {setLang} = await import(new URL("js/i18n.js", location.href)); setLang("en");`);
+    await run(`const {setLang} = await import(new URL("js/context/i18n.js", location.href)); setLang("en");`);
   });
   await run(`document.querySelector('[data-act="demo"]').click();`);
   await until("the example trip", `document.querySelector(".stop")`);
@@ -215,7 +237,7 @@ try{
   await check("a stop's, a day's and an expense's form: the buttons at the bottom of the sheet, as wide as the screen at most (ST4, DY4, EX4)", async () => {
     const open = {
       stop: `location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-add-stop]").click();`,
-      day: `location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-day-edit]").click();`,
+      day: `location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); const m = document.querySelector("[data-day-more]"); m.click(); await new Promise(r => setTimeout(r, 120)); document.querySelector('.smenu [data-id="edit-day"]').click();`,
       expense: `location.hash = "#info"; await new Promise(r => setTimeout(r, 300)); const c = document.querySelector("[data-costs]"); if(!c.open) c.querySelector("summary").click(); await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-expense-add]").click();`
     };
     for(const [form, js] of Object.entries(open)){
@@ -233,7 +255,7 @@ try{
   });
 
   await check("a sheet's row opened and closed: its buttons still at the bottom of the screen meanwhile, the sheet never shorter (TM6)", async () => {
-    await run(`document.querySelector("[data-day-edit]").click(); await new Promise(r => setTimeout(r, 400));`);
+    await run(`const m = document.querySelector("[data-day-more]"); m.click(); await new Promise(r => setTimeout(r, 120)); document.querySelector('.smenu [data-id="edit-day"]').click(); await new Promise(r => setTimeout(r, 400));`);
     for(const way of ["opened", "closed"]){
       // Halfway through the motion, held there. Closed, nothing moves: an open sheet never
       // gets shorter.
@@ -256,18 +278,18 @@ try{
       ok(out.right <= await run(`return innerWidth;`) + 1 && out.inner <= 1 && out.page <= 1, `${name}: ${JSON.stringify(out)}`);
       await run(`[...document.querySelectorAll("dialog.sheet[open]")].pop().close(); await new Promise(r => setTimeout(r, 100));`);
     };
-    await run(`const m = await import("./js/account.js"); m.openSignInHere({onLink(){}, onRetry(){}, onRecover(){}});`);
+    await run(`const m = await import("./js/screens/account.js"); m.openSignInHere({onLink(){}, onRetry(){}, onRecover(){}});`);
     await fits("no passkey here");
     // The service as it answers a new request: only for this sheet.
     await run(`window.realFetch = fetch; window.fetch = (u, o) => String(u).endsWith("/v1/auth/link") ? Promise.resolve(new Response(JSON.stringify({id: "l1", code: "WMWM-WMWM", secret: "s", expires: new Date(Date.now() + 6e5).toISOString()}), {headers: {"Content-Type": "application/json"}})) : realFetch(u, o);
-      const m = await import("./js/account.js"); m.openLinkPhone({onDone(){}});`);
+      const m = await import("./js/screens/account.js"); m.openLinkPhone({onDone(){}});`);
     await until("the code", `document.querySelector("dialog.sheet[open] .lcode")`);
     const code = await run(`const c = document.querySelector("dialog.sheet[open] .lcode"), r = document.createRange(); r.selectNodeContents(c);
       return {over: c.scrollWidth - c.clientWidth, lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size};`);
     ok(code.over <= 1 && code.lines === 1, `the code: ${JSON.stringify(code)}`);
     await run(`window.fetch = window.realFetch;`);
     await fits("the code");
-    await run(`const m = await import("./js/account.js"); m.openApprove({toast(){}});`);
+    await run(`const m = await import("./js/screens/account.js"); m.openApprove({toast(){}});`);
     const size = await run(`return parseFloat(getComputedStyle(document.getElementById("approve-code")).fontSize);`);
     ok(size >= 16, `the code's field is ${size}px: Safari zooms into less than 16`);
     await fits("approve a phone");

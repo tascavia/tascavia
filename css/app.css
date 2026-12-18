@@ -16,13 +16,13 @@ a{color:var(--link)}
 button{font:inherit}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:6px}
 /* Taps: no grey box from the browser (it ignores the button's round shape), no ring
-   around what the app focuses again after a tap (js/app.js sets data-input), no text
+   around what the app focuses again after a tap (js/screens/app.js sets data-input), no text
    selected on a button. A button pressed gives way a little instead. */
 html{-webkit-tap-highlight-color:transparent}
 :root[data-input="pointer"] :is(button,a,summary,[role="button"],[tabindex]):focus-visible{outline:none}
 button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
-:is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.menu button,#toast .act):active{transform:scale(.96)}
-:is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.menu button,#toast .act){transition:transform .1s,background-color .15s,color .15s}
+:is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act):active{transform:scale(.96)}
+:is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:transform .1s,background-color .15s,color .15s}
 :is(.tap,.costbtn,.tbtn,.maplink,.costs > summary):active{opacity:.6}
 .gutter{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
@@ -44,7 +44,7 @@ button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
    the keyboard all the same, and an always visible bar was only in the way. */
 html,*{scrollbar-width:none}
 ::-webkit-scrollbar{display:none;width:0;height:0}
-/* Android: the page scrolls inside <body> (js/theme.js), so no bar of the page shows. */
+/* Android: the page scrolls inside <body> (js/ui/theme.js), so no bar of the page shows. */
 html.own-scroll{height:100%;overflow:hidden}
 html.own-scroll body{height:100%;overflow-x:hidden;overflow-y:auto;scroll-padding-top:env(safe-area-inset-top,0px)}
 html.own-scroll:has(dialog[open]) body{overflow:hidden}
@@ -101,11 +101,6 @@ h1{font:700 1.4rem/1.25 var(--f-display);margin:0;text-wrap:balance}
 .more{width:30px;height:30px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
 .more svg{width:16px;height:16px}
 .more[aria-expanded="true"]{background:var(--line);color:var(--ink)}
-.menu{position:absolute;top:72px;right:0;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);display:grid;min-width:160px;padding:4px}
-.menu.up{top:auto;bottom:72px}
-.menu[hidden]{display:none}
-.menu button{border:0;background:none;color:var(--ink);font:500 .92rem var(--f-body);text-align:left;padding:11px 12px;border-radius:8px;cursor:pointer;min-height:44px}
-.menu button:focus-visible{background:var(--bg)}
 .tag.off{background:var(--line);color:var(--muted)}
 .tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .iconbtn{flex:none;margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -212,9 +207,9 @@ span.costbtn{cursor:auto}
    Google's close button white on white. */
 .gm-style .gm-style-iw-c,.gm-style .gm-style-iw-tc{color-scheme:light}
 .pin.gone{border-style:dashed;color:#5b636b;background:rgba(255,255,255,.9);box-shadow:none}
-/* a pin with the icon of its kind of place (js/livemap.js, pinNode) */
+/* a pin with the icon of its kind of place (js/screens/livemap.js, pinNode) */
 .pin.typed{display:inline-flex;align-items:center;gap:3px;padding:4px 7px 4px 5px}
-/* pins filled with the colour of their kind and part of the day (js/geo.js, painter) */
+/* pins filled with the colour of their kind and part of the day (js/trip/geo.js, painter) */
 .pin.painted{background:var(--pf);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 .pin.painted.typed svg,.pin.painted.gone.typed svg{color:#fff}
 .pin.painted.gone{opacity:.55;border-style:dashed;color:#fff;background:var(--pf)}
@@ -516,7 +511,7 @@ button.crow{cursor:pointer}
 
 @media (max-width:380px){ .sheet .field.two{grid-template-columns:1fr} }
 
-/* a question with buttons (js/ask.js) */
+/* a question with buttons (js/ui/ask.js) */
 .ask{border:0;padding:20px;background:var(--surface);color:var(--ink);border-radius:16px;width:min(420px,calc(100vw - 32px));box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .ask::backdrop{background:rgba(10,12,14,.5)}
 .ask h2{font:700 1.15rem/1.25 var(--f-display);margin:0 0 8px}
@@ -529,7 +524,7 @@ button.crow{cursor:pointer}
 .ask-actions .btn{flex:1 1 auto}
 .ask .btn.danger{background:var(--err);border-color:var(--err);color:var(--surface)}
 
-/* the history of a trip (js/history.js) */
+/* the history of a trip (js/screens/history.js) */
 .versions{list-style:none;margin:0;padding:0;display:grid}
 .versions > li{border-top:1px solid var(--line)}
 .versions summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:2px;align-items:baseline;padding:10px 0}
@@ -674,18 +669,17 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
   .neighbors a:hover{color:var(--ink)}
   .maplink:hover{text-decoration:underline}
   .more:hover{background:var(--line);color:var(--ink)}
-  .menu button:hover{background:var(--bg)}
   #toast .x:hover{opacity:1}
 }
 
 @media (max-width:380px){ .stop{grid-template-columns:3.4rem 1fr auto;gap:10px;padding-left:12px} .rows > div{grid-template-columns:1fr} }
-@media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.menu button,#toast .act){transition:none} .costs > summary .chev,.chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
+@media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .costs > summary .chev,.chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
 
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
 main.gutter{gap:var(--sp-4)}
 /* A small sign, a finger's area: 44 points around it (A5). */
-:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch){position:relative}
-:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
+:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at){position:relative}
+:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
 
 /* The heading: the day, its title, its city written as the name of a line. */
 .dayhead{display:grid;gap:var(--sp-2);padding:var(--sp-2) var(--sp-1) 0}
@@ -771,6 +765,9 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 /* Done: a full tick in ink, not green (green means "in order"). Skipped: a dash. */
 .stop.done .tick{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .stop.skipped .tick{color:var(--muted)}
+/* Done with the group (T2): two ticks inside the same circle, in the column of the others. */
+.stop .tick.two{display:flex;align-items:center;justify-content:center}
+.stop .tick.two svg{flex:none;width:17px;height:12px}
 /* Today: the next stop, lifted; the ones done, in one line (R14). */
 .stops .next{border-color:transparent;box-shadow:0 0 0 2px var(--accent);box-shadow:0 0 0 2px var(--accent),0 8px 20px -12px color-mix(in srgb,var(--ink) 35%,transparent)}
 .stop.compact{align-items:center;padding-block:var(--sp-3)}
@@ -787,10 +784,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
 .go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .go a + a{border-left:1px solid var(--line)}
-.chg{display:flex;flex-wrap:wrap;gap:0 var(--sp-5);border-top:1px solid var(--line)}
-.chg button{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--touch);padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-m) var(--f-body);cursor:pointer}
-.chg svg{width:14px;height:14px}
-.chg button[aria-pressed="true"]{color:var(--ink)}
 
 /* A group of alternatives: one card. Chosen: the option and "+N"; opened or with no
    choice yet: its options as a choice, on the line (R15). */
@@ -864,8 +857,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .addrow{display:flex;gap:var(--sp-3)}
 .addrow button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--touch);padding:0 var(--sp-3);border:1.5px dashed var(--line-strong);border-radius:var(--r-m);background:none;color:var(--muted);font:600 var(--fs-m) var(--f-body);cursor:pointer}
 .addrow svg{width:16px;height:16px;flex:none}
-.dayfoot{margin-top:var(--sp-2)}
-.stops.today ~ .dayfoot{margin-bottom:var(--sp-7)}
 
 /* The next stop's bar (V3): one thing floating, within reach of a thumb. */
 .nextbar{position:fixed;left:max(var(--sp-4),env(safe-area-inset-left,0px));right:max(var(--sp-4),env(safe-area-inset-right,0px));bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));z-index:15;max-width:608px;margin:0 auto;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-l);background:var(--ink);color:var(--bg);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--ink) 60%,transparent)}
@@ -1041,10 +1032,57 @@ html{touch-action:pan-x pan-y}
 .sheet[open]::backdrop,.ask[open]::backdrop{animation:fade var(--dur-enter) var(--ease)}
 .ask[open]{animation:pop-in var(--dur-state) var(--ease)}
 #toast:popover-open{animation:toast-in var(--dur-enter) var(--ease)}
-/* Light (a phone drawing few frames, js/motion.js): sheets and messages only fade in. */
+/* Light (a phone drawing few frames, js/ui/motion.js): sheets and messages only fade in. */
 .light .sheet[open],.light #toast:popover-open{animation:fade var(--dur-state) var(--ease)}
 
 /* For screen readers only: a title the page does not show. */
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Synced, and Sync, inside the account's box, under who it is. */
 .acct > .sync-line{flex:1 0 100%;margin-top:var(--sp-2);padding-top:var(--sp-3);border-top:1px solid var(--line)}
+
+/* The small menu (js/ui/menu.js; SM1–SM6): by what opened it, at most 232 px, its name in two
+   lines at most, a note under each line, a mark at its right. */
+.smenu{position:fixed;z-index:30;display:grid;width:max-content;min-width:160px;max-width:232px;padding:var(--sp-2);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 8px 24px rgba(0,0,0,.28);transform-origin:top right}
+.smenu.up{transform-origin:bottom right}
+.smenu .cur{margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4) 0;font:500 .78rem/1.35 var(--f-body);color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.smenu button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-4);border:0;background:none;color:var(--ink);font:500 .92rem var(--f-body);text-align:left;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-s);cursor:pointer;min-height:44px}
+.smenu button .l{min-width:0;display:flex;align-items:center;gap:var(--sp-3)}
+.smenu button .ic{display:grid;flex:none;color:var(--muted)}
+.smenu button .ic svg{width:16px;height:16px}
+.smenu button:has(.ic) small{margin-left:calc(16px + var(--sp-3))}
+.smenu button .mk{color:var(--muted);font-weight:600}
+.smenu button small{grid-column:1 / -1;font:400 .78rem var(--f-body);color:var(--muted);margin-top:var(--sp-1)}
+.smenu button:focus-visible{background:var(--bg);outline:none}
+@media (hover: hover){ .smenu button:hover{background:var(--bg)} }
+
+/* An opened stop's ⋯, under its circle, in its column (SM7); the day's, by its title (SM9). */
+.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5)}
+.more-at{width:32px;height:32px;flex:none;border:0;border-radius:var(--r-full);background:none;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
+.more-at svg{width:16px;height:16px}
+.more-at[aria-expanded="true"]{background:var(--line);color:var(--ink)}
+@media (hover: hover){ .more-at:hover{background:var(--line);color:var(--ink)} }
+.dayhead .h1row{display:flex;align-items:center;gap:var(--sp-3)}
+.dayhead .h1row h1{flex:1;min-width:0}
+.dayhead .h1row .more-at{margin-right:calc(-1 * var(--sp-2))}
+
+/* About this stop, this day (SM8, SM10): the dialog in the middle, to read. A list that
+   opens (the people) scrolls inside itself: the dialog never grows past the screen. */
+.ask.about{padding:var(--sp-6) var(--sp-6) var(--sp-5)}
+.ask.about h2{margin:0 var(--sp-7) var(--sp-1) 0;overflow-wrap:anywhere}
+.ask.about .sub{margin:0 0 var(--sp-4);font-size:.85rem}
+.ask.about .x{position:absolute;top:var(--sp-3);right:var(--sp-3);width:36px;height:36px;border:0;border-radius:var(--r-full);background:none;color:var(--muted);font-size:1.3rem;line-height:1;cursor:pointer}
+.ask.about .about-rows{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--sp-5);row-gap:var(--sp-3);font-size:.92rem}
+.ask.about .about-row{display:contents}
+.ask.about dt{color:var(--muted)}
+.ask.about dd{margin:0;overflow-wrap:anywhere}
+.ask.about dd a{color:var(--link, var(--accent));white-space:nowrap}
+.ask.about .wait{color:var(--muted)}
+.ask.about details summary{cursor:pointer;list-style:none}
+.ask.about details summary::-webkit-details-marker{display:none}
+.ask.about details summary::after{content:" ▾";color:var(--muted)}
+.ask.about details[open] summary::after{content:" ▴"}
+.ask.about .people{list-style:none;margin:var(--sp-2) 0 0;padding:0;max-height:min(40vh,240px);overflow:auto;overscroll-behavior:contain;display:grid;gap:var(--sp-2)}
+.ask.about .people li{display:flex;justify-content:space-between;gap:var(--sp-3)}
+.ask.about .people small{color:var(--muted)}
+.dayend{height:calc(var(--touch) + var(--sp-2))}
+.stops.today ~ .dayend{height:calc(var(--touch) + var(--sp-2) + var(--sp-7))}

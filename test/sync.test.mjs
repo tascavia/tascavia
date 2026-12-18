@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { syncTrip, syncPrivate, syncGroup, withGroup, pendingTicks, whereOf } from "../js/sync.js";
-import { mergePrivate, splitPrivate, withMarks } from "../js/private.js";
-import { prepare } from "../js/trips.js";
-import { commit, relation, commonBase, commitMerge } from "../js/version.js";
-import { mergeTrips } from "../js/merge.js";
-import { addStop } from "../js/edit.js";
-import { versionStore } from "../js/objects.js";
-import { memoryBackend } from "../js/store.js";
+import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, fromGroup, pendWith } from "../js/trip/sync.js";
+import { mergePrivate, splitPrivate, withMarks } from "../js/trip/private.js";
+import { prepare } from "../js/trip/trips.js";
+import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
+import { mergeTrips } from "../js/trip/merge.js";
+import { addStop } from "../js/trip/edit.js";
+import { versionStore } from "../js/context/objects.js";
+import { memoryBackend } from "../js/context/store.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -16,7 +16,7 @@ const D1 = "2027-05-14", D2 = "2027-05-15";
 const titles = (t, date) => t.days.find(d => d.date === date).stops.map(s => s.title);
 const withStop = (t, date, title, time = "12:00") => commit(addStop(t, {date}, {time, title}).trip, t);
 
-// The service, as js/share-api.js describes it, with the same rules as the real one:
+// The service, as js/context/share-api.js describes it, with the same rules as the real one:
 // a version made from the head moves it, two that changed separately are joined.
 function service(){
   const trips = new Map(), privs = new Map();
@@ -182,34 +182,71 @@ test("the set takes a copy of the marks: a tick after it is a change (4.3–4.6 
   assert.notDeepEqual(withMarks(set, state), set, "so the next save sees the new tick");
 });
 
-test("the group (G1–G7): ticks waiting for it, its ticks become mine, my choices sent only when shown and changed", async () => {
-  // What changed since the set, added to what still waits; nothing changed: nothing.
-  assert.deepEqual(pendingTicks({done: {a: 1}}, {done: {b: 1}, skipped: {c: 1}}, {done: {z: true}}), {done: {z: true, a: false, b: true}, skipped: {c: true}});
-  assert.equal(pendingTicks({done: {a: 1}}, {done: {a: 1}, skipped: {}}, null), null);
-  // Joined: the group's ticks are the day's; not joined: mine stay.
+test("a circle (T1, T2, T4, T5): mine ✓, the group's ✓✓ only on a circle of mine, who made it said when not me", () => {
+  const g = {receive: true, marks: {done: {a: {by: "ugo", at: "1"}, b: {by: "fra", at: "2"}}, skipped: {}}};
+  const st = {done: {a: 1, b: 1, c: 1}, skipped: {}};
+  assert.deepEqual(tickOf("a", st, g, "fra"), {mark: "group", by: "ugo"});
+  assert.deepEqual(tickOf("b", st, g, "fra"), {mark: "group", by: null}, "mine with the group: no name");
+  assert.deepEqual(tickOf("c", st, g, "fra"), {mark: "me", by: null});
+  assert.deepEqual(tickOf("a", {done: {}, skipped: {}}, g, "fra"), {mark: "none", by: null}, "not done by me: empty, the group's stays for the others");
+  assert.deepEqual(tickOf("a", st, {...g, receive: false}, "fra"), {mark: "me", by: null}, "not receiving: theirs not shown");
+  assert.deepEqual(tickOf("b", st, {...g, receive: false}, "fra"), {mark: "group", by: null}, "mine shows anyway");
+  assert.deepEqual(tickOf("a", st, null, "fra"), {mark: "me", by: null});
+});
+
+test("the group's marks into mine, each once (T2, T4, T5): taken, given back, emptied by me, not receiving", () => {
+  const g = (done, receive = true) => ({receive, marks: {done, skipped: {}}});
+  // ugo's lunch: ticked on mine; the museum I ticked alone before ugo marked it.
+  let r = fromGroup({done: {museum: 1}, skipped: {lunch: 1}, chosen: {x: 1}}, g({lunch: {by: "ugo", at: "1"}, museum: {by: "ugo", at: "2"}}), null, "fra");
+  assert.deepEqual(r.marks, {done: {museum: 1, lunch: 1}, skipped: {}, chosen: {x: 1}}, "taken, the skip goes, the rest kept");
+  assert.deepEqual(r.seen.done, {lunch: {at: "1", took: true}, museum: {at: "2", took: false}});
+  // Seen again: nothing changes; "Not done by me" then stays empty.
+  const emptied = {...r.marks, done: {museum: 1}};
+  assert.deepEqual(fromGroup(emptied, g({lunch: {by: "ugo", at: "1"}, museum: {by: "ugo", at: "2"}}), r.seen, "fra").marks.done, {museum: 1});
+  // The group takes both back: the one it gave goes, the one I had stays.
+  const back = fromGroup(r.marks, g({}), r.seen, "fra");
+  assert.deepEqual([back.marks.done, back.seen.done], [{museum: 1}, {}]);
+  // Marked again later (a new time): taken again.
+  assert.deepEqual(fromGroup(emptied, g({lunch: {by: "ana", at: "9"}}), r.seen, "fra").marks.done, {museum: 1, lunch: 1});
+  // My own mark: never taken by itself (my circle is mine to say).
+  assert.deepEqual(fromGroup({done: {}, skipped: {}}, g({lunch: {by: "fra", at: "1"}}), null, "fra").marks.done, {});
+  // Not receiving: nothing taken, nothing seen; receiving again, all of it comes.
+  const off = fromGroup({done: {}, skipped: {}}, g({lunch: {by: "ugo", at: "1"}}, false), null, "fra");
+  assert.deepEqual([off.marks.done, off.seen], [{}, null]);
+  assert.deepEqual(fromGroup(off.marks, g({lunch: {by: "ugo", at: "1"}}), off.seen, "fra").marks.done, {lunch: 1});
+  // Skips the same way, a skip taking the place of a tick.
+  assert.deepEqual(fromGroup({done: {x: 1}, skipped: {}}, {receive: true, marks: {done: {}, skipped: {x: {by: "ugo", at: "3"}}}}, null, "fra").marks, {done: {}, skipped: {x: 1}});
+  assert.deepEqual(pendWith(pendWith(null, "done", "a", true), "skipped", "b", false), {done: {a: true}, skipped: {b: false}});
+});
+
+test("the group's sync (G1–G7, T4): what I did sent by who may change it, my choices once, ticks for everyone turned off", async () => {
   const rec = {priv: {expenses: [], marks: {done: {mine: 1}, chosen: {casa: 1}}}};
-  const g = {where: false, ticks: true, shown: [], marks: {done: {k: {by: "ugo", at: "t"}}, skipped: {}}};
-  assert.deepEqual(withGroup(rec, g).priv.marks, {done: {k: 1}, skipped: {}, chosen: {casa: 1}});
-  assert.deepEqual(withGroup(rec, {...g, ticks: false, marks: null}).priv, rec.priv);
   assert.deepEqual(whereOf(rec.priv), {chosen: {casa: 1}, plans: {}});
-  // A sync: waiting ticks sent first, my choices sent once, then not again.
   const calls = [];
-  let server = {where: true, ticks: true, shown: [{handle: "ugo", chosen: {}, plans: {}}], marks: {done: {}, skipped: {}}};
+  let server = {where: true, ticks: true, receive: true, shown: [{handle: "ugo", chosen: {}, plans: {}}], marks: {done: {}, skipped: {}}};
   const api = {
     getGroup: async () => { calls.push("get"); return server; },
     markGroup: async (id, done) => { calls.push("mark " + Object.keys(done)); return server = {...server, marks: {done: Object.fromEntries(Object.keys(done).map(k => [k, {by: "fra", at: "t"}])), skipped: {}}}; },
-    putGroup: async (id, where) => { calls.push("put " + Object.keys(where.chosen)); return server; }
+    putGroup: async (id, where, ticks, receive) => { calls.push(`put ${Object.keys(where.chosen)} ${ticks} ${receive}`); return server = {...server, ticks}; }
   };
-  const shared = {role: "read", visibility: "people"};
+  const shared = {role: "edit", visibility: "people"};
   let r = {...rec, share: {id: "t", groupPending: {done: {x: true}, skipped: {}}}};
-  r = await syncGroup(r, shared, api);
-  assert.deepEqual(calls, ["get", "mark x", "put casa"]);
-  assert.deepEqual([r.share.groupPending, Object.keys(r.priv.marks.done)], [null, ["x"]]);
+  r = await syncGroup(r, shared, api, "fra");
+  assert.deepEqual(calls, ["get", "mark x", "put casa false true"]);
+  assert.deepEqual([r.share.groupPending, Object.keys(r.priv.marks.done)], [null, ["mine"]], "my own mark: my circle says it already, not the sync");
   calls.length = 0;
-  assert.equal(await syncGroup(r, shared, api), r, "nothing new: the same record");
+  assert.equal(await syncGroup(r, shared, api, "fra"), r, "nothing new: the same record");
   assert.deepEqual(calls, ["get"]);
+  // Read only: what waits is not sent (the service would refuse it), and goes.
+  calls.length = 0;
+  const ro = await syncGroup({...r, share: {...r.share, groupPending: {done: {y: true}, skipped: {}}}}, {role: "read", visibility: "people"}, api, "fra");
+  assert.deepEqual([calls, ro.share.groupPending], [["get"], null]);
   // A trip of mine shared with nobody: nothing asked.
   calls.length = 0;
-  await syncGroup(r, {role: "owner", visibility: "private"}, api);
+  await syncGroup(r, {role: "owner", visibility: "private"}, api, "fra");
   assert.deepEqual(calls, []);
+  // Someone else's mark arrives: taken into mine, its time seen.
+  server = {...server, marks: {done: {z: {by: "ugo", at: "5"}}, skipped: {}}};
+  const z = await syncGroup(r, shared, api, "fra");
+  assert.deepEqual([Object.keys(z.priv.marks.done).sort(), z.share.groupSeen.done.z], [["mine", "z"], {at: "5", took: true}]);
 });

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../tools/lib/app-files.mjs";
 import { readTokens, values, tokensCss, contrast, TOKENS_CSS } from "../tools/lib/tokens.mjs";
-import { TYPE_COLORS } from "../js/mapsketch.js";
+import { TYPE_COLORS } from "../js/screens/mapsketch.js";
 
 const tokens = readTokens();
 const css = readFileSync(join(ROOT, "css", "app.css"), "utf8");

@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ensureVersion, commit, commitMerge, relation, commonBase, versionId, canonical, shortId } from "../js/version.js";
-import { mergeTrips } from "../js/merge.js";
-import { diffTrips, counts } from "../js/diff.js";
+import { ensureVersion, commit, commitMerge, relation, commonBase, versionId, canonical, shortId } from "../js/context/version.js";
+import { mergeTrips } from "../js/trip/merge.js";
+import { diffTrips, counts } from "../js/trip/diff.js";
 const merge = (base, ours, theirs) => { const trip = mergeTrips(base, ours, theirs); return {trip, report: counts(diffTrips(ours, trip))}; };
-import { ensureIds, addStop, updateStop, removeStop, insertIndex, clockMinutes, newId, dayAfter, addDay, updateDay, removeDay, addExpense, updateExpense, removeExpense } from "../js/edit.js";
-import { validateTrip } from "../js/trip.js";
-import { isStopId, oldStopId } from "../js/ids.js";
+import { ensureIds, addStop, updateStop, removeStop, insertIndex, clockMinutes, newId, dayAfter, addDay, updateDay, removeDay, addExpense, updateExpense, removeExpense } from "../js/trip/edit.js";
+import { validateTrip } from "../js/trip/trip.js";
+import { isStopId, oldStopId } from "../js/trip/ids.js";
 import { demo, ID } from "./demo.mjs";
 
 const stopsOf = (trip, date) => trip.days.find(d => d.date === date).stops;
@@ -258,15 +258,15 @@ test("stops without an id get one, and the old keys are reported so ticks can fo
 
 /* ---------- receiving files and editing, as the app does ---------- */
 
-import { prepare, saveEdit, inspect, apply, restore, moveMarks, fileName } from "../js/trips.js";
+import { prepare, saveEdit, inspect, apply, restore, moveMarks, fileName } from "../js/trip/trips.js";
 // What the app does on "Unisci", "Prendi" and so on: inspect, then apply the usual choice.
 async function receive(versions, local, incoming, choice){
   const x = await inspect(versions, local, incoming);
   const trip = await apply(versions, x, choice || {diverged: "merge", newer: "take"}[x.kind]);
   return {...x, trip, report: counts(diffTrips(local, trip))};
 }
-import { versionStore } from "../js/objects.js";
-import { memoryBackend } from "../js/store.js";
+import { versionStore } from "../js/context/objects.js";
+import { memoryBackend } from "../js/context/store.js";
 
 // The real version store, on the memory backend the app uses when storage is refused.
 const memoryStore = () => versionStore(memoryBackend());
@@ -424,9 +424,9 @@ test("the comparison names what changed besides the stops: which day, which of i
   assert.deepEqual(diffTrips(trip, trip).days, []);
 });
 
-import { separate, joinChanges } from "../js/trips.js";
-import { unrelated } from "../js/version.js";
-import { applyChanges, outline, CHANGES } from "../js/changes.js";
+import { separate, joinChanges } from "../js/trip/trips.js";
+import { unrelated } from "../js/context/version.js";
+import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 
 test("a file with the same id but no version in common is another trip, kept apart under a new id", async () => {
   const store = memoryStore();
@@ -574,7 +574,7 @@ test("random pairs of edits: the join is the same on both phones, valid, and nev
   assert.ok(n > 150);
 });
 
-import { historyText, keepHistory, olderVersions, isHistory, historyName } from "../js/trips.js";
+import { historyText, keepHistory, olderVersions, isHistory, historyName } from "../js/trip/trips.js";
 
 test("a file with its history: another phone gets every version before it; a version that is not what its id says, or of another trip, is left out", async () => {
   const phoneA = memoryStore(), phoneB = memoryStore();

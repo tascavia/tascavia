@@ -12,11 +12,11 @@
 // cookies, nothing about who asked. It follows links to Google only, and reads only
 // where they lead. Runs on Cloudflare Workers; see worker/README.md.
 //
-// It reuses the app's own code: js/gmaps.js reads Google Maps links, js/trip.js knows
+// It reuses the app's own code: js/trip/places/gmaps.js reads Google Maps links, js/trip/trip.js knows
 // the kinds of places. No dependencies.
 
-import { parseMapsInput } from "../js/gmaps.js";
-import { typeFrom } from "../js/trip.js";
+import { parseMapsInput } from "../js/trip/places/gmaps.js";
+import { typeFrom } from "../js/trip/trip.js";
 
 // Links it accepts: short ones to follow, full ones to read.
 const SHORT = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\/[\w-]+(\?[\w=&%.-]*)?$/i;

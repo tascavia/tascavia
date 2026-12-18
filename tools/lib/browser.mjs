@@ -15,7 +15,7 @@ import { ROOT } from "./app-files.mjs";
 const PHONE = {width: 375, height: 812, deviceScaleFactor: 2, mobile: true};
 const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png"};
 
-// share: the address of a sharing service, put in js/config.js and in the page's
+// share: the address of a sharing service, put in js/context/config.js and in the page's
 // Content-Security-Policy the way tools/build.mjs does it; "self" for `api`, a fake of
 // the service answering /v1/ on this very server: (method, path, body) → {status, body}.
 export function serve({share, api, moved = ""} = {}){
@@ -35,9 +35,9 @@ export function serve({share, api, moved = ""} = {}){
     if(!file.startsWith(ROOT) || /^(private|originale)([/\\]|$)/.test(path)){ res.writeHead(404).end(); return; }
     try{
       let data = await readFile(file);
-      if(address && path === "js/config.js") data = Buffer.from(data.toString("utf8").replace('export const SHARE_URL = "";', `export const SHARE_URL = ${JSON.stringify(address)};`));
+      if(address && path === "js/context/config.js") data = Buffer.from(data.toString("utf8").replace('export const SHARE_URL = "";', `export const SHARE_URL = ${JSON.stringify(address)};`));
       // The copy left at an old address (tools/build.mjs --moved-to).
-      if(moved && path === "js/config.js") data = Buffer.from(data.toString("utf8").replace('export const MOVED_TO = "";', `export const MOVED_TO = ${JSON.stringify(moved)};`));
+      if(moved && path === "js/context/config.js") data = Buffer.from(data.toString("utf8").replace('export const MOVED_TO = "";', `export const MOVED_TO = ${JSON.stringify(moved)};`));
       if(share && file.endsWith("index.html")) data = Buffer.from(data.toString("utf8").replace("connect-src 'self'", `connect-src 'self' ${share}`));
       res.writeHead(200, {"content-type": TYPES[extname(file)] || "application/octet-stream"}).end(data);
     }catch(e){
