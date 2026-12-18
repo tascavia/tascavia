@@ -10,9 +10,9 @@ import { stampSw } from "../tools/lib/app-files.mjs";
 
 const SOURCE = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const sum = s => createHash("sha256").update(s).digest("hex").slice(0, 16);
-const SITE = {"index.html": "<html>page</html>", "css/app.css": "body{color:red}", "js/app.js": "console.log(1)"};
-const FILES = ["./", "css/app.css", "js/app.js"];
-const SUMS = {"./": sum(SITE["index.html"]), "css/app.css": sum(SITE["css/app.css"]), "js/app.js": sum(SITE["js/app.js"])};
+const SITE = {"index.html": "<html>page</html>", "css/app.css": "body{color:red}", "js/screens/app.js": "console.log(1)"};
+const FILES = ["./", "css/app.css", "js/screens/app.js"];
+const SUMS = {"./": sum(SITE["index.html"]), "css/app.css": sum(SITE["css/app.css"]), "js/screens/app.js": sum(SITE["js/screens/app.js"])};
 
 // Installs the worker against a site whose answers `serve(url, n)` gives (n: how many times
 // that file was asked); returns what was kept, what was asked, or why it failed.

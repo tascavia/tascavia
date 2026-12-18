@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, fromGroup, pendWith } from "../js/sync.js";
-import { mergePrivate, splitPrivate, withMarks } from "../js/private.js";
-import { prepare } from "../js/trips.js";
-import { commit, relation, commonBase, commitMerge } from "../js/version.js";
-import { mergeTrips } from "../js/merge.js";
-import { addStop } from "../js/edit.js";
-import { versionStore } from "../js/objects.js";
-import { memoryBackend } from "../js/store.js";
+import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, fromGroup, pendWith } from "../js/trip/sync.js";
+import { mergePrivate, splitPrivate, withMarks } from "../js/trip/private.js";
+import { prepare } from "../js/trip/trips.js";
+import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
+import { mergeTrips } from "../js/trip/merge.js";
+import { addStop } from "../js/trip/edit.js";
+import { versionStore } from "../js/context/objects.js";
+import { memoryBackend } from "../js/context/store.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -16,7 +16,7 @@ const D1 = "2027-05-14", D2 = "2027-05-15";
 const titles = (t, date) => t.days.find(d => d.date === date).stops.map(s => s.title);
 const withStop = (t, date, title, time = "12:00") => commit(addStop(t, {date}, {time, title}).trip, t);
 
-// The service, as js/share-api.js describes it, with the same rules as the real one:
+// The service, as js/context/share-api.js describes it, with the same rules as the real one:
 // a version made from the head moves it, two that changed separately are joined.
 function service(){
   const trips = new Map(), privs = new Map();

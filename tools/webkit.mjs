@@ -119,7 +119,7 @@ try{
   // Pasted, as from a chat: WebKitGTK cannot be handed a file the way Chrome is.
   await until("the app", `document.querySelector('[data-act="demo"]')`);
   await check("draw (the UI framework) in Safari's engine: the same elements kept, a field typed in left alone, the focus and its caret kept when a field moves", async () => {
-    const out = await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
+    const out = await run(`const {draw} = await import("./js/ui/draw.js"), box = document.createElement("div"); document.body.append(box);
       draw(box, '<p>one</p><input data-key="a" id="ka"><input data-key="b" id="kb" value="v">');
       const p = box.querySelector("p"), kb = box.querySelector("#kb"); kb.focus(); kb.value = "abcdef"; kb.setSelectionRange(2, 4);
       draw(box, '<p>two</p><input data-key="b" id="kb" value="w"><input data-key="a" id="ka">');
@@ -131,12 +131,12 @@ try{
 
   await check("welcome: the headline on one line, in English and in Italian (WL1)", async () => {
     for(const lang of ["en", "it"]){
-      const fits = await run(`const {setLang, t} = await import(new URL("js/i18n.js", location.href)); setLang(${JSON.stringify(lang)});
+      const fits = await run(`const {setLang, t} = await import(new URL("js/context/i18n.js", location.href)); setLang(${JSON.stringify(lang)});
         const h = document.querySelector(".welcome .say h1"); h.textContent = t("welcomeHead"); window.dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 100));
         return [h.scrollWidth, h.clientWidth];`);
       ok(fits[0] <= fits[1], `${lang}: the headline is ${fits[0]}px in ${fits[1]}`);
     }
-    await run(`const {setLang} = await import(new URL("js/i18n.js", location.href)); setLang("en");`);
+    await run(`const {setLang} = await import(new URL("js/context/i18n.js", location.href)); setLang("en");`);
   });
   await run(`document.querySelector('[data-act="demo"]').click();`);
   await until("the example trip", `document.querySelector(".stop")`);
@@ -278,18 +278,18 @@ try{
       ok(out.right <= await run(`return innerWidth;`) + 1 && out.inner <= 1 && out.page <= 1, `${name}: ${JSON.stringify(out)}`);
       await run(`[...document.querySelectorAll("dialog.sheet[open]")].pop().close(); await new Promise(r => setTimeout(r, 100));`);
     };
-    await run(`const m = await import("./js/account.js"); m.openSignInHere({onLink(){}, onRetry(){}, onRecover(){}});`);
+    await run(`const m = await import("./js/screens/account.js"); m.openSignInHere({onLink(){}, onRetry(){}, onRecover(){}});`);
     await fits("no passkey here");
     // The service as it answers a new request: only for this sheet.
     await run(`window.realFetch = fetch; window.fetch = (u, o) => String(u).endsWith("/v1/auth/link") ? Promise.resolve(new Response(JSON.stringify({id: "l1", code: "WMWM-WMWM", secret: "s", expires: new Date(Date.now() + 6e5).toISOString()}), {headers: {"Content-Type": "application/json"}})) : realFetch(u, o);
-      const m = await import("./js/account.js"); m.openLinkPhone({onDone(){}});`);
+      const m = await import("./js/screens/account.js"); m.openLinkPhone({onDone(){}});`);
     await until("the code", `document.querySelector("dialog.sheet[open] .lcode")`);
     const code = await run(`const c = document.querySelector("dialog.sheet[open] .lcode"), r = document.createRange(); r.selectNodeContents(c);
       return {over: c.scrollWidth - c.clientWidth, lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size};`);
     ok(code.over <= 1 && code.lines === 1, `the code: ${JSON.stringify(code)}`);
     await run(`window.fetch = window.realFetch;`);
     await fits("the code");
-    await run(`const m = await import("./js/account.js"); m.openApprove({toast(){}});`);
+    await run(`const m = await import("./js/screens/account.js"); m.openApprove({toast(){}});`);
     const size = await run(`return parseFloat(getComputedStyle(document.getElementById("approve-code")).fontSize);`);
     ok(size >= 16, `the code's field is ${size}px: Safari zooms into less than 16`);
     await fits("approve a phone");

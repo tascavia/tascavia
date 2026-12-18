@@ -8,22 +8,22 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { withApp } from "./lib/browser.mjs";
-import { prepare, historyText } from "../js/trips.js";
-import { commit, relation, commonBase, commitMerge } from "../js/version.js";
-import { mergeTrips } from "../js/merge.js";
-import { addStop, addAlternative } from "../js/edit.js";
-import { placeOf } from "../js/weather.js";
-import { splitPrivate } from "../js/private.js";
-import { publishable } from "../js/publish.js";
-import { TERMS } from "../js/share-api.js";
-import { oldStopId } from "../js/ids.js";
-// What the app copied, whichever way it copies (js/sheet.js copyText): a field selected
+import { prepare, historyText } from "../js/trip/trips.js";
+import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
+import { mergeTrips } from "../js/trip/merge.js";
+import { addStop, addAlternative } from "../js/trip/edit.js";
+import { placeOf } from "../js/trip/weather.js";
+import { splitPrivate } from "../js/trip/private.js";
+import { publishable } from "../js/trip/publish.js";
+import { TERMS } from "../js/context/share-api.js";
+import { oldStopId } from "../js/trip/ids.js";
+// What the app copied, whichever way it copies (js/ui/sheet.js copyText): a field selected
 // and copied, or the Clipboard API.
 const STUB_COPY = `window.__copied = null; navigator.clipboard.writeText = async t => { window.__copied = t; };
   document.execCommand = c => { if(c !== "copy") return false; window.__copied = document.activeElement.value; return true; };`;
 
 // A stop of the example once loaded, by the id the file gives it: the id it becomes
-// (js/ids.js). Changes files below still name stops by those, as an outline from before.
+// (js/trip/ids.js). Changes files below still name stops by those, as an outline from before.
 const ID = (old, date = "2027-05-14") => oldStopId("demo-lisbon", date, old);
 // The actions of an opened stop and of the day are in their ⋯ (SM7, SM9), as a person
 // uses them: `__acts.stop(li, id)` opens the stop if it is closed, its ⋯, and picks the
@@ -136,7 +136,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 
   await step("draw (the UI framework): only what differs changes; the same elements kept, keyed ones moved, a field typed in left alone, another's inside untouched", async () => {
-    assert.deepEqual(await run(`const {draw} = await import("./js/draw.js"), box = document.createElement("div"); document.body.append(box);
+    assert.deepEqual(await run(`const {draw} = await import("./js/ui/draw.js"), box = document.createElement("div"); document.body.append(box);
       const out = {};
       draw(box, '<p class="a" title="x">one</p><ul><li data-key="k1">1</li><li data-key="k2">2</li><li data-key="k3">3</li></ul><input id="f" value="v"><input type="checkbox" id="c"><div data-own>theirs</div>');
       const p = box.querySelector("p"), lis = [...box.querySelectorAll("li")], f = box.querySelector("#f"), c = box.querySelector("#c"), own = box.querySelector("[data-own]");
@@ -386,7 +386,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 
   await step("the map is drawn as little as possible (M11): one map; the day drawn again only when what it shows changed; its size changed only at rest", async () => {
-    const stats = `const {counted} = await import(new URL("js/livemap.js", document.baseURI).href); return {...counted};`;
+    const stats = `const {counted} = await import(new URL("js/screens/livemap.js", document.baseURI).href); return {...counted};`;
     const delta = async (s0, what) => { const s1 = await run(stats); return Object.fromEntries(Object.keys(s1).map(k => [k, s1[k] - s0[k]])); };
     await mapTo(2);
     await until("the map", `document.querySelector(".live .canvas[data-ready]")`, 20000);
@@ -1224,7 +1224,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     const paste = body => run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); document.querySelector('[data-act="paste-any"]').click(); await new Promise(r => setTimeout(r, 200)); document.querySelector("#paste-text").value = ${JSON.stringify(body)}; document.querySelector("#paste-text").closest("form").requestSubmit(); await new Promise(r => setTimeout(r, 600));`);
     const v1 = await versionOnPhone();
     // The outline names the version; the trip then changes on the phone.
-    const message = await run(`const {outline} = await import(new URL("js/changes.js", location.href)); const st = await import(new URL("js/store.js", location.href)); return outline((await st.listTrips()).find(r => r.id === "demo-lisbon").trip);`);
+    const message = await run(`const {outline} = await import(new URL("js/trip/changes.js", location.href)); const st = await import(new URL("js/context/store.js", location.href)); return outline((await st.listTrips()).find(r => r.id === "demo-lisbon").trip);`);
     assert.ok(message.includes(`version ${v1.id}`), "the outline names the version");
     await paste(JSON.stringify({format: "travel-in-my-pocket/changes", trip: "demo-lisbon", changes: [{update: {day: "2027-05-14", stop: "se", set: {tag: "Changed on the phone"}}}]}));
     const v2 = await versionOnPhone();
@@ -1465,7 +1465,7 @@ await withApp(async ({run, until, reload, blocked}) => {
 
   await step("costs: small by the stop, in full when it is opened, at home with one more tap; the trip's at the end of Info", async () => {
     // Rates kept on the phone for the last days (1 € = 1.25 $), so nothing depends on the network.
-    await run(`const store = await import(new URL("js/store.js", location.href));
+    await run(`const store = await import(new URL("js/context/store.js", location.href));
       const today = new Date().toISOString().slice(0, 10), days = {};
       for(const k of [0, 1, 2, 3]) days[new Date(Date.now() - k * 864e5).toISOString().slice(0, 10)] = {USD: 1.25, JPY: 160};
       for(const m of new Set(Object.keys(days).map(d => d.slice(0, 7)))) await store.setKV("rates:" + m, {fetched: today, days});`);
@@ -1559,13 +1559,13 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("day 1", `document.querySelector('li.stop[data-sid="${ID("se")}"]')`);
     assert.equal(await run(`return ${stop(ID("se"))}.querySelector("[data-cost-rate]");`), null);
     assert.equal(await run(`return !!${stop(ID("castelo"))}.querySelector("[data-cost-rate]");`), true, "dollars still convert");
-    await run(`const st = await import(new URL("js/store.js", location.href)); await st.delKV("home");`);
+    await run(`const st = await import(new URL("js/context/store.js", location.href)); await st.delKV("home");`);
     // Open all again, for the steps below.
     if(await run(`return document.querySelector("[data-day-more]") && document.querySelector("[data-day-more]").dataset.all !== "1";`)) await dayAct("expand");
   });
 
   await step("a new version that changes only a description leaves the map as it was drawn (M11)", async () => {
-    const stats = `const {counted} = await import(new URL("js/livemap.js", document.baseURI).href); return {...counted};`;
+    const stats = `const {counted} = await import(new URL("js/screens/livemap.js", document.baseURI).href); return {...counted};`;
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector(".stops")`);
     await mapTo(2);
@@ -1770,8 +1770,8 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("Trips: the open trip on top; the others a line each, grouped by when, sorted, found; a card opens its trip", async () => {
     // More trips on this phone: one under way, one coming, two past (two years).
     await run(`
-      const st = await import(new URL("js/store.js", location.href)), tr = await import(new URL("js/trips.js", location.href));
-      const vs = (await import(new URL("js/objects.js", location.href))).versionStore(await st.backend());
+      const st = await import(new URL("js/context/store.js", location.href)), tr = await import(new URL("js/trip/trips.js", location.href));
+      const vs = (await import(new URL("js/context/objects.js", location.href))).versionStore(await st.backend());
       // The phone's own date (a trip without a time zone is on it), not UTC's: after midnight they differ.
       const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString("sv");
       const mk = async (id, title, from, n, city, at) => {
@@ -1856,7 +1856,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     // three hours ago to five hours ahead (WX1–WX3).
     const place = placeOf(places[0].lat, places[0].lng), h0 = Math.floor(Date.now() / 3600_000) * 3600_000;
     const forecast = {place, at: new Date().toISOString(), source: "MET Norway", hours: [-3, -2, -1, 0, 1, 2, 3, 4, 5].map(k => ({t: new Date(h0 + k * 3600_000).toISOString(), h: 1, temp: 16, wind: 3, rain: 2, sky: "rain"}))};
-    await run(`const store = await import(new URL("js/store.js", location.href)); await store.setKV("wx:${place}", {at: Date.now(), forecast: ${JSON.stringify(forecast)}}); location.hash = "#trips";`);
+    await run(`const store = await import(new URL("js/context/store.js", location.href)); await store.setKV("wx:${place}", {at: Date.now(), forecast: ${JSON.stringify(forecast)}}); location.hash = "#trips";`);
     await until("the trips", `document.querySelector(".active-trip")`);
     await run(`location.hash = "#day-1";`);
     await until("the day's weather", `document.querySelector(".dayhead .wx")`);
@@ -1927,7 +1927,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   process.exit(1);
 });
 
-// The sharing service, faked: what js/share-api.js promises, and checks of what the
+// The sharing service, faked: what js/context/share-api.js promises, and checks of what the
 // browser sends. The real one is tested in its own repository.
 function fakeService(){
   const b64 = s => Buffer.from(s).toString("base64url");
@@ -2544,14 +2544,14 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("open, mine", `document.title === "Ugo's trip, mine" && document.querySelector("[data-add-stop]") && document.querySelector("[data-tick]")`);
     // Changed on this phone before 5.3 (RO4): at the next start, a copy with the change, said
     // once; ugo's trip back to his version.
-    await run(`const st = await import("./js/store.js"), vr = await import("./js/version.js");
+    await run(`const st = await import("./js/context/store.js"), vr = await import("./js/context/version.js");
       const r = (await st.listTrips()).find(x => x.id === "from-ugo"), c = vr.contentOf(r.trip);
       c.days[0].stops[0].title = "Changed here"; r.trip = await vr.childOf(c, r.trip.version); await st.putTrip(r);`);
     await reload();
     // The copy made at the first sync (slower on a busy machine), then said.
-    await until("the copy", `await (async () => (await (await import("./js/store.js")).listTrips()).some(x => x.trip.title === "Ugo's trip, your changes"))()`, 40000);
+    await until("the copy", `await (async () => (await (await import("./js/context/store.js")).listTrips()).some(x => x.trip.title === "Ugo's trip, your changes"))()`, 40000);
     await until("said", `/“Ugo's trip” is read only for you: your changes are in your copy, “Ugo's trip, your changes”/.test(document.getElementById("toast").textContent)`, 20000);
-    assert.deepEqual(await run(`const st = await import("./js/store.js"), all = await st.listTrips();
+    assert.deepEqual(await run(`const st = await import("./js/context/store.js"), all = await st.listTrips();
       return ["from-ugo", null].map(id => { const r = id ? all.find(x => x.id === id) : all.find(x => x.trip.title === "Ugo's trip, your changes"); return r && r.trip.days[0].stops[0].title; });`),
       [ugo.days[0].stops[0].title, "Changed here"]);
     // Back to ugo's, for the steps after.
@@ -3099,11 +3099,11 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
 
   await step("a trip kept before stops had ids of their own: converted when the app starts, as a new version; its ticks follow", async () => {
     // As an app of before kept it: the example's ids ("se"), a version, a tick under "se".
-    const old = (await import("../js/version.js")).ensureVersion({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "kept-before"});
+    const old = (await import("../js/context/version.js")).ensureVersion({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "kept-before"});
     const kept = await old;
     await run(`
-      const st = await import(new URL("js/store.js", location.href));
-      const vs = (await import(new URL("js/objects.js", location.href))).versionStore(await st.backend());
+      const st = await import(new URL("js/context/store.js", location.href));
+      const vs = (await import(new URL("js/context/objects.js", location.href))).versionStore(await st.backend());
       const trip = ${JSON.stringify(kept)};
       await vs.put(trip);
       await st.putTrip({id: trip.id, trip, importedAt: Date.now(), fileName: "", exported: trip.version.id});

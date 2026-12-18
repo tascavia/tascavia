@@ -3,7 +3,7 @@
 // chat) would. Hand-picked cases missed a stop moved on one side and changed on the other
 // (#1): properties over random edits catch the cases nobody thought of.
 //
-// The rules a join keeps (js/merge.js):
+// The rules a join keeps (js/trip/merge.js):
 //   valid       the result is a trip the app accepts;
 //   symmetric   the same result whichever side joins (two phones end on the same version);
 //   neutral     a side that changed nothing gives the other side, exactly;
@@ -13,20 +13,20 @@
 //   removal     what one side removed, and the other did not touch, is gone;
 //   converges   joining the result with either side again changes nothing more;
 //   own ids     every stop of the result has an id of its own kind, once in the trip
-//               (alternatives, js/choices.js, are stops: added, chosen, and plans chosen);
+//               (alternatives, js/program/choices.js, are stops: added, chosen, and plans chosen);
 //               a side from a phone of before (ids made from titles) or with a stop an
-//               assistant copied with its id joins as it would once converted (js/ids.js);
+//               assistant copied with its id joins as it would once converted (js/trip/ids.js);
 //   restores    phones that edit, bring back old versions (History → Restore) and sync
 //               in any order end on the same version, valid, with no stop multiplied.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ensureVersion, commit, commitMerge, canonical, contentOf, relation, commonBase } from "../js/version.js";
-import { mergeTrips } from "../js/merge.js";
-import { ensureIds, newId, addStop, updateStop, removeStop, addDay, updateDay, removeDay, dayAfter, addPlan, renamePlan, removePlan, addExpense, updateExpense, removeExpense, addAlternative, chooseOption, choosePlan } from "../js/edit.js";
-import { groupsIn } from "../js/choices.js";
-import { validateTrip } from "../js/trip.js";
-import { oldStopId, uniqueStopIds, isStopId } from "../js/ids.js";
+import { ensureVersion, commit, commitMerge, canonical, contentOf, relation, commonBase } from "../js/context/version.js";
+import { mergeTrips } from "../js/trip/merge.js";
+import { ensureIds, newId, addStop, updateStop, removeStop, addDay, updateDay, removeDay, dayAfter, addPlan, renamePlan, removePlan, addExpense, updateExpense, removeExpense, addAlternative, chooseOption, choosePlan } from "../js/trip/edit.js";
+import { groupsIn } from "../js/program/choices.js";
+import { validateTrip } from "../js/trip/trip.js";
+import { oldStopId, uniqueStopIds, isStopId } from "../js/trip/ids.js";
 
 const demo = () => ensureIds(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip;
 const same = (a, b) => canonical(contentOf(a)) === canonical(contentOf(b));
@@ -78,7 +78,7 @@ const idFor = n => oldStopId("test", "new", String(n));
 // before made ("old-…"), which a version taken as it is keeps until it is joined.
 const ownIds = (trip, before = false) => { const xs = placed(trip).map(x => x.stop.id); return xs.every(id => isStopId(id) || (before && id.startsWith("old-"))) && new Set(xs).size === xs.length; };
 
-// One random edit, as the app makes them (js/edit.js); one the app would refuse (a day
+// One random edit, as the app makes them (js/trip/edit.js); one the app would refuse (a day
 // left without stops) is not made. Returns the new trip.
 function edit(trip, r, history){
   const next = anyEdit(trip, r, history);
@@ -128,7 +128,7 @@ function anyEdit(trip, r, history){
       return addExpense(trip, {title: "Expense " + n, cost: Math.floor(r() * 500)}).trip;
     }
     if(k < .91){
-      // Alternatives (js/choices.js): one more option for a stop, or another one chosen.
+      // Alternatives (js/program/choices.js): one more option for a stop, or another one chosen.
       const l = pick(lists), groups = [...groupsIn(listOf(trip, l)).values()];
       if(groups.length && r() < .5) return chooseOption(trip, {...l, id: pick(pick(groups)).id});
       const y = listOf(trip, l).length ? pick(listOf(trip, l)) : null;
@@ -136,7 +136,7 @@ function anyEdit(trip, r, history){
     }
     if(k < .95){
       // An assistant's file: a stop copied with its id, here or elsewhere, as it is or
-      // changed. Loading it (js/edit.js, ensureIds) gives the copy an id of its own.
+      // changed. Loading it (js/trip/edit.js, ensureIds) gives the copy an id of its own.
       const copy = JSON.parse(JSON.stringify(trip)), l = pick(lists), list = listOf(copy, l);
       list.splice(Math.floor(r() * (list.length + 1)), 0, r() < .5 ? {...x.stop} : {...x.stop, time: time()});
       return ensureIds(copy, trip).trip;
@@ -185,7 +185,7 @@ function did(root, t, id){
   return canonical(now.stop) === canonical(before.stop) ? {kind: "untouched", now} : {kind: "changed", now};
 }
 
-// Whether a list of the join kept stops both sides removed between them (js/merge.js:
+// Whether a list of the join kept stops both sides removed between them (js/trip/merge.js:
 // never left empty): then a removal can be undone, on purpose.
 function emptied(root, a, b, before){
   const list = t => { const d = t.days.find(x => x.date === before.date); return !d ? null : before.plan ? (d.plans || []).find(p => p.id === before.plan)?.stops || null : d.plans ? null : d.stops; };
@@ -288,7 +288,7 @@ test("every join of two random sides is valid, symmetric, neutral, makes no copi
 });
 
 // Phones (or a phone, the service and a chat) that edit, restore old versions and sync
-// in any order, as js/trips.js does with a file received: newer taken, older kept,
+// in any order, as js/trip/trips.js does with a file received: newer taken, older kept,
 // diverged joined from the most recent version both have seen.
 async function replicas(seed){
   const r = random(seed), pick = list => list[Math.floor(r() * list.length)];

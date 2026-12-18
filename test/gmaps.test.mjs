@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseMapsInput, queryOf } from "../js/gmaps.js";
+import { parseMapsInput, queryOf } from "../js/trip/places/gmaps.js";
 
 // Invented links in the shapes Google Maps produces.
 const PLACE = "https://www.google.com/maps/place/Colosseo,+Piazza+del+Colosseo,+1,+00184+Roma+RM/@41.8905,12.4910,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d41.8902102!4d12.4922309!16zL20vMGRwMG0";

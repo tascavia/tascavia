@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { applyChanges, outline, changesBrief, isChanges, CHANGES } from "../js/changes.js";
-import { validateTrip } from "../js/trip.js";
-import { isStopId, oldStopId } from "../js/ids.js";
+import { applyChanges, outline, changesBrief, isChanges, CHANGES } from "../js/trip/changes.js";
+import { validateTrip } from "../js/trip/trip.js";
+import { isStopId, oldStopId } from "../js/trip/ids.js";
 import { demoFile as demo, demo as loaded, ID } from "./demo.mjs";
 const changes = list => ({format: CHANGES, trip: "demo-lisbon", changes: list});
 const D1 = "2027-05-14", D2 = "2027-05-15", D3 = "2027-05-16";
@@ -180,7 +180,7 @@ test("changes can set what things cost: a stop's cost, the trip's currency, expe
 });
 
 test("for a chat linked through the service, the briefs say which tool takes the JSON, never to paste it", async () => {
-  const {formatBrief} = await import("../js/trip.js");
+  const {formatBrief} = await import("../js/trip/trip.js");
   for(const [brief, tool] of [[changesBrief({tool: true}), "change_trip"], [formatBrief({tool: true}), "create_trip"]]){
     assert.match(brief.split("\n")[0], new RegExp(tool));
     assert.doesNotMatch(brief, /paste|code block/i);

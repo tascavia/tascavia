@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { regionOf, reviewSite, closedOn, localLang } from "../js/places.js";
+import { regionOf, reviewSite, closedOn, localLang } from "../js/trip/places/places.js";
 
 const at = (lat, lng) => ({lat, lng});
 
@@ -54,7 +54,7 @@ test("the language of a local name, for its glyphs", () => {
 });
 
 test("before a stop goes to a day: closed there, booked for another day, its time taken, a choice of the same name (ST5)", async () => {
-  const { moveWarnings } = await import("../js/edit.js");
+  const { moveWarnings } = await import("../js/trip/edit.js");
   const trip = {days: [
     {date: "2027-05-14", stops: [{id: "a", title: "Castle", time: "14:00", closed: ["sun"], booking: "booked"}]},
     {date: "2027-05-16", stops: [{id: "b", title: "Lunch in Cascais", time: "14:00"}, {id: "c", title: "Rifugio", time: "20:00", choice: "Dinner"}, {id: "d", title: "Osteria", time: "20:00", choice: "Dinner"}]}

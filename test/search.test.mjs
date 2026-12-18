@@ -1,9 +1,9 @@
-// Full-text search in a trip (js/search.js).
+// Full-text search in a trip (js/trip/search.js).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { searchTrip, snippet, fold } from "../js/search.js";
+import { searchTrip, snippet, fold } from "../js/trip/search.js";
 
 const demo = JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 const trip = {days: [

@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Under it, each module in its layer's folder**: `js/context/`, `js/program/`, `js/trip/`
+  (with `js/trip/places/`), `js/ui/`, `js/screens/`; the layer check reads the folder.
+  Nothing changes for who uses the app.
 - **Choose with the small menu**: "Choose" on an alternative or a plan of a shared trip
   opens the small menu beside it, **Only for me** · **For the group** (who it reaches
   under it), instead of a question over the page; for the group, said with Undo.

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { versionStore } from "../js/objects.js";
-import { memoryBackend } from "../js/store.js";
-import { prepare } from "../js/trips.js";
-import { commit } from "../js/version.js";
-import { addStop, removeStop } from "../js/edit.js";
+import { versionStore } from "../js/context/objects.js";
+import { memoryBackend } from "../js/context/store.js";
+import { prepare } from "../js/trip/trips.js";
+import { commit } from "../js/context/version.js";
+import { addStop, removeStop } from "../js/trip/edit.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
 const bytes = async db => (await db.getAll("objects")).reduce((n, o) => n + JSON.stringify(o).length, 0);

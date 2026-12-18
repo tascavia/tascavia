@@ -1,7 +1,7 @@
 // The gallery's examples: each component in the states its rules are about (the longest
 // name, six people, Italian, at the bottom of the screen). window.gallery opens them for
 // the tests.
-import { openMenu } from "../../js/menu.js";
+import { openMenu } from "../../js/ui/menu.js";
 
 const SIX = "ugo, ana +3";
 const MENUS = {

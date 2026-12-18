@@ -1,7 +1,7 @@
-// The weather of a day and of its stops (js/weather.js).
+// The weather of a day and of its stops (js/trip/weather.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeOf, localHours, dayWeather, stopWeather } from "../js/weather.js";
+import { placeOf, localHours, dayWeather, stopWeather } from "../js/trip/weather.js";
 
 // A day in Lisbon (UTC+1 in May): by the hour from 8:00 local, then 6 hours at night.
 const hour = (h, more = {}) => ({t: new Date(Date.UTC(2027, 4, 15, h - 1)).toISOString(), h: 1, temp: 15 + h / 4, wind: 3, rain: 0, sky: "fair_day", ...more});

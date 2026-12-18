@@ -11,8 +11,8 @@
 // it: converted first. The converted file is not written; the app writes it.
 
 import { readFileSync } from "node:fs";
-import { validateTrip, upgrade, FORMAT_1 } from "../js/trip.js";
-import { zonesOf, distKm } from "../js/geo.js";
+import { validateTrip, upgrade, FORMAT_1 } from "../js/trip/trip.js";
+import { zonesOf, distKm } from "../js/trip/geo.js";
 
 const args = process.argv.slice(2);
 const showMap = args.includes("--map");

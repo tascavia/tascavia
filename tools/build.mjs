@@ -9,7 +9,7 @@
 //   node tools/build.mjs --out _site --name "Tascavia dev" --icons tools/dev-icons …
 //
 // --resolver is the address of the link resolver (worker/README.md): it goes in
-// js/config.js and in the Content-Security-Policy, the one place it may be reached.
+// js/context/config.js and in the Content-Security-Policy, the one place it may be reached.
 //
 // --name and --icons make a second app to try changes on, next to the real one on the
 // same phone: its own name, and icons (the files of the folder) that never look alike.
@@ -24,7 +24,7 @@ import { createHash } from "node:crypto";
 import { join, dirname, resolve, relative } from "node:path";
 import { ROOT, appFiles, precacheList, stampSw } from "./lib/app-files.mjs";
 import { llmsText } from "./lib/llms.mjs";
-import { tripSchema } from "../js/trip.js";
+import { tripSchema } from "../js/trip/trip.js";
 
 function option(name, fallback){
   const i = process.argv.indexOf("--" + name);
@@ -64,12 +64,12 @@ if(resolverUrl && !/^https:\/\/[\w.-]+(\/[\w./-]*)?$/.test(resolverUrl)){
 const files = appFiles();
 const contents = new Map(files.map(f => [f, readFileSync(join(ROOT, f))]));
 
-// Fills in a setting of js/config.js.
+// Fills in a setting of js/context/config.js.
 function configure(name, value){
-  const src = contents.get("js/config.js").toString("utf8");
+  const src = contents.get("js/context/config.js").toString("utf8");
   const next = src.replace(new RegExp(`export const ${name} = "[^"]*";`), `export const ${name} = ${JSON.stringify(value)};`);
-  if(!next.includes(`export const ${name} = ${JSON.stringify(value)};`)){ console.error(`js/config.js: ${name} not found`); process.exit(1); }
-  contents.set("js/config.js", Buffer.from(next));
+  if(!next.includes(`export const ${name} = ${JSON.stringify(value)};`)){ console.error(`js/context/config.js: ${name} not found`); process.exit(1); }
+  contents.set("js/context/config.js", Buffer.from(next));
 }
 if(repoUrl) configure("REPO_URL", repoUrl);
 // A service the page may call: added to connect-src, the one directive that needs it.
