@@ -69,3 +69,6 @@ export function cutShort(text){
   }
   return depth > 0 || inString;
 }
+
+/** Names in a narrow place (G7): two, then "+N". */
+export const namesShort = hs => hs.length <= 2 ? hs.join(", ") : `${hs.slice(0, 2).join(", ")} +${hs.length - 2}`;

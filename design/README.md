@@ -22,13 +22,12 @@ needs a reason in its pull request.
 
 **R1. One element, one action.** Everything that can be tapped does one thing, and it
 is clear which. A closed stop: tapping it opens it; its circle marks it done. Going
-there (Map, Directions, TheFork) and changing it (Edit, Skip, Alternative) live in the
-opened stop.
+there (Map, Directions, TheFork) lives in the opened stop; changing it (Edit, Skip,
+Alternative) and what is known of it, in its ⋯ (SM7).
 
 **R2. Little on screen; actions grow only by opening.** A closed stop shows its time,
-name, place, one signal and its circle. Opened, actions sit in **zones by meaning,
-never mixed**: "Go" (leaves the app, ↗) above, "Change" (stays in the app) below a
-line, quieter. At most four per zone.
+name, place, one signal and its circle. Opened: "Go" (leaves the app, ↗), and one ⋯
+under the circle for the rest (SM7): no row of words to change it.
 
 **R3. One main action per screen, and it depends on the moment.** One filled element in
 the accent colour. On a day, adding is the last row of the list ("+ Add a stop ·
@@ -703,6 +702,28 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   a tap outside, Escape or a scroll of the page close it with nothing done.
 - **SM6** The focus goes to its first line and back to what opened it; arrows move
   between lines; a screen reader hears a menu with its name.
+- **SM5′** The tap that closes it does only that: on what opened it, it does not open it
+  again; on the page, it presses nothing under the finger.
+- **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
+  apart); closed, nothing more. Its menu: Edit · Skip (on a trip shared with others that I
+  may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
+  Not skipped by the group, with Undo) · Add an alternative · About this stop. Read only:
+  About only.
+- **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
+  closes it: added and last changed (who, when, what), done or skipped (by me, or with
+  the group: who, when), where its position came from, its cost, and on a shared trip who
+  it is shared with: a list that opens, scrolling inside itself when long. A line with
+  nothing known is not there.
+- **SM9** The day's ⋯ at the right of its title: Edit the day · Move the day · Descriptions
+  in full (short) · About this day. The row of these at the end of the day went; its room
+  stays, empty.
+- **SM10** About this day, the same dialog: its stops, done and skipped; done together;
+  the alternatives and the option each goes to; who goes elsewhere; the weather (who made
+  the forecast and when, when it reached the phone, the full forecast on yr.no) and the
+  daylight; created and last changed. Nothing about who the trip is with: it says it
+  elsewhere.
+- **SM11** About has its own sign, a card with lines; ⓘ stays the trip's info and the
+  signals'. One sign, one meaning.
 
 ## Trips
 

@@ -237,7 +237,7 @@ try{
   await check("a stop's, a day's and an expense's form: the buttons at the bottom of the sheet, as wide as the screen at most (ST4, DY4, EX4)", async () => {
     const open = {
       stop: `location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-add-stop]").click();`,
-      day: `location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-day-edit]").click();`,
+      day: `location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); const m = document.querySelector("[data-day-more]"); m.click(); await new Promise(r => setTimeout(r, 120)); document.querySelector('.smenu [data-id="edit-day"]').click();`,
       expense: `location.hash = "#info"; await new Promise(r => setTimeout(r, 300)); const c = document.querySelector("[data-costs]"); if(!c.open) c.querySelector("summary").click(); await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-expense-add]").click();`
     };
     for(const [form, js] of Object.entries(open)){
@@ -255,7 +255,7 @@ try{
   });
 
   await check("a sheet's row opened and closed: its buttons still at the bottom of the screen meanwhile, the sheet never shorter (TM6)", async () => {
-    await run(`document.querySelector("[data-day-edit]").click(); await new Promise(r => setTimeout(r, 400));`);
+    await run(`const m = document.querySelector("[data-day-more]"); m.click(); await new Promise(r => setTimeout(r, 120)); document.querySelector('.smenu [data-id="edit-day"]').click(); await new Promise(r => setTimeout(r, 400));`);
     for(const way of ["opened", "closed"]){
       // Halfway through the motion, held there. Closed, nothing moves: an open sheet never
       // gets shorter.

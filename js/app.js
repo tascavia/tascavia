@@ -1,13 +1,13 @@
 import { validateTrip, upgrade, citiesOf, stayOf, placeQuery, formatBrief, FORMAT, TRAVEL, TYPES } from "./trip.js";
 import * as store from "./store.js";
 import { t, setLang, deviceLang, getLang, LANGS } from "./i18n.js";
-import { esc, rich, mapsUrl, dirUrl, dateParts as calendarParts, todayIn, jsonIn, cutShort, weekdayName } from "./util.js";
+import { esc, rich, mapsUrl, dirUrl, dateParts as calendarParts, todayIn, jsonIn, cutShort, weekdayName, namesShort } from "./util.js";
 import { zonesOf, routeUrl } from "./geo.js";
 import { zoneSVG, painter, TYPE_COLORS } from "./mapsketch.js";
 import { daylight, clockOf } from "./sun.js";
 import { reviewSite, closedOn, regionOf, localLang } from "./places.js";
 import { clockMinutes } from "./edit.js";
-import { icon, partSign, CHECK, EDIT } from "./icons.js";
+import { icon, partSign, CHECK, EDIT, UNFOLD, FOLD, PLUS, DOTS, SWAP, SKIP } from "./icons.js";
 import { AHEAD, placeOf, localHours, dayWeather, stopWeather } from "./weather.js";
 import { createLiveMap } from "./livemap.js";
 import { loadGoogle, googleNeedsReload, googleRefusedKey } from "./google.js";
@@ -33,13 +33,15 @@ import { areaAround, useGoogleLoader } from "./geocode.js";
 import { isChanges, applyChanges, outline, changesBrief } from "./changes.js";
 import { diffTrips, counts } from "./diff.js";
 import { describe, openHistory } from "./history.js";
-import { shortId, canonical, contentOf } from "./version.js";
+import { shortId, canonical, contentOf, isIntact } from "./version.js";
 import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acceptTerms, session as shareSession, signIn, signOut, serviceApi, deleteFromAccount, leaveTrip, chatRequestId, chatRequest, answerChat, onThisComputer, exportAccount, deleteAccount, lockOnAccount, inviteToken, acceptInvite, publicTrip, publicLink, pageUrl, tripHistory, tripMembers } from "./share.js";
 import { openShareSheet } from "./sharing.js";
 import { chooseFirstDay } from "./publishing.js";
 import { asBase } from "./publish.js";
 import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, pendWith } from "./sync.js";
 import { openMenu } from "./menu.js";
+import { stopMenuItems, dayMenuItems, showStopAbout, showDayAbout } from "./actions.js";
+import { stopFacts, dayFacts } from "./facts.js";
 import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
 import { TERMS } from "./share-api.js";
 import { searchTrip } from "./search.js";
@@ -49,16 +51,9 @@ import { openSearch, closeSearch, searching } from "./search-sheet.js";
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const CHEVRON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const UNFOLD = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 6L8 2.5 11.5 6M4.5 10L8 13.5 11.5 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const FOLD = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 2.5L8 6l3.5-3.5M4.5 13.5L8 10l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const PLUS = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const CLIP = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.5" y="4.5" width="13" height="16" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M9 4.5h6v2.5H9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6M9 15.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const DOTS = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="12.5" cy="8" r="1.5" fill="currentColor"/></svg>';
 const LOCK = '<svg class="lock" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" stroke="currentColor" stroke-width="1.6"/></svg>';
-// Icons of the opened stop's actions, and of the signals: the level gives the colour,
-// the kind the icon (design/README.md, W5).
-const SWAP = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 5h9.5M10 2.5L12.5 5 10 7.5M13 11H3.5M6 8.5L3.5 11 6 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const SKIP = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h8M8 4.5L11.5 8 8 11.5M13.5 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Icons of the signals: the level gives the colour, the kind the icon (design/README.md, W5).
 // Done with the group (T2): two ticks, the second a little after the first.
 const CHECK2 = '<svg viewBox="0 0 20 14" fill="none" aria-hidden="true"><path d="M1.5 7.5l3 3L11 3.5M8.5 9l1.5 1.5L16.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DASH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 8h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -838,6 +833,88 @@ async function tickMenu(btn, id){
   }
 }
 
+// The opened stops drawn, by key, and the day drawn: what their menus and About need (SM7–SM10).
+const stopCtx = new Map();
+let dayCtx = null;
+
+// An opened stop's ⋯ (SM7, T9): Edit · Skip (only me · by the group) · Add an alternative · About.
+async function stopMenu(btn){
+  const key = btn.dataset.stopMore, c = stopCtx.get(key);
+  if(!c) return;
+  const me = S.account && S.account.handle, shared = groupMarks();
+  const groupSkipped = c.skipped && tickOf(key, S.state, S.rec.group, me, "skipped").mark === "group";
+  const pick = await openMenu({anchor: btn, title: c.s.title, label: t("actionsOf", {s: c.s.title}),
+    items: stopMenuItems({can: c.can, skipped: c.skipped, groupSkipped, shared, who: shared ? othersShort() : ""})});
+  if(!pick) return;
+  const sel = `[data-stop-more="${CSS.escape(key)}"]`;
+  if(pick === "about") return aboutStop(key);
+  if(!editable()) return;
+  if(pick === "edit") return editStop(c.s.id);
+  if(pick === "alt") return addAlternativeHere(c.s.id);
+  if(pick === "skip" || pick === "skip-group"){ S.state.skipped[key] = 1; saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
+  if(pick === "unskip"){ delete S.state.skipped[key]; saveState(); }
+  if(pick === "unskip-group"){
+    const was = S.rec.group.marks.skipped[key];
+    markWithGroup("skipped", key, false);
+    toast(t("notSkippedGroupMsg", {s: c.s.title}), {label: t("undo"), run: () => { markWithGroup("skipped", key, true); if(was) S.rec.group.marks.skipped[key] = was; render(); }});
+  }
+  render();
+  refocus(sel);
+}
+
+// The day's ⋯ (SM9): Edit the day · Move the day · All descriptions in full · About this day.
+async function dayMenu(btn){
+  const c = dayCtx;
+  if(!c) return;
+  const pick = await openMenu({anchor: btn, title: c.title, label: t("dayActions"),
+    items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText}, expanded: !!S.ui.expandAll})});
+  if(pick === "edit-day") return editDay();
+  if(pick === "move-day") return moveDay();
+  if(pick === "about-day") return aboutDay();
+  if(pick === "expand"){
+    S.ui.expandAll = !S.ui.expandAll;
+    S.openStops.clear();
+    saveUi();
+    render();
+    refocus("[data-day-more]");
+  }
+}
+
+// The versions of a trip, as History gets them: this phone's, else the account's, checked
+// and kept here too; and who made each, when the trip is on the account.
+const onAccountOf = rec => !!(S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public);
+const authorsOf = rec => onAccountOf(rec) ? async () => new Map((await tripHistory(rec.share.id)).map(v => [v.id, v])) : null;
+function versionOf(rec){
+  let here = null;
+  return async id => {
+    here = here || new Set(await versions.ids(rec.trip.id));
+    if(here.has(id)) return versions.get(rec.trip.id, id);
+    if(!onAccountOf(rec)) return null;
+    const v = await serviceApi().version(rec.share.id, id).catch(() => null);
+    if(!v || v.id !== rec.trip.id || !v.version || v.version.id !== id || !(await isIntact(v))) return null;
+    await versions.put(v);
+    here.add(id);
+    return v;
+  };
+}
+// The trip's people, for About this stop: only on a trip shared with others.
+const membersOf = rec => onAccountOf(rec) && rec.share.shared ? () => tripMembers(rec.share.id) : null;
+
+function aboutStop(key){
+  const c = stopCtx.get(key), rec = S.rec, me = S.account && S.account.handle;
+  if(!c) return;
+  showStopAbout({title: c.s.title, sub: [shortDay(c.day.date), c.s.time ? timeText(c.s.time) : ""].filter(Boolean).join(" · "),
+    facts: stopFacts({key, stop: c.s, state: S.state, group: rec.group, me}), cost: c.cost,
+    trip: rec.trip, version: versionOf(rec), stopId: c.s.id, authors: authorsOf(rec), me, members: membersOf(rec)});
+}
+
+function aboutDay(){
+  const c = dayCtx, rec = S.rec, me = S.account && S.account.handle;
+  if(!c) return;
+  showDayAbout({title: c.title, sub: c.sub, facts: dayFacts({items: c.items, state: S.state, group: rec.group, me}), weather: c.weather, light: c.light,
+    shared: !!(rec.share && rec.share.shared), trip: rec.trip, version: versionOf(rec), date: c.d.date, authors: authorsOf(rec), me});
+}
+
 // A stop's name by its key in the ticks (the day's date, the plan, the stop).
 function stopTitleOf(key){
   const el = $app.querySelector(`[data-tick="${CSS.escape(key)}"]`), st = el && el.closest(".stop"), n = st && st.querySelector(".tt .tap, .tt");
@@ -876,7 +953,6 @@ function mayChange(){
 // Mine, with whoever goes there too among those who show it (G2): "You and ugo".
 const youMark = (with_ = []) => `<span class="you">${S.account ? `<i aria-hidden="true">${esc(S.account.handle.slice(0, 1).toUpperCase())}</i>` : ""}${esc(!with_.length ? t("altMine") : with_.length === 1 ? t("altMineWith", {h: with_[0]}) : t("altMineWithN", {n: with_.length}))}</span>`;
 // Names in a narrow place (G7): two, then "+N"; circles: three, then "+N"; all of them said.
-const namesShort = hs => hs.length <= 2 ? hs.join(", ") : `${hs.slice(0, 2).join(", ")} +${hs.length - 2}`;
 const whoCircles = hs => !hs.length ? "" : `<span class="who" role="img" aria-label="${esc(hs.join(", "))}">${hs.slice(0, 3).map(h => `<i>${esc(h.slice(0, 1).toUpperCase())}</i>`).join("")}${hs.length > 3 ? `<i class="more">+${hs.length - 3}</i>` : ""}</span>`;
 // Who goes to each option of a group, of those who show where they go: their own, or the group's.
 function goersIn(options, groups){
@@ -959,7 +1035,15 @@ function chooseLooked(fn, id, sel){
   });
 }
 // The page's scroll, for what keeps its place on the screen (js/motion.js, keepPlace).
-const PAGE = {top: () => scrollTop(), to: y => scrollToY(y)};
+// Keeping a place (TM12) near the bottom: a group closing there would make the page shorter
+// than the place needs, and the browser would pull it down. The page keeps the height it
+// needs while this day is shown; another page or day lets it go.
+let roomHeld = null;
+const PAGE = {top: () => scrollTop(), to: y => {
+  const max = scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
+  if(y > max + 0.5){ $app.style.minHeight = Math.ceil($app.offsetHeight + y - max) + "px"; roomHeld = location.hash; }
+  scrollToY(y);
+}};
 // The card of what `sel` finds on the page: the stop, or the day's item it is in.
 const cardOf = sel => { const e = sel && $app.querySelector(sel); return e ? e.closest(".stop, .stops > li") || e : null; };
 
@@ -3051,8 +3135,8 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const closedPart = open || compact ? "" :
       (s.text ? `<p class="desc clamp">${rich(s.text)}</p>` : "") +
       (sigs.length ? `<p class="sigline">${sigHTML(sigs[0])}${sigs.length > 1 ? `<span class="plus" role="img" aria-label="${esc(t("sigMore", {n: sigs.length - 1}))}">+${sigs.length - 1}</span>` : ""}</p>` : "");
-    // Opened: every signal first, the description, the cost; then two zones, never mixed
-    // (R2): going there, out of the app (↗), and changing it, quieter.
+    // Opened: every signal first, the description, the cost; then going there, out of the
+    // app (↗). Changing it is in its ⋯, under the circle (SM7).
     let more = "";
     if(open){
       const review = reviewSite(s, {city: day.city, timezone: trip().timezone, lang: getLang()});
@@ -3061,18 +3145,11 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
         q ? `<a class="maplink" href="${esc(dirUrl(q, comingFrom(dayIndex, list, i >= 0 ? i : opt.slot, skippedAt)))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>` : "",
         review ? `<a class="maplink" href="${esc(review.url)}" target="_blank" rel="noopener" aria-label="${esc(t("reviewsOn", {s: review.site}))}">${esc(review.site)} ↗</a>` : ""
       ].filter(Boolean);
-      const changes = ro ? [] : [
-        s.id ? `<button type="button" data-edit="${esc(s.id)}">${EDIT}${esc(t("editStop"))}</button>` : "",
-        // An option is not in the day's program: nothing to skip.
-        isDone || quiet || opt.choose !== undefined ? "" : `<button type="button" data-skip="${esc(id)}" aria-pressed="${isSkipped}">${SKIP}${esc(t(isSkipped ? "unskip" : "skip"))}</button>`,
-        s.id && change && !opt.group ? `<button type="button" data-alt-add="${esc(s.id)}">${esc(t("altAdd"))}</button>` : ""
-      ].filter(Boolean);
       more = `<div class="xpand" id="${mid}">` +
         (sigs.length ? `<div class="sigs">${sigs.map(x => `<p class="sigrow ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span>${x.act || ""}</p>`).join("")}</div>` : "") +
         (s.text ? `<p class="desc">${rich(s.text)}</p>` : "") +
         (hasCost ? costRow(s, id, day.date, paid) : "") +
         (go.length ? `<div class="go" role="group" aria-label="${esc(t("goZone"))}">${go.join("")}</div>` : "") +
-        (changes.length ? `<div class="chg" role="group" aria-label="${esc(t("changeZone"))}">${changes.join("")}</div>` : "") +
         `</div>`;
     }
     // Done or skipped with the group: ✓✓, who made it under the name when not me (T2).
@@ -3082,7 +3159,14 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const by = opt.goers || "", doneBy = tk.by || "";
     const tick = opt.choose !== undefined || ro ? "" : `<button class="tick${two ? " two" : ""}" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(two ? t("doneGroupLabel") : t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${doneBy ? esc(t("tickBy", {h: doneBy})) : ""}"${groupMarks() && isDone ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>${isSkipped ? DASH : two ? CHECK2 : CHECK}</button>`;
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
-    return `<${tag} class="${cls}"><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${tick}</${tag}>`;
+    // Opened: its ⋯ under the circle, for what it holds (SM7): kept for the tap.
+    let side = tick;
+    if(open){
+      stopCtx.set(id, {s, day, can: {edit: !ro && !!s.id, skip: !ro && !isDone && !quiet && opt.choose === undefined, alt: !!(s.id && change && !opt.group)}, skipped: isSkipped,
+        cost: typeof s.cost === "number" ? money(s.cost, costCurrency(s)) : ""});
+      side = `<div class="tcol">${tick}<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button></div>`;
+    }
+    return `<${tag} class="${cls}"${s.id ? ` data-sid="${esc(s.id)}"` : ""}><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${side}</${tag}>`;
   };
   // The mark of now, on the line, before the next stop (R14).
   const nowMark = () => {
@@ -3277,7 +3361,7 @@ function renderDay(i){
   const cityLine = city ? `<span class="cityp" style="--c:${cityVar(prev && from ? prev.city : city)}">${esc(from || city)}</span>${from ? ` → <span class="cityp" style="--c:${color}">${esc(city)}</span>` : ""}` : "";
   let html = `
   <header class="dayhead" style="--c:${color}">
-    <h1>${esc(d.title || city || dp.long)}</h1>
+    <div class="h1row"><h1>${esc(d.title || city || dp.long)}</h1><button type="button" class="more-at" data-day-more data-all="${S.ui.expandAll ? 1 : 0}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("dayActions"))}">${DOTS}</button></div>
     <p class="dsub">${cityLine}${light ? `<span class="sun" role="img" aria-label="${esc(t("sunTimes", {r: hhmm(light.sunrise), s: hhmm(light.sunset)}))}">${partSign("midday")}${hhmm(light.sunrise)}–${hhmm(light.sunset)}</span>` : ""}${wxHead}</p>
     <p class="dsub">${stay ? `<span>${esc(t("night"))} · <b>${esc(stay.name)}</b>${typeof d.stay === "object" ? ` <a class="maplink" href="${esc(mapsUrl(stay.address || stay.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : ""}</span>` : ""}<span class="progress">${[skipCount ? esc(skipCount === 1 ? t("skippedOne") : t("skippedCount", {n: skipCount})) : "", dayTotal(costsToday).replace(/^ · /, "")].filter(Boolean).join(" · ")}</span></p>
   </header>`;
@@ -3306,11 +3390,17 @@ function renderDay(i){
     // Mine only for me (P4): the group's plan said quietly.
     if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
+  stopCtx.clear();
   html += stopsHTML(d, pid, list, light ? parts : null, paint, all, now);
+  dayCtx = {d, i, anyText, light, title: d.title || city || dp.long, sub: [t("dayOf", {i: i + 1, n: tr.days.length}), dp.long, city].filter(Boolean).join(" · "),
+    items: all.map(s => ({key: stopKey(d, pid, s, list.indexOf(s)), stop: s})),
+    weather: w || was ? {now: w || null, was: w ? null : was, made: kept && kept.forecast && kept.forecast.at, asked: kept && new Date(kept.at).toISOString(), source: kept && kept.forecast && kept.forecast.source,
+      link: here ? `https://www.yr.no/en/forecast/daily-table/${(+here.lat).toFixed(2)},${(+here.lng).toFixed(2)}` : null} : null};
   // Adding is always the last row (R3, V2): a new stop, or what a chat wrote.
   if(!isLocked(S.rec) && !readOnly()) html += `<div class="addrow"><button type="button" data-add-stop>${PLUS}${esc(t("addStop"))}</button><button type="button" data-add-paste>${CLIP}${esc(t("addPaste"))}</button></div>`;
-  // Changing the day itself: quiet, at the end (R2).
-  html += `<div class="chg dayfoot" role="group" aria-label="${esc(t("dayActions"))}">${isLocked(S.rec) || readOnly() ? "" : `<button type="button" data-day-edit>${EDIT}${esc(t("editDay"))}</button><button type="button" data-day-move>${SWAP}${esc(t("moveDay"))}</button>`}${anyText ? `<button type="button" data-expand aria-pressed="${S.ui.expandAll}">${S.ui.expandAll ? FOLD : UNFOLD}${esc(t(S.ui.expandAll ? "collapseAll" : "expandAll"))}</button>` : ""}</div>`;
+  // Room at the end, where the day's actions were: a group closing near the bottom keeps its
+  // place (the page does not get shorter under it), and the next stop's bar covers nothing.
+  html += `<div class="dayend" aria-hidden="true"></div>`;
   // The next stop's bar (V3): its number, its name, how long until it, Directions from
   // where the traveller is (no origin: the phone's position).
   let bar = "";
@@ -3492,6 +3582,7 @@ function render(){
   // A finger dragging the map's drawer: the page is drawn again once it lets go (the
   // element it touched must stay, TM10); the drawer moving: once it is still.
   if((drag && drag.moved) || frozen){ renderAfter = true; return; }
+  if(roomHeld !== null && roomHeld !== location.hash){ $app.style.minHeight = ""; roomHeld = null; }
   const r = route();
   renderStrip(r);
   // While the page is rebuilt the interactive map is out of it, and the page is shorter
@@ -3588,8 +3679,6 @@ $app.addEventListener("click", e => {
   if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return; }
   const lookChoose = e.target.closest("[data-look-choose]");
   if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`); return; }
-  const altAdd = e.target.closest("[data-alt-add]");
-  if(altAdd){ addAlternativeHere(altAdd.dataset.altAdd); return; }
   const planAll = e.target.closest("[data-plan-choose]");
   if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null); return; }
   const tick = e.target.closest("[data-tick]");
@@ -3611,19 +3700,6 @@ $app.addEventListener("click", e => {
     }
     return;
   }
-  const skip = e.target.closest("[data-skip]");
-  if(skip){
-    const id = skip.dataset.skip;
-    if(S.state.skipped[id]) delete S.state.skipped[id]; else S.state.skipped[id] = 1;
-    saveState();
-    render();
-    refocus(`[data-skip="${CSS.escape(id)}"]`);
-    return;
-  }
-  const edit = e.target.closest("[data-edit]");
-  if(edit){ editStop(edit.dataset.edit); return; }
-  if(e.target.closest("[data-day-edit]")){ editDay(); return; }
-  if(e.target.closest("[data-day-move]")){ moveDay(); return; }
   const rate = e.target.closest("[data-cost-rate]");
   if(rate){
     const id = rate.dataset.costRate;
@@ -3658,14 +3734,10 @@ $app.addEventListener("click", e => {
   if(expense){ editExpense(expense.dataset.expense); return; }
   const own = e.target.closest("[data-private-expense]");
   if(own){ editExpense(own.dataset.privateExpense, true); return; }
-  if(e.target.closest("[data-expand]")){
-    S.ui.expandAll = !S.ui.expandAll;
-    S.openStops.clear();
-    saveUi();
-    render();
-    refocus("[data-expand]");
-    return;
-  }
+  const stopMore = e.target.closest("[data-stop-more]");
+  if(stopMore){ stopMenu(stopMore); return; }
+  const dayMore = e.target.closest("[data-day-more]");
+  if(dayMore){ dayMenu(dayMore); return; }
   const meRowBtn = e.target.closest("[data-me-row]");
   if(meRowBtn){
     // Opened and closed in place, in one motion (TM6).
