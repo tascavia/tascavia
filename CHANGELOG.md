@@ -6,6 +6,13 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **The day's line follows a group of alternatives**: at the end of a day it stops at the
+  last option's sign at every frame as the group opens or closes (it went past it for a few
+  frames, or stayed short of it, under the card when a stop had no position).
+- **A stop closes from its description too**: opened, a tap on what it says closes it.
+- **No flash on a stop's name**: a tap no longer greys it for a moment as a link pressed.
+- **No empty room under a day**: the room under the last row is kept only today, for the
+  next stop's bar.
 - **The day changes in place**: a tap redraws only what differs (the same cards kept, their
   motion and focus with them), instead of building the page again; a motion still going is
   replaced by the next, never added to.
