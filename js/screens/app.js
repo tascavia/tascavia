@@ -155,9 +155,18 @@ $app.addEventListener("toggle", e => {
 $app.addEventListener("click", e => {
   // Read only (RO1): nothing that would change it, or tick it; said, with a copy to make.
   if(readOnly() && e.target.closest(CHANGES_IT)){ editable(); return; }
+  // Each screen's taps, then the actions any page has (a [data-act] button).
+  if(dayTap(e) || costsTap(e) || meTap(e)) return;
+  const act = e.target.closest("[data-act]");
+  if(act) runAct(act);
+});
+
+// A tap on a day (its stops, their groups and ticks, the map, the plans, the menus):
+// true when it was one of the day's.
+function dayTap(e){
   // On the map, a stop's number shows its pin (M3).
   const num = S.ui.mapSize > 0 && live && e.target.closest(".stops .nb[data-pin]");
-  if(num){ live.handle.focus(+num.dataset.pin); pickStop(+num.dataset.pin); return; }
+  if(num){ live.handle.focus(+num.dataset.pin); pickStop(+num.dataset.pin); return true; }
   const group = e.target.closest("[data-group]");
   if(group){
     const k = group.dataset.group;
@@ -174,19 +183,19 @@ $app.addEventListener("click", e => {
     back();
     refocus(`[data-group="${CSS.escape(k)}"]`);
     if(h0) fold(card(), h0);
-    return;
+    return true;
   }
   const choose = e.target.closest("[data-choose]");
-  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return; }
+  if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return true; }
   const lookChoose = e.target.closest("[data-look-choose]");
-  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`, lookChoose); return; }
+  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`, lookChoose); return true; }
   const planAll = e.target.closest("[data-plan-choose]");
-  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null, planAll); return; }
+  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null, planAll); return true; }
   const tick = e.target.closest("[data-tick]");
   if(tick){
     const id = tick.dataset.tick;
     // Ticked, on a trip shared with others where I may change it: its small menu (T3).
-    if(isDone(S.state, id) && groupMarks()){ tickMenuAt(tick, id); return; }
+    if(isDone(S.state, id) && groupMarks()){ tickMenuAt(tick, id); return true; }
     S.state = setDone(S.state, id, !isDone(S.state, id));
     saveState();
     render();
@@ -198,7 +207,7 @@ $app.addEventListener("click", e => {
       now.classList.add("ring");
       setTimeout(() => now.classList.remove("ring"), ms("enter"));
     }
-    return;
+    return true;
   }
   const rate = e.target.closest("[data-cost-rate]");
   if(rate){
@@ -209,72 +218,21 @@ $app.addEventListener("click", e => {
     render();
     refocus(`[data-cost-rate="${CSS.escape(id)}"]`);
     fold(line(), h0);
-    return;
+    return true;
   }
   const tap = e.target.closest("[data-open]");
-  if(tap){ toggleStop(tap.dataset.open); return; }
+  if(tap){ toggleStop(tap.dataset.open); return true; }
   // Adding: a new stop, or what a chat wrote (the last row of a day, R3).
-  if(e.target.closest("[data-add-stop]")){ newStop(); return; }
-  if(e.target.closest("[data-add-paste]")){ pasteAnything(); return; }
+  if(e.target.closest("[data-add-stop]")){ newStop(); return true; }
+  if(e.target.closest("[data-add-paste]")){ pasteAnything(); return true; }
   // A tap anywhere on a stop's card opens or closes it, like its name (R1), but not on
   // a link, a button or what the opened card shows.
   const card = !e.target.closest("a, button, input, select, label, .xpand, .opts") && e.target.closest(".stop");
-  if(card){ const b = card.querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return; }
-  for(const [attr, field] of [["data-cost-view", "costView"], ["data-cost-cur", "costCur"]]){
-    const b = e.target.closest(`[${attr}]`);
-    if(!b) continue;
-    S.ui[field] = b.getAttribute(attr);
-    saveUi();
-    render();
-    refocus(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`);
-    return;
-  }
-  if(e.target.closest("[data-expense-add]")){ editExpense(null); return; }
-  const expense = e.target.closest("[data-expense]");
-  if(expense){ editExpense(expense.dataset.expense); return; }
-  const own = e.target.closest("[data-private-expense]");
-  if(own){ editExpense(own.dataset.privateExpense, true); return; }
+  if(card){ const b = card.querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return true; }
   const stopMore = e.target.closest("[data-stop-more]");
-  if(stopMore){ stopMenu(stopMore); return; }
+  if(stopMore){ stopMenu(stopMore); return true; }
   const dayMore = e.target.closest("[data-day-more]");
-  if(dayMore){ dayMenu(dayMore); return; }
-  const meRowBtn = e.target.closest("[data-me-row]");
-  if(meRowBtn){
-    // Opened and closed in place, in one motion (TM6).
-    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
-    S.meRow = S.meRow === k ? null : k;
-    render();
-    refocus(`[data-me-row="${k}"]`);
-    fold(rows(), h0);
-    return;
-  }
-  const themeBtn = e.target.closest("[data-theme-choice]");
-  if(themeBtn){
-    setTheme(themeBtn.dataset.themeChoice);
-    render();
-    refocus(`[data-theme-choice="${themeBtn.dataset.themeChoice}"]`);
-    return;
-  }
-  const provider = e.target.closest("[data-provider]");
-  if(provider){
-    S.useGoogle = provider.dataset.provider === "google";
-    store.setKV("useGoogle", S.useGoogle).catch(() => {}).then(() => {
-      if(applyMapSettings()) return;
-      render();
-      refocus(`[data-provider="${provider.dataset.provider}"]`);
-    });
-    return;
-  }
-  const langBtn = e.target.closest("[data-lang]");
-  if(langBtn){
-    S.langPref = langBtn.dataset.lang;
-    (S.langPref === "auto" ? store.delKV("lang") : store.setKV("lang", S.langPref)).catch(() => {});
-    applyLang();
-    if(applyMapSettings()) return;
-    render();
-    refocus(`[data-lang="${CSS.escape(S.langPref)}"]`);
-    return;
-  }
+  if(dayMore){ dayMenu(dayMore); return true; }
   if(e.target.closest("[data-notes]")){
     S.state.notesOpen = !S.state.notesOpen;
     if(!S.state.notesOpen) delete S.state.notesOpen;
@@ -284,14 +242,14 @@ $app.addEventListener("click", e => {
     render();
     refocus("[data-notes]");
     fold($app.querySelector(".dayline"), h0);
-    return;
+    return true;
   }
   const findPos = e.target.closest("[data-find-pos]");
-  if(findPos){ findPositions(findPos.dataset.findPos || null); return; }
+  if(findPos){ findPositions(findPos.dataset.findPos || null); return true; }
   if(e.target.closest("[data-map]")){
     // A tap opens, and always closes (TM10); a drag was handled as it went.
     if(!dragged) setMapSize(S.ui.mapSize ? 0 : 1);
-    return;
+    return true;
   }
   // The lines between the stops on both maps: shown or hidden, remembered.
   if(e.target.closest("[data-route]")){
@@ -299,7 +257,7 @@ $app.addEventListener("click", e => {
     saveUi();
     render();
     refocus("[data-route]");
-    return;
+    return true;
   }
   const view = e.target.closest("[data-view]");
   if(view){
@@ -307,31 +265,91 @@ $app.addEventListener("click", e => {
     saveUi();
     render();
     refocus(`[data-view="${view.dataset.view}"]`);
-    return;
+    return true;
   }
   const fit = e.target.closest("[data-fit]");
-  if(fit){ if(live) live.handle.fit(fit.dataset.fit === "" ? null : +fit.dataset.fit); return; }
-  if(e.target.closest("[data-locate]")){ if(live) live.handle.locate(); return; }
+  if(fit){ if(live) live.handle.fit(fit.dataset.fit === "" ? null : +fit.dataset.fit); return true; }
+  if(e.target.closest("[data-locate]")){ if(live) live.handle.locate(); return true; }
   const plan = e.target.closest("[data-plan]");
   if(plan){
     const r = route();
-    if(r.name !== "day") return;
+    if(r.name !== "day") return true;
     const mine = planOf(trip().days[r.i]);
     lookAt({plan: plan.dataset.plan === mine.id ? null : plan.dataset.plan, opt: null});
     refocus(`[data-plan="${CSS.escape(plan.dataset.plan)}"]`);
-    return;
+    return true;
+  }
+  return false;
+}
+
+// A tap on what the trip cost (its view, its money, an expense): true when it was one.
+function costsTap(e){
+  for(const [attr, field] of [["data-cost-view", "costView"], ["data-cost-cur", "costCur"]]){
+    const b = e.target.closest(`[${attr}]`);
+    if(!b) continue;
+    S.ui[field] = b.getAttribute(attr);
+    saveUi();
+    render();
+    refocus(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`);
+    return true;
+  }
+  if(e.target.closest("[data-expense-add]")){ editExpense(null); return true; }
+  const expense = e.target.closest("[data-expense]");
+  if(expense){ editExpense(expense.dataset.expense); return true; }
+  const own = e.target.closest("[data-private-expense]");
+  if(own){ editExpense(own.dataset.privateExpense, true); return true; }
+  return false;
+}
+
+// A tap on You (a row, the theme, the map, the language, the account's actions): true when it was one.
+function meTap(e){
+  const meRowBtn = e.target.closest("[data-me-row]");
+  if(meRowBtn){
+    // Opened and closed in place, in one motion (TM6).
+    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
+    S.meRow = S.meRow === k ? null : k;
+    render();
+    refocus(`[data-me-row="${k}"]`);
+    fold(rows(), h0);
+    return true;
+  }
+  const themeBtn = e.target.closest("[data-theme-choice]");
+  if(themeBtn){
+    setTheme(themeBtn.dataset.themeChoice);
+    render();
+    refocus(`[data-theme-choice="${themeBtn.dataset.themeChoice}"]`);
+    return true;
+  }
+  const provider = e.target.closest("[data-provider]");
+  if(provider){
+    S.useGoogle = provider.dataset.provider === "google";
+    store.setKV("useGoogle", S.useGoogle).catch(() => {}).then(() => {
+      if(applyMapSettings()) return true;
+      render();
+      refocus(`[data-provider="${provider.dataset.provider}"]`);
+    });
+    return true;
+  }
+  const langBtn = e.target.closest("[data-lang]");
+  if(langBtn){
+    S.langPref = langBtn.dataset.lang;
+    (S.langPref === "auto" ? store.delKV("lang") : store.setKV("lang", S.langPref)).catch(() => {});
+    applyLang();
+    if(applyMapSettings()) return true;
+    render();
+    refocus(`[data-lang="${CSS.escape(S.langPref)}"]`);
+    return true;
   }
   const meBtn = e.target.closest("#app [data-me]");
   if(meBtn){
     // A sheet opens once its data is here: the button waits with it, tapped once.
-    if(meBtn.disabled) return;
+    if(meBtn.disabled) return true;
     meBtn.disabled = true;
     accountActions(meBtn.dataset.me).finally(() => { meBtn.disabled = false; });
-    return;
+    return true;
   }
-  const act = e.target.closest("[data-act]");
-  if(act) runAct(act);
-});
+  return false;
+}
 
 // What a [data-act] button does, on the page or in a sheet (the trip's, the assistant's).
 export function runAct(act){
