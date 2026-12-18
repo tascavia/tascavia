@@ -19,7 +19,7 @@ import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from ".
 import { ask } from "../ui/ask.js";
 import { EASE, ms, light, watch, fold, keepPlace } from "../ui/motion.js";
 import { draw } from "../ui/draw.js";
-import { openSheet, copyText, cameFrom } from "../ui/sheet.js";
+import { openSheet, copyText } from "../ui/sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "../trip/edit.js";
 import { tidyGroups } from "../program/choices.js";
 import { homeOf, currencies, currencyName } from "../context/money.js";
@@ -35,7 +35,7 @@ import { describe, openHistory } from "./history.js";
 import { shortId, canonical, contentOf, isIntact } from "../context/version.js";
 import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acceptTerms, session as shareSession, signIn, signOut, serviceApi, deleteFromAccount, leaveTrip, chatRequestId, exportAccount, deleteAccount, lockOnAccount, inviteToken, publicLink, tripHistory, tripMembers } from "../context/share.js";
 import { openShareSheet } from "./sharing.js";
-import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, withGroupMark } from "../trip/sync.js";
+import { syncTrip, syncPrivate, syncGroup, withGroup, tickOf, withGroupMark } from "../trip/sync.js";
 import { isDone, setDone, setSkipped } from "../program/marks.js";
 import { openMenu } from "../ui/menu.js";
 import { stopMenuItems, dayMenuItems, tickMenu, showStopAbout, showDayAbout } from "./actions.js";
@@ -48,6 +48,7 @@ import { openSearch, closeSearch, searching } from "./search-sheet.js";
 import { askRates, costCurrency, costItems, costRow, costShort, dayTotal, loadRates, money, moneyOptions, retryRates, shortDay, tripToday } from "./costs.js";
 import { mapSettings, renderInfo } from "./info.js";
 import { answerChatApp, keepReadOnlyChanges, makeCopy, openPublic, sayReadOnlyCopies, takeInvite, useAsBase } from "./arrive.js";
+import { dateRange, datesOf, renderTrips, seenText, sig, tripMenu } from "./trips.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -67,7 +68,7 @@ const WX_ICON = Object.fromEntries(Object.entries({
   snow: RAIN + '<path d="M6 13h.01M9 13h.01M7.5 14.6h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   storm: RAIN + '<path d="M8.6 11l-1.4 2.2h1.6l-1.2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>'
 }).map(([k, v]) => [k, `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">${v}</svg>`]));
-const SIG_ICON = {
+export const SIG_ICON = {
   weather: WX_ICON.rain,
   shared: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.3" stroke="currentColor" stroke-width="1.4"/><circle cx="11" cy="6.5" r="1.9" stroke="currentColor" stroke-width="1.4"/><path d="M1.8 13c.6-2.3 2-3.5 3.7-3.5s3.1 1.2 3.7 3.5M9.5 13c.3-1.6 1-2.6 2-2.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
   link: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.5 9.5l3-3M5 8l-1.3 1.3a2.1 2.1 0 003 3L8 11M11 8l1.3-1.3a2.1 2.1 0 00-3-3L8 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
@@ -364,7 +365,7 @@ export async function keepRecord(rec){
 
 // A trip on the service, as it is here: a file adds nothing to keep it safe.
 const synced = rec => !!(rec && rec.share && !rec.share.gone && rec.share.head === rec.trip.version.id && canonical(rec.share.privBase || null) === canonical(rec.priv || null));
-const needsSaving = rec => !!rec && !synced(rec) && (rec.exported !== rec.trip.version.id || !!rec.privUnsaved);
+export const needsSaving = rec => !!rec && !synced(rec) && (rec.exported !== rec.trip.version.id || !!rec.privUnsaved);
 
 // The private expenses of the open trip, and this phone's owner code, made when needed.
 export const privOf = () => (S.rec && S.rec.priv) || null;
@@ -595,7 +596,7 @@ function showHistory(id){
 // service's (its owner's, for everyone); on this phone only, this phone's.
 // A trip opened from someone's page ("Open in Tascavia") is read only, as a locked trip, for
 // good: it is theirs. To change it, "Use as a base" makes a copy.
-const isLocked = rec => !!(rec && (rec.locked || rec.public || (rec.share && !rec.share.gone && rec.share.locked)));
+export const isLocked = rec => !!(rec && (rec.locked || rec.public || (rec.share && !rec.share.gone && rec.share.locked)));
 // What a locked trip says when something would change it: its own words for a trip of someone else's.
 const lockedText = (rec, key, vars) => rec && rec.public ? t("publicNoEdit", {h: rec.public.by}) : t(key, vars);
 // Shared with me read only (RO1): to look at; to change it or tick it, a copy of my own.
@@ -1195,7 +1196,7 @@ async function handOver(file, title){
 // oneself, never for someone else), the versions before it that this phone has (for
 // another phone or address without an account). Nothing ticked at first: only what the
 // traveller ticks goes in. `history`: always with it (moving to a new address).
-async function saveFile(rec, {history: always = false} = {}){
+export async function saveFile(rec, {history: always = false} = {}){
   const older = await olderVersions(versions, rec.trip), n = rec.priv ? rec.priv.expenses.length : 0;
   const withPriv = n ? {label: t("saveWithPriv", {n}), checked: false} : null;
   const withHistory = older.length && !always ? {label: t("saveWithHistory", {n: older.length}), checked: false} : null;
@@ -1360,7 +1361,7 @@ $days.addEventListener("scroll", onScroll, {passive: true});
 // A finger dragging the map's drawer can end on the days: no other day for that (TM11).
 $days.addEventListener("click", e => { if(moving || dragged || drag){ e.preventDefault(); e.stopPropagation(); } }, true);
 
-function errorBox(){
+export function errorBox(){
   const e = S.importError;
   if(!e) return "";
   const more = e.all && e.all.length > e.items.length ? `<li>${esc(t("moreProblems", {n: e.all.length - e.items.length}))}</li>` : "";
@@ -1385,7 +1386,7 @@ const aiMessageFull = () => formatBrief() + "\n\n" + t("aiPromptFull") + "\n" + 
 // The row that opens it (Trips, Welcome: TR5), and the sheet: a new trip, or a change to
 // the one open. Two numbered actions, no paragraph of steps (R8); copying keeps the sheet
 // open (the person goes to the chat and comes back); Paste closes it.
-const assistantRow = () => `<nav class="me-list" aria-label="${esc(t("aiSheetTitle"))}"><button type="button" data-act="assistant">${esc(t("planWithAi"))}</button></nav>`;
+export const assistantRow = () => `<nav class="me-list" aria-label="${esc(t("aiSheetTitle"))}"><button type="button" data-act="assistant">${esc(t("planWithAi"))}</button></nav>`;
 function openAssistant(){
   const canEdit = !!S.rec && !S.rec.public;
   // Both panes are in the sheet, one over the other, the other one unseen: the sheet keeps
@@ -1540,7 +1541,7 @@ function homePicker(){
 // The copy left at the old address (MO1): where the app went, at the top of Trips and
 // Welcome, with how to move.
 const movedHost = () => new URL(MOVED_TO).host;
-const movedCard = () => !MOVED_TO ? "" : `<section class="moved" aria-labelledby="moved-h"><h2 id="moved-h">${esc(t("movedTitle", {u: movedHost()}))}</h2>
+export const movedCard = () => !MOVED_TO ? "" : `<section class="moved" aria-labelledby="moved-h"><h2 id="moved-h">${esc(t("movedTitle", {u: movedHost()}))}</h2>
   <p>${esc(t("movedText"))}</p><div class="acts"><a class="btn primary" href="${esc(MOVED_TO)}/" target="_blank" rel="noopener">${esc(t("movedOpen", {u: movedHost()}))}</a>
   <button type="button" class="tbtn" data-act="how-to-move">${esc(t("movedHow"))}</button></div></section>`;
 
@@ -1612,7 +1613,7 @@ function accountSection(){
 }
 
 // Trips with something this phone has not sent yet: a version, ticks, private expenses.
-const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id
+export const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id
   || r.share.head !== r.trip.version.id
   // Read only, not looked at since 5.3: its changes or marks of before become a copy (RO4).
   || (r.share.role === "read" && !r.share.roKept)
@@ -1767,7 +1768,7 @@ let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
 const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
 export const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
-async function keepSynced(next, from){
+export async function keepSynced(next, from){
   // Marked here while it synced: joined with what came, and sent at the next sync.
   if(from && S.rec && S.rec.id === next.id && S.rec.priv !== from.priv){ next = {...next, priv: mergePrivate(from.priv, S.rec.priv, next.priv)}; syncSoon(); }
   // Ticked for the group meanwhile: kept to send (sending one twice changes nothing).
@@ -1998,180 +1999,6 @@ export function accountRecover(){
 
 /* ---------- a published trip, from its page ---------- */
 
-// Where a trip is in time, seen from today where it happens: under way (which day),
-// coming (in how many days), or over.
-function tripWhen(tr){
-  const first = tr.days[0] && tr.days[0].date, last = tr.days.length && tr.days[tr.days.length - 1].date;
-  const today = todayIn(tr.timezone);
-  if(!first || today > last) return {phase: "past", first, last};
-  if(today < first) return {phase: "next", first, last, inDays: Math.round((Date.parse(first) - Date.parse(today)) / 864e5)};
-  return {phase: "now", first, last, day: tr.days.findIndex(d => d.date === today) + 1};
-}
-
-// A trip's dates as a card says them: its range, or only its month for a trip of someone
-// else's published without its dates (they are 2001 in the copy: never the real ones).
-function datesOf(r, lang){
-  if(r.public && r.public.dates === "hidden" && r.trip.days[0]){
-    const m = new Intl.DateTimeFormat(lang, {month: "long", timeZone: "UTC"}).format(new Date(r.trip.days[0].date + "T12:00:00Z"));
-    return m.charAt(0).toUpperCase() + m.slice(1);
-  }
-  return dateRange(r.trip, lang);
-}
-
-// A trip's dates as a short range: "14–17 May 2027".
-function dateRange(tr, lang){
-  const w = tripWhen(tr);
-  if(!w.first) return "";
-  const f = new Intl.DateTimeFormat(lang, {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
-  const a = new Date(w.first + "T00:00:00Z"), b = new Date(w.last + "T00:00:00Z");
-  try{ return f.formatRange(a, b); }catch(e){ return f.format(a) + " – " + f.format(b); }
-}
-
-// What a card on Trips has of its own to say about the account (SY7): changes to send, new
-// ones there, or how long since it last agreed when more than a day; else nothing (the
-// time is said once, at the top).
-function seenText(r){
-  if(unsent(r)) return t("seenWaiting");
-  if(r.share && S.stale.has(r.share.id)) return t("seenStale");
-  const at = S.seenAt.get(r.id), days = at ? Math.floor((Date.now() - at) / 864e5) : 0;
-  return days >= 1 ? t("seenOld", {t: new Intl.RelativeTimeFormat(getLang(), {numeric: "auto"}).format(-days, "day")}) : "";
-}
-
-// A trip's card (TR1, TR2): a tap opens the trip; its state in signals, only what there
-// is to know; ⋯ opens its sheet, where everything else is.
-const sig = (level, svg, text, name) => `<span class="sig ${level}" data-${name}>${svg}<span>${esc(text)}</span></span>`;
-const tripSigns = r => [
-  S.syncErrors.has(r.id) && sig("err", SIG_ICON.warn, t("notSyncedBadge"), "sync-error"),
-  needsSaving(r) && sig("warn", SIG_ICON.warn, t("unsavedBadge"), "unsaved"),
-  r.share && !r.share.gone && r.share.role !== "owner" && sig("info", SIG_ICON.shared, t(r.share.role === "edit" ? "sharedEditBadge" : "sharedReadBadge"), "shared"),
-  r.share && !r.share.gone && r.share.publication && sig("ok", SIG_ICON.link, t("withLink"), "published"),
-  !r.public && isLocked(r) && sig("info", LOCK, t("locked"), "locked"),
-  r.share && r.share.gone && sig("info", SIG_ICON.warn, t("goneBadge"), "gone")
-].filter(Boolean).join("");
-
-function tripCard(r, current, lang){
-  // Someone else's published trip is not "in N days": it is theirs, read here.
-  const w = !r.public && tripWhen(r.trip);
-  const when = !w ? "" : w.phase === "now" ? t("phaseNow", {d: w.day, n: r.trip.days.length})
-    : w.phase === "next" ? (w.inDays === 1 ? t("phaseTomorrow") : t("phaseNext", {n: w.inDays})) : current ? t("phasePast") : "";
-  const signs = tripSigns(r);
-  return `<div class="tripcard${current ? " current" : ""}">
-    <button type="button" class="open" data-act="open" data-id="${esc(r.id)}">${when ? `<span class="when${w.phase === "now" ? "" : " later"}">${esc(when)}</span>` : ""}<b>${esc(r.trip.title)}</b>` +
-      `<span class="d">${esc(datesOf(r, lang))} · ${esc(t("daysCount", {n: r.trip.days.length}))}${r.public ? ` · <span data-public-badge>${esc(t("publicBadge", {h: r.public.by}))}</span>` : ""}</span>` +
-      (signs ? `<span class="sigline">${signs}</span>` : "") +
-      (S.account && r.share && r.share.id && !r.share.gone && !r.public ? `<span class="seen" data-seen="${esc(r.id)}"${seenText(r) ? "" : " hidden"}>${esc(seenText(r))}</span>` : "") + `</button>
-    <button type="button" class="iconbtn more" data-act="trip-menu" data-id="${esc(r.id)}" aria-label="${esc(t("tripMore", {t: r.trip.title}))}">${DOTS}</button></div>`;
-}
-
-// A trip's sheet (TR3): where it is and its version under the title; what can be done, a
-// row each with its value; Delete apart, last (it asks).
-function tripMenu(id){
-  const r = S.records.find(x => x.id === id);
-  if(!r) return;
-  const lang = getLang(), sh = r.share, onAcc = sh && sh.id && !sh.gone, owner = !sh || sh.gone || sh.role === "owner";
-  const where = r.public ? t("publicWhere", {h: r.public.by}) : sh ? t(sh.gone ? "goneFromAccount" : sh.role === "owner" ? "onAccount" : sh.role === "edit" ? "sharedEdit" : "sharedRead") : t("onThisPhone");
-  const ver = t("versionLabel") + " " + shortId(r.trip.version.id) + (r.trip.version.date ? ", " + new Intl.DateTimeFormat(lang, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(r.trip.version.date)) : "");
-  const n = 1 + r.trip.version.history.length;
-  const row = (act, label, value = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-act="${act}" data-id="${esc(r.id)}">${esc(label)}${value ? `<span class="val">${esc(value)}</span>` : ""}</button>`;
-  const rows = [
-    r.public && row("base-copy", t("useAsBase")),
-    readOnly(r) && row("make-copy", t("makeCopy")),
-    onAcc && sh.role === "owner" && S.account && row("share-trip", t("share")),
-    row("history", t("history"), n === 1 ? t("versionsOne") : t("versionsN", {n})),
-    row("save", t("saveFile")),
-    !r.public && owner && row("lock", t(isLocked(r) ? "unlock" : "lock")),
-    sh && sh.gone && S.account && row("reup", t("putOnAccount"))
-  ].filter(Boolean).join("");
-  const notes = [S.syncErrors.has(r.id) && t("notSynced", {why: S.syncErrors.get(r.id)}), needsSaving(r) && t("unsaved")].filter(Boolean);
-  // With the group (G1): two boxes, on a trip shared with someone, signed in.
-  // "Receive from the group", ticked to start (T5), and "Where I go" (T6).
-  const g = {where: false, ...(r.group || {}), receive: !(r.group && r.group.receive === false)};
-  const box = (k, label, help) => `<label class="found-row"><input type="checkbox" data-group-box="${k}"${g[k] ? " checked" : ""}><span><b>${esc(label)}</b><small>${esc(help)}</small></span></label>`;
-  const group = onAcc && sh.shared && S.account ? `<section class="groupbox"><h3 class="sheet-h">${esc(t("groupTitle"))}</h3>${box("receive", t("groupReceive"), t("groupReceiveHelp"))}${box("where", t("groupWhere"), t("groupWhereHelp"))}</section>` : "";
-  const dlg = openSheet({title: r.trip.title, cls: "tripmenu", body: `
-    <p class="sub"><span class="where">${esc(where)}</span> · <span data-version="${esc(r.trip.version.id)}">${esc(ver)}</span></p>
-    ${r.trip.basedOn ? `<p class="sub" data-based-on>${esc(t("basedOnLine", {t: r.trip.basedOn.title, h: r.trip.basedOn.by}))} <a href="${esc(r.trip.basedOn.url)}" target="_blank" rel="noopener">↗</a></p>` : ""}
-    ${notes.map(x => `<p class="unsaved">${esc(x)}</p>`).join("")}
-    <nav class="me-list" aria-label="${esc(r.trip.title)}">${rows}</nav>
-    ${group}
-    <nav class="me-list" aria-label="${esc(t("remove"))}">${row("remove", t("removeAsk"), "", "danger")}</nav>`});
-  dlg.addEventListener("click", e => {
-    const act = e.target.closest("[data-act]");
-    // What it opens, dismissed, brings this sheet back (SH7).
-    if(act){ dlg.close(); if(!["open", "remove-done"].includes(act.dataset.act)) cameFrom(() => tripMenu(r.id)); runAct(act); }
-  });
-  dlg.addEventListener("change", e => { if(e.target.matches("[data-group-box]")) setGroupBox(r.id, e.target); });
-}
-
-// A box of "With the group" (G1, T5): saved on the service at once; offline or refused, it
-// goes back as it was. Receiving again, what the group did meanwhile comes (fromGroup).
-async function setGroupBox(id, input){
-  const rec = S.records.find(r => r.id === id);
-  if(!rec || !rec.share || !rec.share.id) return;
-  const was = {where: false, ...(rec.group || {}), receive: !(rec.group && rec.group.receive === false)}, want = {...was, [input.dataset.groupBox]: input.checked};
-  input.disabled = true;
-  try{
-    const g = await serviceApi().putGroup(rec.share.id, want.where ? whereOf(rec.priv) : null, false, want.receive);
-    const now = S.records.find(r => r.id === id);
-    await keepSynced(withGroup({...now, share: {...now.share, groupSent: g.where ? canonical(whereOf(now.priv)) : null}}, g, S.account && S.account.handle));
-    render();
-  }catch(e){ input.checked = !input.checked; toast(e && e.status === 0 ? t("groupOffline") : accountError(e)); }
-  finally{ input.disabled = false; }
-}
-
-// The Trips page: the active trip on top, in full; the others below, a line each,
-// grouped (under way, coming, past by year) or in one list by name or by recent use,
-// found by title or city when there are many. A line opens to the trip's details.
-function renderTrips(){
-  const lang = getLang();
-  const active = S.rec ? S.records.find(r => r.id === S.rec.id) || null : null;
-  const activeCard = !active ? "" : `<section class="active-trip" aria-label="${esc(t("activeTrip"))}">${tripCard(active, true, lang)}</section>`;
-  const others = S.records.filter(r => r !== active);
-  const q = (S.tripSearch || "").trim().toLowerCase();
-  const found = !q ? others : others.filter(r => [r.trip.title, ...r.trip.days.map(d => d.city || "")].some(x => String(x).toLowerCase().includes(q)));
-  const row = r => tripCard(r, false, lang);
-  const sort = S.ui.tripSort || "date";
-  let list;
-  if(sort === "name") list = found.slice().sort((a, b) => a.trip.title.localeCompare(b.trip.title, lang)).map(row).join("");
-  else if(sort === "recent") list = found.slice().sort((a, b) => b.importedAt - a.importedAt).map(row).join("");
-  else{
-    const by = {now: [], next: [], past: new Map()}, theirs = [];
-    for(const r of found){
-      if(r.public){ theirs.push(r); continue; }
-      const x = tripWhen(r.trip);
-      if(x.phase === "past"){ const y = (x.last || "").slice(0, 4); by.past.set(y, [...(by.past.get(y) || []), r]); }
-      else by[x.phase].push(r);
-    }
-    const start = r => r.trip.days[0] ? r.trip.days[0].date : "", end = r => r.trip.days.length ? r.trip.days[r.trip.days.length - 1].date : "";
-    const group = (title, rs) => rs.length ? `<h3 class="trip-group">${esc(title)}</h3>${rs.map(row).join("")}` : "";
-    list = group(t("groupNow"), by.now.sort((a, b) => start(a).localeCompare(start(b))))
-      + group(t("groupNext"), by.next.sort((a, b) => start(a).localeCompare(start(b))))
-      + [...by.past.keys()].sort().reverse().map(y => group(t("groupPast", {y}), by.past.get(y).sort((a, b) => end(b).localeCompare(end(a))))).join("")
-      + group(t("groupPublic"), theirs.sort((a, b) => b.importedAt - a.importedAt));
-  }
-  const tools = others.length < 2 ? "" : `<div class="trip-tools">
-      ${others.length >= 6 ? `<input type="search" data-trips-search placeholder="${esc(t("searchTrips"))}" aria-label="${esc(t("searchTrips"))}" value="${esc(S.tripSearch || "")}">` : ""}
-      <select data-trips-sort aria-label="${esc(t("sortBy"))}">${["date", "name", "recent"].map(k => `<option value="${k}"${k === sort ? " selected" : ""}>${esc(t("sort_" + k))}</option>`).join("")}</select>
-    </div>`;
-  const cards = activeCard + (others.length ? `<section class="sec my-trips"><div class="list-head"><h2>${esc(t("myTrips", {n: others.length}))}</h2></div>${tools}
-    ${list || `<p class="foot">${esc(t("noTripsFound"))}</p>`}</section>` : "");
-  // No title to see (the pile in the bar says where you are), and no sync line: the account
-  // is synced from You; a card says what it has of its own (SY7).
-  return `
-  <h1 class="sr-only">${esc(t("yourTrips"))}</h1>
-  ${movedCard()}
-  ${errorBox()}
-  ${cards}
-  <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>
-    <div class="actions">
-      <button type="button" class="btn primary" data-act="pick">${esc(t("loadFile"))}</button>
-      <button type="button" class="btn" data-act="paste-any">${esc(t("paste"))}</button>
-      ${S.records.some(r => r.fileName === "demo-trip.json") ? "" : `<button type="button" class="btn" data-act="demo">${esc(t("tryDemo"))}</button>`}
-    </div>
-    ${assistantRow()}
-  </section>`;
-}
-
 // Live when there is a connection, the sketch when not (M6): no choice to make.
 function effectiveView(){
   return S.online ? "live" : "schema";
@@ -2277,7 +2104,7 @@ function markLabel(open){
   if(ms("state")) el.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
 }
 const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
-const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
+export const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
 const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 // The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
 // While it moves, only what shows moves (freeze, below).
@@ -3310,7 +3137,7 @@ $app.addEventListener("click", e => {
 });
 
 // What a [data-act] button does, on the page or in a sheet (the trip's, the assistant's).
-function runAct(act){
+export function runAct(act){
   const a = act.dataset.act;
   if(a === "pick"){ $file.value = ""; $file.click(); }
   else if(a === "paste") pasteTrip();
@@ -3635,7 +3462,7 @@ function pasteAnything(){
 
 /* ---------- start ---------- */
 
-async function start(){
+export async function start(){
   versions = versionStore(await store.backend(), {upgrade});
   // 2.0 and 2.1 kept each version as a full copy: move them into pieces, once.
   const legacy = await store.legacyVersions();
