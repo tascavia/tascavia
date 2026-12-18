@@ -34,6 +34,7 @@ import { loadDemo, removeRecord, saveFile } from "./files.js";
 import { googleKey, route, saveUi, trip } from "./shell.js";
 import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
+import { meTap, syncThemeColor } from "./me.js";
 
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
@@ -52,24 +53,6 @@ export function applyMapSettings(){
   return false;
 }
 
-
-// "auto" follows the phone; "light" and "dark" are a choice made on this device.
-// The choice is kept in localStorage so js/ui/theme.js can apply it before the page is drawn.
-function setTheme(value){
-  S.theme = value;
-  try{ value === "auto" ? localStorage.removeItem("timp-theme") : localStorage.setItem("timp-theme", value); }catch(e){}
-  if(value === "auto") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = value;
-  syncThemeColor();
-}
-
-// The colour of the phone's status bar follows the theme in use.
-function syncThemeColor(){
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    if(!m.dataset.auto) m.dataset.auto = m.getAttribute("content");
-    m.setAttribute("content", S.theme === "auto" ? m.dataset.auto : (S.theme === "dark" ? "#0f1113" : "#f7f7f8"));
-  });
-}
 
 // The interface follows the trip's language, unless one was chosen on this device.
 export function applyLang(){
@@ -176,56 +159,6 @@ function costsTap(e){
   if(expense){ editExpense(expense.dataset.expense); return true; }
   const own = e.target.closest("[data-private-expense]");
   if(own){ editExpense(own.dataset.privateExpense, true); return true; }
-  return false;
-}
-
-// A tap on You (a row, the theme, the map, the language, the account's actions): true when it was one.
-function meTap(e){
-  const meRowBtn = e.target.closest("[data-me-row]");
-  if(meRowBtn){
-    // Opened and closed in place, in one motion (TM6).
-    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
-    S.meRow = S.meRow === k ? null : k;
-    render();
-    refocus(`[data-me-row="${k}"]`);
-    fold(rows(), h0);
-    return true;
-  }
-  const themeBtn = e.target.closest("[data-theme-choice]");
-  if(themeBtn){
-    setTheme(themeBtn.dataset.themeChoice);
-    render();
-    refocus(`[data-theme-choice="${themeBtn.dataset.themeChoice}"]`);
-    return true;
-  }
-  const provider = e.target.closest("[data-provider]");
-  if(provider){
-    S.useGoogle = provider.dataset.provider === "google";
-    store.setKV("useGoogle", S.useGoogle).catch(() => {}).then(() => {
-      if(applyMapSettings()) return true;
-      render();
-      refocus(`[data-provider="${provider.dataset.provider}"]`);
-    });
-    return true;
-  }
-  const langBtn = e.target.closest("[data-lang]");
-  if(langBtn){
-    S.langPref = langBtn.dataset.lang;
-    (S.langPref === "auto" ? store.delKV("lang") : store.setKV("lang", S.langPref)).catch(() => {});
-    applyLang();
-    if(applyMapSettings()) return true;
-    render();
-    refocus(`[data-lang="${CSS.escape(S.langPref)}"]`);
-    return true;
-  }
-  const meBtn = e.target.closest("#app [data-me]");
-  if(meBtn){
-    // A sheet opens once its data is here: the button waits with it, tapped once.
-    if(meBtn.disabled) return true;
-    meBtn.disabled = true;
-    accountActions(meBtn.dataset.me).finally(() => { meBtn.disabled = false; });
-    return true;
-  }
   return false;
 }
 

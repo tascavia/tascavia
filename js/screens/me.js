@@ -4,19 +4,18 @@
 
 import { LANGS, getLang, t } from "../context/i18n.js";
 import { MOVED_TO, REPO_URL } from "../context/config.js";
-import { S } from "./shell.js";
+import { S, $app } from "./shell.js";
 import { box } from "./day.js";
 import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
 import { deleteAccount, hasService, linkedApps, passkeys, signIn, signOut, exportAccount } from "../context/share.js";
 import { esc, rich } from "../context/util.js";
-import { light } from "../ui/motion.js";
+import { light, fold } from "../ui/motion.js";
 import { openApprove, accountError, legalUrl, openDevices, openLinkPhone, openLinkedApps, openRecover, openSignInHere } from "./account.js";
 import { openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
-import { render } from "./app.js";
+import { render, applyLang, applyMapSettings, refocus } from "./app.js";
 import { toast } from "../ui/message.js";
-import { route, trip } from "./shell.js";
 import { saveFile, handOver } from "./files.js";
 import { PERSON } from "./strip.js";
 import { errorBox } from "./assistant.js";
@@ -242,3 +241,70 @@ export function accountRecover(){
 }
 
 /* ---------- a published trip, from its page ---------- */
+
+// "auto" follows the phone; "light" and "dark" are a choice made on this device.
+// The choice is kept in localStorage so js/ui/theme.js can apply it before the page is drawn.
+export function setTheme(value){
+  S.theme = value;
+  try{ value === "auto" ? localStorage.removeItem("timp-theme") : localStorage.setItem("timp-theme", value); }catch(e){}
+  if(value === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = value;
+  syncThemeColor();
+}
+
+// The colour of the phone's status bar follows the theme in use.
+export function syncThemeColor(){
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    if(!m.dataset.auto) m.dataset.auto = m.getAttribute("content");
+    m.setAttribute("content", S.theme === "auto" ? m.dataset.auto : (S.theme === "dark" ? "#0f1113" : "#f7f7f8"));
+  });
+}
+// A tap on You (a row, the theme, the map, the language, the account's actions): true when it was one.
+export function meTap(e){
+  const meRowBtn = e.target.closest("[data-me-row]");
+  if(meRowBtn){
+    // Opened and closed in place, in one motion (TM6).
+    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
+    S.meRow = S.meRow === k ? null : k;
+    render();
+    refocus(`[data-me-row="${k}"]`);
+    fold(rows(), h0);
+    return true;
+  }
+  const themeBtn = e.target.closest("[data-theme-choice]");
+  if(themeBtn){
+    setTheme(themeBtn.dataset.themeChoice);
+    render();
+    refocus(`[data-theme-choice="${themeBtn.dataset.themeChoice}"]`);
+    return true;
+  }
+  const provider = e.target.closest("[data-provider]");
+  if(provider){
+    S.useGoogle = provider.dataset.provider === "google";
+    store.setKV("useGoogle", S.useGoogle).catch(() => {}).then(() => {
+      if(applyMapSettings()) return true;
+      render();
+      refocus(`[data-provider="${provider.dataset.provider}"]`);
+    });
+    return true;
+  }
+  const langBtn = e.target.closest("[data-lang]");
+  if(langBtn){
+    S.langPref = langBtn.dataset.lang;
+    (S.langPref === "auto" ? store.delKV("lang") : store.setKV("lang", S.langPref)).catch(() => {});
+    applyLang();
+    if(applyMapSettings()) return true;
+    render();
+    refocus(`[data-lang="${CSS.escape(S.langPref)}"]`);
+    return true;
+  }
+  const meBtn = e.target.closest("#app [data-me]");
+  if(meBtn){
+    // A sheet opens once its data is here: the button waits with it, tapped once.
+    if(meBtn.disabled) return true;
+    meBtn.disabled = true;
+    accountActions(meBtn.dataset.me).finally(() => { meBtn.disabled = false; });
+    return true;
+  }
+  return false;
+}
