@@ -4,31 +4,19 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.6.0
 
-- **The day's line follows a group of alternatives**: at the end of a day it stops at the
-  last option's sign at every frame as the group opens or closes (it went past it for a few
-  frames, or stayed short of it, under the card when a stop had no position).
-- **A stop closes from its description too**: opened, a tap on what it says closes it, an
-  alternative's too.
-- **The day's line reaches every sign**, not only the last one (a ring of the card's colour
-  left a gap around the others).
-- **One line under the bar on a day as it scrolls** (the bar added its own over the day's row).
-- **No flash on a stop's name**: a tap no longer greys it for a moment as a link pressed.
-- **No empty room under a day**: the room under the last row is kept only today, for the
-  next stop's bar.
-- **The day changes in place**: a tap redraws only what differs (the same cards kept, their
-  motion and focus with them), instead of building the page again; a motion still going is
-  replaced by the next, never added to.
-- **An opened stop's tick stays in line**: it moved 4 px to the left when the stop opened
-  (its ⋯ widened the column).
-- **Under it**: the card and the tick are components of the UI framework (`js/ui/card.js`,
-  `js/ui/tick.js`), measured in the gallery in Chrome and in Safari's engine.
-- **Under it, the app's main file split by screen**: the day, Trips, Info, You, the bar, the
-  open trip, syncing, files, costs, your AI, what comes from outside, each a module of
-  `js/screens/`; what they share in `js/screens/shell.js`; the short message a component
-  of the UI framework (`js/ui/message.js`); the main file is the start only (4233 lines
-  then, 370 now). Nothing changes for who uses the app.
+- A tap on a day redraws only what changed: the cards stay in place, with their motion and
+  focus.
+- The day's line reaches every sign, and follows a group of alternatives as it opens and
+  closes.
+- An opened stop closes with a tap on its description, alternatives included.
+- An opened stop's tick stays in line with the others.
+- A stop's name no longer flashes when tapped.
+- No empty space under a day's last row (kept only today, for the next stop's bar).
+- One line under the top bar while a day scrolls.
+- Code: the main file split into screen modules (`js/screens/`); the card, the tick and the
+  short message are UI components (`js/ui/`), checked in the component gallery.
 
 ## 5.5.0
 
