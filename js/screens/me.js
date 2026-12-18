@@ -14,7 +14,8 @@ import { light } from "../ui/motion.js";
 import { openApprove } from "./account.js";
 import { openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
-import { PERSON, errorBox, render, route, saveFile, syncLine, toast, trip } from "./app.js";
+import { PERSON, errorBox, render, route, saveFile, toast, trip } from "./app.js";
+import { syncLine } from "./sync.js";
 
 // Installed, or open in a browser tab; and which phone, only to say its steps first.
 export const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
