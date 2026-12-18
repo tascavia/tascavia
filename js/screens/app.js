@@ -7,7 +7,7 @@ import { zoneSVG, painter, TYPE_COLORS } from "./mapsketch.js";
 import { daylight, clockOf } from "../context/sun.js";
 import { reviewSite, closedOn, regionOf, localLang } from "../trip/places/places.js";
 import { clockMinutes } from "../trip/edit.js";
-import { icon, partSign, CHECK, EDIT, UNFOLD, FOLD, PLUS, DOTS, SWAP, SKIP } from "./icons.js";
+import { icon, partSign, CHECK, PLUS, DOTS } from "./icons.js";
 import { AHEAD, placeOf, localHours, dayWeather, stopWeather } from "../trip/weather.js";
 import { createLiveMap } from "./livemap.js";
 import { loadGoogle, googleNeedsReload, googleRefusedKey } from "./google.js";
@@ -22,8 +22,7 @@ import { draw } from "../ui/draw.js";
 import { openSheet, copyText, focusFirst, cameFrom } from "../ui/sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "../trip/edit.js";
 import { tidyGroups } from "../program/choices.js";
-import { convert, monthsFor, formatMoney, formatRate, symbolOf, homeOf, currencies, currencyName } from "../context/money.js";
-import { keptRates, fetchMonth } from "../context/rates.js";
+import { homeOf, currencies, currencyName } from "../context/money.js";
 import { prepare, saveEdit, inspect, apply, restore, moveMarks, followIds, rejoin, fileName, fileText, separate, joinChanges, isHistory, keepHistory, olderVersions, historyText, historyName } from "../trip/trips.js";
 import { newOwner, splitPrivate, onLoad as privateOnLoad, join as joinPrivate, emptySet, withMarks, marksInto, mergePrivate, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop, followIds as followIdsPrivate } from "../trip/private.js";
 import { needsStopIds } from "../trip/ids.js";
@@ -46,14 +45,15 @@ import { stopFacts, dayFacts } from "../trip/facts.js";
 import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
 import { TERMS } from "../context/share-api.js";
 import { searchTrip } from "../trip/search.js";
-import { PARTS, partOf, minutesOf, atTime, partsOfDay } from "../program/parts.js";
+import { partOf, minutesOf, atTime, partsOfDay } from "../program/parts.js";
 import { openSearch, closeSearch, searching } from "./search-sheet.js";
+import { askRates, costCurrency, costItems, costRow, costShort, costsSection, dayTotal, loadRates, money, moneyOptions, retryRates, shortDay, tripToday } from "./costs.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-const CHEVRON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+export const CHEVRON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CLIP = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.5" y="4.5" width="13" height="16" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M9 4.5h6v2.5H9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6M9 15.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const LOCK = '<svg class="lock" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" stroke="currentColor" stroke-width="1.6"/></svg>';
+export const LOCK = '<svg class="lock" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" stroke="currentColor" stroke-width="1.6"/></svg>';
 // Icons of the signals: the level gives the colour, the kind the icon (design/README.md, W5).
 // Done with the group (T2): two ticks, the second a little after the first.
 const CHECK2 = '<svg viewBox="0 0 20 14" fill="none" aria-hidden="true"><path d="M1.5 7.5l3 3L11 3.5M8.5 9l1.5 1.5L16.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -132,7 +132,7 @@ function keepWeather(date, w){
 }
 let uid = 0;   // ids for aria-controls, unique on the page
 
-const S = {
+export const S = {
   records: [],            // [{id, trip, importedAt, fileName, exported, priv, privUnsaved}]
                           // priv: the traveller's private expenses (js/trip/private.js), outside the versions
   rec: null,              // the open one
@@ -228,12 +228,12 @@ function toastFor(ms){
 for(const [on, keep] of [["pointerenter", true], ["focusin", true], ["pointerleave", false], ["focusout", false]])
   $toast.addEventListener(on, () => { if($toast.hidden) return; if(keep) clearTimeout(toastTimer); else toastFor($toast.querySelector(".act") ? OFFER_MS : TOAST_MS); });
 
-const trip = () => S.rec && S.rec.trip;
+export const trip = () => S.rec && S.rec.trip;
 // Each city of the trip gets a colour of the palette in css/app.css (--p0…--p7), in
 // the order the cities first appear: the file says nothing about colours.
 const PALETTE = 8;
 const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
-const cityVar = city => `var(--p${cityIndex(city)})`;
+export const cityVar = city => `var(--p${cityIndex(city)})`;
 // The same colour as a value, for the interactive map, in the theme on screen.
 const cityColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--p${cityIndex(city)}`).trim();
 // The same city on the map, which is always light (R11): the light colour in both themes.
@@ -285,7 +285,7 @@ function route(){
 
 // A day's date as the app says it. Someone else's trip published without its dates
 // carries them moved to 2001: it says the day of the week and "Day N", never that date.
-function dateParts(iso, lang){
+export function dateParts(iso, lang){
   const p = calendarParts(iso, lang);
   const rec = S.rec;
   if(!(rec && rec.public && rec.public.dates === "hidden")) return p;
@@ -367,7 +367,7 @@ const synced = rec => !!(rec && rec.share && !rec.share.gone && rec.share.head =
 const needsSaving = rec => !!rec && !synced(rec) && (rec.exported !== rec.trip.version.id || !!rec.privUnsaved);
 
 // The private expenses of the open trip, and this phone's owner code, made when needed.
-const privOf = () => (S.rec && S.rec.priv) || null;
+export const privOf = () => (S.rec && S.rec.priv) || null;
 function ownerNow(prefer){
   if(!S.owner){ S.owner = prefer || newOwner(); store.setKV("owner", S.owner).catch(() => {}); }
   return S.owner;
@@ -599,7 +599,7 @@ const isLocked = rec => !!(rec && (rec.locked || rec.public || (rec.share && !re
 // What a locked trip says when something would change it: its own words for a trip of someone else's.
 const lockedText = (rec, key, vars) => rec && rec.public ? t("publicNoEdit", {h: rec.public.by}) : t(key, vars);
 // Shared with me read only (RO1): to look at; to change it or tick it, a copy of my own.
-const readOnly = (rec = S.rec) => !!(rec && rec.share && !rec.share.gone && rec.share.role === "read");
+export const readOnly = (rec = S.rec) => !!(rec && rec.share && !rec.share.gone && rec.share.role === "read");
 const editable = (rec = S.rec) => {
   if(readOnly(rec)){ toast(t("readOnlyNoEdit"), {label: t("makeCopy"), run: () => makeCopy(rec.id)}); return false; }
   if(!isLocked(rec)) return true; toast(lockedText(rec, "lockedNoEdit")); return false;
@@ -2392,141 +2392,6 @@ function renderInfo(){
   ${costsSection()}`;
 }
 
-/* ---------- what the trip cost ---------- */
-
-// The currencies the totals can be shown in: the traveller's, the trip's, euro or dollar.
-function costCurrencies(){
-  return [...new Set([S.home, localCurrency(), S.home === "EUR" ? "USD" : "EUR"])].slice(0, 3);
-}
-
-// At the end of Info, folded: what the trip costs, as a summary or as a receipt.
-function costsSection(){
-  const tr = trip(), lang = getLang();
-  const items = costItems(tr).filter(x => !x.skipped);
-  const choices = costCurrencies();
-  const to = choices.includes(S.ui.costCur) ? S.ui.costCur : S.home;
-  const all = sumIn(items, to);
-  const approx = all.estimate || all.missing.length ? "≈ " : "";
-  // Closed, the total (CO1): "…" while rates are on their way, never a sum short of them.
-  const head = !items.length || (all.missing.length && !S.online) ? "" : `<span class="tot">${esc(all.missing.length ? "…" : approx + money(all.value, to, {round: true}))}</span>`;
-  let body = "";
-  if(S.ui.costsOpen){
-    const view = S.ui.costView === "receipt" ? "receipt" : "sum";
-    const seg = (attr, list, cur, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([id, name]) => `<button type="button" ${attr}="${esc(id)}" aria-pressed="${id === cur}">${esc(name)}</button>`).join("")}</div>`;
-    body = `<div class="costtools">${seg("data-cost-view", [["sum", t("costSummary")], ["receipt", t("costReceipt")]], view, t("costView"))}${seg("data-cost-cur", choices.map(c => [c, c]), to, t("fCurrency"))}</div>` +
-      (!items.length ? `<p class="foot">${esc(t("costNone"))}</p>` : view === "sum" ? costSummary(items, to, all) : costReceipt(items, to, all)) +
-      (items.length && view === "sum" || readOnly() ? "" : `<button type="button" class="btn small" data-expense-add>${esc(t("addExpense"))}</button>`) +
-      (all.missing.length ? `<p class="foot warnline">${esc(t(S.online ? "costMissingOnline" : "costMissing", {a: all.missing.map(x => money(x.amount, x.currency)).join(" + ")}))}</p>` : "") +
-      `<p class="foot">${esc(t("costNote"))}</p>`;
-  }
-  return `<details class="costs" data-costs${S.ui.costsOpen ? " open" : ""}><summary><span class="h">${esc(t("tripCost"))}</span>${head}<span class="chev">${CHEVRON}</span></summary><div class="costsbody">${body}</div></details>`;
-}
-
-// Approximate when any rate is an estimate.
-const approxMoney = (r, to, o) => (r.estimate ? "≈ " : "") + money(r.value, to, o);
-
-// The summary: the total, done and still to do, then day by day, by kind of place, the
-// expenses outside the stops and the private ones (a tap changes one).
-function costSummary(items, to, all){
-  const tr = trip(), lang = getLang();
-  const stops = items.filter(x => x.kind === "stop"), outside = items.filter(x => x.kind === "expense"), privs = items.filter(x => x.kind === "private");
-  const done = sumIn(items.filter(x => x.done), to), todo = sumIn(items.filter(x => !x.done), to);
-  const inStops = sumIn(stops, to), inOutside = sumIn(outside, to);
-  // Day by day: the stops, and what was paid privately that day.
-  const byDay = tr.days.map((d, i) => {
-    const list = items.filter(x => (x.kind === "stop" || x.kind === "private") && x.day === i);
-    if(!list.length) return null;
-    const sum = sumIn(list, to), curs = [...new Set(list.map(x => x.currency))];
-    const own = curs.length === 1 && curs[0] !== to ? money(list.reduce((a, x) => a + x.amount, 0), curs[0]) : "";
-    return {d, i, sum, own};
-  }).filter(x => x && x.sum.value > 0);
-  const max = Math.max(1, ...byDay.map(x => x.sum.value));
-  const days = byDay.map(x => `<a class="crow" href="#day-${x.i + 1}" style="--c:${cityVar(x.d.city)}"><span class="n">${x.i + 1}</span>` +
-    `<span class="w"><b>${esc(x.d.city || dateParts(x.d.date, lang).long)}<small>${esc(dateParts(x.d.date, lang).short)}</small></b><span class="bar"><i style="width:${(x.sum.value / max * 100).toFixed(1)}%"></i></span></span>` +
-    `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}${x.own ? `<small>${esc(x.own)}</small>` : ""}</span></a>`).join("");
-  // By kind of place: a stop without one that is a journey counts as getting around.
-  const kinds = new Map();
-  for(const x of stops){
-    const k = x.stop.type || (x.stop.travel ? "travel" : "");
-    if(!kinds.has(k)) kinds.set(k, []);
-    kinds.get(k).push(x);
-  }
-  const kindRows = [...kinds].map(([k, list]) => ({k, list, sum: sumIn(list, to)})).filter(x => x.sum.value > 0).sort((a, b) => b.sum.value - a.sum.value);
-  const kindName = k => k === "travel" ? t("costTravel") : k && TYPES.includes(k) ? t("type_" + k) : t("type_none");
-  const kindIcon = x => x.k === "travel" ? icon(x.list[0].stop.travel, 16) : x.k && TYPES.includes(x.k) ? icon(x.k, 16) : "";
-  const kindsHTML = kindRows.map(x => `<div class="crow" style="--c:${x.k && TYPE_COLORS[x.k] ? TYPE_COLORS[x.k] : "var(--muted)"}"><span class="n ic">${kindIcon(x)}</span>` +
-    `<span class="w"><b>${esc(kindName(x.k))}<small>${esc(x.list.length === 1 ? t("stopsOne") : t("stopsCount", {n: x.list.length}))}</small></b></span>` +
-    `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}<small>${inStops.value ? Math.round(x.sum.value / inStops.value * 100) : 0}%</small></span></div>`).join("");
-  // The expenses outside the stops, the trip's and mine in one list by date, a lock on
-  // mine (CO3); a tap changes one; adding is the last row (R3).
-  const expenseRows = [...outside, ...privs].sort((a, b) => (a.expense.date || "9999").localeCompare(b.expense.date || "9999")).map(x => {
-    const mine = x.kind === "private", c = conv(x.amount, x.currency, to, x.date);
-    const sub = [x.expense.date ? dateParts(x.expense.date, lang).short : "", x.currency !== to ? money(x.amount, x.currency) : "", mine ? t("kindPrivate") : ""].filter(Boolean).join(" · ");
-    return `<button type="button" class="crow" ${mine ? "data-private-expense" : "data-expense"}="${esc(x.expense.id)}" style="--c:var(--muted)"><span class="n ic">${mine ? LOCK : esc(symbolOf(x.currency, lang))}</span>` +
-      `<span class="w"><b>${esc(mine ? privateTitle(x.expense) : x.expense.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>` +
-      `<span class="a">${c ? esc(approxMoney(c, to, {round: true})) : esc(money(x.amount, x.currency))}</span></button>`;
-  }).join("") + (readOnly() ? "" : `<button type="button" class="crow add" data-expense-add>+ ${esc(t("addExpense"))}</button>`);
-  const total = all.value || 1;
-  // Under the total: in the stops and outside them; with private expenses, the trip's and those.
-  const round = r => money(r.value, to, {round: true});
-  const sub = privs.length ? [t("costTripPart", {a: round(sumIn([...stops, ...outside], to))}), t("costPrivatePart", {a: round(sumIn(privs, to))})]
-    : [stops.length ? t("costInStops", {a: round(inStops)}) : "", outside.length ? t("costOutside", {a: round(inOutside)}) : ""];
-  return `<div class="chero">
-      <span class="lab">${esc(t("costTotal"))}</span>
-      <span class="big">${esc((all.estimate || all.missing.length ? "≈ " : "") + money(all.value, to, {round: true}))}</span>
-      <span class="sub">${esc(sub.filter(Boolean).join(" · "))}</span>
-      <span class="split" aria-hidden="true"><i class="done" style="flex:${done.value}"></i><i class="todo" style="flex:${Math.max(todo.value, todo.value ? total * .03 : 0)}"></i></span>
-      <span class="legend"><span><i class="done"></i>${esc(t("costDone"))} <b>${esc(approxMoney(done, to, {round: true}))}</b></span><span><i class="todo"></i>${esc(t("costTodo"))} <b>${esc(approxMoney(todo, to, {round: true}))}</b></span></span>
-    </div>` +
-    (days ? `<h3 class="ch">${esc(t("costByDay"))}</h3><div class="clist">${days}</div>` : "") +
-    (kindsHTML ? `<h3 class="ch">${esc(t("costByKind"))}</h3><div class="clist">${kindsHTML}</div>` : "") +
-    `<h3 class="ch">${esc(t("costExpensesTitle"))}</h3><div class="clist">${expenseRows}</div>`;
-}
-
-// The receipt: every cost in a column, day by day, with the rate of the day. Private
-// expenses have a lock; those of a day outside the trip come last.
-function costReceipt(items, to, all){
-  const tr = trip(), lang = getLang();
-  const line = (name, amount, cls = "", mark = "") => `<div class="ln${cls}"><span class="t">${mark}${esc(name)}</span><span class="f"></span><span>${esc(amount)}</span></div>`;
-  const item = x => x.kind === "private" ? line(privateTitle(x.expense), money(x.amount, x.currency), "", LOCK)
-    : line(x.stop.title, x.amount === 0 ? t("free") : money(x.amount, x.currency));
-  let html = "";
-  tr.days.forEach((d, i) => {
-    const list = items.filter(x => (x.kind === "stop" || x.kind === "private") && x.day === i);
-    if(!list.length) return;
-    const p = dateParts(d.date, lang);
-    html += `<div class="dy" style="--c:${cityVar(d.city)}"><b>${i + 1}</b> · ${esc(p.short)}${d.city ? " · " + esc(d.city) : ""}</div>`;
-    html += list.map(item).join("");
-    const curs = [...new Set(list.map(x => x.currency))];
-    const sum = sumIn(list, to);
-    if(curs.length === 1 && curs[0] !== to){
-      const c = conv(1, to, curs[0], d.date);
-      html += line(c ? `${c.estimate ? t("rateGuess") + " " : ""}1 ${symbolOf(to, lang)} = ${formatRate(c.value, lang)} ${symbolOf(curs[0], lang)}` : "", sum.missing.length ? "" : approxMoney(sum, to), " sub");
-    }else if(curs.length > 1 || sum.missing.length) html += line("", approxMoney(sum, to), " sub");
-  });
-  const outside = items.filter(x => x.kind === "expense");
-  if(outside.length){
-    html += `<div class="dy">${esc(t("costOutsideTitle"))}</div>`;
-    for(const x of outside){
-      html += line(x.expense.title, money(x.amount, x.currency));
-      if(x.currency !== to){ const c = conv(x.amount, x.currency, to, x.date); if(c) html += line("", approxMoney(c, to), " sub"); }
-    }
-  }
-  const away = items.filter(x => x.kind === "private" && x.day < 0);
-  if(away.length){
-    html += `<div class="dy">${esc(t("costPrivateTitle"))}</div>`;
-    for(const x of away){
-      html += item(x);
-      if(x.currency !== to){ const c = conv(x.amount, x.currency, to, x.date); if(c) html += line("", approxMoney(c, to), " sub"); }
-    }
-  }
-  const todo = sumIn(items.filter(x => !x.done), to);
-  const first = dateParts(tr.days[0].date, lang).short, last = dateParts(tr.days[tr.days.length - 1].date, lang).short;
-  return `<div class="receipt"><div class="hd"><b>${esc(tr.title)}</b>${esc(first === last ? first : first + " – " + last)}</div>${html}` +
-    `<div class="tot"><span>${esc(t("costTotal"))}</span><span>${esc((all.estimate || all.missing.length ? "≈ " : "") + money(all.value, to))}</span></div>` +
-    (todo.value ? line(t("costTodoOf"), approxMoney(todo, to), " sub") : "") + `</div>`;
-}
-
 // Live when there is a connection, the sketch when not (M6): no choice to make.
 function effectiveView(){
   return S.online ? "live" : "schema";
@@ -2860,7 +2725,7 @@ function pickStop(idx){
   scrollToY(Math.max(0, scrollTop() + card.getBoundingClientRect().top - top));
 }
 
-const stopKey = (day, planId, s, i) => `${day.date}|${planId || ""}|${s.id || "#" + i}`;
+export const stopKey = (day, planId, s, i) => `${day.date}|${planId || ""}|${s.id || "#" + i}`;
 
 const isOpen = id => S.openStops.has(id) ? S.openStops.get(id) : S.ui.expandAll;
 
@@ -2894,181 +2759,17 @@ function comingFrom(dayIndex, list, k, skipped){
   return "";
 }
 
-/* ---------- money ---------- */
-
-// The currency of a place, when the trip does not say: from where its stops are.
-const REGION_CURRENCY = {jp: "JPY", kr: "KRW", na: "USD", eu: "EUR"};
-function localCurrency(){
-  const tr = trip();
-  if(tr.currency) return tr.currency;
-  const here = tr.days.flatMap(d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops).find(s => s.lat !== undefined);
-  return REGION_CURRENCY[regionOf(here || {}, tr.timezone)] || S.home;
-}
-// A stop's or an expense's currency.
-const costCurrency = x => x.currency || localCurrency();
-const tripToday = () => todayIn(trip().timezone) || new Date().toISOString().slice(0, 10);
-const money = (amount, currency, o) => formatMoney(amount, currency, getLang(), o);
-const shortDay = date => new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", timeZone: "UTC"}).format(new Date(date + "T12:00:00Z"));
-
-// Rates are asked for a month at a time, only when a cost on screen needs them, and
-// only once while the app is open (again after a failure, when back online).
-const ratesAsked = new Set();
-let ratesWanted = new Set(), ratesTimer = 0, ratesListener = null;
-function conv(amount, from, to, date){
-  const today = tripToday();
-  const c = convert(amount, from, to, date, S.rates, today);
-  if(!c) for(const m of monthsFor([date], today)) if(!ratesAsked.has(m)) ratesWanted.add(m);
-  return c;
-}
-function askRates(){
-  if(!ratesWanted.size || !S.online || ratesTimer) return;
-  ratesTimer = setTimeout(async () => {
-    const months = [...ratesWanted];
-    ratesWanted = new Set();
-    let got = false;
-    for(const m of months){
-      if(ratesAsked.has(m)) continue;
-      ratesAsked.add(m);
-      try{ Object.assign(S.rates, await fetchMonth(m)); got = true; }
-      catch(e){ ratesFailed.add(m); }
-    }
-    ratesTimer = 0;
-    if(got){ renderKeepingFocus(); if(ratesListener) ratesListener(); }
-  }, 30);
-}
-const ratesFailed = new Set();
-function retryRates(){ for(const m of ratesFailed) ratesAsked.delete(m); ratesFailed.clear(); }
-
-// The rates kept on the phone for the trip's costs; the months not over yet are asked
-// for again once, for today's rate.
-async function loadRates(){
-  S.rates = {};
-  if(!trip()) return;
-  const {rates, stale} = await keptRates(monthsFor(costItems(trip()).map(x => x.date), tripToday()));
-  S.rates = rates;
-  for(const m of stale) ratesWanted.add(m);
-}
-
-// The sum of some costs in a currency, converted on their days.
-function sumIn(items, to){
-  let value = 0, estimate = false;
-  const missing = new Map();
-  for(const x of items){
-    const c = conv(x.amount, x.currency, to, x.date);
-    if(c){ value += c.value; estimate = estimate || c.estimate; }
-    else missing.set(x.currency, (missing.get(x.currency) || 0) + x.amount);
-  }
-  return {value, estimate, missing: [...missing].map(([currency, amount]) => ({amount, currency}))};
-}
-
-/**
- * Every cost of the trip: the stops of the plan chosen for each day, the expenses
- * outside the stops, then the private ones. done: a stop ticked, or an expense paid
- * by today (a private one paid at a stop: that stop ticked); skipped stops are marked,
- * and left out of every sum. day: the index of the day, -1 for a date outside the trip.
- */
-function costItems(tr){
-  const items = [], ticked = new Map();
-  tr.days.forEach((d, i) => {
-    const plan = planShown(d);
-    // What the day goes through: the chosen option of each group (js/program/choices.js).
-    programOf(mineIn(plan ? plan.stops : d.stops, d)).forEach((s, k) => {
-      const key = stopKey(d, plan ? plan.id : null, s, k);
-      const done = !!S.state.done[key];
-      ticked.set(d.date + "|" + s.id, done);
-      if(typeof s.cost !== "number") return;
-      items.push({kind: "stop", day: i, date: d.date, stop: s, amount: s.cost, currency: costCurrency(s), done, skipped: !done && !!S.state.skipped[key]});
-    });
-  });
-  const first = tr.days[0].date, today = tripToday();
-  const dayOf = date => tr.days.findIndex(d => d.date === date);
-  for(const x of tr.expenses || []){
-    if(typeof x.cost !== "number") continue;
-    const date = x.date || first;
-    items.push({kind: "expense", expense: x, day: dayOf(date), date, amount: x.cost, currency: costCurrency(x), done: date <= today, skipped: false});
-  }
-  const priv = S.rec && S.rec.trip === tr ? privOf() : null;
-  for(const x of priv ? priv.expenses : []){
-    if(typeof x.cost !== "number") continue;
-    const date = x.date || first, at = x.stop ? ticked.get(date + "|" + x.stop) : undefined;
-    items.push({kind: "private", expense: x, day: dayOf(date), date, amount: x.cost, currency: costCurrency(x), done: at !== undefined ? at : date <= today, skipped: false});
-  }
-  return items;
-}
-
-// The name of a private expense: the stop's, while it is paid at one that exists.
-function privateTitle(x){
-  const d = x.stop && trip().days.find(d => d.date === x.date);
-  const s = d && (d.plans ? d.plans.flatMap(p => p.stops) : d.stops).find(s => s.id === x.stop);
-  return s ? s.title : x.title;
-}
-
-// What a form needs to write its costs and show what they make at home. The rates that
-// arrive later update the fields of the last form opened.
-function moneyOptions(){
-  const fields = [];
-  return {local: localCurrency(), home: S.home,
-    convert: (amount, currency, date) => { const c = conv(amount, currency, S.home, date); askRates(); return c; },
-    onRates: fn => { fields.push(fn); ratesListener = () => fields.forEach(f => f()); }};
-}
-
-// What the traveller paid privately at a stop, in one text: "¥1,500", "¥1,500 + €4".
-const paidText = (paid, o) => paid.map(x => money(x.cost, costCurrency(x), o)).join(" + ");
-
-// The cost in the margin of a stop: small, in the currency it is paid in. The trip's;
-// without one, the private one.
-const costShort = (s, paid) => typeof s.cost !== "number" ? paidText(paid.slice(0, 1), {compact: true})
-  : s.cost === 0 ? t("free") : money(s.cost, costCurrency(s), {compact: true});
-
-// The last line of an opened stop: its cost and what was paid there privately, and with
-// one more tap what they make at home.
-function costRow(s, id, date, paid){
-  const lang = getLang(), has = typeof s.cost === "number";
-  const parts = [...(has ? [{amount: s.cost, currency: costCurrency(s), date}] : []), ...paid.map(x => ({amount: x.cost, currency: costCurrency(x), date}))];
-  const amount = has ? (s.cost === 0 ? t("free") : money(s.cost, costCurrency(s))) : paidText(paid);
-  // Private only: a lock by the amount. Both: the private one on a line of its own.
-  const mine = !paid.length ? "" : has ? `<span class="pv">${LOCK}${esc(paidText(paid) + " " + t("privateMark"))}</span>` : `<span class="pv in">${esc(t("privateMark"))}</span>`;
-  const label = `<span class="l">${esc(t("cost"))}</span><span class="y">${has ? "" : LOCK}${esc(amount)}</span>${mine}`;
-  const away = parts.filter(p => p.amount > 0 && p.currency !== S.home);
-  if(!away.length) return `<div class="costrow"><span class="costbtn">${label}</span></div>`;
-  const shown = S.openCosts.has(id);
-  let rate = "";
-  if(shown){
-    const c = conv(away[0].amount, away[0].currency, S.home, date), sum = sumIn(parts, S.home);
-    rate = c && !sum.missing.length
-      ? `<p class="rate"><b>${sum.estimate ? "≈" : "="} ${esc(money(sum.value, S.home))}</b><span>${esc(t(c.estimate ? "rateEstimateFull" : "rateOfFull", {d: shortDay(c.on), r: `1 ${symbolOf(S.home, lang)} = ${formatRate(c.rate, lang)} ${symbolOf(away[0].currency, lang)}`}))}</span></p>`
-      : `<p class="rate">${esc(t(S.online ? "rateLoading" : "rateOffline", {c: S.home}))}</p>`;
-  }
-  return `<div class="costrow"><button type="button" class="costbtn" data-cost-rate="${esc(id)}" aria-expanded="${shown}" aria-label="${esc(t("costIn", {c: S.home}))}">${label}<span class="to">${esc(symbolOf(S.home, lang))}<span class="chev">${CHEVRON}</span></span></button>${rate}</div>`;
-}
-
-// The day's total, by its progress: in the currency of its costs, and what it makes at home.
-function dayTotal(items){
-  const paid = items.filter(x => !x.skipped);
-  const sum = paid.reduce((a, x) => a + x.amount, 0);
-  if(!paid.length || !sum) return "";
-  const curs = [...new Set(paid.map(x => x.currency))];
-  const home = sumIn(paid, S.home);
-  const homeText = home.missing.length ? "" : (home.estimate ? "≈ " : "") + money(home.value, S.home, {round: true});
-  if(curs.length === 1){
-    const own = money(sum, curs[0], {compact: true});
-    return ` · <span class="daycost"><b>${esc(own)}</b>${curs[0] !== S.home && homeText ? " · " + esc(homeText) : ""}</span>`;
-  }
-  return homeText ? ` · <span class="daycost"><b>${esc(homeText)}</b></span>` : "";
-}
-
-
 
 // The plan a day is shown with: the one looked at on this phone, else the trip's chosen one.
 const planOf = d => d.plans ? (d.plans.find(p => p.id === S.state.plans[d.date]) || chosenPlan(d)) : null;
 // What is looked at here (G3): a plan or an option shown in the day, on this phone only and
 // until another day; never saved, never sent; "Choose" makes it the day's.
 const lookOf = d => S.look && S.rec && S.look.rec === S.rec.id && S.look.date === d.date ? S.look : null;
-const planShown = d => d.plans ? (lookOf(d) && d.plans.find(p => p.id === lookOf(d).plan)) || planOf(d) : null;
+export const planShown = d => d.plans ? (lookOf(d) && d.plans.find(p => p.id === lookOf(d).plan)) || planOf(d) : null;
 // A list of the day as I see it: with the options I chose only for me (js/program/choices.js).
 // The day's options as I go (mine, or the group's), and, given the day, the one looked at
 // in place of its group's: `looking`, and the one it stands in for `going`.
-const mineIn = (stops, d) => {
+export const mineIn = (stops, d) => {
   const mine = withMine(stops, new Set(Object.keys(S.state.chosen || {})));
   const lk = d && lookOf(d), o = lk && lk.opt && mine.find(s => s.id === lk.opt);
   if(!o || o.chosen === true) return mine;
@@ -3606,7 +3307,7 @@ function render(){
 }
 
 // The page drawn again by itself (rates arrived): what had the focus keeps it.
-function renderKeepingFocus(){
+export function renderKeepingFocus(){
   const a = document.activeElement;
   let sel = null;
   if(a && a !== document.body && $app.contains(a)){
