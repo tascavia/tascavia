@@ -19,7 +19,7 @@ import { openStopEditor, openDayEditor, openExpenseEditor, openMoveDay } from ".
 import { ask } from "../ui/ask.js";
 import { EASE, ms, light, watch, fold, keepPlace } from "../ui/motion.js";
 import { draw } from "../ui/draw.js";
-import { openSheet, copyText, focusFirst, cameFrom } from "../ui/sheet.js";
+import { openSheet, copyText, cameFrom } from "../ui/sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "../trip/edit.js";
 import { tidyGroups } from "../program/choices.js";
 import { homeOf, currencies, currencyName } from "../context/money.js";
@@ -33,10 +33,8 @@ import { isChanges, applyChanges, outline, changesBrief } from "../trip/changes.
 import { diffTrips, counts } from "../trip/diff.js";
 import { describe, openHistory } from "./history.js";
 import { shortId, canonical, contentOf, isIntact } from "../context/version.js";
-import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acceptTerms, session as shareSession, signIn, signOut, serviceApi, deleteFromAccount, leaveTrip, chatRequestId, chatRequest, answerChat, onThisComputer, exportAccount, deleteAccount, lockOnAccount, inviteToken, acceptInvite, publicTrip, publicLink, pageUrl, tripHistory, tripMembers } from "../context/share.js";
+import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acceptTerms, session as shareSession, signIn, signOut, serviceApi, deleteFromAccount, leaveTrip, chatRequestId, exportAccount, deleteAccount, lockOnAccount, inviteToken, publicLink, tripHistory, tripMembers } from "../context/share.js";
 import { openShareSheet } from "./sharing.js";
-import { chooseFirstDay } from "./publishing.js";
-import { asBase } from "../trip/publish.js";
 import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, withGroupMark } from "../trip/sync.js";
 import { isDone, setDone, setSkipped } from "../program/marks.js";
 import { openMenu } from "../ui/menu.js";
@@ -49,6 +47,7 @@ import { partOf, minutesOf, atTime, partsOfDay } from "../program/parts.js";
 import { openSearch, closeSearch, searching } from "./search-sheet.js";
 import { askRates, costCurrency, costItems, costRow, costShort, dayTotal, loadRates, money, moneyOptions, retryRates, shortDay, tripToday } from "./costs.js";
 import { mapSettings, renderInfo } from "./info.js";
+import { answerChatApp, keepReadOnlyChanges, makeCopy, openPublic, sayReadOnlyCopies, takeInvite, useAsBase } from "./arrive.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -182,12 +181,12 @@ for(const [type, kind] of [["pointerdown", "pointer"], ["keydown", "key"]]){
   addEventListener(type, () => { if(document.documentElement.dataset.input !== kind) document.documentElement.dataset.input = kind; }, true);
 }
 const scrollTop = () => scroller ? scroller.scrollTop : window.scrollY;
-const scrollToY = y => { if(scroller) scroller.scrollTop = y; else window.scrollTo(0, y); };
+export const scrollToY = y => { if(scroller) scroller.scrollTop = y; else window.scrollTo(0, y); };
 const $file = document.getElementById("file");
 const $toast = document.getElementById("toast");
 
 let live = null;          // {key, handle} — the interactive map survives re-renders
-let versions = null;      // every version of every trip on this phone (js/context/objects.js), set at start
+export let versions = null;      // every version of every trip on this phone (js/context/objects.js), set at start
 let toastTimer = 0;
 
 /* ---------- small helpers ---------- */
@@ -199,7 +198,7 @@ let pendingOffer = null;  // a toast with a button waits behind short messages i
 // time is over it is gone: what it offered is still there (the history, the card's
 // signal). A finger or the focus on it keeps it while there.
 const TOAST_MS = 4000, OFFER_MS = 10000;
-function toast(text, action){
+export function toast(text, action){
   $toast.innerHTML = `<span class="msg">${esc(text)}</span>` + (action
     ? `<button type="button" class="act">${esc(action.label)}</button><button type="button" class="x" aria-label="${esc(t("close"))}">×</button>`
     : "");
@@ -271,7 +270,7 @@ function todayIndex(){
   return trip().days.findIndex(d => d.date === today);
 }
 
-function route(){
+export function route(){
   const h = location.hash.slice(1);
   // You: the account and the settings, with or without a trip.
   if(h === "me") return {name: "me"};
@@ -323,7 +322,7 @@ function applyLang(){
 
 /* ---------- loading and switching trips ---------- */
 
-async function openRecord(rec){
+export async function openRecord(rec){
   S.rec = rec || null;
   S.state = {done: {}, skipped: {}, plans: {}};
   if(rec){
@@ -355,7 +354,7 @@ async function openRecord(rec){
 
 // Saves a trip record and makes it the open one. `exported` is the version the
 // traveller already has as a file: anything newer is offered for saving.
-async function keepRecord(rec){
+export async function keepRecord(rec){
   await store.putTrip(rec);
   S.records = S.records.filter(r => r.id !== rec.id).concat(rec);
   if(S.rec && S.rec.id === rec.id){ S.rec = rec; document.title = rec.trip.title; }
@@ -432,7 +431,7 @@ function knowAfterChanges(before, res){
 }
 
 // demo: the example's private expenses are taken without asking.
-async function importText(text, name, {demo = false, said = ""} = {}){
+export async function importText(text, name, {demo = false, said = ""} = {}){
   let data;
   try{ data = JSON.parse(text); }
   catch(e){
@@ -1766,7 +1765,7 @@ function renderMe(){
 // the next one goes through all that was asked.
 let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
 const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
-const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
+export const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
 async function keepSynced(next, from){
   // Marked here while it synced: joined with what came, and sent at the next sync.
@@ -1786,7 +1785,7 @@ function followNewIds(){
   if(next !== S.state){ S.state = next; saveState(); }
 }
 
-function syncNow(scope = "all"){
+export function syncNow(scope = "all"){
   if(!hasService() || !S.account || !S.online) return Promise.resolve();
   if(syncing){ syncAgain = joinScope(syncAgain, scope); return syncing; }
   S.sync = "busy";
@@ -1978,7 +1977,7 @@ function signedInAs(user, said){
 }
 
 // No passkey of the account on this phone (or the prompt closed): the other ways in (LK5).
-async function accountSignIn(){
+export async function accountSignIn(){
   try{
     const user = await signIn();
     if(user) return signedInAs(user, t("welcomeBack", {h: user.handle}));
@@ -1993,169 +1992,11 @@ function accountLink(){
 
 // Every passkey lost: a recovery code and a new passkey on this phone. Resolves when the
 // form is closed, signed in or not.
-function accountRecover(){
+export function accountRecover(){
   return new Promise(done => openRecover({onClose: done, onDone: user => signedInAs(user, t("recoveredDone", {h: user.handle}))}));
 }
 
 /* ---------- a published trip, from its page ---------- */
-
-const pageError = e => e && e.status === 410 ? t("publicGone") : e && e.status === 404 ? t("publicMissing") : accountError(e);
-
-// "Open in Tascavia" (#public=<page>): someone's published trip on this phone, read only, as
-// its page shows it now (opened again, brought up to date). An id of its own, so it never
-// meets a trip of this phone's; never sent to the account: it is theirs.
-async function openPublic(page){
-  history.replaceState(null, "", location.pathname + location.search);
-  if(!hasService()) return;
-  let pub;
-  try{ pub = await publicTrip(page); }catch(e){ toast(pageError(e)); return; }
-  const id = "pub-" + page, info = {page, by: pub.by, dates: pub.dates, updatedAt: pub.updatedAt};
-  const {trip} = await prepare({...pub.trip, id});
-  const local = S.records.find(r => r.id === id);
-  let rec;
-  if(local && canonical(contentOf(local.trip)) === canonical(contentOf(trip))) rec = {...local, public: info};
-  else{
-    await versions.put(trip);
-    rec = {...(local || {}), id, trip, importedAt: Date.now(), fileName: "", exported: trip.version.id, public: info};
-  }
-  await keepRecord(rec);
-  render();
-  scrollToY(0);
-  toast(t("publicOpened", {t: trip.title, h: pub.by}));
-}
-
-// "Use as a base" (#base=<page>, or from a published trip opened here): the traveller's
-// own copy, from the first day they choose; a trip like any other of theirs.
-async function useAsBase(page, known){
-  history.replaceState(null, "", location.pathname + location.search);
-  if(!hasService()) return;
-  let pub = known;
-  if(!pub){ try{ pub = await publicTrip(page); }catch(e){ toast(pageError(e)); return; } }
-  const first = await chooseFirstDay({title: pub.trip.title, by: pub.by, hidden: pub.dates === "hidden", first: pub.dates === "real" && pub.trip.days[0] ? pub.trip.days[0].date : ""});
-  if(!first) return;
-  const copy = asBase(pub, {url: pageUrl(page), first});
-  await importText(JSON.stringify(copy), "", {said: t("baseDone", {t: copy.title, h: pub.by})});
-}
-
-/* ---------- a copy of my own (RO2–RO5) ---------- */
-
-// A trip of mine made from `rec` as it is now, with my marks and private expenses on it;
-// kept on this phone (the next sync puts it on the account), not opened.
-async function copyOf(rec, title){
-  const {id: _id, version: _version, basedOn: _was, ...rest} = contentOf(rec.trip);
-  let {trip} = await prepare({...rest, title});
-  if(S.records.some(r => r.id === trip.id)) trip = await separate(versions, trip, new Set(S.records.map(r => r.id)));
-  await versions.put(trip);
-  const copy = {id: trip.id, trip, importedAt: Date.now(), fileName: "", ...(rec.priv ? {priv: structuredClone(rec.priv), privUnsaved: true} : {})};
-  const marks = await store.getKV("state:" + rec.id).catch(() => null);
-  if(marks) await store.setKV("state:" + copy.id, marks).catch(() => {});
-  await store.putTrip(copy);
-  S.records = S.records.concat(copy);
-  return copy;
-}
-
-// "Make a copy" (RO2, RO3): its name, what it takes, then it opens on the same day.
-function makeCopy(id){
-  const rec = S.records.find(r => r.id === id);
-  if(!rec) return;
-  const day = route().name === "day" ? location.hash : "#day-1";
-  const dlg = openSheet({title: t("makeCopy"), form: true, cls: "copysheet", body: `
-    <div class="field"><label for="copy-title">${esc(t("copyName"))}</label><input id="copy-title" type="text" maxlength="120" autocomplete="off" value="${esc(t("copyOf", {t: rec.trip.title}))}"></div>
-    <p class="foot">${esc(t("copyHelp"))}</p><p class="foot">${esc(t("copyStays", {t: rec.trip.title}))}</p>
-    <div class="sheet-actions fixed"><span class="grow"></span><button type="button" class="btn" data-close>${esc(t("cancel"))}</button><button type="submit" class="btn primary">${esc(t("copyGo"))}</button></div>`});
-  focusFirst(dlg.querySelector("#copy-title"));
-  dlg.querySelector("form").addEventListener("submit", async e => {
-    e.preventDefault();
-    const title = dlg.querySelector("#copy-title").value.trim() || t("copyOf", {t: rec.trip.title});
-    dlg.close();
-    const copy = await copyOf(rec, title);
-    await openRecord(copy);
-    location.hash = day;
-    render();
-    toast(t("copyDone", {t: title}));
-    syncSoon();
-  });
-}
-
-// A trip shared with me read only, with changes or marks of mine on it (5.2 and before; or
-// its owner made it read only before they were sent, RO4, RO5): a copy of mine with them,
-// said once after the sync; the trip back to the account's version. Its marks are kept
-// (they are in the copy), and looked for once.
-const readOnlyCopies = [];
-async function keepReadOnlyChanges(rec, remoteOf, api){
-  if(!remoteOf || remoteOf.role !== "read" || !rec.share || rec.public) return rec;
-  const changed = !!rec.share.head && rec.trip.version.id !== rec.share.head;
-  const p = rec.priv || {}, m = p.marks || {};
-  const marked = !rec.share.roKept && (["done", "skipped", "chosen", "plans"].some(k => m[k] && Object.keys(m[k]).length) || !!(p.expenses || []).length);
-  if(!changed && !marked) return rec.share.roKept ? rec : {...rec, share: {...rec.share, roKept: true}};
-  readOnlyCopies.push({from: rec.trip.title, copy: await copyOf(rec, t("copyChanges", {t: rec.trip.title}))});
-  let trip = rec.trip;
-  if(changed){ trip = await api.version(remoteOf.id, remoteOf.head); await versions.put(trip); }
-  return {...rec, trip, share: {...rec.share, head: changed ? remoteOf.head : rec.share.head, roKept: true}};
-}
-function sayReadOnlyCopies(){
-  const x = readOnlyCopies.splice(0)[0];
-  if(x) toast(t("readOnlyCopied", {t: x.from, c: x.copy.trip.title}), {label: t("open"), run: async () => { const r = S.records.find(y => y.id === x.copy.id); if(r){ await openRecord(r); location.hash = "#day-1"; render(); } }});
-}
-
-/* ---------- a trip shared with this person ---------- */
-
-// Someone sent an invite: its link opens the app with #invite=<token>. Signed in (or
-// once they sign in, or make an account), the trip joins theirs, shared with them.
-async function takeInvite(token){
-  history.replaceState(null, "", location.pathname + location.search);
-  if(!hasService()) return;
-  if(!S.account){
-    const go = await ask({title: t("inviteTitle"), text: t("inviteSignIn"),
-      actions: [{id: "no", label: t("cancel")}, {id: "up", label: t("signUp")}, {id: "in", label: t("signIn"), kind: "primary"}]});
-    if(go === "in") await accountSignIn();
-    else if(go === "up") await new Promise(done => openSignUp({onDone: user => { S.account = user; render(); done(); }, onSignIn: () => accountSignIn().then(done), onRecover: () => accountRecover().then(done)}));
-    if(!S.account) return;
-  }
-  let summary;
-  try{ summary = await acceptInvite(token); }
-  catch(e){ toast(e && e.status === 404 ? t("inviteGone") : e && e.status === 410 ? t("inviteUsed") : accountError(e)); return; }
-  await syncNow();
-  const rec = S.records.find(r => r.share && r.share.id === summary.id);
-  if(rec){ await openRecord(rec); location.hash = "#day-1"; }
-  render();
-  toast(t("inviteAccepted", {t: summary.title}));
-}
-
-/* ---------- chat apps ---------- */
-
-// A chat app (Claude, ChatGPT…) asks to reach the trips: it sent the person here with
-// #authorize=<id>. They answer signed in, after seeing who asks, what for, and where the
-// answer goes; the page then goes back to the chat app. Closing the question is a no.
-// Never inside another site's frame: it could cover the question with its own page.
-async function answerChatApp(id){
-  history.replaceState(null, "", location.pathname + location.search);
-  if(!hasService() || window.top !== window) return;
-  if(!S.account){
-    const go = await ask({title: t("chatAsk"), text: t("chatSignIn"), actions: [{id: "no", label: t("cancel")}, {id: "in", label: t("signIn"), kind: "primary"}]});
-    if(go !== "in") return;
-    await accountSignIn();
-    if(!S.account) return;
-  }
-  const failed = e => toast(e && e.status === 404 ? t("chatGone") : accountError(e));
-  let req;
-  try{ req = await chatRequest(id); }catch(e){ failed(e); return; }
-  const can = req.scopes.map(s => ({"trips:read": t("chatRead"), "trips:write": t("chatWrite")})[s]).filter(Boolean);
-  // The private expenses, if asked, only when ticked: left out unless the person says so.
-  const privAsked = req.scopes.some(s => s.startsWith("private:"));
-  const check = privAsked ? {label: t("chatPrivateToo"), checked: false} : undefined;
-  let yes = await ask({title: t("chatTitle", {app: req.client}),
-    text: [{title: t("chatCan", {app: req.client, h: S.account.handle}), items: can}, onThisComputer(req.redirectHost) ? t("chatLocal") : t("chatBack", {host: req.redirectHost})],
-    check, actions: [{id: "no", label: t("chatDeny")}, {id: "yes", label: t("chatAllow"), kind: "primary"}]}) === "yes";
-  const scopes = req.scopes.filter(s => !s.startsWith("private:") || (check && check.checked));
-  if(!scopes.length) yes = false;
-  // A yes needs a sign-in of the last minutes (a link outlives this session): the passkey
-  // is asked again if not. A no, never.
-  try{
-    const to = yes ? await recently(() => answerChat(id, true, scopes)) : await answerChat(id, false, scopes);
-    if(to) location.replace(to);
-  }catch(e){ failed(e); }
-}
 
 // Where a trip is in time, seen from today where it happens: under way (which day),
 // coming (in how many days), or over.
@@ -3214,7 +3055,7 @@ function goToNow(smooth = false){
   return true;
 }
 
-function render(){
+export function render(){
   // A finger dragging the map's drawer: the page is drawn again once it lets go (the
   // element it touched must stay, TM10); the drawer moving: once it is still.
   if((drag && drag.moved) || frozen){ renderAfter = true; return; }
