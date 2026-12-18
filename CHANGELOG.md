@@ -4,41 +4,34 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.5.0
 
-- **Under it, each module in its layer's folder**: `js/context/`, `js/program/`, `js/trip/`
-  (with `js/trip/places/`), `js/ui/`, `js/screens/`; the layer check reads the folder.
-  Nothing changes for who uses the app.
+- **Done by me, done with the group**: a tick is yours (✓), on any trip, at once. On a trip
+  shared with others, a tap on it opens a small menu beside it: **Done with the group**
+  makes it ✓✓ on the phones of the group, in the same circle. On ✓✓: **Not done by me**
+  (only your circle empties) or **Not done by the group** (gone for everyone, yours stays;
+  with Undo). Replaces "Ticks for everyone", which made all of your ticks the group's or
+  none. What the group did before you updated comes as you open the trip.
+- **Skip the same way**: **Skip, only me** or **Skipped by the group**, taken back with Undo.
 - **Choose with the small menu**: "Choose" on an alternative or a plan of a shared trip
-  opens the small menu beside it, **Only for me** · **For the group** (who it reaches
-  under it), instead of a question over the page; for the group, said with Undo.
+  opens the small menu beside it, **Only for me** · **For the group** (who it reaches under
+  it), instead of a question over the page; for the group, with Undo.
+- **Receive from the group**, in the trip's sheet, ticked to start: off, what the others
+  do with the group does not reach your phone; on again, it comes.
 - **One ⋯ for a stop**: an opened stop has, under its circle, one ⋯ for Edit, Skip, Add an
-  alternative and **About this stop**; the row of words went. On a trip shared with others,
-  Skip has two lines: **Skip, only me** and **Skipped by the group** (taken back with Undo).
+  alternative and **About this stop**; the row of words went.
 - **About this stop**, in a dialog in the middle of the screen: who added it and when, the
   last change, who did it with the group, where its position came from, its cost, and who
   the trip is shared with, in a list that opens.
 - **One ⋯ for the day**, by its title: Edit the day, Move the day, descriptions in full,
   and **About this day**: its stops done and skipped, what was done together, the
-  alternatives and who goes elsewhere, the weather (with when it was made, and the full
-  forecast on yr.no), the hours of daylight, who created it and the last change.
+  alternatives and who goes elsewhere, the weather (when it was made, and the full forecast
+  on yr.no), the hours of daylight, who created it and the last change.
 - **A group closing at the end of the day stays where it is**, also near the bottom.
-- **A small menu closes with one tap**: a tap outside it, or on the circle that opened it,
-  only closes it; before, the circle opened it again at once, and a tap on the page
-  opened a stop or pressed a button under the finger.
-- **Done by me, done with the group**: a tick is yours (✓); on a trip shared with others,
-  a tap on it opens a small menu beside it: **Done with the group** makes it ✓✓ on the
-  others' phones, with your name under it. On ✓✓: **Not done by me** (only your circle
-  empties) or **Not done by the group** (gone for everyone, yours stays; with Undo).
-  Replaces "Ticks for everyone", which made all of your ticks the group's or none.
-  ✓✓ sits in the same circle as ✓, in line with the others; who made it is not written under
-  the stop's name (a screen reader says it). What the group did before you updated comes as
-  you open the trip, without waiting for a change.
-- **Receive from the group**, in the trip's sheet, ticked to start: off, what the others
-  do with the group does not reach your phone; on again, it comes.
-- **Under it**: a small menu for the whole app, opened by what is tapped (for the choices of
-  5.5: for me or for the group), checked in a gallery of the app's pieces, in Chrome and in
-  Safari's engine; the code of the old ⋯ menu, unused, went.
+- **Under it**: a small menu for the whole app, checked in a gallery of the app's pieces in
+  Chrome and in Safari's engine; each module in its layer's folder (`js/context/`,
+  `js/program/`, `js/trip/`, `js/ui/`, `js/screens/`), the layer check reading the folder;
+  the marks out of the app's main file.
 
 ## 5.4.0
 
