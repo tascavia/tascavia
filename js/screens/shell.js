@@ -2,10 +2,7 @@
 // they draw in, and the page's scroll. Nothing here depends on a screen, so any screen may
 // use it at once, as it loads.
 
-import { fileName } from "../trip/trips.js";
 import { homeOf } from "../context/money.js";
-import { money } from "./costs.js";
-import { busy, live, route, syncing, toast, trip } from "./app.js";
 
 export const S = {
   records: [],            // [{id, trip, importedAt, fileName, exported, priv, privUnsaved}]
