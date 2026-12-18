@@ -38,9 +38,10 @@ import { weatherOf, hasService, linkedApps, passkeys, removePasskey, whoAmI, acc
 import { openShareSheet } from "./sharing.js";
 import { chooseFirstDay } from "./publishing.js";
 import { asBase } from "../trip/publish.js";
-import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, pendWith } from "../trip/sync.js";
+import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, withGroupMark } from "../trip/sync.js";
+import { isDone, setDone, setSkipped } from "../program/marks.js";
 import { openMenu } from "../ui/menu.js";
-import { stopMenuItems, dayMenuItems, showStopAbout, showDayAbout } from "./actions.js";
+import { stopMenuItems, dayMenuItems, tickMenu, showStopAbout, showDayAbout } from "./actions.js";
 import { stopFacts, dayFacts } from "../trip/facts.js";
 import { openSignUp, openLinkedApps, openDevices, openRecover, openTerms, legalUrl, accountError, recently, openSignInHere, openLinkPhone, openApprove, deviceName } from "./account.js";
 import { TERMS } from "../context/share-api.js";
@@ -802,13 +803,7 @@ function othersShort(){
 // What I did with the group: shown at once (the group's marks as they will be), sent at the
 // next sync (groupPending). `on`: the mark made, or taken back.
 function markWithGroup(kind, key, on){
-  const me = S.account.handle, g = S.rec.group || {where: false, receive: true, shown: [], marks: null};
-  const marks = {done: {...((g.marks && g.marks.done) || {})}, skipped: {...((g.marks && g.marks.skipped) || {})}};
-  if(on){ marks[kind][key] = {by: me, at: new Date().toISOString()}; delete marks[kind === "done" ? "skipped" : "done"][key]; }
-  else delete marks[kind][key];
-  // Taken back by me: what the group's mark had given my circle is mine now (T4: my ✓ stays).
-  const seen = S.rec.share.groupSeen, kept = seen && seen[kind] && seen[kind][key] ? {...seen, [kind]: Object.fromEntries(Object.entries(seen[kind]).filter(([k]) => k !== key))} : seen;
-  S.rec = {...S.rec, group: {...g, marks}, share: {...S.rec.share, groupPending: pendWith(S.rec.share.groupPending, kind, key, on), groupSeen: kept || null}};
+  S.rec = withGroupMark(S.rec, kind, key, on, S.account.handle, new Date().toISOString());
   S.records = S.records.map(r => r.id === S.rec.id ? S.rec : r);
   store.putTrip(S.rec).catch(() => {});
   syncSoon();
@@ -816,19 +811,14 @@ function markWithGroup(kind, key, on){
 
 // The small menu on a ticked circle (T3, T4): on ✓, "Done with the group" · "Not done"; on
 // ✓✓, "Not done by me" · "Not done by the group" (said with Undo: it changes the others').
-async function tickMenu(btn, id){
-  const me = S.account.handle, tk = tickOf(id, S.state, S.rec.group, me), name = stopTitleOf(id), who = othersShort();
-  const two = tk.mark === "group";
-  const items = two
-    ? [{id: "me", label: t("notDoneMe"), mark: "○"}, {id: "group", label: t("notDoneGroup"), mark: "✓", note: who}]
-    : [{id: "group", label: t("doneWithGroup"), mark: "✓✓", note: who}, {id: "none", label: t("notDone"), mark: "○"}];
-  const title = !two ? t("tickMine") : tk.by ? t("tickGroupBy", {h: tk.by}) : t("tickGroupMine");
+async function tickMenuAt(btn, id){
+  const name = stopTitleOf(id), {title, items} = tickMenu({tick: tickOf(id, S.state, S.rec.group, S.account.handle), who: othersShort()});
   const pick = await openMenu({anchor: btn, title, label: `${title}: ${name}`, items});
   if(!pick) return;
   const sel = `[data-tick="${CSS.escape(id)}"]`;
-  if(!two && pick === "group"){ markWithGroup("done", id, true); render(); refocus(sel); return; }
-  if(pick === "none" || pick === "me"){ delete S.state.done[id]; saveState(); render(); refocus(sel); return; }
-  if(two && pick === "group"){
+  if(pick === "group"){ markWithGroup("done", id, true); render(); refocus(sel); return; }
+  if(pick === "not-mine"){ S.state = setDone(S.state, id, false); saveState(); render(); refocus(sel); return; }
+  if(pick === "not-group"){
     const was = S.rec.group.marks.done[id];
     markWithGroup("done", id, false); render(); refocus(sel);
     toast(t("notDoneGroupMsg", {s: name}), {label: t("undo"), run: () => { markWithGroup("done", id, true); if(was) S.rec.group.marks.done[id] = was; render(); }});
@@ -853,8 +843,8 @@ async function stopMenu(btn){
   if(!editable()) return;
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
-  if(pick === "skip" || pick === "skip-group"){ S.state.skipped[key] = 1; saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
-  if(pick === "unskip"){ delete S.state.skipped[key]; saveState(); }
+  if(pick === "skip" || pick === "skip-group"){ S.state = setSkipped(S.state, key, true); saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
+  if(pick === "unskip"){ S.state = setSkipped(S.state, key, false); saveState(); }
   if(pick === "unskip-group"){
     const was = S.rec.group.marks.skipped[key];
     markWithGroup("skipped", key, false);
@@ -3691,9 +3681,8 @@ $app.addEventListener("click", e => {
   if(tick){
     const id = tick.dataset.tick;
     // Ticked, on a trip shared with others where I may change it: its small menu (T3).
-    if(S.state.done[id] && groupMarks()){ tickMenu(tick, id); return; }
-    if(S.state.done[id]) delete S.state.done[id];
-    else { S.state.done[id] = 1; delete S.state.skipped[id]; }
+    if(isDone(S.state, id) && groupMarks()){ tickMenuAt(tick, id); return; }
+    S.state = setDone(S.state, id, !isDone(S.state, id));
     saveState();
     render();
     refocus(`[data-tick="${CSS.escape(id)}"]`);

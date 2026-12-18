@@ -132,6 +132,22 @@ export function withGroup(rec, g, me){
   return next;
 }
 
+/**
+ * What I did with the group (T3, T4, T9), on the record: the group's marks as they will be,
+ * shown at once; the change waiting to be sent (groupPending); taken back by me, what the
+ * group's mark had given my circle is mine now (groupSeen forgets it: my ✓ stays).
+ * `kind`: "done" or "skipped"; a mark of one kind takes the other's place.
+ */
+export function withGroupMark(rec, kind, key, on, me, at){
+  const g = rec.group || {where: false, receive: true, shown: [], marks: null};
+  const marks = {done: {...((g.marks && g.marks.done) || {})}, skipped: {...((g.marks && g.marks.skipped) || {})}};
+  if(on){ marks[kind][key] = {by: me, at}; delete marks[kind === "done" ? "skipped" : "done"][key]; }
+  else delete marks[kind][key];
+  const seen = rec.share && rec.share.groupSeen;
+  const kept = seen && seen[kind] && seen[kind][key] ? {...seen, [kind]: Object.fromEntries(Object.entries(seen[kind]).filter(([k]) => k !== key))} : seen;
+  return {...rec, group: {...g, marks}, share: {...rec.share, groupPending: pendWith(rec.share && rec.share.groupPending, kind, key, on), groupSeen: kept || null}};
+}
+
 /** What I did with the group, waiting to be sent: one key, on or off, added to the rest. */
 export function pendWith(pending, kind, key, on){
   const out = {done: {...((pending && pending.done) || {})}, skipped: {...((pending && pending.skipped) || {})}};

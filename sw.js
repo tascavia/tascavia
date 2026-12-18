@@ -35,6 +35,7 @@ const FILES = [
   "js/context/util.js",
   "js/context/version.js",
   "js/program/choices.js",
+  "js/program/marks.js",
   "js/program/parts.js",
   "js/screens/account.js",
   "js/screens/actions.js",

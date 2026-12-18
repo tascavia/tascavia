@@ -32,6 +32,20 @@ export function stopMenuItems({can, skipped, groupSkipped, shared, who}){
   return items;
 }
 
+/**
+ * A ticked circle's menu (T3, T4): on ✓, Done with the group · Not done; on ✓✓, Not done by
+ * me · Not done by the group. `tick`: tickOf's answer; `who`: whom the group reaches.
+ */
+export function tickMenu({tick, who}){
+  const two = tick.mark === "group";
+  return {
+    title: !two ? t("tickMine") : tick.by ? t("tickGroupBy", {h: tick.by}) : t("tickGroupMine"),
+    items: two
+      ? [{id: "not-mine", label: t("notDoneMe"), mark: "○"}, {id: "not-group", label: t("notDoneGroup"), mark: "✓", note: who}]
+      : [{id: "group", label: t("doneWithGroup"), mark: "✓✓", note: who}, {id: "not-mine", label: t("notDone"), mark: "○"}]
+  };
+}
+
 /** The day's menu (SM9). `can`: {edit, expand}; `expanded`: every description in full. */
 export function dayMenuItems({can, expanded}){
   return [
