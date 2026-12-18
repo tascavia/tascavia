@@ -6,6 +6,8 @@
 import { $app, $strip, S, scrollToY, scrollTop, scroller, refocus, render, renderKeepingFocus } from "./shell.js";
 import { AHEAD, dayWeather, localHours, placeOf, stopWeather } from "../trip/weather.js";
 import { CHECK, DOTS, PLUS, icon, partSign } from "./icons.js";
+import { tickHTML } from "../ui/tick.js";
+import { cardHTML, sideHTML } from "../ui/card.js";
 import { EASE, light, ms } from "../ui/motion.js";
 import { TRAVEL, TYPES, placeQuery, stayOf } from "../trip/trip.js";
 import { TYPE_COLORS, painter, zoneSVG } from "./mapsketch.js";
@@ -29,7 +31,7 @@ import { sig } from "./trips.js";
 import { tickOf } from "../trip/sync.js";
 
 import { toast } from "../ui/message.js";
-import { CHECK2, CLIP, CLOSE, DASH, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON } from "./icons.js";
+import { CLIP, CLOSE, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON } from "./icons.js";
 import { cityColor, cityVar, dateParts, googleKey, mapColor, route, saveUi, todayIndex, trip } from "./shell.js";
 import { saveState } from "./session.js";
 import { goersIn, groupMarks, optionLabel, whoCircles, youMark } from "./day-actions.js";
@@ -513,16 +515,17 @@ export function stopsHTML(day, planId, list, parts, paint, all = list, now = {to
     // An option: who goes there, of those who show it (G2, G7). Who did a stop with the
     // group is not said under its name (the card keeps to the trip): the screen reader hears it.
     const by = opt.goers || "", doneBy = tk.by || "";
-    const tick = opt.choose !== undefined || ro ? "" : `<button class="tick${two ? " two" : ""}" type="button"${quiet ? " disabled" : ""} data-tick="${esc(id)}" aria-pressed="${isDone}" aria-label="${esc(two ? t("doneGroupLabel") : t(isDone ? "markUndone" : "markDone"))}: ${esc(s.title)}${doneBy ? esc(t("tickBy", {h: doneBy})) : ""}"${groupMarks() && isDone ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>${isSkipped ? DASH : two ? CHECK2 : CHECK}</button>`;
+    const tick = opt.choose !== undefined || ro ? "" : tickHTML({key: id, state: isSkipped ? "skipped" : two ? "group" : isDone ? "done" : "none", disabled: quiet, menu: groupMarks() && isDone,
+      label: `${two ? t("doneGroupLabel") : t(isDone ? "markUndone" : "markDone")}: ${s.title}${doneBy ? t("tickBy", {h: doneBy}) : ""}`});
     const cls = ["stop", isDone && "done", isSkipped && "skipped", open && "open", isNext && "next", compact && "compact", past && "past", hasCost && "has-cost", opt.group && "in-group"].filter(Boolean).join(" ");
     // Opened: its ⋯ under the circle, for what it holds (SM7): kept for the tap.
-    let side = tick;
+    let dots = "";
     if(open){
       stopCtx.set(id, {s, day, can: {edit: !ro && !!s.id, skip: !ro && !isDone && !quiet && opt.choose === undefined, alt: !!(s.id && change && !opt.group)}, skipped: isSkipped,
         cost: typeof s.cost === "number" ? money(s.cost, costCurrency(s)) : ""});
-      side = `<div class="tcol">${tick}<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button></div>`;
+      dots = `<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button>`;
     }
-    return `<${tag} class="${cls}" data-key="${esc(id)}"${s.id ? ` data-sid="${esc(s.id)}"` : ""}><div class="rail">${rail}</div><div class="body">${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}</div>${side}</${tag}>`;
+    return cardHTML({tag, cls, key: id, attrs: s.id ? ` data-sid="${esc(s.id)}"` : "", rail, body: `${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}`, side: sideHTML(tick, dots)});
   };
   // The mark of now, on the line, before the next stop (R14).
   const nowMark = () => {

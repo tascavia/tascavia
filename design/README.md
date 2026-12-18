@@ -730,6 +730,24 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM11** About has its own sign, a card with lines; ⓘ stays the trip's info and the
   signals'. One sign, one meaning.
 
+## Cards and ticks
+
+A stop, an option and a group are cards; the circle by a stop is its tick. One of each for
+the whole app (`js/ui/card.js`, `js/ui/tick.js`), seen and measured in `tools/gallery/`.
+
+- **CD1** Three columns: the rail (its number, an option's circle), the body (time, name,
+  what it says), the side (its tick; opened, its ⋯ under it, SM7).
+- **CD2** Keyed by the stop's or group's key: a page drawn again keeps the same card (its
+  focus, its motion), and its ids come from that key.
+- **CD3** A motion of a card still going is replaced by the next, never added to.
+- **TK1** 24 px, in one column with the others, whatever it shows; its touch area 44.
+- **TK2** Empty; ✓ done by me; ✓✓ done with the group, inside the same circle; a dash when
+  skipped.
+- **TK3** Disabled on a plan only looked at (G3); a ticked stop of a shared trip opens its
+  small menu (T3).
+- **TK4** Said to a screen reader as what it does and whose ("Done with the group: Tasca,
+  by ugo").
+
 ## Trips
 
 The list of trips (`#trips`): the open one first, larger; the others grouped by when.

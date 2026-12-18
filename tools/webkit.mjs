@@ -113,6 +113,11 @@ try{
       el.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); el.dispatchEvent(new PointerEvent("pointerup", {bubbles: true})); el.click(); await new Promise(r => setTimeout(r, 100));
       const open = !!document.querySelector(".smenu"); document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); return open;`);
     ok(again === false, "closed by a tap on what opened it, not opened again");
+    // Cards and ticks in Safari's engine: one column of 24 px circles, ✓✓ inside its circle.
+    const cards = await run(`const ts = [...document.querySelectorAll("#cards .tick")], r = e => e.getBoundingClientRect(), mid = e => Math.round((r(e).left + r(e).right) / 2);
+      const two = document.querySelector("#cards .tick.two"), svg = two.querySelector("svg");
+      return [[...new Set(ts.map(mid))].length, [...new Set(ts.map(e => Math.round(r(e).width) + "x" + Math.round(r(e).height)))].join(), r(svg).left >= r(two).left && r(svg).right <= r(two).right];`);
+    ok(cards[0] === 1 && cards[1] === "24x24" && cards[2] === true, "the ticks in one column, 24 px, ✓✓ inside: " + JSON.stringify(cards));
   });
   await wd("POST", `/session/${sid}/url`, {url: app});
 

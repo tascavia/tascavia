@@ -138,6 +138,15 @@ await withApp(async ({run, until, reload, blocked}) => {
       tap(document.querySelector('[data-demo="long"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
       return out;`), [false, false, true], "closed by a tap on what opened it, or on another button, without pressing it; the next tap works");
+    // Cards and ticks (TK1–TK4, CD1–CD3): the circles in one column, 24 px, whatever they show;
+    // ✓✓ drawn inside its circle; the ⋯ under its tick, their touch areas (44) apart.
+    const cards = await run(`const ts = [...document.querySelectorAll("#cards .tick")], r = e => e.getBoundingClientRect();
+      const mid = e => Math.round((r(e).left + r(e).right) / 2), two = document.querySelector("#cards .tick.two"), svg = two.querySelector("svg");
+      const dots = document.querySelector("#cards .more-at"), tick = dots.closest(".tcol").querySelector(".tick");
+      return {mids: [...new Set(ts.map(mid))].length, sizes: [...new Set(ts.map(e => Math.round(r(e).width) + "x" + Math.round(r(e).height)))],
+        inside: r(svg).left >= r(two).left && r(svg).right <= r(two).right && r(svg).top >= r(two).top && r(svg).bottom <= r(two).bottom,
+        touch: ts.every(e => parseFloat(getComputedStyle(e, "::after").height) >= 44), dots: mid(dots) === mid(tick), apart: (r(dots).top + r(dots).bottom) / 2 - (r(tick).top + r(tick).bottom) / 2 >= 44};`);
+    assert.deepEqual(cards, {mids: 1, sizes: ["24x24"], inside: true, touch: true, dots: true, apart: true}, JSON.stringify(cards));
     await run(`location.href = "/";`);
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
   });
