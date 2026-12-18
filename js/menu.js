@@ -21,7 +21,8 @@ let open = null;   // the menu showing: one at a time
  *   anchor  the element tapped: the menu sits by it, its aria-expanded follows
  *   title   the name on top (an option, a stop, a plan)
  *   label   what a screen reader is told it is
- *   items   [{id, label, note?, mark?}]: a line each
+ *   items   [{id, label, note?, mark?, icon?}]: a line each; `icon`, an svg of the app's
+ *           (trusted), before the label
  * @returns {Promise<string|null>} the id of the line picked, null when closed without one
  */
 export function openMenu({anchor, title = "", label = "", items}){
@@ -33,7 +34,7 @@ export function openMenu({anchor, title = "", label = "", items}){
     m.setAttribute("role", "menu");
     if(label || title) m.setAttribute("aria-label", label || title);
     m.innerHTML = (title ? `<p class="cur">${esc(title)}</p>` : "") + items.map(it =>
-      `<button type="button" role="menuitem" data-id="${esc(it.id)}"><span class="l">${esc(it.label)}</span>${it.mark ? `<span class="mk" aria-hidden="true">${esc(it.mark)}</span>` : ""}${it.note ? `<small>${esc(it.note)}</small>` : ""}</button>`).join("");
+      `<button type="button" role="menuitem" data-id="${esc(it.id)}"><span class="l">${it.icon ? `<span class="ic">${it.icon}</span>` : ""}${esc(it.label)}</span>${it.mark ? `<span class="mk" aria-hidden="true">${esc(it.mark)}</span>` : ""}${it.note ? `<small>${esc(it.note)}</small>` : ""}</button>`).join("");
     doc.body.appendChild(m);
     place(m, anchor, win);
     anchor.setAttribute("aria-expanded", "true");

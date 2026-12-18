@@ -25,8 +25,32 @@ const STUB_COPY = `window.__copied = null; navigator.clipboard.writeText = async
 // A stop of the example once loaded, by the id the file gives it: the id it becomes
 // (js/ids.js). Changes files below still name stops by those, as an outline from before.
 const ID = (old, date = "2027-05-14") => oldStopId("demo-lisbon", date, old);
-// The edit button of the stop with this title.
-const editOf = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent === ${JSON.stringify(title)}).querySelector("[data-edit]")`;
+// The actions of an opened stop and of the day are in their ⋯ (SM7, SM9), as a person
+// uses them: `__acts.stop(li, id)` opens the stop if it is closed, its ⋯, and picks the
+// line `id`; `__acts.day(id)` the day's; `__acts.menu(li)` the lines of a menu (the day's
+// with no li), then closes it. Put before the code that uses it, in the page.
+const A = `if(!window.__acts) window.__acts = (() => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const ids = () => [...document.querySelectorAll(".smenu [data-id]")].map(x => x.dataset.id);
+  const pick = async id => { await wait(60); const b = document.querySelector('.smenu [data-id="' + id + '"]');
+    if(!b) throw new Error("not in the menu: " + id + " (" + ids().join() + ")"); b.click(); await wait(150); };
+  const openStop = async li => { li = typeof li === "string" ? document.querySelector(li) : li; const sid = li.dataset.sid;
+    if(!li.querySelector("[data-stop-more]")){ li.querySelector(".tap").click(); await wait(250); if(sid) li = document.querySelector('li.stop[data-sid="' + sid + '"]'); }
+    li.querySelector("[data-stop-more]").click(); await wait(60); };
+  const openDay = async () => { document.querySelector("[data-day-more]").click(); await wait(60); };
+  return {
+    sid: id => document.querySelector('li.stop[data-sid="' + id + '"]'),
+    openStop, openDay,
+    stop: async (li, id) => { await openStop(li); await pick(id); },
+    day: async id => { await openDay(); await pick(id); },
+    menu: async li => { if(li) await openStop(li); else await openDay();
+      const ls = [...document.querySelectorAll(".smenu [role=menuitem] .l")];
+      const out = {ids: ids(), labels: ls.map(x => x.textContent), oneLine: ls.every(x => x.getBoundingClientRect().height < parseFloat(getComputedStyle(x).fontSize) * 1.9)};
+      document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await wait(60); return out; }
+  };
+})();`;
+// The stop with this title, as code in the page.
+const liOf = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent === ${JSON.stringify(title)})`;
 
 // R6, SH2: a sheet is open on the first frame after the tap, within 100 ms; what comes
 // from far arrives inside it afterwards. `tap`: the tap, as code run in the page.
@@ -66,6 +90,11 @@ await withApp(async ({run, until, reload, blocked}) => {
   // What is done (in the day's row) and skipped (in the heading), without the day's cost.
   const progress = () => run(`const q = (document.querySelector(".progress") || document.createElement("p")).cloneNode(true); const c = q.querySelector(".daycost"); if(c) c.remove(); return [document.querySelector(".dayrow .dr-done .sr").textContent, q.textContent.replace(/^ · | · $/g, "")].filter(Boolean).join(" · ");`);
   const click = (sel, i = 0) => run(`document.querySelectorAll(${JSON.stringify(sel)})[${i}].click(); await new Promise(r => setTimeout(r, 60));`);
+  // A stop's or the day's ⋯ (SM7, SM9): `li` code in the page, or a CSS selector.
+  const at = li => li.startsWith("[...") || li.startsWith("document.") ? li : JSON.stringify(li);
+  const stopAct = (li, id) => run(`${A} await __acts.stop(${at(li)}, ${JSON.stringify(id)});`);
+  const dayAct = id => run(`${A} await __acts.day(${JSON.stringify(id)});`);
+  const menuOf = li => run(`${A} return await __acts.menu(${li ? at(li) : "null"});`);
   // The map to a size (TM3, TM10: 0 closed, 1–3): the day's row tapped to open or close it,
   // its arrows between sizes; and the phone without a connection (the sketch, M6).
   const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 650)); } await new Promise(r => setTimeout(r, 80));`);
@@ -150,7 +179,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("a closed stop shows its time, name, one line of description and its circle; nothing else to tap (R1, R13)", async () => {
     assert.equal(await count(".desc.clamp"), await count(".desc"));
     assert.equal(await run(`return [...document.querySelectorAll(".stop .tick")].every(e => e.offsetParent !== null);`), true);
-    assert.equal(await count(".stop [data-edit], .stop [data-skip], .stop .maplink"), 0, "going and changing are in the opened stop");
+    assert.equal(await count(".stop [data-stop-more], .stop .maplink"), 0, "going and changing are in the opened stop");
     assert.equal(await count(".stop [data-more]"), 0, "no ⋯ on a stop");
     assert.equal(await run(`return [...document.querySelectorAll(".stop .tt .tap")].every(b => b.getBoundingClientRect().height < 46);`), true, "a name takes two lines at most");
   });
@@ -161,7 +190,10 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelector("[data-open]").getAttribute("aria-expanded");`), "true");
     assert.equal(await run(`const b = document.querySelector("[data-open]"); return !!document.getElementById(b.getAttribute("aria-controls"));`), true, "the name controls what it opens");
     assert.deepEqual(await run(`return [...document.querySelector(".stop.open .go").children].map(a => a.textContent);`), ["Map ↗", "Directions ↗"]);
-    assert.deepEqual(await run(`return [...document.querySelector(".stop.open .chg").children].map(b => b.textContent);`), ["Edit", "Skip", "+ Alternative"]);
+    // Changing it: its ⋯ under the circle, in the circle's column (SM7).
+    assert.equal(await run(`const li = document.querySelector(".stop.open"), a = li.querySelector(".tick").getBoundingClientRect(), b = li.querySelector("[data-stop-more]").getBoundingClientRect();
+      return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 1 && b.top >= a.bottom;`), true, "the ⋯ under the circle");
+    assert.deepEqual((await menuOf(".stop.open")).labels, ["Edit", "Skip", "Add an alternative", "About this stop"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.
     await run(`document.querySelector(".stop.open .when").click();`);
@@ -171,13 +203,14 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 
   await step("Open all opens every stop and folds them again; from here on they stay open", async () => {
-    await click("[data-expand]");
+    await dayAct("expand");
     assert.equal(await count(".desc.clamp"), 0);
-    assert.equal(await run(`return document.querySelector("[data-expand]").getAttribute("aria-pressed");`), "true");
-    await click("[data-expand]");
+    assert.equal(await run(`return document.querySelector("[data-day-more]").dataset.all;`), "1");
+    assert.ok((await menuOf()).labels.includes("Descriptions short"), "the day's menu says the way back");
+    await dayAct("expand");
     assert.equal(await count(".desc.clamp"), await count(".desc"));
     // The steps below use Edit and Skip on every stop.
-    await click("[data-expand]");
+    await dayAct("expand");
   });
 
   await step("the day is accessible: every control named, states said, targets of 44 points, headings in order, no id twice (A1–A5)", async () => {
@@ -255,13 +288,13 @@ await withApp(async ({run, until, reload, blocked}) => {
   });
 
   await step("a stop can be skipped and restored", async () => {
-    await click("[data-skip]", 2);
+    await stopAct(`document.querySelectorAll(".stop")[2]`, "skip");
     assert.equal(await count(".stop.skipped"), 1);
-    assert.equal(await text(".stop.skipped [data-skip]"), "Restore");
+    assert.ok((await menuOf(".stop.skipped")).labels.includes("Restore"));
     assert.equal(await progress(), "0/6 done · 1 skipped");
-    await click(".stop.skipped [data-skip]");
+    await stopAct(".stop.skipped", "unskip");
     assert.equal(await count(".stop.skipped"), 0);
-    await click("[data-skip]", 2);
+    await stopAct(`document.querySelectorAll(".stop")[2]`, "skip");
   });
 
   await step("done and skipped are separate, and done wins", async () => {
@@ -270,11 +303,11 @@ await withApp(async ({run, until, reload, blocked}) => {
     await new Promise(r => setTimeout(r, 350));
     assert.equal(await count(".tick.ring"), 0);
     assert.equal(await progress(), "1/6 done · 1 skipped");
-    assert.equal(await run(`return !!document.querySelector(".stop.done [data-skip]");`), false);
+    assert.equal((await menuOf(".stop.done")).ids.includes("skip"), false, "a stop done is not skipped");
     await click(".stop.skipped [data-tick]");
     assert.equal(await count(".stop.skipped"), 0);
     assert.equal(await progress(), "2/6 done");
-    await click(".stop:nth-child(2) [data-skip]"); // now: stops 1 and 3 done, stop 2 skipped
+    await stopAct(".stop:nth-child(2)", "skip"); // now: stops 1 and 3 done, stop 2 skipped
   });
 
   await step("the line's last stop, done, keeps its ring", async () => {
@@ -334,16 +367,16 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return window.__map === document.querySelector(".live");`), true);
     assert.equal(await count(".live .pin.gone"), 4);
     // Restoring the skipped stop puts it back on the route: the map is drawn again.
-    await click(".stop.skipped [data-skip]");
+    await stopAct(".stop.skipped", "unskip");
     await until("the route through stop 2", `${lines} === 4`);
-    await click(".stop:nth-child(2) [data-skip]");
+    await stopAct(".stop:nth-child(2)", "skip");
     await until("the route past stop 2", `${lines} === 3`);
     // Under the open map, Edit leaves the page where it is: it used to jump up by the
     // map's height, from the second time on.
     for(let round = 0; round < 3; round++){
-      await run(`const b = [...document.querySelectorAll(".stop [data-edit]")].pop(); b.scrollIntoView({block: "center"}); await new Promise(r => setTimeout(r, 150)); window.__y = window.scrollY;`);
+      await run(`const b = [...document.querySelectorAll(".stop [data-stop-more]")].pop(); b.scrollIntoView({block: "center"}); await new Promise(r => setTimeout(r, 150)); window.__y = window.scrollY;`);
       assert.ok(await run(`return window.__y > 0;`), "the page is scrolled");
-      await run(`[...document.querySelectorAll(".stop [data-edit]")].pop().click(); await new Promise(r => setTimeout(r, 400));`);
+      await run(`${A} await __acts.stop([...document.querySelectorAll(".stop [data-stop-more]")].pop().closest(".stop"), "edit"); await new Promise(r => setTimeout(r, 250));`);
       assert.equal(await run(`return window.scrollY - window.__y;`), 0, "Edit does not scroll the page");
       await run(`document.querySelector("dialog.sheet [data-close]").click(); await new Promise(r => setTimeout(r, 300));`);
       assert.equal(await run(`return window.scrollY - window.__y;`), 0, "closing the form does not scroll the page");
@@ -395,8 +428,10 @@ await withApp(async ({run, until, reload, blocked}) => {
     await click('[data-lang="it"]');
     assert.equal(await run(`return document.documentElement.lang;`), "it");
     await run(`location.hash = "#day-1";`);
-    await until("day 1", `document.querySelector("[data-skip]")`);
-    assert.equal(await text(".stop:not(.skipped):not(.done) [data-skip]"), "Salta");
+    await until("day 1", `document.querySelector("[data-stop-more]")`);
+    const it = await menuOf(".stop:not(.skipped):not(.done)");
+    assert.ok(it.labels.includes("Salta"));
+    assert.ok(it.oneLine && (await menuOf()).oneLine, "in Italian too, a line of a menu on one line (SM4): " + it.labels.join(", "));
     await reload();
     assert.equal(await run(`return document.documentElement.lang;`), "it");
     await run(`location.hash = "#me";`);
@@ -724,15 +759,16 @@ await withApp(async ({run, until, reload, blocked}) => {
 
   await step("a stop can be edited, moved to another day with its tick, and deleted", async () => {
     await click('[data-tick]', 3);   // the new stop, ticked
-    await atOnce(run, `${editOf("Pastelaria Exemplo")}.click()`, "a stop's form");
+    await run(`${A} await __acts.openStop(${liOf("Pastelaria Exemplo")});`);
+    await atOnce(run, `document.querySelector('.smenu [data-id="edit"]').click()`, "a stop's form");
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     await run(`document.getElementById("stop-day").value = "1"; document.getElementById("stop-day").dispatchEvent(new Event("change"));`);
     await submit();
     assert.ok(!(await stopTitles()).includes("Pastelaria Exemplo"));
     await run(`location.hash = "#day-2";`);
     await until("day 2", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent === "Pastelaria Exemplo")`);
-    assert.equal(await run(`return ${editOf("Pastelaria Exemplo")}.closest(".stop").classList.contains("done");`), true, "the tick moved with it");
-    await run(`${editOf("Pastelaria Exemplo")}.click();`);
+    assert.equal(await run(`return ${liOf("Pastelaria Exemplo")}.classList.contains("done");`), true, "the tick moved with it");
+    await stopAct(liOf("Pastelaria Exemplo"), "edit");
     await until("the form", `document.querySelector("dialog.sheet[open] [data-delete]")`);
     // Delete asks first: Cancel keeps the stop and the form.
     await run(`document.querySelector("[data-delete]").click();`);
@@ -805,7 +841,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.match(await run(`return document.querySelector("[data-new-day]").textContent;`), /a new day after the last/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
     // Moving a stop closed on Sundays and booked, to Sunday: said before, nothing blocks (ST5).
-    await run(`const li = document.querySelectorAll(".stop")[0]; li.querySelector(".tap").click(); await new Promise(r => setTimeout(r, 200)); document.querySelector(".stop.open [data-edit]").click();`);
+    await stopAct(`document.querySelectorAll(".stop")[0]`, "edit");
     await until("its form", `document.querySelector("dialog.sheet[open] [data-day-chip]")`);
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-warns]").hidden;`), true, "nothing to know where it is");
     await run(`document.querySelector('[data-closed="sun"]').click(); document.querySelector('[data-booking="booked"]').click(); document.querySelector('[data-day-chip="2"]').click();`);
@@ -1278,9 +1314,9 @@ await withApp(async ({run, until, reload, blocked}) => {
 
   await step("the day's own changes, at its end: edit it, add one after the last with its first stop, delete it", async () => {
     await run(`location.hash = "#day-2";`);
-    await until("day 2", `document.querySelector("[data-day-edit]")`);
+    await until("day 2", `document.querySelector("[data-day-more]")`);
     // Edit day: a new title and a note, the stops untouched.
-    await run(`document.querySelector("[data-day-edit]").click();`);
+    await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
     // A shorter sheet: a row opened, it takes its new shape at once and moves up to it from
     // where its top was (a move only), its bar of buttons still at the bottom of the screen;
@@ -1304,7 +1340,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.deepEqual(await run(`const h = document.querySelector(".dayline [data-notes]"); if(h && h.getAttribute("aria-expanded") === "false") h.click(); await new Promise(r => setTimeout(r, 100)); return [...document.querySelectorAll(".dayline li .tx")].map(d => d.textContent).slice(-2);`), ["Pastéis before ten", "Tram 15 from Praça da Figueira"]);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Day saved · version [0-9a-f]{7}/);
     // One of them taken away with its ✕: the other stays.
-    await run(`document.querySelector("[data-day-edit]").click();`);
+    await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelectorAll("dialog.sheet[open] #day-notes textarea").length === 2`);
     assert.equal(await text('[data-v="notes"]'), "2 notes");
     await run(`document.querySelector("#day-notes [data-note-remove]").click(); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
@@ -1313,7 +1349,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Day 3 has two plans: their names in its form, one renamed (P8).
     await run(`location.hash = "#day-3";`);
     await until("day 3", `document.querySelector('[data-plan="cascais"]')`);
-    await run(`document.querySelector("[data-day-edit]").click();`);
+    await run(`${A} await __acts.day("edit-day");`);
     await until("the plans' names", `document.querySelectorAll("dialog.sheet[open] [data-plan-name]").length === 2`);
     await run(`document.querySelector('[data-plan-name="cascais"]').value = "Cascais by the sea"; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
     assert.equal(await text('[data-plan="cascais"]'), "Cascais by the sea");
@@ -1321,7 +1357,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     // Day 4 slept elsewhere than day 3: its night in one tap (DY3), not saved here.
     await run(`location.hash = "#day-4";`);
     await until("day 4", `document.querySelector(".dayhead h1") && document.querySelector(".dayhead h1").textContent === "Porto in a day"`);
-    await run(`document.querySelector("[data-day-edit]").click();`);
+    await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
     assert.equal(await text("[data-same-night]"), "Same as day 3: Casa do Exemplo (invented)");
     await run(`document.querySelector("[data-same-night]").click();`);
@@ -1341,7 +1377,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await count(".dchip:not(.info)"), 5);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Day 5 added · version/);
     // Delete it: asked first, then gone with its stop.
-    await run(`document.querySelector("[data-day-edit]").click();`);
+    await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] [data-delete]")`);
     await run(`document.querySelector("[data-delete]").click();`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
@@ -1355,10 +1391,11 @@ await withApp(async ({run, until, reload, blocked}) => {
     const days = () => run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("demo-lisbon"); g.onsuccess = () => r(g.result.trip.days.map(d => [d.date, d.title, (d.stops || []).length, !!d.plans])); }; });`);
     const before = await days();
     await run(`location.hash = "#day-2";`);
-    await until("day 2", `document.querySelector("[data-day-move]")`);
+    await until("day 2", `document.querySelector("[data-day-more]")`);
     await click("[data-tick]", 0);   // the first stop of day 2, ticked: it goes with its day
     const ticked = await run(`return document.querySelector("[data-tick]").dataset.tick.split("|")[2];`);
-    await atOnce(run, `document.querySelector("[data-day-move]").click()`, "moving a day");
+    await run(`${A} await __acts.openDay();`);
+    await atOnce(run, `document.querySelector('.smenu [data-id="move-day"]').click()`, "moving a day");
     // Swap with day 4: what changes where, what to know, the button saying it.
     await run(`document.querySelector('[data-to="3"]').click();`);
     assert.match(await run(`return document.querySelector("[data-sum]").textContent;`), /The nights stay with their dates/);
@@ -1371,9 +1408,9 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return location.hash;`), "#day-4", "shown where it went");
     assert.equal(await run(`return document.querySelector('[data-tick$="|${ticked}"]').getAttribute("aria-pressed");`), "true", "its tick followed it");
     // Swap back, then join day 1's stops to day 2: the day left empty goes.
-    await run(`document.querySelector("[data-day-move]").click(); document.querySelector('[data-to="1"]').click(); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 500));`);
+    await run(`${A} await __acts.day("move-day"); document.querySelector('[data-to="1"]').click(); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 500));`);
     assert.deepEqual((await days()).map(d => d[1]), before.map(d => d[1]));
-    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-day-move]").click();`);
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300)); ${A} await __acts.day("move-day");`);
     await run(`document.querySelector('[data-how="join"]').click();`);
     assert.equal(await run(`return document.querySelector('[data-to="2"]').disabled;`), true, "day 3 has plans: not joined");
     await run(`document.querySelector('[data-to="1"]').click();`);
@@ -1381,7 +1418,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), /^Move \d+ stops to day 2$/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
     // Day 3 has plans: it moves whole, said why.
-    await run(`location.hash = "#day-3"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-day-move]").click();`);
+    await run(`location.hash = "#day-3"; await new Promise(r => setTimeout(r, 300)); ${A} await __acts.day("move-day");`);
     assert.equal(await run(`return document.querySelector('[data-how="join"]').getAttribute("aria-disabled");`), "true");
     assert.match(await run(`return document.querySelector("[data-why]").textContent;`), /moves whole: it can be swapped, not joined/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
@@ -1396,7 +1433,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return ${stop("Dinner in Cacilhas")}.querySelector(".sigrow > span").textContent;`), "Better booked");
     assert.equal(await run(`return ${stop("Mosteiro")}.querySelector('a[aria-label^="Reviews"]');`), null);
     // Booking required, closed on Saturdays (this day): two warnings, and the name on the sign.
-    await run(`document.querySelector('[data-edit="${ID("pasteis", "2027-05-15")}"]').click();`);
+    await run(`${A} await __acts.stop(__acts.sid("${ID("pasteis", "2027-05-15")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-local")`);
     await run(`document.getElementById("stop-local").value = "Antiga Confeitaria de Belém"; document.querySelector('[data-booking="required"]').click(); document.querySelector('[data-closed="sat"]').click();`);
     assert.equal(await run(`return document.querySelector('[data-closed="sat"]').getAttribute("aria-pressed");`), "true");
@@ -1414,7 +1451,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return new URL([...document.querySelectorAll(".stops .picked .maplink")].find(a => a.textContent.startsWith("Directions")).href).searchParams.get("origin");`), "Mosteiro dos Jerónimos");
     await mapTo(0);
     // Booked: the warning goes, Booked shows; the closing day stays until the stop moves.
-    await run(`document.querySelector('[data-edit="${ID("pasteis", "2027-05-15")}"]').click();`);
+    await run(`${A} await __acts.stop(__acts.sid("${ID("pasteis", "2027-05-15")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-local")`);
     await run(`document.querySelector('[data-booking="booked"]').click(); document.getElementById("stop-day").value = "2"; document.getElementById("stop-day").dispatchEvent(new Event("change"));`);
     await submit();
@@ -1434,9 +1471,9 @@ await withApp(async ({run, until, reload, blocked}) => {
       for(const m of new Set(Object.keys(days).map(d => d.slice(0, 7)))) await store.setKV("rates:" + m, {fetched: today, days});`);
     await reload();
     await run(`location.hash = "#day-1";`);
-    await until("day 1", `document.querySelector("[data-expand]")`);
+    await until("day 1", `document.querySelector("[data-day-more]")`);
     // Closed stops for this step: Open all off.
-    if(await run(`return document.querySelector("[data-expand]").getAttribute("aria-pressed") === "true";`)) await click("[data-expand]");
+    if(await run(`return document.querySelector("[data-day-more]").dataset.all === "1";`)) await dayAct("expand");
     const stop = id => `[...document.querySelectorAll(".stop")].find(li => li.querySelector("[data-open]").dataset.open.endsWith("|${id}"))`;
     // In the margin, in the currency it is paid in; the day's total, and what it makes at home
     // (en-US: dollars), as an estimate: the trip is still to come.
@@ -1455,7 +1492,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`${stop(ID("se"))}.querySelector("[data-open]").click();`);
     assert.equal(await run(`return ${stop(ID("se"))}.querySelector(".costrow .y").textContent;`), "€10");
     // The form: the amount as people type it, the trip's currency or the traveller's own.
-    await run(`document.querySelector('[data-edit="${ID("castelo")}"]').click();`);
+    await run(`${A} await __acts.stop(__acts.sid("${ID("castelo")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-cost-amount")`);
     assert.equal(await run(`return document.getElementById("stop-cost-amount").value;`), "30");
     assert.deepEqual(await run(`return [...document.querySelectorAll('[data-money="stop-cost"] [data-cur]')].map(b => b.textContent + ":" + b.getAttribute("aria-checked"));`), ["€ EUR:true", "$ USD:false", "Other…:false"]);
@@ -1519,12 +1556,12 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("You", `document.querySelector("#home-cur")`);
     await run(`const s = document.querySelector("#home-cur"); s.value = "EUR"; s.dispatchEvent(new Event("change", {bubbles: true}));`);
     await run(`location.hash = "#day-1";`);
-    await until("day 1", `document.querySelector('[data-edit="${ID("se")}"]')`);
+    await until("day 1", `document.querySelector('li.stop[data-sid="${ID("se")}"]')`);
     assert.equal(await run(`return ${stop(ID("se"))}.querySelector("[data-cost-rate]");`), null);
     assert.equal(await run(`return !!${stop(ID("castelo"))}.querySelector("[data-cost-rate]");`), true, "dollars still convert");
     await run(`const st = await import(new URL("js/store.js", location.href)); await st.delKV("home");`);
     // Open all again, for the steps below.
-    if(await run(`return document.querySelector("[data-expand]") && document.querySelector("[data-expand]").getAttribute("aria-pressed") !== "true";`)) await click("[data-expand]");
+    if(await run(`return document.querySelector("[data-day-more]") && document.querySelector("[data-day-more]").dataset.all !== "1";`)) await dayAct("expand");
   });
 
   await step("a new version that changes only a description leaves the map as it was drawn (M11)", async () => {
@@ -1535,7 +1572,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("the map", `document.querySelector(".live .canvas[data-ready]")`, 20000);
     // Saved once first: the form writes the stop's position as it keeps it.
     const describe = `const b = document.querySelector("[data-open]"); if(b.getAttribute("aria-expanded") !== "true") b.click(); await new Promise(r => setTimeout(r, 300));
-      document.querySelector(".stop.open [data-edit]").click(); await new Promise(r => setTimeout(r, 200));
+      ${A} await __acts.stop(".stop.open", "edit"); await new Promise(r => setTimeout(r, 50));
       document.getElementById("stop-text").value += " Drawn once."; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`;
     await run(describe);
     const s0 = await run(stats);
@@ -1553,10 +1590,10 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(before.trip.private, undefined, "never in the trip's versions");
     const owner = before.priv.owner;
     await run(`location.hash = "#day-1";`);
-    await until("day 1", `document.querySelector('[data-edit="${ID("castelo")}"]')`);
-    const stop = id => `document.querySelector('[data-edit="${id}"]').closest(".stop")`;
+    await until("day 1", `document.querySelector('li.stop[data-sid="${ID("castelo")}"]')`);
+    const stop = id => `document.querySelector('li.stop[data-sid="${id}"]')`;
     // Under the amount: the trip's or private. A second cost for the same stop, private.
-    await run(`document.querySelector('[data-edit="${ID("castelo")}"]').click();`);
+    await run(`${A} await __acts.stop(__acts.sid("${ID("castelo")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-cost-amount")`);
     assert.deepEqual(await run(`return [...document.querySelectorAll('[data-money-kind="stop-cost"] [data-kind]')].map(b => b.textContent + ":" + b.getAttribute("aria-checked"));`), ["For the trip:true", "Only mine:false"]);
     assert.equal(await run(`return document.querySelector('[data-money="stop-cost2"]').hidden;`), true);
@@ -1572,7 +1609,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .y").textContent;`), "$40");
     assert.equal(await run(`return ${stop(ID("castelo"))}.querySelector(".costrow .pv").textContent;`), "€12 private");
     // A mistake: the trip's cost was the private one. One choice changes both.
-    await run(`document.querySelector('[data-edit="${ID("castelo")}"]').click();`);
+    await run(`${A} await __acts.stop(__acts.sid("${ID("castelo")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-cost2-amount")`);
     assert.equal(await run(`return document.querySelector('[data-money="stop-cost2"]').hidden;`), false);
     await run(`document.querySelector('[data-money-kind="stop-cost"] [data-kind="private"]').click();`);
@@ -1796,7 +1833,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("today's trip", `document.title.includes("Today in Lisbon")`);
     await run(`location.hash = "#day-1";`);
     await until("the day", `document.querySelectorAll(".stop").length === 9`);
-    if(await run(`return document.querySelector("[data-expand]").getAttribute("aria-pressed") === "true";`)) await click("[data-expand]");
+    if(await run(`return document.querySelector("[data-day-more]").dataset.all === "1";`)) await dayAct("expand");
     await click("[data-tick]", 0);
     await click("[data-tick]", 1);
     assert.equal(await count(".stops.today"), 1);
@@ -1810,7 +1847,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     // The next stop's bar: hidden while its card shows; there when it leaves the screen.
     await run(`document.querySelector(".stop.next").scrollIntoView({block: "center"});`);
     await until("no bar while the card shows", `document.querySelector(".nextbar").hidden`);
-    await run(`document.querySelector(".dayfoot").scrollIntoView({block: "end"}); window.scrollBy(0, 2000); await new Promise(r => setTimeout(r, 300));`);
+    await run(`document.querySelector(".stops").scrollIntoView({block: "end"}); window.scrollBy(0, 2000); await new Promise(r => setTimeout(r, 300));`);
     await until("the bar", `!document.querySelector(".nextbar").hidden`);
     assert.match(await run(`return document.querySelector(".nextbar .nb-go").href;`), /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/, "Directions from where the traveller is");
     await run(`document.querySelector(".nextbar [data-to-next]").click();`);
@@ -2042,6 +2079,9 @@ function fakeService(){
         return ok({...summary(trips.get(inv.trip)), role: inv.role});
       }
       const [, id, what, sub] = sh, t = trips.get(id);
+      // Who has it: anyone who has it may read it (as the service); the rest is the owner's.
+      if(t && what === "members" && method === "GET" && (t.owner === who || (members.get(id) || new Map()).has(who)))
+        return ok({members: [{handle: t.owner, role: "owner"}, ...[...(members.get(id) || [])].map(([u, r]) => ({id: "u-" + u, handle: u, role: r}))]});
       if(!t || t.owner !== who) return no(404, "trip: not found");
       if(what === "invites" && method === "POST"){ const token = "invite-token-" + ++n + "-abcdefgh"; invites.set(token, {trip: id, role: body.role}); return ok({token, role: body.role, expires: "2026-12-04T00:00:00.000Z"}); }
       if(what === "invites" && method === "GET") return ok({invites: [...invites].filter(([, i]) => i.trip === id && !i.usedBy && !i.revoked).map(([tk, i]) => ({id: "id-" + tk, role: i.role, expires: "2026-12-04T00:00:00.000Z"}))});
@@ -2051,7 +2091,7 @@ function fakeService(){
         if(!ms || !ms.has(u)) return no(404, "member: not on this trip");
         ms.set(u, body.role); return ok({ok: true});
       }
-      if(what === "members" && method === "GET") return ok({members: [{handle: who, role: "owner"}, ...[...(members.get(id) || [])].map(([u, r]) => ({id: "u-" + u, handle: u, role: r}))]});
+      if(what === "members" && method === "GET") return ok({members: [{handle: trips.get(id).owner || who, role: "owner"}, ...[...(members.get(id) || [])].map(([u, r]) => ({id: "u-" + u, handle: u, role: r}))]});
       return no(404, "not found");
     }
     // Has anything arrived? (route stamp): each trip's stamp from what an app fetches again.
@@ -2091,7 +2131,7 @@ function fakeService(){
       t.head = merged.version.id;
       return ok({trip: t.id, kind, head: t.head, merged});
     }
-    if(m && m[1] && m[2] === "versions") return ok(clone(trips.get(m[1]).versions.get(m[3])));
+    if(m && m[1] && m[2] === "versions"){ const v = trips.get(m[1]).versions.get(m[3]); return v ? ok(clone(v)) : {status: 404, body: {error: "version: not on the service"}}; }
     // What the people of a shared trip show each other (G1–G7), as the service keeps it.
     if(m && m[1] && m[2] === "group"){
       const g = groups.get(m[1]) || {people: new Map(), marks: {done: {}, skipped: {}}};
@@ -2489,7 +2529,9 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Read only (RO1): nothing to change or tick on its day; the day says so.
     await run(`location.hash = "#day-1";`);
     await until("Ugo's day", `document.title === "Ugo's trip" && document.querySelector(".stop")`);
-    assert.deepEqual(await run(`return [document.querySelectorAll("[data-tick]").length, !!document.querySelector("[data-add-stop]"), !!document.querySelector("[data-day-edit]")];`), [0, false, false], "no tick, no add, no edit");
+    assert.deepEqual(await run(`return [document.querySelectorAll("[data-tick]").length, !!document.querySelector("[data-add-stop]")];`), [0, false], "no tick, no add");
+    assert.deepEqual((await run(`${A} return await __acts.menu(null);`)).ids.filter(x => x !== "expand"), ["about-day"], "the day's menu: only About");
+    assert.deepEqual((await run(`${A} return await __acts.menu(".stop");`)).ids, ["about"], "a stop's menu: only About");
     assert.match(await run(`return document.querySelector(".dayline").textContent;`), /Shared with you read only: to look at/);
     // A copy of my own (RO2, RO3), from its sheet: named, then open, mine to change.
     await run(`location.hash = "#trips";`);
@@ -2762,6 +2804,42 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await box("receive", true);
     await syncHere();
     assert.deepEqual(await circle(third), ["true", true, ""], "receiving again: it comes");
+    // Skip, the same two ways, in the stop's ⋯ (T9): skipped by the group reaches the group;
+    // not skipped by the group, said with Undo, mine stays skipped.
+    const fourth = stops.filter(s => !s.choice)[3], skips = () => service.groups.get("t-ugo").marks.skipped;
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["edit", "skip", "skip-group", "alt", "about"]);
+    await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "skip-group");`);
+    assert.equal(await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`), true);
+    for(let i = 0; i < 6 && !skips()[key(fourth)]; i++) await syncHere();
+    assert.equal(skips()[key(fourth)].by, "fra", "skipped by the group, sent");
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).labels.slice(1, 3), ["Not skipped by me", "Not skipped by the group"]);
+    await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "unskip-group");`);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /not skipped by the group/);
+    for(let i = 0; i < 6 && skips()[key(fourth)]; i++) await syncHere();
+    assert.deepEqual([skips()[key(fourth)], await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`)], [undefined, true], "gone from the group, mine stays");
+    // About this stop (SM8), in the dialog in the middle: who did it with the group, the
+    // position, and the trip's people in a list that opens and scrolls inside itself.
+    await run(`${A} await __acts.stop(__acts.sid("${third.id}"), "about");`);
+    await until("the people", `document.querySelector('dialog.about[open] [data-row="people"] details')`, 8000);
+    const about = await run(`const d = document.querySelector("dialog.about[open]"), r = d.getBoundingClientRect();
+      const row = k => { const x = d.querySelector('[data-row="' + k + '"] dd'); return x ? x.textContent : null; };
+      d.querySelector('[data-row="people"] summary').click(); await new Promise(r => setTimeout(r, 50));
+      const ul = d.querySelector(".people"), cs = getComputedStyle(ul);
+      return {centred: Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 2, done: row("done"), position: row("position"), people: [...ul.querySelectorAll("li > span")].map(x => x.textContent),
+        scrolls: cs.overflowY === "auto" && parseFloat(cs.maxHeight) <= 240};`);
+    assert.deepEqual(about.centred, true, "in the middle of the screen");
+    assert.match(about.done, /^With the group, by ugo · /);
+    assert.equal(about.position, "On the map");
+    assert.ok(about.people.includes("ugo") && about.people.some(p => /\(you\)$/.test(p)), about.people.join());
+    assert.equal(about.scrolls, true, "a long list scrolls inside, the dialog never grows past the screen");
+    // A tap outside closes it, and only that.
+    await run(`const d = document.querySelector("dialog.about[open]"); d.dispatchEvent(new MouseEvent("click", {bubbles: true})); await new Promise(r => setTimeout(r, 100));`);
+    assert.equal(await run(`return document.querySelectorAll("dialog.about").length;`), 0);
+    // About this day (SM10): its stops, what was done together; no line about who the trip is with.
+    await run(`${A} await __acts.day("about-day");`);
+    const day = await run(`const d = document.querySelector("dialog.about[open]"); return [...d.querySelectorAll(".about-row")].map(r => r.dataset.row);`);
+    assert.ok(day.includes("stops") && day.includes("group") && !day.includes("people"), day.join());
+    await run(`document.querySelector("dialog.about [data-close]").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.deepEqual(blocked(), []);
   });
 
@@ -2970,7 +3048,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
       at: new Date(Date.now() + 1000).toISOString(), passkey: "k-intruder"});
     service.flags.stale = false;
     await reload();
-    await until("asked", `document.querySelector("dialog.ask[open] #ask-title") && document.querySelector("dialog.ask[open] #ask-title").textContent === "A phone joined your account"`, 15000);
+    // At the first check; over another dialog, at the next one (every 20 seconds, LK4).
+    await until("asked", `document.querySelector("dialog.ask[open] #ask-title") && document.querySelector("dialog.ask[open] #ask-title").textContent === "A phone joined your account"`, 25000);
     assert.match(await text("dialog.ask[open] p"), /^Android · Chrome, .+, approved from Windows · Chrome\. Was it you\?$/);
     await run(`document.querySelector('dialog.ask[open] [data-answer="remove"]').click();`);
     await until("removed", `/^Removed: that phone is signed out/.test(document.getElementById("toast").textContent)`);
@@ -3089,9 +3168,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     const lunch = oldStopId("kept-before", "2027-05-14", "lunch");
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector('[data-open$="|${lunch}"]')`);
-    if(!await run(`return !!document.querySelector('[data-alt-add="${lunch}"]');`)) await run(`document.querySelector('[data-open$="|${lunch}"]').click();`);
-    await until("opened", `document.querySelector('[data-alt-add="${lunch}"]')`);
-    await run(`document.querySelector('[data-alt-add="${lunch}"]').click();`);
+    await run(`${A} await __acts.stop(__acts.sid("${lunch}"), "alt");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-group")`);
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] h2").textContent;`), "An alternative to Lunch in Alfama");
     assert.equal(await run(`return document.getElementById("stop-group").value;`), "Lunch", "a place to eat at 14:00: Lunch");
@@ -3155,7 +3232,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("looked at", `document.querySelector(".plans [data-plan-choose]")`);
     assert.deepEqual(await run(`return [...document.querySelectorAll("[data-plan]")].map(b => [b.getAttribute("aria-pressed"), b.classList.contains("looked"), !!b.querySelector(".ck")]);`), [["false", false, true], ["true", true, false]]);
     assert.ok(await run(`return [...document.querySelectorAll(".stop [data-tick]")].every(b => b.disabled);`), "a plan looked at is not ticked");
-    assert.equal(await run(`return document.querySelectorAll("[data-skip]").length;`), 0);
+    assert.equal((await run(`${A} return await __acts.menu(".stop");`)).ids.includes("skip"), false, "nor skipped");
     await run(`location.hash = "#day-2";`);
     await until("day 2", `document.querySelectorAll(".stop").length === 7`);
     await run(`location.hash = "#day-3";`);

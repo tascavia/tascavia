@@ -15,9 +15,9 @@ export const LAYERS = {
   // The trip's join, its differences, the changes an AI writes, the personal set and the
   // sync are the trip's as written today; made generic, they go down to the context
   // (design: the contract a domain gives the context).
-  trip: ["trip", "ids", "edit", "trips", "merge", "diff", "changes", "private", "sync", "publish", "places", "gmaps", "geocode", "search", "weather", "geo"],
-  ui: ["draw", "motion", "menu", "sheet", "ask", "theme"],
-  screens: ["app", "editor", "history", "account", "sharing", "publishing", "search-sheet", "positions", "livemap", "google", "icons", "mapsketch"]
+  trip: ["trip", "ids", "edit", "trips", "merge", "diff", "story", "facts", "changes", "private", "sync", "publish", "places", "gmaps", "geocode", "search", "weather", "geo"],
+  ui: ["draw", "motion", "menu", "about", "sheet", "ask", "theme"],
+  screens: ["app", "actions", "editor", "history", "account", "sharing", "publishing", "search-sheet", "positions", "livemap", "google", "icons", "mapsketch"]
 };
 const RANK = {context: 1, program: 2, trip: 3, ui: 4, screens: 5};
 const layerOf = Object.fromEntries(Object.entries(LAYERS).flatMap(([l, fs]) => fs.map(f => [f, l])));

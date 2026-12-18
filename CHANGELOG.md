@@ -6,6 +6,17 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **One ⋯ for a stop**: an opened stop has, under its circle, one ⋯ for Edit, Skip, Add an
+  alternative and **About this stop**; the row of words went. On a trip shared with others,
+  Skip has two lines: **Skip, only me** and **Skipped by the group** (taken back with Undo).
+- **About this stop**, in a dialog in the middle of the screen: who added it and when, the
+  last change, who did it with the group, where its position came from, its cost, and who
+  the trip is shared with, in a list that opens.
+- **One ⋯ for the day**, by its title: Edit the day, Move the day, descriptions in full,
+  and **About this day**: its stops done and skipped, what was done together, the
+  alternatives and who goes elsewhere, the weather (with when it was made, and the full
+  forecast on yr.no), the hours of daylight, who created it and the last change.
+- **A group closing at the end of the day stays where it is**, also near the bottom.
 - **A small menu closes with one tap**: a tap outside it, or on the circle that opened it,
   only closes it; before, the circle opened it again at once, and a tap on the page
   opened a stop or pressed a button under the finger.

@@ -678,8 +678,8 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
 main.gutter{gap:var(--sp-4)}
 /* A small sign, a finger's area: 44 points around it (A5). */
-:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch){position:relative}
-:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
+:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at){position:relative}
+:is(.tick,.nopos-sign,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
 
 /* The heading: the day, its title, its city written as the name of a line. */
 .dayhead{display:grid;gap:var(--sp-2);padding:var(--sp-2) var(--sp-1) 0}
@@ -784,10 +784,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
 .go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .go a + a{border-left:1px solid var(--line)}
-.chg{display:flex;flex-wrap:wrap;gap:0 var(--sp-5);border-top:1px solid var(--line)}
-.chg button{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--touch);padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-m) var(--f-body);cursor:pointer}
-.chg svg{width:14px;height:14px}
-.chg button[aria-pressed="true"]{color:var(--ink)}
 
 /* A group of alternatives: one card. Chosen: the option and "+N"; opened or with no
    choice yet: its options as a choice, on the line (R15). */
@@ -861,8 +857,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .addrow{display:flex;gap:var(--sp-3)}
 .addrow button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--touch);padding:0 var(--sp-3);border:1.5px dashed var(--line-strong);border-radius:var(--r-m);background:none;color:var(--muted);font:600 var(--fs-m) var(--f-body);cursor:pointer}
 .addrow svg{width:16px;height:16px;flex:none}
-.dayfoot{margin-top:var(--sp-2)}
-.stops.today ~ .dayfoot{margin-bottom:var(--sp-7)}
 
 /* The next stop's bar (V3): one thing floating, within reach of a thumb. */
 .nextbar{position:fixed;left:max(var(--sp-4),env(safe-area-inset-left,0px));right:max(var(--sp-4),env(safe-area-inset-right,0px));bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));z-index:15;max-width:608px;margin:0 auto;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-l);background:var(--ink);color:var(--bg);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--ink) 60%,transparent)}
@@ -1052,8 +1046,43 @@ html{touch-action:pan-x pan-y}
 .smenu.up{transform-origin:bottom right}
 .smenu .cur{margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4) 0;font:500 .78rem/1.35 var(--f-body);color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .smenu button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-4);border:0;background:none;color:var(--ink);font:500 .92rem var(--f-body);text-align:left;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-s);cursor:pointer;min-height:44px}
-.smenu button .l{min-width:0}
+.smenu button .l{min-width:0;display:flex;align-items:center;gap:var(--sp-3)}
+.smenu button .ic{display:grid;flex:none;color:var(--muted)}
+.smenu button .ic svg{width:16px;height:16px}
+.smenu button:has(.ic) small{margin-left:calc(16px + var(--sp-3))}
 .smenu button .mk{color:var(--muted);font-weight:600}
 .smenu button small{grid-column:1 / -1;font:400 .78rem var(--f-body);color:var(--muted);margin-top:var(--sp-1)}
 .smenu button:focus-visible{background:var(--bg);outline:none}
 @media (hover: hover){ .smenu button:hover{background:var(--bg)} }
+
+/* An opened stop's ⋯, under its circle, in its column (SM7); the day's, by its title (SM9). */
+.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5)}
+.more-at{width:32px;height:32px;flex:none;border:0;border-radius:var(--r-full);background:none;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
+.more-at svg{width:16px;height:16px}
+.more-at[aria-expanded="true"]{background:var(--line);color:var(--ink)}
+@media (hover: hover){ .more-at:hover{background:var(--line);color:var(--ink)} }
+.dayhead .h1row{display:flex;align-items:center;gap:var(--sp-3)}
+.dayhead .h1row h1{flex:1;min-width:0}
+.dayhead .h1row .more-at{margin-right:calc(-1 * var(--sp-2))}
+
+/* About this stop, this day (SM8, SM10): the dialog in the middle, to read. A list that
+   opens (the people) scrolls inside itself: the dialog never grows past the screen. */
+.ask.about{padding:var(--sp-6) var(--sp-6) var(--sp-5)}
+.ask.about h2{margin:0 var(--sp-7) var(--sp-1) 0;overflow-wrap:anywhere}
+.ask.about .sub{margin:0 0 var(--sp-4);font-size:.85rem}
+.ask.about .x{position:absolute;top:var(--sp-3);right:var(--sp-3);width:36px;height:36px;border:0;border-radius:var(--r-full);background:none;color:var(--muted);font-size:1.3rem;line-height:1;cursor:pointer}
+.ask.about .about-rows{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--sp-5);row-gap:var(--sp-3);font-size:.92rem}
+.ask.about .about-row{display:contents}
+.ask.about dt{color:var(--muted)}
+.ask.about dd{margin:0;overflow-wrap:anywhere}
+.ask.about dd a{color:var(--link, var(--accent));white-space:nowrap}
+.ask.about .wait{color:var(--muted)}
+.ask.about details summary{cursor:pointer;list-style:none}
+.ask.about details summary::-webkit-details-marker{display:none}
+.ask.about details summary::after{content:" ▾";color:var(--muted)}
+.ask.about details[open] summary::after{content:" ▴"}
+.ask.about .people{list-style:none;margin:var(--sp-2) 0 0;padding:0;max-height:min(40vh,240px);overflow:auto;overscroll-behavior:contain;display:grid;gap:var(--sp-2)}
+.ask.about .people li{display:flex;justify-content:space-between;gap:var(--sp-3)}
+.ask.about .people small{color:var(--muted)}
+.dayend{height:calc(var(--touch) + var(--sp-2))}
+.stops.today ~ .dayend{height:calc(var(--touch) + var(--sp-2) + var(--sp-7))}
