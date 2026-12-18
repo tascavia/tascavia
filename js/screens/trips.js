@@ -11,7 +11,8 @@ import { getLang, t } from "../context/i18n.js";
 import { makeCopy, useAsBase } from "./arrive.js";
 import { serviceApi } from "../context/share.js";
 import { whereOf, withGroup } from "../trip/sync.js";
-import { LOCK, S, SIG_ICON, assistantRow, box, errorBox, isLocked, keepSynced, movedCard, needsSaving, readOnly, render, runAct, saveFile, start, toast, trip, unsent } from "./app.js";
+import { LOCK, SIG_ICON, assistantRow, box, errorBox, isLocked, keepSynced, movedCard, needsSaving, readOnly, render, runAct, saveFile, start, toast, trip, unsent } from "./app.js";
+import { S } from "./shell.js";
 
 // Where a trip is in time, seen from today where it happens: under way (which day),
 // coming (in how many days), or over.

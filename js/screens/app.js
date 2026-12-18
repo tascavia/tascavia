@@ -22,7 +22,7 @@ import { draw } from "../ui/draw.js";
 import { openSheet, copyText } from "../ui/sheet.js";
 import { addStop, updateStop, removeStop, addDay, updateDay, removeDay, swapDays, moveDayStops, moveWarnings, addExpense, updateExpense, removeExpense, ensureIds, chooseOption, addAlternative, moveGroup, renameGroup, leaveGroup, choosePlan, renamePlan } from "../trip/edit.js";
 import { tidyGroups } from "../program/choices.js";
-import { homeOf, currencies, currencyName } from "../context/money.js";
+import { currencies, currencyName } from "../context/money.js";
 import { prepare, saveEdit, inspect, apply, restore, moveMarks, followIds, rejoin, fileName, fileText, separate, joinChanges, isHistory, keepHistory, olderVersions, historyText, historyName } from "../trip/trips.js";
 import { newOwner, splitPrivate, onLoad as privateOnLoad, join as joinPrivate, emptySet, withMarks, marksInto, mergePrivate, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop, followIds as followIdsPrivate } from "../trip/private.js";
 import { needsStopIds } from "../trip/ids.js";
@@ -49,6 +49,7 @@ import { askRates, costCurrency, costItems, costRow, costShort, dayTotal, loadRa
 import { mapSettings, renderInfo } from "./info.js";
 import { answerChatApp, keepReadOnlyChanges, makeCopy, openPublic, sayReadOnlyCopies, takeInvite, useAsBase } from "./arrive.js";
 import { dateRange, datesOf, renderTrips, seenText, sig, tripMenu } from "./trips.js";
+import { $app, $days, $file, $strip, $toast, S, scrollToY, scrollTop, scroller } from "./shell.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -133,47 +134,6 @@ function keepWeather(date, w){
 }
 let uid = 0;   // ids for aria-controls, unique on the page
 
-export const S = {
-  records: [],            // [{id, trip, importedAt, fileName, exported, priv, privUnsaved}]
-                          // priv: the traveller's private expenses (js/trip/private.js), outside the versions
-  rec: null,              // the open one
-  state: {done: {}, skipped: {}, plans: {}},
-  ui: {mapOpen: false, mapSize: 0, mapView: "live", expandAll: false, route: true, costsOpen: false, costView: "sum", costCur: "", tripSort: "date"},
-  tripSearch: "",         // what the traveller looks for among their trips (Trips page)
-  langPref: "auto",       // "auto" follows the trip, or a language chosen on this device
-  theme: document.documentElement.dataset.theme || "auto",   // set early by js/ui/theme.js
-  openStops: new Map(),   // descriptions opened or closed one by one, until the page is closed
-  openGroups: new Set(),  // groups of alternatives opened ("date|plan|name"), until the page is closed
-  look: null,             // a plan or an option looked at here (G3): {rec, date, plan, opt}; never saved
-  deviceKey: "",
-  useGoogle: true,        // false: always OpenStreetMap, even with a key (saves Google map loads)
-  importError: null,      // {title, items, all}: items shown, all copied for an assistant
-  online: navigator.onLine !== false,
-  wxLog: {},              // the last forecast of each day of the open trip (WX6)
-  version: "",
-  home: homeOf(navigator.language),   // the traveller's own currency
-  rates: {},              // exchange rates of the days the trip needs (js/context/money.js)
-  owner: "",              // this phone's code for its private expenses, made with the first one
-  account: null,          // the sharing service's account on this phone ({id, handle, …}), or null
-  sync: "",               // "", "busy", "ok", "partial", "offline", "error": the last sync with the service
-  syncErrors: new Map(),  // trip id → why it did not sync (the others did), until the next sync
-  syncedAt: 0,            // when the trips last agreed with the account (kept: said as soon as the app opens)
-  syncDir: null,          // while syncing: {up, down}, sending and receiving (SY5)
-  stamps: {all: "-", trips: {}},   // the account's stamps as last seen (route stamp, SY4)
-  seenAt: new Map(),      // trip (this phone's id) → when it last agreed with the account (kept)
-  stale: new Set(),       // the service's ids of trips with something new there, fetched when opened (SY8; kept)
-  hidden: new Set(),      // trips of the account taken off this phone only: not downloaded again
-  drafts: {},             // what the traveller wrote for an assistant: {new: "…", "edit:<trip id>": "…"}
-  openDetails: new Set(), // folded sections opened (data-keep), kept open when the page is drawn again
-  openCosts: new Set()    // stops whose cost shows what it makes at home, until the page is closed
-};
-
-const $app = document.getElementById("app");
-const $strip = document.querySelector(".strip");
-const $days = document.getElementById("days");
-// The element the page scrolls in: <body> on Android (js/ui/theme.js), the window elsewhere.
-const scroller = document.documentElement.classList.contains("own-scroll") ? document.body : null;
-
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
 // then shows a ring around a button that was only touched. The page says how the last
@@ -181,12 +141,8 @@ const scroller = document.documentElement.classList.contains("own-scroll") ? doc
 for(const [type, kind] of [["pointerdown", "pointer"], ["keydown", "key"]]){
   addEventListener(type, () => { if(document.documentElement.dataset.input !== kind) document.documentElement.dataset.input = kind; }, true);
 }
-const scrollTop = () => scroller ? scroller.scrollTop : window.scrollY;
-export const scrollToY = y => { if(scroller) scroller.scrollTop = y; else window.scrollTo(0, y); };
-const $file = document.getElementById("file");
-const $toast = document.getElementById("toast");
 
-let live = null;          // {key, handle} — the interactive map survives re-renders
+export let live = null;          // {key, handle} — the interactive map survives re-renders
 export let versions = null;      // every version of every trip on this phone (js/context/objects.js), set at start
 let toastTimer = 0;
 
@@ -1764,7 +1720,7 @@ function renderMe(){
 // "unsent" (after a change here: only the trips with something to send), or a set of
 // the service's trip ids (their stamp moved: something arrived). Asked while one runs:
 // the next one goes through all that was asked.
-let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
+export let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
 const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
 export const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
@@ -2205,7 +2161,7 @@ function openDrawer(){
 let moving = false, renderAfter = false;
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
-const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
+export const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
 async function settle(n, at = reading()){
   moving = true;
   busy(true);

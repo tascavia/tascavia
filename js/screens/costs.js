@@ -13,7 +13,8 @@ import { getLang, t } from "../context/i18n.js";
 import { icon } from "./icons.js";
 import { programOf } from "../program/choices.js";
 import { regionOf } from "../trip/places/places.js";
-import { CHEVRON, LOCK, S, cityVar, dateParts, mineIn, planShown, privOf, readOnly, renderKeepingFocus, stopKey, trip } from "./app.js";
+import { CHEVRON, LOCK, cityVar, dateParts, mineIn, planShown, privOf, readOnly, renderKeepingFocus, stopKey, trip } from "./app.js";
+import { S } from "./shell.js";
 
 /* ---------- what the trip cost ---------- */
 

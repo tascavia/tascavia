@@ -13,7 +13,8 @@ import { fileName, prepare, separate } from "../trip/trips.js";
 import { focusFirst, openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
-import { S, accountRecover, accountSignIn, importText, keepRecord, openRecord, render, route, scrollToY, syncNow, syncSoon, toast, trip, versions } from "./app.js";
+import { accountRecover, accountSignIn, importText, keepRecord, openRecord, render, route, syncNow, syncSoon, toast, trip, versions } from "./app.js";
+import { S, scrollToY } from "./shell.js";
 
 export const pageError = e => e && e.status === 410 ? t("publicGone") : e && e.status === 404 ? t("publicMissing") : accountError(e);
 
