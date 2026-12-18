@@ -26,7 +26,8 @@ import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup } from "../trip/sync.js";
-import { applyLang, googleKey, render, route, toast, todayIndex, trip, versions } from "./app.js";
+import { applyLang, render, toast, versions } from "./app.js";
+import { googleKey, route, todayIndex, trip } from "./shell.js";
 import { offerSave } from "./files.js";
 import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
 

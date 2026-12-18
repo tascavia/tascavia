@@ -6,7 +6,7 @@ import { costsSection } from "./costs.js";
 import { esc, mapsUrl, rich } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { googleRefusedKey } from "./google.js";
-import { cityVar, dateParts, googleKey, trip, tripKey } from "./app.js";
+import { cityVar, dateParts, googleKey, trip, tripKey } from "./shell.js";
 import { S } from "./shell.js";
 
 // The map: Google (with a key: this device's or the trip's) or OpenStreetMap.

@@ -10,7 +10,8 @@ import { getLang, t } from "../context/i18n.js";
 import { hasService } from "../context/share.js";
 import { searching } from "./search-sheet.js";
 import { showSync } from "./sync.js";
-import { INFO, PILE, SEARCH, cityVar, dateParts, todayIndex, trip } from "./app.js";
+import { INFO, PILE, SEARCH } from "./app.js";
+import { cityVar, dateParts, todayIndex, trip } from "./shell.js";
 
 export function renderStrip(r){
   drawMeButton(r);

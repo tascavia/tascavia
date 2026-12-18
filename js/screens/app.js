@@ -1,7 +1,7 @@
-import { upgrade, citiesOf, FORMAT } from "../trip/trip.js";
+import { upgrade, FORMAT } from "../trip/trip.js";
 import * as store from "../context/store.js";
 import { t, setLang, deviceLang, LANGS } from "../context/i18n.js";
-import { esc, dateParts as calendarParts, todayIn, jsonIn } from "../context/util.js";
+import { esc, jsonIn } from "../context/util.js";
 import { loadGoogle, googleNeedsReload } from "./google.js";
 // The search for a position loads Google through the screens (js/trip/places/geocode.js).
 useGoogleLoader(loadGoogle);
@@ -29,10 +29,11 @@ import { checkStamps, keepSynced, showSync, syncNow, syncing, unsent } from "./s
 import { accountActions, accountRecover, accountSignIn, putBackOnAccount, renderMe, signedInAs } from "./me.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteTrip, setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
-import { editable, findPositions, importText, newStop, openRecord, privOf, readOnly, showHistory, toggleLock } from "./session.js";
+import { editable, findPositions, importText, newStop, openRecord, readOnly, showHistory, toggleLock } from "./session.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, editExpense, groupMarks, lookAt, releaseRoom, stopMenu, tickMenuAt } from "./day-actions.js";
 import { loadDemo, removeRecord, saveFile } from "./files.js";
 import { saveState } from "./session.js";
+import { googleKey, route, saveUi, trip } from "./shell.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 export const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -125,60 +126,12 @@ function toastFor(ms){
 for(const [on, keep] of [["pointerenter", true], ["focusin", true], ["pointerleave", false], ["focusout", false]])
   $toast.addEventListener(on, () => { if($toast.hidden) return; if(keep) clearTimeout(toastTimer); else toastFor($toast.querySelector(".act") ? OFFER_MS : TOAST_MS); });
 
-export const trip = () => S.rec && S.rec.trip;
-// Each city of the trip gets a colour of the palette in css/app.css (--p0…--p7), in
-// the order the cities first appear: the file says nothing about colours.
-const PALETTE = 8;
-const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
-export const cityVar = city => `var(--p${cityIndex(city)})`;
-// The same colour as a value, for the interactive map, in the theme on screen.
-export const cityColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--p${cityIndex(city)}`).trim();
-// The same city on the map, which is always light (R11): the light colour in both themes.
-export const mapColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--map-p${cityIndex(city)}`).trim();
-// The key the interactive map uses: none if Google is turned off on this device;
-// otherwise the key saved on this device, which wins over the one in the trip file.
-export const tripKey = () => (trip() && trip().googleMapsKey) || "";
-export const googleKey = () => S.useGoogle ? (S.deviceKey || tripKey()) : "";
-
 // After the key, the language or the trip changes: if Google's script is already in
 // the page with other settings, only a fresh page can apply the new ones.
 export function applyMapSettings(){
   if(googleNeedsReload(googleKey())){ location.reload(); return true; }
   return false;
 }
-export const saveUi = () => { store.setKV("ui", S.ui).catch(() => {}); };
-
-export function todayIndex(){
-  if(!trip()) return -1;
-  const today = todayIn(trip().timezone);
-  return trip().days.findIndex(d => d.date === today);
-}
-
-export function route(){
-  const h = location.hash.slice(1);
-  // You: the account and the settings, with or without a trip.
-  if(h === "me") return {name: "me"};
-  if(!trip()) return {name: "welcome"};
-  if(h === "trips") return {name: "trips"};
-  if(h === "info") return {name: "info"};
-  const m = h.match(/^day-(\d{1,3})$/);
-  if(m && +m[1] >= 1 && +m[1] <= trip().days.length) return {name: "day", i: +m[1] - 1};
-  const ti = todayIndex();
-  return {name: "day", i: ti >= 0 ? ti : 0};
-}
-
-// A day's date as the app says it. Someone else's trip published without its dates
-// carries them moved to 2001: it says the day of the week and "Day N", never that date.
-export function dateParts(iso, lang){
-  const p = calendarParts(iso, lang);
-  const rec = S.rec;
-  if(!(rec && rec.public && rec.public.dates === "hidden")) return p;
-  const i = rec.trip.days.findIndex(d => d.date === iso);
-  const weekday = new Intl.DateTimeFormat(lang, {weekday: "long", timeZone: "UTC"}).format(new Date(iso + "T12:00:00Z"));
-  return {...p, long: weekday.charAt(0).toUpperCase() + weekday.slice(1), short: i >= 0 ? `${t("day")} ${i + 1}` : p.dow};
-}
-
-/* ---------- theme ---------- */
 
 
 // "auto" follows the phone; "light" and "dark" are a choice made on this device.

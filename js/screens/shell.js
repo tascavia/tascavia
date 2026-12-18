@@ -3,6 +3,10 @@
 // use it at once, as it loads.
 
 import { homeOf } from "../context/money.js";
+import { dateParts as calendarParts, todayIn } from "../context/util.js";
+import { citiesOf } from "../trip/trip.js";
+import * as store from "../context/store.js";
+import { t } from "../context/i18n.js";
 
 export const S = {
   records: [],            // [{id, trip, importedAt, fileName, exported, priv, privUnsaved}]
@@ -47,3 +51,51 @@ export const scrollTop = () => scroller ? scroller.scrollTop : window.scrollY;
 export const scrollToY = y => { if(scroller) scroller.scrollTop = y; else window.scrollTo(0, y); };
 export const $file = document.getElementById("file");
 export const $toast = document.getElementById("toast");
+
+export const trip = () => S.rec && S.rec.trip;
+// Each city of the trip gets a colour of the palette in css/app.css (--p0…--p7), in
+// the order the cities first appear: the file says nothing about colours.
+export const PALETTE = 8;
+export const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
+export const cityVar = city => `var(--p${cityIndex(city)})`;
+// The same colour as a value, for the interactive map, in the theme on screen.
+export const cityColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--p${cityIndex(city)}`).trim();
+// The same city on the map, which is always light (R11): the light colour in both themes.
+export const mapColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--map-p${cityIndex(city)}`).trim();
+// The key the interactive map uses: none if Google is turned off on this device;
+// otherwise the key saved on this device, which wins over the one in the trip file.
+export const tripKey = () => (trip() && trip().googleMapsKey) || "";
+export const googleKey = () => S.useGoogle ? (S.deviceKey || tripKey()) : "";
+export const saveUi = () => { store.setKV("ui", S.ui).catch(() => {}); };
+
+export function todayIndex(){
+  if(!trip()) return -1;
+  const today = todayIn(trip().timezone);
+  return trip().days.findIndex(d => d.date === today);
+}
+
+export function route(){
+  const h = location.hash.slice(1);
+  // You: the account and the settings, with or without a trip.
+  if(h === "me") return {name: "me"};
+  if(!trip()) return {name: "welcome"};
+  if(h === "trips") return {name: "trips"};
+  if(h === "info") return {name: "info"};
+  const m = h.match(/^day-(\d{1,3})$/);
+  if(m && +m[1] >= 1 && +m[1] <= trip().days.length) return {name: "day", i: +m[1] - 1};
+  const ti = todayIndex();
+  return {name: "day", i: ti >= 0 ? ti : 0};
+}
+
+// A day's date as the app says it. Someone else's trip published without its dates
+// carries them moved to 2001: it says the day of the week and "Day N", never that date.
+export function dateParts(iso, lang){
+  const p = calendarParts(iso, lang);
+  const rec = S.rec;
+  if(!(rec && rec.public && rec.public.dates === "hidden")) return p;
+  const i = rec.trip.days.findIndex(d => d.date === iso);
+  const weekday = new Intl.DateTimeFormat(lang, {weekday: "long", timeZone: "UTC"}).format(new Date(iso + "T12:00:00Z"));
+  return {...p, long: weekday.charAt(0).toUpperCase() + weekday.slice(1), short: i >= 0 ? `${t("day")} ${i + 1}` : p.dow};
+}
+
+/* ---------- theme ---------- */
