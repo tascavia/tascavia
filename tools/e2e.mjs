@@ -138,6 +138,15 @@ await withApp(async ({run, until, reload, blocked}) => {
       tap(document.querySelector('[data-demo="long"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
       return out;`), [false, false, true], "closed by a tap on what opened it, or on another button, without pressing it; the next tap works");
+    // Cards and ticks (TK1–TK4, CD1–CD3): the circles in one column, 24 px, whatever they show;
+    // ✓✓ drawn inside its circle; the ⋯ under its tick, their touch areas (44) apart.
+    const cards = await run(`const ts = [...document.querySelectorAll("#cards .tick")], r = e => e.getBoundingClientRect();
+      const mid = e => Math.round((r(e).left + r(e).right) / 2), two = document.querySelector("#cards .tick.two"), svg = two.querySelector("svg");
+      const dots = document.querySelector("#cards .more-at"), tick = dots.closest(".tcol").querySelector(".tick");
+      return {mids: [...new Set(ts.map(mid))].length, sizes: [...new Set(ts.map(e => Math.round(r(e).width) + "x" + Math.round(r(e).height)))],
+        inside: r(svg).left >= r(two).left && r(svg).right <= r(two).right && r(svg).top >= r(two).top && r(svg).bottom <= r(two).bottom,
+        touch: ts.every(e => parseFloat(getComputedStyle(e, "::after").height) >= 44), dots: mid(dots) === mid(tick), apart: (r(dots).top + r(dots).bottom) / 2 - (r(tick).top + r(tick).bottom) / 2 >= 44};`);
+    assert.deepEqual(cards, {mids: 1, sizes: ["24x24"], inside: true, touch: true, dots: true, apart: true}, JSON.stringify(cards));
     await run(`location.href = "/";`);
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
   });
@@ -2633,10 +2642,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // where it was on the screen, the focus on it, while its group changes around it (TM12).
     const still = `const c = document.querySelector('[data-choose="${casa}"]'); return [Math.round(c.closest(".stop").getBoundingClientRect().top), document.activeElement === c];`;
     await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
-    const [at0] = await run(still);
     // Looking changes no height: its mark on the time's line, "Choose" within the name's.
-    // (Measured once the group has opened: its height moves while it opens.)
+    // (Measured once the group has opened: its height moves while it opens; its place too.)
     const heights = `await new Promise(r => setTimeout(r, 400)); const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
+    const [at0] = await run(still);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
     assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");

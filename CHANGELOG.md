@@ -6,6 +6,13 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **The day changes in place**: a tap redraws only what differs (the same cards kept, their
+  motion and focus with them), instead of building the page again; a motion still going is
+  replaced by the next, never added to.
+- **An opened stop's tick stays in line**: it moved 4 px to the left when the stop opened
+  (its ⋯ widened the column).
+- **Under it**: the card and the tick are components of the UI framework (`js/ui/card.js`,
+  `js/ui/tick.js`), measured in the gallery in Chrome and in Safari's engine.
 - **Under it, the app's main file split by screen**: the day, Trips, Info, You, the bar, the
   open trip, syncing, files, costs, your AI, what comes from outside, each a module of
   `js/screens/`; what they share in `js/screens/shell.js`; the short message a component

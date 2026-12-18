@@ -1056,7 +1056,9 @@ html{touch-action:pan-x pan-y}
 @media (hover: hover){ .smenu button:hover{background:var(--bg)} }
 
 /* An opened stop's ⋯, under its circle, in its column (SM7); the day's, by its title (SM9). */
-.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5)}
+/* As wide as the tick (TK1): an opened card's tick stays in the column of the others; the ⋯,
+   wider, centred under it. */
+.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5);width:24px}
 .more-at{width:32px;height:32px;flex:none;border:0;border-radius:var(--r-full);background:none;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
 .more-at svg{width:16px;height:16px}
 .more-at[aria-expanded="true"]{background:var(--line);color:var(--ink)}
@@ -1086,3 +1088,7 @@ html{touch-action:pan-x pan-y}
 .ask.about .people small{color:var(--muted)}
 .dayend{height:calc(var(--touch) + var(--sp-2))}
 .stops.today ~ .dayend{height:calc(var(--touch) + var(--sp-2) + var(--sp-7))}
+
+/* The page keeps its place by itself (TM12, js/ui/motion.js keepPlace) as it is drawn again in
+   place (js/ui/draw.js): the browser's own scroll anchoring would correct the same move twice. */
+html, body, #app{overflow-anchor:none}

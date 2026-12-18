@@ -65,13 +65,15 @@ function renderPage(){
   // its height until the map is back.
   const y = scrollTop();
   $app.style.minHeight = $app.offsetHeight + "px";
-  if(live) live.handle.el.remove(); // keep the map alive while the page is rebuilt
+  // Another page is built anew: the interactive map leaves it first, kept alive. The day is
+  // drawn in place (draw): the map stays in its slot (data-own).
+  if(live && r.name !== "day") live.handle.el.remove();
   let wanted = null, bar = "";
   if(r.name === "welcome") $app.innerHTML = renderWelcome();
   else if(r.name === "me") draw($app, renderMe());   // the UI framework's drawing (layer 4)
   else if(r.name === "trips") $app.innerHTML = renderTrips();
   else if(r.name === "info") $app.innerHTML = renderInfo();
-  else { const out = renderDay(r.i); $app.innerHTML = out.html; wanted = out.wanted; bar = out.bar; }
+  else { const out = renderDay(r.i); draw($app, out.html); wanted = out.wanted; bar = out.bar; }
   $next.innerHTML = bar;
   watchNext();
   syncLive(wanted);
@@ -241,7 +243,11 @@ function slideIn(from, to){
   watch();
   // Light (few frames): the page only fades in, in place.
   const from_ = light() ? {opacity: 0} : {opacity: 0, transform: `translate(${x * 28}%, ${y * 40}px)`};
-  for(const el of $app.children) el.animate([from_, {opacity: 1, transform: "none"}], {duration: ms(light() ? "state" : "enter"), easing: EASE});
+  // The day is drawn in place (the same elements): a slide still going is replaced, not added to.
+  for(const el of $app.children){
+    for(const a of el.getAnimations()) a.cancel();
+    el.animate([from_, {opacity: 1, transform: "none"}], {duration: ms(light() ? "state" : "enter"), easing: EASE});
+  }
 }
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
