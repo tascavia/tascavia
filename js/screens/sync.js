@@ -19,7 +19,8 @@ import { ms } from "../ui/motion.js";
 import { seenText } from "./trips.js";
 import * as store from "../context/store.js";
 import { syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
-import { openRecord, render, renderKeepingFocus, route, saveState, toast, trip, versions } from "./app.js";
+import { render, renderKeepingFocus, route, saveState, toast, trip, versions } from "./app.js";
+import { openRecord } from "./session.js";
 
 // Trips with something this phone has not sent yet: a version, ticks, private expenses.
 export const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id

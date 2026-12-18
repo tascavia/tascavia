@@ -27,7 +27,8 @@ import { routeUrl, zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
 import { sig } from "./trips.js";
 import { tickOf } from "../trip/sync.js";
-import { CHECK2, CLIP, CLOSE, DASH, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON, applyMapSettings, cityColor, cityVar, dateParts, goersIn, googleKey, groupMarks, isLocked, keepWeather, mapColor, optionLabel, privOf, readOnly, refocus, render, route, saveState, saveUi, stopsOfDay, timeHTML, timeText, toast, todayIndex, trip, wantWeather, whoCircles, wx, youMark } from "./app.js";
+import { CHECK2, CLIP, CLOSE, DASH, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON, applyMapSettings, cityColor, cityVar, dateParts, goersIn, googleKey, groupMarks, keepWeather, mapColor, optionLabel, refocus, render, route, saveState, saveUi, timeHTML, timeText, toast, todayIndex, trip, wantWeather, whoCircles, wx, youMark } from "./app.js";
+import { isLocked, privOf, readOnly, stopsOfDay } from "./session.js";
 import { barBottom } from "./strip.js";
 
 export let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)

@@ -13,7 +13,8 @@ import { formatBrief } from "../trip/trip.js";
 import { hasService } from "../context/share.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
-import { importText, privOf, render, runAct, takeText, toast } from "./app.js";
+import { render, runAct, takeText, toast } from "./app.js";
+import { importText, privOf } from "./session.js";
 
 export function errorBox(){
   const e = S.importError;
