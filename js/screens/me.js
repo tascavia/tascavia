@@ -4,7 +4,7 @@
 
 import { LANGS, getLang, t } from "../context/i18n.js";
 import { MOVED_TO, REPO_URL } from "../context/config.js";
-import { S, $app } from "./shell.js";
+import { S, $app, route } from "./shell.js";
 import { box } from "./day.js";
 import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
