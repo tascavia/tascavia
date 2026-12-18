@@ -1093,3 +1093,13 @@ html{touch-action:pan-x pan-y}
 /* The page keeps its place by itself (TM12, js/ui/motion.js keepPlace) as it is drawn again in
    place (js/ui/draw.js): the browser's own scroll anchoring would correct the same move twice. */
 html, body, #app{overflow-anchor:none}
+
+/* The day's line reaches every sign on it, as it does the last one: no ring of the card's
+   colour around a number, a circle or a sign without a position (it left a gap on all but
+   the last). A sign's own outline stays. */
+.stops .nb,.stops .nopos-sign,.stops .rd{box-shadow:none}
+.stops .stop:is(.done,.skipped) .nb,.stops .nb.blank{box-shadow:inset 0 0 0 1.6px var(--muted)}
+
+/* On a day the row under the bar (the day, the map's tab) has its own line: the bar adds none
+   as the page scrolls (two lines, one under the other). */
+body:has(.dayrow) .strip.scrolled{border-bottom-color:transparent;box-shadow:none}
