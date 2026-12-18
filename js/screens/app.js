@@ -25,16 +25,17 @@ import { $app, $file, S, scrollToY, scrollTop } from "./shell.js";
 import { $next, box, busy, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
 import { howToMove, installed, renderWelcome } from "./me.js";
 import { checkStamps, keepSynced, showSync, syncNow, syncing, unsent } from "./sync.js";
-import { accountActions, accountRecover, accountSignIn, putBackOnAccount, renderMe, signedInAs } from "./me.js";
+import { accountRecover, accountSignIn, putBackOnAccount, renderMe, signedInAs } from "./me.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteTrip, setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
 import { editable, importText, newStop, openRecord, readOnly, showHistory, toggleLock } from "./session.js";
-import { editExpense, releaseRoom } from "./day-actions.js";
+import { releaseRoom } from "./day-actions.js";
 import { loadDemo, removeRecord, saveFile } from "./files.js";
 import { googleKey, route, saveUi, trip } from "./shell.js";
 import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
 import { meTap, syncThemeColor } from "./me.js";
+import { costsTap } from "./costs.js";
 
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
@@ -142,25 +143,6 @@ $app.addEventListener("click", e => {
   const act = e.target.closest("[data-act]");
   if(act) runAct(act);
 });
-
-// A tap on what the trip cost (its view, its money, an expense): true when it was one.
-function costsTap(e){
-  for(const [attr, field] of [["data-cost-view", "costView"], ["data-cost-cur", "costCur"]]){
-    const b = e.target.closest(`[${attr}]`);
-    if(!b) continue;
-    S.ui[field] = b.getAttribute(attr);
-    saveUi();
-    render();
-    refocus(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`);
-    return true;
-  }
-  if(e.target.closest("[data-expense-add]")){ editExpense(null); return true; }
-  const expense = e.target.closest("[data-expense]");
-  if(expense){ editExpense(expense.dataset.expense); return true; }
-  const own = e.target.closest("[data-private-expense]");
-  if(own){ editExpense(own.dataset.privateExpense, true); return true; }
-  return false;
-}
 
 // What a [data-act] button does, on the page or in a sheet (the trip's, the assistant's).
 export function runAct(act){

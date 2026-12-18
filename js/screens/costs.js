@@ -10,15 +10,14 @@ import { convert, formatMoney, formatRate, monthsFor, symbolOf } from "../contex
 import { esc, todayIn } from "../context/util.js";
 import { fetchMonth, keptRates } from "../context/rates.js";
 import { getLang, t } from "../context/i18n.js";
-import { icon } from "./icons.js";
+import { icon, CHEVRON, LOCK } from "./icons.js";
 import { programOf } from "../program/choices.js";
 import { regionOf } from "../trip/places/places.js";
-import { renderKeepingFocus } from "./app.js";
-import { CHEVRON, LOCK } from "./icons.js";
-import { cityVar, dateParts, trip } from "./shell.js";
+import { renderKeepingFocus, refocus, render } from "./app.js";
+import { cityVar, dateParts, trip, S, saveUi } from "./shell.js";
 import { privOf, readOnly } from "./session.js";
 import { mineIn, planShown, stopKey } from "./day.js";
-import { S } from "./shell.js";
+import { editExpense } from "./day-actions.js";
 
 /* ---------- what the trip cost ---------- */
 
@@ -315,4 +314,23 @@ export function dayTotal(items){
     return ` · <span class="daycost"><b>${esc(own)}</b>${curs[0] !== S.home && homeText ? " · " + esc(homeText) : ""}</span>`;
   }
   return homeText ? ` · <span class="daycost"><b>${esc(homeText)}</b></span>` : "";
+}
+
+// A tap on what the trip cost (its view, its money, an expense): true when it was one.
+export function costsTap(e){
+  for(const [attr, field] of [["data-cost-view", "costView"], ["data-cost-cur", "costCur"]]){
+    const b = e.target.closest(`[${attr}]`);
+    if(!b) continue;
+    S.ui[field] = b.getAttribute(attr);
+    saveUi();
+    render();
+    refocus(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`);
+    return true;
+  }
+  if(e.target.closest("[data-expense-add]")){ editExpense(null); return true; }
+  const expense = e.target.closest("[data-expense]");
+  if(expense){ editExpense(expense.dataset.expense); return true; }
+  const own = e.target.closest("[data-private-expense]");
+  if(own){ editExpense(own.dataset.privateExpense, true); return true; }
+  return false;
 }
