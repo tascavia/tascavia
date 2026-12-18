@@ -23,7 +23,8 @@ html{-webkit-tap-highlight-color:transparent}
 button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
 :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act):active{transform:scale(.96)}
 :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:transform .1s,background-color .15s,color .15s}
-:is(.tap,.costbtn,.tbtn,.maplink,.costs > summary):active{opacity:.6}
+/* A stop's name has no pressed look: the card opening is the answer (it flashed, as a link pressed). */
+:is(.costbtn,.tbtn,.maplink,.costs > summary):active{opacity:.6}
 .gutter{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* day strip */
@@ -788,9 +789,10 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 /* A group of alternatives: one card. Chosen: the option and "+N"; opened or with no
    choice yet: its options as a choice, on the line (R15). */
 .group{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
-.group::before{left:calc(var(--sp-3) + var(--rail) / 2);top:-9px;bottom:-9px}
-.stops > .group:first-child::before{top:var(--sp-5)}
-.stops > .group:last-child::before{bottom:var(--tail,var(--sp-5))}
+.group::before{--line-top:-9px;left:calc(var(--sp-3) + var(--rail) / 2);top:var(--line-top);bottom:-9px}
+.stops > .group:first-child::before{--line-top:var(--sp-5)}
+/* From where the group's line starts to its last sign (--reach, from the group's top: js/screens/day.js markTail). */
+.stops > .group:last-child::before{bottom:auto;height:max(0px, calc(var(--reach,40px) - var(--line-top)))}
 /* Where the line ends, its last sign without the ring that parts it from the line. */
 .stops > li:last-child > .rail .nb,.stops > .group:last-child > .stop .nb,.stops > .group:last-child .opts > .stop:last-child .rd{box-shadow:none}
 /* A sign drawn as a ring keeps it there (a stop done, skipped or behind). */
@@ -1056,7 +1058,9 @@ html{touch-action:pan-x pan-y}
 @media (hover: hover){ .smenu button:hover{background:var(--bg)} }
 
 /* An opened stop's ⋯, under its circle, in its column (SM7); the day's, by its title (SM9). */
-.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5)}
+/* As wide as the tick (TK1): an opened card's tick stays in the column of the others; the ⋯,
+   wider, centred under it. */
+.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5);width:24px}
 .more-at{width:32px;height:32px;flex:none;border:0;border-radius:var(--r-full);background:none;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
 .more-at svg{width:16px;height:16px}
 .more-at[aria-expanded="true"]{background:var(--line);color:var(--ink)}
@@ -1084,5 +1088,18 @@ html{touch-action:pan-x pan-y}
 .ask.about .people{list-style:none;margin:var(--sp-2) 0 0;padding:0;max-height:min(40vh,240px);overflow:auto;overscroll-behavior:contain;display:grid;gap:var(--sp-2)}
 .ask.about .people li{display:flex;justify-content:space-between;gap:var(--sp-3)}
 .ask.about .people small{color:var(--muted)}
-.dayend{height:calc(var(--touch) + var(--sp-2))}
-.stops.today ~ .dayend{height:calc(var(--touch) + var(--sp-2) + var(--sp-7))}
+.dayend{height:calc(var(--touch) + var(--sp-2) + var(--sp-7))}
+
+/* The page keeps its place by itself (TM12, js/ui/motion.js keepPlace) as it is drawn again in
+   place (js/ui/draw.js): the browser's own scroll anchoring would correct the same move twice. */
+html, body, #app{overflow-anchor:none}
+
+/* The day's line reaches every sign on it, as it does the last one: no ring of the card's
+   colour around a number, a circle or a sign without a position (it left a gap on all but
+   the last). A sign's own outline stays. */
+.stops .nb,.stops .nopos-sign,.stops .rd{box-shadow:none}
+.stops .stop:is(.done,.skipped) .nb,.stops .nb.blank{box-shadow:inset 0 0 0 1.6px var(--muted)}
+
+/* On a day the row under the bar (the day, the map's tab) has its own line: the bar adds none
+   as the page scrolls (two lines, one under the other). */
+body:has(.dayrow) .strip.scrolled{border-bottom-color:transparent;box-shadow:none}

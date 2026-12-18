@@ -5,6 +5,7 @@
 // different key or language, or another try after a refusal, needs a fresh page.
 
 import { getLang } from "../context/i18n.js";
+import { googleKey } from "./shell.js";
 
 let googlePromise = null;
 let refused = false;                // Google rejected the key for this site
@@ -49,3 +50,10 @@ window.gm_authFailure = () => {
   refused = true;
   [...onRefusal].forEach(fn => fn());
 };
+
+// After the key, the language or the trip changes: if Google's script is already in the
+// page with other settings, only a fresh page can apply the new ones.
+export function applyMapSettings(){
+  if(googleNeedsReload(googleKey())){ location.reload(); return true; }
+  return false;
+}

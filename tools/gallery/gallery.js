@@ -2,6 +2,8 @@
 // name, six people, Italian, at the bottom of the screen). window.gallery opens them for
 // the tests.
 import { openMenu } from "../../js/ui/menu.js";
+import { tickHTML } from "../../js/ui/tick.js";
+import { cardHTML, sideHTML } from "../../js/ui/card.js";
 
 const SIX = "ugo, ana +3";
 const MENUS = {
@@ -15,3 +17,19 @@ window.gallery = {
   menu: name => openMenu({anchor: document.querySelector(`[data-demo="${name}"]`), ...MENUS[name]}).then(id => { window.gallery.picked.push(id); return id; })
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if(b) window.gallery.menu(b.dataset.demo); });
+
+// Cards with the tick in each of its states (TK1–TK4, CD1–CD3): one column of circles, whatever
+// they show; ✓✓ inside its circle; an opened card's ⋯ under its tick, their touch areas apart.
+const DOTS = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="12.5" cy="8" r="1.5" fill="currentColor"/></svg>';
+const CARDS = [
+  {key: "a", state: "none", name: "Miradouro Exemplo", cls: "stop"},
+  {key: "b", state: "done", name: "Museu Exemplo", cls: "stop done"},
+  {key: "c", state: "group", name: "Tasca Exemplo, with a name long enough to need two lines on a phone", cls: "stop done"},
+  {key: "d", state: "skipped", name: "Rossio", cls: "stop skipped"},
+  {key: "e", state: "none", name: "A plan looked at", cls: "stop", disabled: true},
+  {key: "f", state: "done", name: "Opened, with its ⋯", cls: "stop done open", open: true}
+];
+document.getElementById("cards").innerHTML = CARDS.map((c, i) => cardHTML({cls: c.cls, key: c.key,
+  rail: `<span class="nb" style="--pf:#7a55c7">${i + 1}</span>`,
+  body: `<p class="when"><span class="tm">1${i}:00</span></p><h2 class="tt"><button type="button" class="tap">${c.name}</button></h2>${c.open ? '<div class="xpand"><p class="desc">What it says, opened.</p></div>' : ""}`,
+  side: sideHTML(tickHTML({key: c.key, state: c.state, label: c.name, disabled: !!c.disabled}), c.open ? `<button type="button" class="more-at" aria-label="More">${DOTS}</button>` : "")})).join("");

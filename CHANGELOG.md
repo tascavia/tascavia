@@ -4,6 +4,20 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.6.0
+
+- A tap on a day redraws only what changed: the cards stay in place, with their motion and
+  focus.
+- The day's line reaches every sign, and follows a group of alternatives as it opens and
+  closes.
+- An opened stop closes with a tap on its description, alternatives included.
+- An opened stop's tick stays in line with the others.
+- A stop's name no longer flashes when tapped.
+- No empty space under a day's last row (kept only today, for the next stop's bar).
+- One line under the top bar while a day scrolls.
+- Code: the main file split into screen modules (`js/screens/`); the card, the tick and the
+  short message are UI components (`js/ui/`), checked in the component gallery.
+
 ## 5.5.0
 
 - **Done by me, done with the group**: a tick is yours (✓), on any trip, at once. On a trip

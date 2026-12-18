@@ -16,7 +16,6 @@ import { ask } from "../ui/ask.js";
 import { CHECK, EDIT } from "./icons.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";
 import { km, middleOf } from "./positions.js";
-import { closedOn } from "../trip/places/places.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
 // "14:05" in the trip's time zone, for a stop added now.

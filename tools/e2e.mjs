@@ -138,6 +138,15 @@ await withApp(async ({run, until, reload, blocked}) => {
       tap(document.querySelector('[data-demo="long"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
       return out;`), [false, false, true], "closed by a tap on what opened it, or on another button, without pressing it; the next tap works");
+    // Cards and ticks (TK1–TK4, CD1–CD3): the circles in one column, 24 px, whatever they show;
+    // ✓✓ drawn inside its circle; the ⋯ under its tick, their touch areas (44) apart.
+    const cards = await run(`const ts = [...document.querySelectorAll("#cards .tick")], r = e => e.getBoundingClientRect();
+      const mid = e => Math.round((r(e).left + r(e).right) / 2), two = document.querySelector("#cards .tick.two"), svg = two.querySelector("svg");
+      const dots = document.querySelector("#cards .more-at"), tick = dots.closest(".tcol").querySelector(".tick");
+      return {mids: [...new Set(ts.map(mid))].length, sizes: [...new Set(ts.map(e => Math.round(r(e).width) + "x" + Math.round(r(e).height)))],
+        inside: r(svg).left >= r(two).left && r(svg).right <= r(two).right && r(svg).top >= r(two).top && r(svg).bottom <= r(two).bottom,
+        touch: ts.every(e => parseFloat(getComputedStyle(e, "::after").height) >= 44), dots: mid(dots) === mid(tick), apart: (r(dots).top + r(dots).bottom) / 2 - (r(tick).top + r(tick).bottom) / 2 >= 44};`);
+    assert.deepEqual(cards, {mids: 1, sizes: ["24x24"], inside: true, touch: true, dots: true, apart: true}, JSON.stringify(cards));
     await run(`location.href = "/";`);
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
   });
@@ -348,6 +357,51 @@ await withApp(async ({run, until, reload, blocked}) => {
       ev("pointerup", y + 70); await new Promise(r => setTimeout(r, 900));
       const m = document.querySelector("[data-map]"); if(m && +m.dataset.size) { m.click(); await new Promise(r => setTimeout(r, 900)); }
       scrollTo(0, 0); location.hash = was; await new Promise(r => setTimeout(r, 400)); return out;`), ["1", true, true], "the box opaque, the map in it fading");
+  });
+
+  await step("the day's line ends at the last sign of a group that ends the day, every frame as it opens and closes; a stop's description closes it; no pressed look on its name; no room under a day not today", async () => {
+    const trip = JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
+    delete trip.version; delete trip.private; Object.assign(trip, {id: "line-check", title: "Line check"});
+    trip.days[1].stops = [...trip.days[1].stops.slice(0, 3), ...["A", "B", "C", "D", "E", "F"].map((x, i) => ({title: "Option " + x, time: `13:${10 + i}`, choice: "Lunch", lat: 38.71 + i / 1000, lng: -9.13, text: "What it says.", ...(i ? {} : {chosen: true})}))];
+    await run(`const was = location.hash; const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(trip))}], "line.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change", {bubbles: true}));`);
+    await until("the trip", `document.title.includes("Line check")`);
+    await run(`location.hash = "#day-2";`);
+    await until("its group", `document.querySelector(".stops > .group:last-child")`);
+    await run(`if(document.querySelector(".stops > .group:last-child .gclose")){ document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 500)); }`);
+    await until("closed", `document.querySelector(".stops > .group:last-child .alts-line")`);
+    const frames = await run(`
+      const g = () => document.querySelector(".stops > .group:last-child"); g().scrollIntoView({block: "center"}); await new Promise(r => setTimeout(r, 300));
+      const off = () => { const el = g(), b = el.getBoundingClientRect(), st = getComputedStyle(el, "::before"), signs = el.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd"), s = signs[signs.length - 1].getBoundingClientRect();
+        return Math.round(b.top + parseFloat(st.top) + parseFloat(st.height) - (s.top + s.height / 2)); };
+      const out = [off()];
+      document.querySelector(".alts-line").click(); for(let i = 0; i < 6; i++){ await new Promise(r => requestAnimationFrame(r)); out.push(off()); }
+      await new Promise(r => setTimeout(r, 500)); out.push(off());
+      document.querySelector(".gclose").click(); for(let i = 0; i < 6; i++){ await new Promise(r => requestAnimationFrame(r)); out.push(off()); }
+      return out;`);
+    assert.ok(frames.every(x => Math.abs(x) <= 1), "the line's end from the last sign, frame by frame: " + frames.join(", "));
+    // Opened, a tap on its description closes it; its name has no pressed look.
+    assert.equal(await run(`const b = document.querySelector(".stops > li.stop [data-open]"), id = b.dataset.open;
+      const li = () => document.querySelector('[data-open="' + id + '"]').closest(".stop");
+      if(!li().classList.contains("open")){ b.click(); await new Promise(r => setTimeout(r, 400)); }
+      const was = li().classList.contains("open");
+      li().querySelector(".xpand .desc").click(); await new Promise(r => setTimeout(r, 400)); return [was, li().classList.contains("open")].join();`), "true,false");
+    assert.equal(await run(`return [...document.styleSheets].flatMap(s => { try{ return [...s.cssRules]; }catch(e){ return []; } }).some(r => r.selectorText && r.selectorText.includes(":active") && r.selectorText.replace(/[^a-z.-]+/g, " ").split(" ").includes(".tap"));`), false, "no pressed look on a stop's name");
+    // An option of a group closes from its description too; the line reaches every sign (no ring
+    // of the card's colour around a sign in the middle); scrolled, one line under the bar.
+    assert.equal(await run(`if(!document.querySelector(".stops > .group:last-child .gclose")){ document.querySelector(".alts-line").click(); await new Promise(r => setTimeout(r, 500)); }
+      const o = () => document.querySelector(".stops > .group:last-child .opts > .stop"), b = o().querySelector("[data-open]"), id = b.dataset.open;
+      const st = () => document.querySelector('[data-open="' + id + '"]').closest(".stop");
+      if(!st().classList.contains("open")){ b.click(); await new Promise(r => setTimeout(r, 400)); }
+      const was = st().classList.contains("open"); st().querySelector(".xpand .desc").click(); await new Promise(r => setTimeout(r, 400));
+      return [was, st().classList.contains("open")].join();`), "true,false", "an option closes from its description");
+    assert.equal(await run(`return [...document.querySelectorAll(".stops .nb")].every(n => !/0px 0px 0px 3px/.test(getComputedStyle(n).boxShadow));`), true, "no ring around a sign");
+    assert.equal(await run(`scrollTo(0, 400); await new Promise(r => setTimeout(r, 300)); const s = document.querySelector(".strip"); return s.classList.contains("scrolled") && getComputedStyle(s).borderBottomColor === "rgba(0, 0, 0, 0)" && getComputedStyle(s).boxShadow === "none";`), true, "one line under the bar on a day");
+    // Not today: nothing under the last row but the page's own room.
+    assert.equal(await run(`return document.querySelectorAll(".dayend").length;`), 0);
+    await run(`location.hash = "#trips";`);
+    await until("trips", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
+    await run(`document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]').closest(".tripcard").querySelector('[data-act="open"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1";`);
+    await until("the example again", `document.title.includes("Lisbon") && document.querySelectorAll(".stop").length >= 5`);
   });
 
   await step("offline, the map is the sketch by itself (M6): done stops dashed, skipped ones off the route", async () => {
@@ -2633,10 +2687,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // where it was on the screen, the focus on it, while its group changes around it (TM12).
     const still = `const c = document.querySelector('[data-choose="${casa}"]'); return [Math.round(c.closest(".stop").getBoundingClientRect().top), document.activeElement === c];`;
     await run(`scrollTo(0, scrollY + document.querySelector('[data-choose="${casa}"]').getBoundingClientRect().top - innerHeight / 2);`);
-    const [at0] = await run(still);
     // Looking changes no height: its mark on the time's line, "Choose" within the name's.
-    // (Measured once the group has opened: its height moves while it opens.)
+    // (Measured once the group has opened: its height moves while it opens; its place too.)
     const heights = `await new Promise(r => setTimeout(r, 400)); const g = document.querySelector(".stops > li.group"); return [g.offsetHeight, ...[...g.querySelectorAll(".opts > .stop")].map(o => o.offsetHeight)];`, h0 = await run(heights);
+    const [at0] = await run(still);
     await run(`document.querySelector('[data-choose="${casa}"]').click();`);
     await until("looked at", `document.querySelector("[data-look-choose]")`);
     assert.deepEqual(await run(still), [at0, true], "looked at: in its place, the focus on it");

@@ -38,6 +38,9 @@ export function watch(){
 export function fold(el, h0){
   if(!el || !ms("expand")) return null;
   watch();
+  // A page drawn in place keeps its elements: a motion of this one still going is replaced,
+  // not added to (one motion, TM6), and the height is read without it.
+  for(const a of el.getAnimations()) a.cancel();
   if(slow) return el.animate([{opacity: .3}, {opacity: 1}], {duration: ms("state"), easing: EASE});
   const h1 = el.offsetHeight;
   if(h0 === h1) return null;
