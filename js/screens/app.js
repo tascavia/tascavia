@@ -2159,6 +2159,9 @@ function openDrawer(){
 // To size `n` (0: shut), gliding from where the drawer is. The map inside is resized only
 // when it must grow, before the glide, and when it shrinks, after it: never while moving.
 let moving = false, renderAfter = false;
+// A page drawn again while the drawer moves (a finger on it, or gliding) waits for it to
+// be still, then is drawn once (TM10).
+function drawerHolds(){ if((drag && drag.moved) || frozen){ renderAfter = true; return true; } return false; }
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
 export const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
@@ -2841,7 +2844,7 @@ function goToNow(smooth = false){
 export function render(){
   // A finger dragging the map's drawer: the page is drawn again once it lets go (the
   // element it touched must stay, TM10); the drawer moving: once it is still.
-  if((drag && drag.moved) || frozen){ renderAfter = true; return; }
+  if(drawerHolds()) return;
   if(roomHeld !== null && roomHeld !== location.hash){ $app.style.minHeight = ""; roomHeld = null; }
   const r = route();
   renderStrip(r);
