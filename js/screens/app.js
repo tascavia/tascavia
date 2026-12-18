@@ -10,7 +10,7 @@ import { clockMinutes } from "../trip/edit.js";
 import { icon, partSign, CHECK, PLUS, DOTS } from "./icons.js";
 import { AHEAD, placeOf, localHours, dayWeather, stopWeather } from "../trip/weather.js";
 import { createLiveMap } from "./livemap.js";
-import { loadGoogle, googleNeedsReload, googleRefusedKey } from "./google.js";
+import { loadGoogle, googleNeedsReload } from "./google.js";
 // The search for a position loads Google through the screens (js/trip/places/geocode.js).
 useGoogleLoader(loadGoogle);
 import { versionStore } from "../context/objects.js";
@@ -47,7 +47,8 @@ import { TERMS } from "../context/share-api.js";
 import { searchTrip } from "../trip/search.js";
 import { partOf, minutesOf, atTime, partsOfDay } from "../program/parts.js";
 import { openSearch, closeSearch, searching } from "./search-sheet.js";
-import { askRates, costCurrency, costItems, costRow, costShort, costsSection, dayTotal, loadRates, money, moneyOptions, retryRates, shortDay, tripToday } from "./costs.js";
+import { askRates, costCurrency, costItems, costRow, costShort, dayTotal, loadRates, money, moneyOptions, retryRates, shortDay, tripToday } from "./costs.js";
+import { mapSettings, renderInfo } from "./info.js";
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -240,8 +241,8 @@ const cityColor = city => getComputedStyle(document.documentElement).getProperty
 const mapColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--map-p${cityIndex(city)}`).trim();
 // The key the interactive map uses: none if Google is turned off on this device;
 // otherwise the key saved on this device, which wins over the one in the trip file.
-const tripKey = () => (trip() && trip().googleMapsKey) || "";
-const googleKey = () => S.useGoogle ? (S.deviceKey || tripKey()) : "";
+export const tripKey = () => (trip() && trip().googleMapsKey) || "";
+export const googleKey = () => S.useGoogle ? (S.deviceKey || tripKey()) : "";
 
 // After the key, the language or the trip changes: if Google's script is already in
 // the page with other settings, only a fresh page can apply the new ones.
@@ -2328,68 +2329,6 @@ function renderTrips(){
     </div>
     ${assistantRow()}
   </section>`;
-}
-
-// The map: Google (with a key: this device's or the trip's) or OpenStreetMap.
-function mapSettings(){
-  const key = googleKey();
-  const status = !S.useGoogle ? "statusOsmChosen"
-    : !key ? "statusNoKey"
-    : googleRefusedKey(key) ? "statusRefused"
-    : S.deviceKey ? "statusGoogleDevice" : "statusGoogleTrip";
-  return `<div class="seg" role="group" aria-label="${esc(t("mapProvider"))}">
-      <button type="button" data-provider="google" aria-pressed="${S.useGoogle}">Google Maps</button>
-      <button type="button" data-provider="osm" aria-pressed="${!S.useGoogle}">OpenStreetMap</button>
-    </div>
-    <p class="foot" data-map-status="${status}"><b>${esc(t(status))}</b> ${esc(t("providerHelp"))}</p>
-    <form class="field" data-form="key">
-      <label for="gkey">${esc(t("googleKeyTitle"))}</label>
-      <p class="foot">${esc(t("googleKeyHelp"))}${tripKey() ? " " + esc(t("googleKeyFromTrip")) : ""}</p>
-      <input id="gkey" name="gkey" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(S.deviceKey)}" placeholder="AIza…">
-      <div class="actions"><button type="submit" class="btn small">${esc(t("save"))}</button></div>
-    </form>`;
-}
-
-// A line of the Info page that is only a phone number becomes a link to call it.
-const PHONE = /^\+?\d[\d ().-]{1,18}\d$/;
-
-// The places to sleep of the trip, from its days, each with the nights it covers. A
-// stay given as plain text ("Night train") is not a place: it shows on its day only.
-function staysOf(tr){
-  const byName = new Map();
-  tr.days.forEach(d => {
-    if(!d.stay || typeof d.stay !== "object") return;
-    const s = d.stay;
-    const seen = byName.get(s.name);
-    if(seen) seen.last = d.date;
-    else byName.set(s.name, {...s, city: d.city, first: d.date, last: d.date});
-  });
-  return [...byName.values()];
-}
-
-function renderInfo(){
-  const tr = trip(), lang = getLang();
-  const nights = h => {
-    const a = dateParts(h.first, lang).short, b = dateParts(h.last, lang).short;
-    return a === b ? a : `${a} → ${b}`;
-  };
-  const stays = staysOf(tr).map(h =>
-    `<div class="card" style="--c:${cityVar(h.city)}"><div class="t"><span class="dot"></span>${esc(h.name)}</div>` +
-    `<div class="s">${esc([nights(h), h.address].filter(Boolean).join(" · "))}</div>` +
-    (h.note ? `<div class="s">${rich(h.note)}</div>` : "") +
-    `<div><a class="maplink" href="${esc(mapsUrl(h.address || h.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a></div></div>`
-  ).join("");
-  const line = text => PHONE.test(text) ? `<a class="num" href="tel:${esc(text.replace(/[^\d+]/g, ""))}">${esc(text)}</a>` : rich(text);
-  const sections = (tr.info || []).map(sec =>
-    `<section class="sec"><h2>${esc(sec.title)}</h2><div class="rows">` + sec.items.map(r =>
-      `<div><span class="k">${esc(r.label)}</span><span class="v">${line(r.text)}</span></div>`
-    ).join("") + `</div></section>`
-  ).join("");
-  return `
-  <h1>${esc(tr.title)}</h1>
-  ${stays ? `<section class="sec"><h2>${esc(t("whereYouSleep"))}</h2>${stays}</section>` : ""}
-  ${sections}
-  ${costsSection()}`;
 }
 
 // Live when there is a connection, the sketch when not (M6): no choice to make.
