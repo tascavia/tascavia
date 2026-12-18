@@ -1,7 +1,7 @@
 import { upgrade, FORMAT } from "../trip/trip.js";
 import * as store from "../context/store.js";
 import { t, setLang, deviceLang, LANGS } from "../context/i18n.js";
-import { esc, jsonIn } from "../context/util.js";
+import { esc } from "../context/util.js";
 import { loadGoogle, googleNeedsReload } from "./google.js";
 // The search for a position loads Google through the screens (js/trip/places/geocode.js).
 useGoogleLoader(loadGoogle);
@@ -28,7 +28,7 @@ import { checkStamps, keepSynced, showSync, syncNow, syncing, unsent } from "./s
 import { accountRecover, accountSignIn, putBackOnAccount, renderMe, signedInAs } from "./me.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteTrip, setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
-import { editable, importText, newStop, openRecord, readOnly, showHistory, toggleLock } from "./session.js";
+import { editable, importText, openRecord, readOnly, showHistory, toggleLock } from "./session.js";
 import { releaseRoom } from "./day-actions.js";
 import { loadDemo, removeRecord, saveFile } from "./files.js";
 import { googleKey, route, saveUi, trip } from "./shell.js";
@@ -37,6 +37,7 @@ import { dayTap, toggleStop } from "./day-taps.js";
 import { meTap, syncThemeColor } from "./me.js";
 import { costsTap } from "./costs.js";
 import { pasteAnything } from "./assistant.js";
+import { takeSharedPlace } from "./arrive.js";
 
 // Focus rings are for the keyboard. After a tap the app often puts the focus back on
 // the button it has just drawn again, or on the first button of a dialog: the browser
@@ -357,41 +358,6 @@ async function readVersion(){
     const k = keys.filter(x => x.startsWith("timp-shell-")).sort().pop();
     if(k) S.version = k.slice("timp-shell-".length);
   }catch(e){}
-}
-
-// Android: what is shared to the app (share_target in manifest.webmanifest) is kept by
-// the service worker and the app opens with ?shared=1; older installs still send it as
-// ?title=…&text=…&url=…. An AI assistant's answer or a .json file with a trip or a list
-// of changes is loaded as if pasted; a place shared from Google Maps opens the stop
-// form, filled in.
-async function takeSharedPlace(){
-  const q = new URLSearchParams(location.search);
-  let parts = ["title", "text", "url"].map(k => q.get(k)).filter(Boolean);
-  if(q.get("shared") === "1"){
-    try{
-      const box = await caches.open("timp-share");
-      const res = await box.match("shared");
-      await box.delete("shared");
-      const got = res ? await res.json() : {};
-      parts = [got.title, got.text, got.url, got.file].filter(x => typeof x === "string" && x.trim());
-    }catch(e){ parts = []; }
-  }
-  if(!parts.length && q.get("shared") !== "1") return;
-  history.replaceState(null, "", location.pathname + location.hash);
-  if(!parts.length) return;
-  takeText(parts.join("\n"), "shared.json");
-}
-
-// What was shared or pasted, wherever it came from: JSON (a trip, or an assistant's
-// changes, even with text around it) is loaded; anything else is a place, and opens
-// the stop form filled in. The share menu on Android and the Paste button everywhere
-// end here, so they behave the same.
-export async function takeText(text, name){
-  const json = jsonIn(text);
-  if(json.startsWith("{")){ await importText(json, name); return; }
-  if(!trip()){ toast(t("shareNeedsTrip")); return; }
-  // The Maps app often repeats the link inside the text: keep each piece once.
-  newStop([...new Set(String(text).split("\n").map(s => s.trim()).filter(Boolean))].join("\n"));
 }
 
 export async function start(){

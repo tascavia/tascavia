@@ -8,18 +8,18 @@ import { asBase } from "../trip/publish.js";
 import { ask } from "../ui/ask.js";
 import { canonical, contentOf } from "../context/version.js";
 import { chooseFirstDay } from "./publishing.js";
-import { esc } from "../context/util.js";
+import { esc, jsonIn } from "../context/util.js";
 import { fileName, prepare, separate } from "../trip/trips.js";
 import { focusFirst, openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
 import { render, versions } from "./app.js";
 import { toast } from "../ui/message.js";
-import { route, trip } from "./shell.js";
-import { importText, keepRecord, openRecord } from "./session.js";
+import { route, trip, S, scrollToY } from "./shell.js";
+import { importText, keepRecord, openRecord, newStop } from "./session.js";
 import { accountRecover, accountSignIn } from "./me.js";
 import { syncNow, syncSoon } from "./sync.js";
-import { S, scrollToY } from "./shell.js";
+import { box } from "./day.js";
 
 export const pageError = e => e && e.status === 410 ? t("publicGone") : e && e.status === 404 ? t("publicMissing") : accountError(e);
 
@@ -177,4 +177,39 @@ export async function answerChatApp(id){
     const to = yes ? await recently(() => answerChat(id, true, scopes)) : await answerChat(id, false, scopes);
     if(to) location.replace(to);
   }catch(e){ failed(e); }
+}
+
+// Android: what is shared to the app (share_target in manifest.webmanifest) is kept by
+// the service worker and the app opens with ?shared=1; older installs still send it as
+// ?title=…&text=…&url=…. An AI assistant's answer or a .json file with a trip or a list
+// of changes is loaded as if pasted; a place shared from Google Maps opens the stop
+// form, filled in.
+export async function takeSharedPlace(){
+  const q = new URLSearchParams(location.search);
+  let parts = ["title", "text", "url"].map(k => q.get(k)).filter(Boolean);
+  if(q.get("shared") === "1"){
+    try{
+      const box = await caches.open("timp-share");
+      const res = await box.match("shared");
+      await box.delete("shared");
+      const got = res ? await res.json() : {};
+      parts = [got.title, got.text, got.url, got.file].filter(x => typeof x === "string" && x.trim());
+    }catch(e){ parts = []; }
+  }
+  if(!parts.length && q.get("shared") !== "1") return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  if(!parts.length) return;
+  takeText(parts.join("\n"), "shared.json");
+}
+
+// What was shared or pasted, wherever it came from: JSON (a trip, or an assistant's
+// changes, even with text around it) is loaded; anything else is a place, and opens
+// the stop form filled in. The share menu on Android and the Paste button everywhere
+// end here, so they behave the same.
+export async function takeText(text, name){
+  const json = jsonIn(text);
+  if(json.startsWith("{")){ await importText(json, name); return; }
+  if(!trip()){ toast(t("shareNeedsTrip")); return; }
+  // The Maps app often repeats the link inside the text: keep each piece once.
+  newStop([...new Set(String(text).split("\n").map(s => s.trim()).filter(Boolean))].join("\n"));
 }
