@@ -6,7 +6,7 @@ import { homeOf } from "../context/money.js";
 import { dateParts as calendarParts, todayIn } from "../context/util.js";
 import { citiesOf } from "../trip/trip.js";
 import * as store from "../context/store.js";
-import { t } from "../context/i18n.js";
+import { t, setLang, deviceLang } from "../context/i18n.js";
 
 export const S = {
   records: [],            // [{id, trip, importedAt, fileName, exported, priv, privUnsaved}]
@@ -99,3 +99,25 @@ export function dateParts(iso, lang){
 }
 
 /* ---------- theme ---------- */
+
+// The page drawn again, by the app's router (js/screens/app.js), which says it here as it
+// starts: any screen asks for it without depending on the router.
+let drawPage = () => {}, drawKeeping = () => {};
+export function onRender(page, keeping){ drawPage = page; drawKeeping = keeping; }
+export const render = () => drawPage();
+export const renderKeepingFocus = () => drawKeeping();
+
+// The focus back on what was tapped, once the page is drawn again (without scrolling to it).
+export function refocus(selector){
+  const el = document.querySelector(selector);
+  if(el) el.focus({preventScroll: true});
+}
+
+// Every version of every trip on this phone (js/context/objects.js), set at start.
+export let versions = null;
+export const setVersions = v => { versions = v; };
+
+// The interface follows the trip's language, unless one was chosen on this device.
+export function applyLang(){
+  document.documentElement.lang = setLang(S.langPref !== "auto" ? S.langPref : ((trip() && trip().lang) || deviceLang()));
+}

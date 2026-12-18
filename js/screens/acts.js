@@ -1,7 +1,7 @@
 // What a [data-act] button does, on any page or in a sheet (the trip's, the assistant's,
 // the welcome's): open a trip, save it, share it, paste, sign in… A screen module.
 
-import { $file, S, scrollToY, trip } from "./shell.js";
+import { $file, S, scrollToY, trip, render } from "./shell.js";
 import { accountRecover, accountSignIn, howToMove, putBackOnAccount, signedInAs } from "./me.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteAnything, pasteTrip, setDraft } from "./assistant.js";
 import { box } from "./day.js";
@@ -16,7 +16,7 @@ import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
 import { toast } from "../ui/message.js";
 import { tripMenu } from "./trips.js";
-import { applyMapSettings, render } from "./app.js";
+import { applyMapSettings } from "./google.js";
 
 // What a [data-act] button does, on the page or in a sheet (the trip's, the assistant's).
 export function runAct(act){

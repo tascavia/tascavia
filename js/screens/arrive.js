@@ -13,9 +13,9 @@ import { fileName, prepare, separate } from "../trip/trips.js";
 import { focusFirst, openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
-import { render, versions } from "./app.js";
+
 import { toast } from "../ui/message.js";
-import { route, trip, S, scrollToY } from "./shell.js";
+import { route, trip, S, scrollToY, render, versions } from "./shell.js";
 import { importText, keepRecord, openRecord, newStop } from "./session.js";
 import { accountRecover, accountSignIn } from "./me.js";
 import { syncNow, syncSoon } from "./sync.js";

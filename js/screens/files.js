@@ -1,7 +1,7 @@
 // The trip as a file (design/README.md F1–F6): saved or handed to another app, the
 // example trip, a trip removed from this phone. A screen module.
 
-import { S } from "./shell.js";
+import { S, render, versions } from "./shell.js";
 import { accountError } from "./account.js";
 import { ask } from "../ui/ask.js";
 import { deleteFromAccount, leaveTrip } from "../context/share.js";
@@ -9,7 +9,7 @@ import { fileName, fileText, historyName, historyText, olderVersions } from "../
 import { importText, isLocked, keepRecord, openRecord } from "./session.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
-import { render, versions } from "./app.js";
+
 import { toast } from "../ui/message.js";
 import { trip } from "./shell.js";
 

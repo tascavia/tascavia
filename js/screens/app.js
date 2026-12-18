@@ -1,8 +1,8 @@
 import { upgrade, FORMAT } from "../trip/trip.js";
 import * as store from "../context/store.js";
-import { t, setLang, deviceLang, LANGS } from "../context/i18n.js";
+import { t, LANGS } from "../context/i18n.js";
 import { esc } from "../context/util.js";
-import { loadGoogle, googleNeedsReload } from "./google.js";
+import { loadGoogle, applyMapSettings } from "./google.js";
 // The search for a position loads Google through the screens (js/trip/places/geocode.js).
 useGoogleLoader(loadGoogle);
 import { versionStore } from "../context/objects.js";
@@ -19,7 +19,7 @@ import { askRates, retryRates } from "./costs.js";
 import { renderInfo } from "./info.js";
 import { answerChatApp, openPublic, takeInvite, useAsBase } from "./arrive.js";
 import { renderTrips } from "./trips.js";
-import { $app, $file, S, scrollToY, scrollTop } from "./shell.js";
+import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
 import { $next, box, busy, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
 import { installed, renderWelcome } from "./me.js";
 import { checkStamps, showSync, syncNow, syncing, unsent } from "./sync.js";
@@ -44,24 +44,15 @@ for(const [type, kind] of [["pointerdown", "pointer"], ["keydown", "key"]]){
   addEventListener(type, () => { if(document.documentElement.dataset.input !== kind) document.documentElement.dataset.input = kind; }, true);
 }
 
-export let versions = null;      // every version of every trip on this phone (js/context/objects.js), set at start
 
 // After the key, the language or the trip changes: if Google's script is already in
 // the page with other settings, only a fresh page can apply the new ones.
-export function applyMapSettings(){
-  if(googleNeedsReload(googleKey())){ location.reload(); return true; }
-  return false;
-}
 
 
-// The interface follows the trip's language, unless one was chosen on this device.
-export function applyLang(){
-  document.documentElement.lang = setLang(S.langPref !== "auto" ? S.langPref : ((trip() && trip().lang) || deviceLang()));
-}
 
-/* ---------- loading and switching trips ---------- */
+/* ---------- drawing the page ---------- */
 
-export function render(){
+function renderPage(){
   // A finger dragging the map's drawer: the page is drawn again once it lets go (the
   // element it touched must stay, TM10); the drawer moving: once it is still.
   if(drawerHolds()) return;
@@ -93,7 +84,7 @@ export function render(){
 }
 
 // The page drawn again by itself (rates arrived): what had the focus keeps it.
-export function renderKeepingFocus(){
+function renderKeeping(){
   const a = document.activeElement;
   let sel = null;
   if(a && a !== document.body && $app.contains(a)){
@@ -110,16 +101,13 @@ export function renderKeepingFocus(){
   const b = sel && document.querySelector(sel);
   if(b && caret && typeof b.setSelectionRange === "function") try{ b.setSelectionRange(caret[0], caret[1]); }catch(e){}
 }
+onRender(renderPage, renderKeeping);
 
 /* ---------- events ---------- */
 
 // What changes a trip or marks it, of the taps on a day: none on a trip shared read only.
 const CHANGES_IT = "[data-tick],[data-add-stop],[data-add-paste],[data-expense-add],[data-expense],[data-private-expense],[data-look-choose],[data-plan-choose],[data-find-pos],[data-draft]";
 
-export function refocus(selector){
-  const el = document.querySelector(selector);
-  if(el) el.focus({preventScroll: true});
-}
 
 $app.addEventListener("input", e => {
   if(e.target.matches && e.target.matches("[data-trips-search]")){ S.tripSearch = e.target.value; renderKeepingFocus(); return; }
@@ -304,7 +292,7 @@ async function readVersion(){
 }
 
 export async function start(){
-  versions = versionStore(await store.backend(), {upgrade});
+  setVersions(versionStore(await store.backend(), {upgrade}));
   // 2.0 and 2.1 kept each version as a full copy: move them into pieces, once.
   const legacy = await store.legacyVersions();
   if(legacy.length){

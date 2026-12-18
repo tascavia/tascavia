@@ -3,7 +3,7 @@
 // tick, of a stop and of the day, the group's marks, About this stop and this day, the
 // forms of a stop and of an expense. A screen module.
 
-import { $app, S, scrollToY, scrollTop, scroller } from "./shell.js";
+import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
 import { applyEdit, currentPlace, editDay, editable, editorBase, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
@@ -24,7 +24,7 @@ import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
 import { t } from "../context/i18n.js";
 import { tickOf, withGroupMark } from "../trip/sync.js";
-import { refocus, render, versions } from "./app.js";
+
 import { toast } from "../ui/message.js";
 import { saveUi, trip } from "./shell.js";
 import { saveState } from "./session.js";

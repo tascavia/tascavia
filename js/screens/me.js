@@ -4,7 +4,7 @@
 
 import { LANGS, getLang, t } from "../context/i18n.js";
 import { MOVED_TO, REPO_URL } from "../context/config.js";
-import { S, $app, route } from "./shell.js";
+import { S, $app, route, render, applyLang, refocus } from "./shell.js";
 import { box } from "./day.js";
 import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
@@ -14,7 +14,7 @@ import { light, fold } from "../ui/motion.js";
 import { openApprove, accountError, legalUrl, openDevices, openLinkPhone, openLinkedApps, openRecover, openSignInHere } from "./account.js";
 import { openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
-import { render, applyLang, applyMapSettings, refocus } from "./app.js";
+
 import { toast } from "../ui/message.js";
 import { saveFile, handOver } from "./files.js";
 import { PERSON } from "./strip.js";
@@ -22,6 +22,7 @@ import { errorBox } from "./assistant.js";
 import { syncLine, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow } from "./sync.js";
 import { ask } from "../ui/ask.js";
 import { mapSettings } from "./info.js";
+import { applyMapSettings } from "./google.js";
 
 // Installed, or open in a browser tab; and which phone, only to say its steps first.
 export const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;

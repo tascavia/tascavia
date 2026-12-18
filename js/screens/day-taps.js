@@ -2,13 +2,13 @@
 // stop opened or closed, ticked, its number held to show it on the map, a group opened, an
 // option or a plan looked at and chosen, the map's controls, the menus. A screen module.
 
-import { $app, S, route, saveUi, trip } from "./shell.js";
+import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, stopMenu, tickMenuAt } from "./day-actions.js";
 import { box, dragged, isOpen, live, pickStop, planOf, setMapSize } from "./day.js";
 import { findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
-import { refocus, render } from "./app.js";
+
 import { pasteAnything } from "./assistant.js";
 
 // A tap on a day (its stops, their groups and ticks, the map, the plans, the menus):

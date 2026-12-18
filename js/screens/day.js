@@ -3,7 +3,7 @@
 // sketch offline, the live map otherwise), the next stop's bar, search results revealed in
 // it. A screen module: it draws and reads the app's state (js/screens/app.js).
 
-import { $app, $strip, S, scrollToY, scrollTop, scroller } from "./shell.js";
+import { $app, $strip, S, scrollToY, scrollTop, scroller, refocus, render, renderKeepingFocus } from "./shell.js";
 import { AHEAD, dayWeather, localHours, placeOf, stopWeather } from "../trip/weather.js";
 import { CHECK, DOTS, PLUS, icon, partSign } from "./icons.js";
 import { EASE, light, ms } from "../ui/motion.js";
@@ -27,7 +27,7 @@ import { routeUrl, zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
 import { sig } from "./trips.js";
 import { tickOf } from "../trip/sync.js";
-import { applyMapSettings, refocus, render, renderKeepingFocus } from "./app.js";
+
 import { toast } from "../ui/message.js";
 import { CHECK2, CLIP, CLOSE, DASH, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON } from "./icons.js";
 import { cityColor, cityVar, dateParts, googleKey, mapColor, route, saveUi, todayIndex, trip } from "./shell.js";
@@ -38,6 +38,7 @@ import { barBottom } from "./strip.js";
 import { canonical } from "../context/version.js";
 import { hasService, weatherOf } from "../context/share.js";
 import * as store from "../context/store.js";
+import { applyMapSettings } from "./google.js";
 
 export let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)
 export let dayWx = null;                            // the hours of the day drawn, on the trip's clock

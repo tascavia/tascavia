@@ -3,7 +3,7 @@
 // set), and how it is said (the sync line, the dot on the account's button). A screen
 // module (js/screens/app.js).
 
-import { S } from "./shell.js";
+import { S, render, renderKeepingFocus, versions } from "./shell.js";
 import { TERMS } from "../context/share-api.js";
 import { acceptTerms, hasService, removePasskey, serviceApi, whoAmI } from "../context/share.js";
 import { accountError, deviceName, openTerms, recently } from "./account.js";
@@ -19,7 +19,7 @@ import { ms } from "../ui/motion.js";
 import { seenText } from "./trips.js";
 import * as store from "../context/store.js";
 import { syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
-import { render, renderKeepingFocus, versions } from "./app.js";
+
 import { toast } from "../ui/message.js";
 import { route, trip } from "./shell.js";
 import { saveState } from "./session.js";

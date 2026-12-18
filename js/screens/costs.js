@@ -13,8 +13,8 @@ import { getLang, t } from "../context/i18n.js";
 import { icon, CHEVRON, LOCK } from "./icons.js";
 import { programOf } from "../program/choices.js";
 import { regionOf } from "../trip/places/places.js";
-import { renderKeepingFocus, refocus, render } from "./app.js";
-import { cityVar, dateParts, trip, S, saveUi } from "./shell.js";
+
+import { cityVar, dateParts, trip, S, saveUi, renderKeepingFocus, refocus, render } from "./shell.js";
 import { privOf, readOnly } from "./session.js";
 import { mineIn, planShown, stopKey } from "./day.js";
 import { editExpense } from "./day-actions.js";

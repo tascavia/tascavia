@@ -3,7 +3,7 @@
 // module (js/screens/app.js).
 
 import { REPO_URL } from "../context/config.js";
-import { S } from "./shell.js";
+import { S, render } from "./shell.js";
 import { ask } from "../ui/ask.js";
 import { box } from "./day.js";
 import { changesBrief, outline } from "../trip/changes.js";
@@ -13,7 +13,7 @@ import { formatBrief } from "../trip/trip.js";
 import { hasService } from "../context/share.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
-import { render } from "./app.js";
+
 import { runAct } from "./acts.js";
 import { takeText } from "./arrive.js";
 import { toast } from "../ui/message.js";
