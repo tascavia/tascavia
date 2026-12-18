@@ -2638,8 +2638,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(await run(`const b = document.querySelector("[data-look-choose]"); return [b.parentElement.className, !!b.closest(".tt")];`), ["ttline", false]);
     assert.equal(mine(), null, "looking saves nothing");
     await run(`document.querySelector("[data-look-choose]").click();`);
-    await until("asked", `document.querySelector('dialog.ask[open] [data-answer="me"]')`);
-    await run(`document.querySelector('dialog.ask[open] [data-answer="me"]').click();`);
+    await until("asked", `document.querySelector('.smenu [data-id="me"]')`);
+    await run(`document.querySelector('.smenu [data-id="me"]').click();`);
     await until("chosen for me", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
     assert.deepEqual(await run(still), [at0, true], "chosen: in its place, the focus on it");
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .you, .when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
@@ -2681,12 +2681,16 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("its lunch", `document.title.includes("Lisbon") && [...document.querySelectorAll('.opts > .stop')].some(o => o.querySelector(".tt").textContent.includes("Casa"))`, 15000);
     const look = name => run(`[...document.querySelectorAll('.opts > .stop')].find(o => o.querySelector(".tt").textContent.includes("${name}")).querySelector('[role="radio"]').click(); await new Promise(r => setTimeout(r, 150));`);
     const choose = () => run(`document.querySelector("[data-look-choose]").click();`);
-    await look("Casa"); await choose();
-    await until("asked", `document.querySelector("dialog.ask[open]")`);
-    assert.equal(await text("dialog.ask[open] h2"), "Lunch: Casa Exemplo?");
-    assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask[open] [data-answer]")].map(b => b.textContent);`), ["Cancel", "Only for me", "For everyone"]);
-    assert.equal(await run(`return document.activeElement.dataset.answer;`), "no", "the safe answer has the focus");
-    await run(`document.querySelector('dialog.ask[open] [data-answer="me"]').click();`);
+    await look("Casa");
+    // "Choose": the small menu at its side (T8): its name, Only for me · For the group, who it reaches under it.
+    const asked = () => run(`document.querySelector("[data-look-choose]").click(); await new Promise(r => setTimeout(r, 120)); const m = document.querySelector(".smenu");
+      return m && [m.querySelector(".cur").textContent, ...[...m.querySelectorAll("[role=menuitem]")].map(b => b.querySelector(".l").textContent + (b.querySelector("small") ? " / " + b.querySelector("small").textContent : ""))];`);
+    assert.deepEqual(await asked(), ["Lunch: Casa Exemplo", "Only for me", "For the group / ugo"]);
+    // A tap outside: nothing chosen, still looked at.
+    await run(`document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); document.body.click(); await new Promise(r => setTimeout(r, 120));`);
+    assert.deepEqual([await run(`return !!document.querySelector(".smenu");`), await run(`return !!document.querySelector("[data-look-choose]");`), t.head], [false, true, next.version.id], "cancelled");
+    assert.ok(await asked());
+    await run(`document.querySelector('.smenu [data-id="me"]').click();`);
     await until("mine", `/Lunch: Casa Exemplo, only for you/.test(document.getElementById("toast").textContent)`);
     assert.equal(t.head, next.version.id, "no new version");
     // Then for everyone: a new version, and my difference gone.
@@ -2694,11 +2698,12 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return document.querySelectorAll("[data-look-choose]").length;`), 0, "mine already: nothing to choose");
     // The group's own, chosen: my difference goes, nothing asked; then Casa for everyone.
     await look("Alfama"); await choose(); await new Promise(r => setTimeout(r, 200));
-    assert.equal(await run(`return document.querySelector("dialog.ask[open]");`), null);
+    assert.equal(await run(`return document.querySelector(".smenu");`), null);
     await look("Casa"); await choose();
-    await until("asked", `document.querySelector("dialog.ask[open]")`);
-    await run(`document.querySelector('dialog.ask[open] [data-answer="all"]').click();`);
+    await until("asked", `document.querySelector('.smenu [data-id="all"]')`);
+    await run(`document.querySelector('.smenu [data-id="all"]').click();`);
     await until("for everyone", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
+    assert.equal(await text("#toast .act"), "Undo", "for the group: said with Undo");
     assert.equal(await run(`return document.querySelector(".you");`), null);
     // What ugo may do, changed by me in the Share sheet at once, with Undo (RO5).
     await run(`location.hash = "#trips";`);

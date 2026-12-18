@@ -630,7 +630,7 @@ async function toggleLock(id){
 // A locked trip takes only what leaves its version alone (private expenses).
 // `form`: made with a form and Save, so not asked first: on a shared trip, saved for
 // everyone says so after, with Undo.
-async function applyEdit(change, message, extra = {}, privMessage = "privSaved", {form = false} = {}){
+async function applyEdit(change, message, extra = {}, privMessage = "privSaved", {form = false, undo = false} = {}){
   const cur = S.rec.trip, had = privOf();
   const out = change(cur);
   if(readOnly() && !editable()) return;
@@ -643,7 +643,9 @@ async function applyEdit(change, message, extra = {}, privMessage = "privSaved",
   const rec = {...S.rec, trip: next, priv, ...(privChanged ? {privUnsaved: true} : {})};
   await keepRecord(rec);
   render();
-  offerSave(rec, changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));
+  // A change for the group made with one tap (T8): said with Undo, not with Save.
+  if(undo && changed) toast(t(message, {v: shortId(next.version.id), ...extra}), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
+  else offerSave(rec, changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));
   if(form && changed) othersOnTrip().then(others => {
     if(others === null || S.rec.trip !== next) return;
     toast(others.length ? t("savedForAll", {who: others.join(", ")}) : t("savedForAllAnyone"), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
@@ -965,27 +967,31 @@ function goersIn(options, groups){
 }
 const optionLabel = s => s ? [s.title, s.time ? timeText(s.time) : ""].filter(Boolean).join(", ") : t("altNone");
 
-// Looking, then choosing (G3, P1–P2). A tap on an option's circle, or on a plan, shows the
-// day with it here, nothing saved or sent; "Choose" asks where it goes: a trip of mine only,
-// the trip; read only or locked, only for me at once; shared, Cancel · Only for me · For
-// everyone. The group's own again: my choice goes.
+// Looking, then choosing (G3, P1–P2, T8). A tap on an option's circle, or on a plan, shows
+// the day with it here, nothing saved or sent; "Choose" says where it goes: a trip of mine
+// only, the trip; read only or locked, only for me at once; shared, the small menu at its
+// side: Only for me · For the group (who it reaches under it), a tap outside cancelling.
+// The group's own again: my choice goes.
 function lookAt(change){
   const {d} = hereList();
   const was = lookOf(d) || {plan: null, opt: null};
   S.look = {rec: S.rec.id, date: d.date, ...was, ...change};
   render();
 }
-// Where a choice goes: "all", "me", or null (cancelled, or not allowed).
-async function reachOf(title, change){
+// Where a choice goes: "all", "me", or null (cancelled, or not allowed). `anchor`: the
+// "Choose" tapped, where the small menu opens; `name`: what is chosen, on top of it.
+async function reachOf(anchor, name){
   if(!canChange()) return "me";
-  const others = await othersOnTrip();
+  const sid = S.rec.share && S.rec.share.id, known = sid && othersSeen.get(sid);
+  const others = known && known.length ? known : await othersOnTrip();
   if(others === null) return mayChange() ? "all" : null;
-  const r = await ask({title, text: [change, others.length ? t("altConfirmShared", {who: others.join(", ")}) : t("altConfirmSharedAnyone"), t("altOnlyMeSays")],
-    actions: [{id: "no", label: t("cancel")}, {id: "me", label: t("altOnlyMe")}, {id: "all", label: t("altForAll"), kind: "primary"}]});
+  if(others.length && sid) othersSeen.set(sid, others);
+  const r = await openMenu({anchor, title: name, label: t("altWhere", {s: name}),
+    items: [{id: "me", label: t("altOnlyMe")}, {id: "all", label: t("altForGroup"), note: others.length ? namesShort(others) : ""}]});
   return r === "me" || r === "all" ? r : null;
 }
 
-async function chooseHere(id){
+async function chooseHere(id, anchor){
   const {ref, list} = hereList();
   const s = list.find(x => x.id === id), g = groupOf(s);
   if(!g) return;
@@ -993,10 +999,10 @@ async function chooseHere(id){
   const mine = options.find(x => S.state.chosen && S.state.chosen[x.id] && x !== was) || null;
   if(s === was){ if(mine) setMine(options, null); return true; }
   if(s === mine) return true;
-  const reach = await reachOf(t("altConfirmTitle", {g, s: s.title}), `${optionLabel(mine || was)} → ${optionLabel(s)}`);
+  const reach = await reachOf(anchor, `${g}: ${s.title}`);
   if(reach === "all"){
     setMine(options, null);
-    await applyEdit(tr => ({trip: chooseOption(tr, {...ref, id})}), "altChosenMsg", {g, s: s.title});
+    await applyEdit(tr => ({trip: chooseOption(tr, {...ref, id})}), "altChosenMsg", {g, s: s.title}, undefined, {undo: true});
   }else if(reach === "me"){
     setMine(options, s);
     toast(t(canChange() ? "altMineMsg" : "altMineReadOnly", {g, s: s.title}), {label: t("undo"), run: () => setMine(options, mine)});
@@ -1005,16 +1011,16 @@ async function chooseHere(id){
 }
 
 // The plan looked at, for the day: only for me (my marks) or for everyone (the trip).
-async function choosePlanHere(pid){
+async function choosePlanHere(pid, anchor){
   const {d} = hereList();
   const p = d.plans && d.plans.find(x => x.id === pid), goes = chosenPlan(d), mine = planOf(d);
   if(!p) return false;
   const setPlan = id => { const plans = {...S.state.plans}; if(id) plans[d.date] = id; else delete plans[d.date]; S.state = {...S.state, plans}; saveState(); };
   if(p === goes){ setPlan(null); toast(t("planGoesWith", {p: p.name})); return true; }
-  const reach = await reachOf(t("planConfirmTitle", {p: p.name}), `${mine.name} → ${p.name}`);
+  const reach = await reachOf(anchor, p.name);
   if(reach === "all"){
     setPlan(null);
-    await applyEdit(tr => ({trip: choosePlan(tr, d.date, pid)}), "planChosenMsg", {p: p.name});
+    await applyEdit(tr => ({trip: choosePlan(tr, d.date, pid)}), "planChosenMsg", {p: p.name}, undefined, {undo: true});
   }else if(reach === "me"){
     setPlan(pid);
     toast(t("planChosenMineMsg", {p: p.name}), {label: t("undo"), run: () => { setPlan(mine === goes ? null : mine.id); render(); }});
@@ -1024,10 +1030,10 @@ async function choosePlanHere(pid){
 // "Choose" on what is looked at: done, the look ends (cancelled, it stays). `sel`: what
 // was looked at, kept where it was on the screen, the focus on it.
 let choosing = Promise.resolve();
-function chooseLooked(fn, id, sel){
+function chooseLooked(fn, id, sel, anchor){
   const back = keepPlace(() => cardOf(sel), PAGE);
   choosing = choosing.then(async () => {
-    try{ if(await fn(id)) S.look = null; }
+    try{ if(await fn(id, anchor)) S.look = null; }
     catch(e){ toast(String(e && e.message || e)); }
     render();
     back();
@@ -3631,7 +3637,7 @@ function renderKeepingFocus(){
 /* ---------- events ---------- */
 
 // What changes a trip or marks it, of the taps on a day: none on a trip shared read only.
-const CHANGES_IT = "[data-tick],[data-skip],[data-edit],[data-day-move],[data-day-edit],[data-alt-add],[data-add-stop],[data-add-paste],[data-expense-add],[data-expense],[data-private-expense],[data-look-choose],[data-plan-choose],[data-find-pos],[data-draft]";
+const CHANGES_IT = "[data-tick],[data-add-stop],[data-add-paste],[data-expense-add],[data-expense],[data-private-expense],[data-look-choose],[data-plan-choose],[data-find-pos],[data-draft]";
 
 function refocus(selector){
   const el = document.querySelector(selector);
@@ -3678,9 +3684,9 @@ $app.addEventListener("click", e => {
   const choose = e.target.closest("[data-choose]");
   if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return; }
   const lookChoose = e.target.closest("[data-look-choose]");
-  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`); return; }
+  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`, lookChoose); return; }
   const planAll = e.target.closest("[data-plan-choose]");
-  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null); return; }
+  if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null, planAll); return; }
   const tick = e.target.closest("[data-tick]");
   if(tick){
     const id = tick.dataset.tick;

@@ -722,6 +722,11 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   the forecast and when, when it reached the phone, the full forecast on yr.no) and the
   daylight; created and last changed. Nothing about who the trip is with: it says it
   elsewhere.
+- **T8** "Choose" on an alternative or a plan of a trip shared with others that I may
+  change: the small menu at its side, its name on top ("Lunch: Tasca B"), Only for me · For
+  the group (who it reaches under it); a tap outside cancels. For the group: a new
+  version, said with Undo. A trip of mine only: chosen at once; read only or locked:
+  only for me at once.
 - **SM11** About has its own sign, a card with lines; ⓘ stays the trip's info and the
   signals'. One sign, one meaning.
 
