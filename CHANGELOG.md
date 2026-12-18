@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Choose with the small menu**: "Choose" on an alternative or a plan of a shared trip
+  opens the small menu beside it, **Only for me** · **For the group** (who it reaches
+  under it), instead of a question over the page; for the group, said with Undo.
 - **One ⋯ for a stop**: an opened stop has, under its circle, one ⋯ for Edit, Skip, Add an
   alternative and **About this stop**; the row of words went. On a trip shared with others,
   Skip has two lines: **Skip, only me** and **Skipped by the group** (taken back with Undo).
