@@ -45,11 +45,23 @@ taps, add a check to `tools/e2e.mjs`.
 
 ## How it is organised
 
+The modules are in five layers, each a folder of `js/`: `context/` (versions, sharing, the
+foundations), `program/` (days, plans, choices, marks), `trip/` (the trip, its places, its
+join and sync), `ui/` (the UI framework: drawing, motion, the small menu, sheets,
+questions, messages) and `screens/`. A module uses its own layer and those under it; the
+first three never touch the page. `node tools/check-layers.mjs` (in `npm run check`)
+holds it. The components are seen and measured in `tools/gallery/`.
+
 | Path | What it does |
 |---|---|
 | `index.html`, `css/app.css` | The page and its styles. |
 | `design/` | The design system: `tokens.json` (colours, type, space, shapes, motion) and the rules every screen follows (`README.md`). `css/tokens.css` and the fonts in `css/fonts/` (Inter, SIL Open Font License) go with it. |
-| `js/screens/app.js` | Screens, navigation, events. The only file that touches the page. |
+| `js/screens/app.js` | The start: drawing the page for the route, moving between pages, the service worker. |
+| `js/screens/shell.js` | What every screen shares: the app's state, the page's elements, the route, `render` (the router's hook). Depends on no screen. |
+| `js/screens/day.js`, `day-taps.js`, `day-actions.js` | The day: its stops, groups, the map's drawer; what a tap does there; choosing, the small menus, About. |
+| `js/screens/trips.js`, `info.js`, `me.js`, `strip.js` | Trips, Info, You and Welcome, the bar at the top. |
+| `js/screens/session.js`, `sync.js`, `files.js`, `arrive.js` | The open trip and its changes; syncing with the account; the trip as a file; what comes from outside (a published page, a shared trip, a chat's request, a place shared by another app). |
+| `js/screens/costs.js`, `assistant.js`, `acts.js`, `actions.js` | What the trip costs; your AI; the `[data-act]` buttons; what menus and About say. |
 | `js/trip/trip.js` | The trip file format: `FIELDS`, one table for every field, from which come the checks and the JSON Schema; the conversion of format 1; what the app works out (trip id, cities). No DOM. |
 | `js/trip/geo.js` | Groups stops into map zones, draws the offline sketch, and gives pins and lines their colours (kind of place, part of the day). No DOM. |
 | `js/context/sun.js` | Sunrise and sunset from the date and the place (the sunrise equation), and the part of the day of each stop. Nothing about it goes in the trip file. No DOM. |

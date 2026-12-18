@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **Under it, the app's main file split by screen**: the day, Trips, Info, You, the bar, the
+  open trip, syncing, files, costs, your AI, what comes from outside, each a module of
+  `js/screens/`; what they share in `js/screens/shell.js`; the short message a component
+  of the UI framework (`js/ui/message.js`); the main file is the start only (4233 lines
+  then, 370 now). Nothing changes for who uses the app.
+
 ## 5.5.0
 
 - **Done by me, done with the group**: a tick is yours (✓), on any trip, at once. On a trip
