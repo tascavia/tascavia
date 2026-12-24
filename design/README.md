@@ -32,8 +32,8 @@ under the circle for the rest (SM7): no row of words to change it.
 **R3. One main action per screen, and it depends on the moment.** One filled element in
 the accent colour. On a day, adding is the last row of the list ("+ Add a stop ·
 Paste"), every day; on the day itself the next stop's bar is the one thing floating.
-Nothing else floats (the owner, 25 November: a "+" over the stops covered them and said
-again what the last row says).
+Nothing else floats: a "+" over the stops covered them and said again what the last row
+says.
 
 **R4. Three weights of button; the weight says the consequence.** Filled: the main
 action. Outlined: an action that changes the trip. Text: add, open, cancel. Changes for
