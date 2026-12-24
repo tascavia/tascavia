@@ -58,7 +58,9 @@ function findChrome(){
 }
 
 async function launch(profile){
-  const flags = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
+  // No extensions: one installed for the whole computer may open a tab of its own in a new
+  // profile; the page then loses the focus, and with it passkeys and a dialog's "close".
+  const flags = ["--headless=new", "--disable-extensions", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
     ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(" ") : []), "about:blank"];
   const chrome = spawn(findChrome(), flags, {stdio: ["ignore", "ignore", "pipe"]});
   const wsUrl = await new Promise((resolve, reject) => {

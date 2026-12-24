@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, fromGroup, pendWith } from "../js/trip/sync.js";
+import { syncTrip, syncPrivate, syncGroup, whereOf } from "../js/trip/sync.js";
+import { withGroup, tickOf, fromGroup, pendWith } from "../js/program/marks.js";
 import { mergePrivate, splitPrivate, withMarks } from "../js/trip/private.js";
 import { prepare } from "../js/trip/trips.js";
 import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";

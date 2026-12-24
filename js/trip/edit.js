@@ -5,9 +5,8 @@
 // A stop is found by the day (its date), the plan (its id, or null) and its own id.
 // ref: {date, plan, id}
 
-import { minutesOf, clockMinutes } from "../program/parts.js";
-// Where it was before the parts of the day had it: callers of before keep working.
-export { clockMinutes };
+import { clockMinutes } from "../program/parts.js";
+import { insertIndex } from "../program/days.js";
 import { FIELDS, slug, tripId } from "./trip.js";
 import { newStopId, uniqueStopIds } from "./ids.js";
 import { groupOf, choose, tidyGroups } from "../program/choices.js";
@@ -20,19 +19,6 @@ export function newId(title, taken){
   let id = base, n = 2;
   while(taken.has(id)) id = `${base}-${n++}`;
   return id;
-}
-
-// Where a stop at `time` goes in a list: after the last stop with a time not later than
-// it (a clock time, or the start of its part of the day: js/program/parts.js). Stops with words
-// that name no part keep their place.
-export function insertIndex(stops, time){
-  const t = minutesOf(time);
-  if(t === null) return stops.length;
-  let at = -1;
-  stops.forEach((s, i) => { const c = minutesOf(s.time); if(c !== null && c <= t) at = i; });
-  if(at >= 0) return at + 1;
-  const firstLater = stops.findIndex(s => { const c = minutesOf(s.time); return c !== null && c > t; });
-  return firstLater >= 0 ? firstLater : stops.length;
 }
 
 const clone = v => JSON.parse(JSON.stringify(v));

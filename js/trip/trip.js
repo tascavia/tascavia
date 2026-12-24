@@ -3,12 +3,14 @@
 // resolver (worker/).
 //
 // One table, FIELDS, says everything about the format. The checks, the JSON Schema
-// for AI assistants and the reference test of docs/trip-format.md are all made from
-// it: a field is added in one place.
+// for AI assistants, how two versions join (js/trip/merge.js) and the reference test of
+// docs/trip-format.md are all made from it (js/context/schema.js): a field is added in one
+// place.
 //
 // The file says what the trip is, nothing about how it looks. Colours, map zones,
 // labels and icons are the app's job, worked out from the content.
 
+import { checkFields, isObj, isStr, schemaDefs } from "../context/schema.js";
 import { PARTS, partOf, clockOfTime } from "../program/parts.js";
 
 export const FORMAT = "travel-in-my-pocket/2";
@@ -33,9 +35,6 @@ const PAGE_URL = /^(https:\/\/[^\s<>"]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?
 const CURRENCY = /^[A-Z]{3}$/;
 const CURRENCY_HINT = "a currency code like \"JPY\"";
 
-const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
-const isStr = v => typeof v === "string" && v.trim() !== "";
-const isNum = v => typeof v === "number" && Number.isFinite(v);
 
 function realDate(s){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -60,30 +59,23 @@ function realTimezone(s){
 }
 
 /*
- * Every field of the format. A field is
- *   {type, req, doc, ...}
- * type: "text" | "number" | "list" | "fixed" | "yes" | "any" | "<name of another entry>"
- *   yes: true, or left out.
- *   list: `of` is the type of the items, `min` the fewest items; `item`, a text field
- *     every item must match (its `pattern`, `test` and `hint`).
- *   text: `pattern` + `hint`, or `test` + `hint`, or `values` (one of them).
- *   number: `min`, `max`.
- * soft: a value outside `values` is a warning, not an error.
+ * Every field of the format, in the words of js/context/schema.js. Of its own:
  * byApp: written by the app; a file may leave it out.
  * inBrief: false: left out of formatBrief, which an assistant follows to write a new file
  *   (a key it must never write; a link to a stop id the file does not have yet).
- * A type can also be a union: "stay" is a text or an object (see `stayOrText`).
+ * A list says in `join` how two versions of it join; one that did not would be taken whole
+ * from one side (test/context.test.mjs asks every list for it).
  */
 export const FIELDS = {
   trip: {
     format: {type: "fixed", value: FORMAT, req: true, doc: `Always "${FORMAT}".`},
     title: {type: "text", req: true, doc: "The name of the trip."},
-    days: {type: "list", of: "day", min: 1, req: true, doc: "One entry per date, in date order."},
+    days: {type: "list", of: "day", min: 1, req: true, join: {key: "date", keep: true}, doc: "One entry per date, in date order."},
     lang: {type: "text", values: ["en", "it"], soft: true, doc: "Language of the app while this trip is open. Without it, the phone's."},
     timezone: {type: "text", test: realTimezone, hint: "an IANA time zone such as \"Europe/Rome\"", doc: "Time zone of the destination: decides which day is today."},
-    info: {type: "list", of: "section", doc: "Sections of the Info page: numbers, words, transport."},
+    info: {type: "list", of: "section", join: {key: "title", optional: true}, doc: "Sections of the Info page: numbers, words, transport."},
     currency: {type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of every cost without its own."},
-    expenses: {type: "list", of: "expense", min: 1, doc: "Money spent outside the stops: flights, hotels, passes."},
+    expenses: {type: "list", of: "expense", min: 1, join: {key: "id", optional: true}, doc: "Money spent outside the stops: flights, hotels, passes."},
     private: {type: "private", doc: "The traveller's own spending, not shared."},
     googleMapsKey: {type: "text", inBrief: false, doc: "A Google Maps key for everyone who loads the trip (see docs/google-maps.md). Without it, OpenStreetMap."},
     basedOn: {type: "basedOn", byApp: true, inBrief: false, doc: "Written by the app: the published trip this one was copied from (\"Use as a base\")."},
@@ -94,14 +86,14 @@ export const FIELDS = {
     date: {type: "text", req: true, test: realDate, hint: "a real date as \"YYYY-MM-DD\"", doc: "The date."},
     city: {type: "text", doc: "Where the day is spent: a city or an area."},
     title: {type: "text", doc: "What the day is about, in a few words."},
-    stay: {type: "stay", doc: "Where the night is spent: a name, or an object with name, address and note."},
-    notes: {type: "list", of: "text", doc: "Things to remember that day, shown at the top."},
-    stops: {type: "list", of: "stop", min: 1, doc: "The stops, in order. A day has `stops` or `plans`."},
-    plans: {type: "list", of: "plan", min: 2, doc: "Alternative plans for the day, each with its own stops."}
+    stay: {type: "stay", orText: true, doc: "Where the night is spent: a name, or an object with name, address and note."},
+    notes: {type: "list", of: "text", join: {optional: true}, doc: "Things to remember that day, shown at the top."},
+    stops: {type: "list", of: "stop", min: 1, join: {key: "id", keep: true}, doc: "The stops, in order. A day has `stops` or `plans`."},
+    plans: {type: "list", of: "plan", min: 2, join: {key: "id", keep: true}, doc: "Alternative plans for the day, each with its own stops."}
   },
   plan: {
     name: {type: "text", req: true, doc: "The name of the plan, shown on its button."},
-    stops: {type: "list", of: "stop", min: 1, req: true, doc: "The stops of this plan, in order."},
+    stops: {type: "list", of: "stop", min: 1, req: true, join: {key: "id", keep: true}, doc: "The stops of this plan, in order."},
     chosen: {type: "yes", hint: "true", doc: "On the plan the day goes with. None: the first."},
     id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."}
   },
@@ -117,7 +109,7 @@ export const FIELDS = {
     booking: {type: "text", values: BOOKING, soft: true, doc: "\"required\": no entry without it (the app warns); \"advised\": better booked; \"booked\": done."},
     cost: {type: "number", min: 0, max: 1e12, doc: "What the traveller pays. 0: free."},
     currency: {type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
-    closed: {type: "list", of: "text", min: 1, item: {type: "text", pattern: /^(sun|mon|tue|wed|thu|fri|sat|\d{4}-\d{2}-\d{2})$/, test: closedDay, hint: "\"mon\" to \"sun\", or a date as \"YYYY-MM-DD\""}, doc: "Days of the week and dates the place is closed: the app warns on them."},
+    closed: {type: "list", of: "text", min: 1, join: {optional: true}, item: {type: "text", pattern: /^(sun|mon|tue|wed|thu|fri|sat|\d{4}-\d{2}-\d{2})$/, test: closedDay, hint: "\"mon\" to \"sun\", or a date as \"YYYY-MM-DD\""}, doc: "Days of the week and dates the place is closed: the app warns on them."},
     address: {type: "text", doc: "As you would search it in Google Maps: a street address, or name and town."},
     lat: {type: "number", min: -90, max: 90, doc: "Latitude, with `lng`: the pin on the map."},
     lng: {type: "number", min: -180, max: 180, doc: "Longitude, with `lat`."},
@@ -151,7 +143,7 @@ export const FIELDS = {
   },
   section: {
     title: {type: "text", req: true, doc: "The title of the section."},
-    items: {type: "list", of: "item", min: 1, req: true, doc: "Its lines."}
+    items: {type: "list", of: "item", min: 1, req: true, join: {key: "label"}, doc: "Its lines."}
   },
   item: {
     label: {type: "text", req: true, doc: "What the line is about."},
@@ -167,54 +159,9 @@ export const FIELDS = {
  * @returns {{ok: boolean, errors: string[], warnings: string[]}}
  */
 export function validateTrip(trip){
-  const errors = [], warnings = [];
-  const err = (path, msg) => errors.push(`${path}: ${msg}`);
-  const warn = (path, msg) => warnings.push(`${path}: ${msg}`);
-
-  function value(v, f, path){
-    switch(f.type){
-      case "fixed": if(v !== f.value) err(path, `must be "${f.value}"`); return;
-      case "yes": if(v !== true) err(path, "must be true, or left out"); return;
-      case "any": return;
-      case "number":
-        if(!isNum(v) || v < f.min || v > f.max) err(path, `must be a number between ${f.min} and ${f.max}`);
-        return;
-      case "text":
-        if(!isStr(v)){ err(path, "must be a non-empty text"); return; }
-        if(f.values && !f.values.includes(v)){
-          const msg = `should be one of ${f.values.map(x => `"${x}"`).join(", ")}`;
-          if(f.soft) warn(path, msg + "; shown as a plain one"); else err(path, msg);
-        }
-        if((f.pattern && !f.pattern.test(v)) || (f.test && !f.test(v))) err(path, `must be ${f.hint}`);
-        else if(f.advise && !f.advise(v)) warn(path, `should be ${f.hint}; shown as written`);
-        return;
-      case "list":
-        if(!Array.isArray(v)){ err(path, "must be a list"); return; }
-        if(f.min && v.length < f.min) err(path, f.min === 1 ? "must not be empty" : `needs at least ${f.min} entries`);
-        v.forEach((x, i) => value(x, f.item || {type: f.of}, `${path}[${i}]`));
-        return;
-      case "stay":
-        if(typeof v === "string") value(v, {type: "text"}, path); else object(v, "stay", path);
-        return;
-      default:
-        object(v, f.type, path);
-    }
-  }
-
-  function object(o, kind, path){
-    if(!isObj(o)){ err(path, "must be an object"); return; }
-    const fields = FIELDS[kind];
-    for(const [k, f] of Object.entries(fields)){
-      if(o[k] === undefined){ if(f.req) err(path ? `${path}.${k}` : k, "is required"); continue; }
-      value(o[k], f, path ? `${path}.${k}` : k);
-    }
-    for(const k of Object.keys(o)) if(!fields[k]) warn(path ? `${path}.${k}` : k, "unknown field, ignored");
-    RULES[kind] && RULES[kind](o, path, err, warn);
-  }
-
-  if(!isObj(trip)) return {ok: false, errors: ["The file must contain one JSON object, starting with {"], warnings};
-  if(trip.format === FORMAT_1) return {ok: false, errors: [`format: "${FORMAT_1}" is the old format: load it in the app, which converts it`], warnings};
-  object(trip, "trip", "");
+  if(!isObj(trip)) return {ok: false, errors: ["The file must contain one JSON object, starting with {"], warnings: []};
+  if(trip.format === FORMAT_1) return {ok: false, errors: [`format: "${FORMAT_1}" is the old format: load it in the app, which converts it`], warnings: []};
+  const {errors, warnings} = checkFields(FIELDS, "trip", trip, RULES);
   return {ok: errors.length === 0, errors, warnings};
 }
 
@@ -276,27 +223,10 @@ function unique(list, path, err){
 
 /** The format as a JSON Schema (draft 2020-12), made from FIELDS. */
 export function tripSchema(){
-  const prop = f => {
-    const doc = {description: f.doc};
-    switch(f.type){
-      case "fixed": return {...doc, const: f.value};
-      case "yes": return {...doc, const: true};
-      case "any": return doc;
-      case "number": return {...doc, type: "number", minimum: f.min, maximum: f.max};
-      case "text": return {...doc, type: "string", minLength: 1, ...(f.values && !f.soft ? {enum: f.values} : {}), ...(f.values && f.soft ? {examples: f.values} : {}), ...(f.pattern ? {pattern: f.pattern.source} : {}), ...(f.examples ? {examples: f.examples} : {})};
-      case "list": return {...doc, type: "array", ...(f.min ? {minItems: f.min} : {}), items: f.of === "text" ? {type: "string", minLength: 1, ...(f.item && f.item.pattern ? {pattern: f.item.pattern.source} : {})} : {$ref: `#/$defs/${f.of}`}};
-      case "stay": return {...doc, anyOf: [{type: "string", minLength: 1}, {$ref: "#/$defs/stay"}]};
-      default: return {...doc, $ref: `#/$defs/${f.type}`};
-    }
-  };
-  const def = kind => {
-    const fields = Object.entries(FIELDS[kind]);
-    return {type: "object", properties: Object.fromEntries(fields.map(([k, f]) => [k, prop(f)])), required: fields.filter(([, f]) => f.req).map(([k]) => k)};
-  };
-  const defs = Object.fromEntries(Object.keys(FIELDS).filter(k => k !== "trip").map(k => [k, def(k)]));
+  const {trip, ...defs} = schemaDefs(FIELDS);
   defs.day.oneOf = [{required: ["stops"]}, {required: ["plans"]}];
   defs.stop.dependentRequired = {lat: ["lng"], lng: ["lat"]};
-  return {$schema: "https://json-schema.org/draft/2020-12/schema", title: "Tascavia trip file", ...def("trip"), $defs: defs};
+  return {$schema: "https://json-schema.org/draft/2020-12/schema", title: "Tascavia trip file", ...trip, $defs: defs};
 }
 
 /* ---------- the format in a few lines, for any AI assistant ---------- */
@@ -330,7 +260,7 @@ export function formatBrief(o = {}){
   const kind = (k, name) => {
     const f = FIELDS[k][name];
     if(f.type === "fixed") return `  ${name} (required): ${JSON.stringify(f.value)}`;
-    const what = f.type === "list" ? `list of ${f.item ? f.item.hint : f.of}` : f.type === "stay" ? "text or stay"
+    const what = f.type === "list" ? `list of ${f.item ? f.item.hint : f.of}` : f.orText ? `text or ${f.type}`
       : f.type === "number" ? (f.max >= 1e9 ? `number, ${f.min} or more` : `number from ${f.min} to ${f.max}`) : f.values ? f.values.join("|") : f.hint || f.type;
     return `  ${name}${f.req ? " (required)" : ""}: ${what}. ${f.doc}`;
   };

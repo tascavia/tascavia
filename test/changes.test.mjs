@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { applyChanges, outline, changesBrief, isChanges, CHANGES } from "../js/trip/changes.js";
+import { ensureIds } from "../js/trip/edit.js";
 import { validateTrip } from "../js/trip/trip.js";
 import { isStopId, oldStopId } from "../js/trip/ids.js";
 import { demoFile as demo, demo as loaded, ID } from "./demo.mjs";
@@ -186,4 +187,15 @@ test("for a chat linked through the service, the briefs say which tool takes the
     assert.doesNotMatch(brief, /paste|code block/i);
   }
   assert.match(changesBrief().split("\n")[0], /paste into Tascavia/);
+});
+
+test("a day added with a stop copied from another: the original keeps its id, wherever the day goes", () => {
+  const trip = ensureIds(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip;
+  const from = trip.days[1], stop = from.stops[0];
+  for(const date of ["2027-05-10", "2027-05-25"]){
+    const r = applyChanges(trip, {format: CHANGES, changes: [{addDay: {date, stops: [{...stop}]}}]});
+    const first = d => r.trip.days.find(x => x.date === d).stops[0].id;
+    assert.equal(first(from.date), stop.id, "its ticks and its private expenses are found by it");
+    assert.notEqual(first(date), stop.id);
+  }
 });
