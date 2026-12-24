@@ -432,8 +432,12 @@ button.crow{cursor:pointer}
 .hit .flag[aria-pressed="true"]::before{border-color:var(--ink);background:var(--ink)}
 .hit .flag svg{grid-area:1 / 1;width:14px;height:14px;position:relative}
 .hbody{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3);align-items:center;min-width:0;padding:var(--sp-3) var(--sp-3) var(--sp-3) 0;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.hit.none{border-style:dashed}
+.hit > .btn{flex:none;align-self:center;white-space:nowrap;margin-right:var(--sp-3)}
+div.hbody{cursor:default}
 .hbody b{font-weight:600;overflow-wrap:anywhere}
 .hbody small{grid-column:1;color:var(--muted);font-size:var(--fs-s);overflow-wrap:anywhere}
+.hbody .state{color:var(--ink)}
 .hbody .km{grid-row:1 / span 2;grid-column:2;color:var(--muted);font-size:var(--fs-s)}
 /* Welcome (WL1–WL5): the name small; the headline on one line (fitted once drawn); one main
    action; the account as two buttons; the rest in a quiet row; the Home Screen's steps */

@@ -7,15 +7,15 @@ import { t, getLang } from "../context/i18n.js";
 import { esc, dateParts, weekdayName } from "../context/util.js";
 import { parseMapsInput } from "../trip/places/gmaps.js";
 import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/geocode.js";
-import { newMap, miniMap } from "./livemap.js";
+import { newMap } from "./livemap.js";
+import { placeResults } from "./place-results.js";
 import { icon } from "./icons.js";
 import { TRAVEL, TYPES } from "../trip/trip.js";
 import { dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes } from "../program/parts.js";
 import { ask } from "../ui/ask.js";
-import { CHECK, EDIT } from "./icons.js";
+import { EDIT } from "./icons.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";
-import { km, middleOf } from "./positions.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
 // "14:05" in the trip's time zone, for a stop added now.
@@ -144,7 +144,7 @@ export function openStopEditor(o){
         <textarea id="stop-title" rows="1" required autocomplete="off" spellcheck="false" placeholder="${esc(t("fWhatPh"))}">${esc(s0.title || "")}</textarea>
         <button type="button" class="btn small" data-search>${esc(t("search"))}</button>
       </div>
-      <p class="foot" data-src-note hidden></p>
+      <p class="foot" data-src-note role="status" hidden></p>
       <button type="button" class="local" data-local-show${local0 ? "" : " hidden"}>${esc(t("fLocalLine", {s: local0}))}</button>
       <button type="button" class="tbtn quiet" data-local-add${local0 ? " hidden" : ""}>+ ${esc(t("fLocalAdd"))}</button>
       <div class="field" data-local-field hidden>
@@ -267,7 +267,11 @@ export function openStopEditor(o){
       node.className = "pinwrap";
       node.innerHTML = `<span class="pin pickpin">+</span>`;
       const marker = new ml.Marker({element: node, draggable: true}).setLngLat(start).addTo(map);
-      const put = ll => { st.lat = Math.round(ll.lat * 1e5) / 1e5; st.lng = Math.round(ll.lng * 1e5) / 1e5; st.source = "map"; showPos(); };
+      const put = ll => {
+        st.lat = Math.round(ll.lat * 1e5) / 1e5; st.lng = Math.round(ll.lng * 1e5) / 1e5; st.source = "map"; showPos();
+        const p = results.taken();   // the place taken had no position: this is it
+        if(p && p.state === "none") results.update(p, {lat: st.lat, lng: st.lng, source: "map", state: undefined}, false);
+      };
       marker.on("dragend", () => put(marker.getLngLat()));
       map.on("click", e => { marker.setLngLat(e.lngLat); put(e.lngLat); });
       pick = {map, marker};
@@ -288,42 +292,55 @@ export function openStopEditor(o){
     if(pick && st.lat !== undefined){ pick.marker.setLngLat([st.lng, st.lat]); pick.map.jumpTo({center: [st.lng, st.lat], zoom: Math.max(pick.map.getZoom(), 16)}); }
   }
 
-  // What the traveller pasted or typed in the first field.
-  let lastRead = null;
-  async function readSource(text){
-    if(text === lastRead) return;   // the same text, read again on blur: nothing new
-    lastRead = text;
+  // What the traveller pasted or shared in the first field: a link, coordinates, a place's
+  // name and address. The text stays as it is; the place it leads to is offered under it,
+  // and fills the form when it is taken (ST1). The same text pasted or searched again is
+  // read again; not when the field only loses the focus (`again` false). A place shared to
+  // the app was chosen already: it comes taken (`chosen`).
+  let read = {text: null, busy: false};
+  async function readSource(text, {again = true, chosen = false} = {}){
+    if(text === read.text && (read.busy || !again)) return;
+    const mine = read = {text, busy: true}, old = () => mine !== read || !dlg.open;
     fitSource();
+    note(t("posSearching"));
     const r = parseMapsInput(text);
-    if(r.link) st.link = r.link;
     // A short link says nothing by itself: the link resolver, when there is one, reads
     // it and answers with name, address, position and kind of place.
     if(r.short){
-      st.searching = true; showPos();
       const found = await resolveLink(r.link);
-      st.searching = false;
-      if(text !== lastRead) return;   // something else was pasted meanwhile
+      if(old()) return;
       if(found){
         // Its address has the town, which a shared line ("Via Roma, 3") lacks; a name
         // the traveller shared stays.
-        for(const k of ["address", "lat", "lng"]) if(found[k] !== undefined) r[k] = found[k];
+        for(const k of ["address", "lat", "lng", "type"]) if(found[k] !== undefined) r[k] = found[k];
         if(found.title && !r.title) r.title = found.title;
-        if(found.type && !st.type) setChoice("type", found.type);
       }
     }
-    // The field held the link (or the text shared): it becomes the name, if one came.
-    $("#stop-title").value = r.title || "";
-    fitSource();
-    st.address = r.address || "";
-    if(r.lat !== undefined){ st.lat = r.lat; st.lng = r.lng; st.source = "link"; movePick(); }
-    note(r.short && !r.title ? t("shortLinkNote") : "");
-    refresh();
-    showPos();
-    // A position is searched only for something that looks like an address, once.
-    if(st.lat === undefined && (st.address || (r.title && r.address))) findPosition();
+    note("");
+    if(!r.title && !r.address && r.lat === undefined){
+      // Nothing to offer: the link stays on the stop, its name to write.
+      st.link = r.link;
+      offer([]);
+      note(t(navigator.onLine === false ? "posOffline" : "shortLinkNote"));
+      mine.busy = false;
+      return;
+    }
+    const place = {name: r.title, address: r.address, lat: r.lat, lng: r.lng, type: r.type, link: r.link, source: "link", pasted: true};
+    // A position is searched only for something that looks like an address.
+    const search = r.lat === undefined && !!r.address && navigator.onLine !== false;
+    if(r.lat === undefined) place.state = search ? "searching" : "none";
+    offer([place]);
+    if(chosen) results.take(0);
+    if(search){
+      const hit = await findStop({title: r.title, address: r.address}, days[+$("#stop-day").value].city, {googleKey: o.googleKey, lang, near: area()});
+      if(old()) return;
+      results.update(place, hit ? {lat: hit.lat, lng: hit.lng, source: hit.source, type: place.type || hit.type || undefined, state: undefined} : {state: "none"});
+    }
+    mine.busy = false;
   }
 
   async function findPosition(){
+    takeLinked();
     const day = days[+$("#stop-day").value];
     const title = $("#stop-title").value.trim();
     if(!title && !st.address) return;
@@ -346,70 +363,53 @@ export function openStopEditor(o){
   const placed = () => stopsOf(days[+$("#stop-day").value]).filter(x => x.lat !== undefined);
   // Where the stop is now (changing it), to say what moving it means (ST5).
   const fromRef = editing ? {date: o.trip.days[o.dayIndex].date, plan: o.planId || null, id: o.stop.id} : null;
-  const fmtKm = d => new Intl.NumberFormat(lang, {maximumFractionDigits: d < 10 ? 1 : 0}).format(d);
   // The place's address, without its name in front.
   const shortLabel = h => { const l = h.label || ""; return h.name && l.startsWith(h.name + ", ") ? l.slice(h.name.length + 2) : l; };
 
-  // What was typed, searched (ST1): up to three places around the day; a tap on one shows
-  // it on a small map, its box takes it (name, position, address, kind): the map closes and
-  // only it stays. Its box again: the others back.
-  let hits = [], hitMap = null, hitTurn = 0, shown = 0, chosen = -1, asked = "";
+  // The places offered under the field (ST1, js/screens/place-results.js): up to three for a
+  // name searched, one for a link. The one taken fills the form; put back, what the form
+  // had before comes back too.
+  let before = null, putBack = false;
+  const titleNow = () => $("#stop-title").value.trim();
+  const fillFrom = x => { for(const k of ["lat", "lng", "source", "address", "link"]) st[k] = x[k]; };
+  const results = placeResults({
+    list: $("[data-hits]"), map: $("[data-hit-map]"), around: placed, live: () => dlg.open,
+    onTake(p){
+      if(!before) before = {title: $("#stop-title").value, type: st.type, lat: st.lat, lng: st.lng, source: st.source, address: st.address, link: st.link};
+      // The name takes the place of what was searched or pasted, never of one written since.
+      if(!p.pasted || isSource(titleNow())) $("#stop-title").value = p.name || "";
+      // A place without a position keeps the one put on the map by hand.
+      const at = p.lat !== undefined ? p : st.source === "map" ? st : {source: ""};
+      fillFrom({lat: at.lat, lng: at.lng, source: at.source, address: p.address || "", link: p.link || before.link});
+      if(p.type && !(p.pasted && st.type)) setChoice("type", p.type);
+      note("");
+      showPos(); movePick(); fitSource(); refresh();
+    },
+    onBack(){
+      putBack = true;
+      if(before){ $("#stop-title").value = before.title; fillFrom(before); setChoice("type", before.type); before = null; }
+      showPos(); fitSource(); refresh();
+    },
+    onPick: () => openPicker()
+  });
+  const offer = (places, text) => { before = null; putBack = false; results.set(places, text); };
+  // The one place of a link pasted, taken if it is not yet; not when put back on purpose,
+  // unless the field still holds the link.
+  function takeLinked(){
+    const p = results.only();
+    if(p && p.pasted && !results.taken() && (!putBack || isSource(titleNow()))) results.take(0);
+  }
   async function search(){
-    const text = $("#stop-title").value.trim();
+    const text = titleNow();
     if(!text) return;
     if(isSource(text)){ readSource(text); return; }
     if(navigator.onLine === false){ note(t("posOffline")); return; }
     note(t("posSearching"));
-    asked = text;
-    hits = await searchPlaces(text, {googleKey: o.googleKey, lang, near: area()});
+    const hits = await searchPlaces(text, {googleKey: o.googleKey, lang, near: area()});
+    if(!dlg.open) return;
     note(hits.length ? "" : t("whatNotFound"));
-    shown = 0; chosen = -1;
-    drawHits();
-    if(hits.length) showHit(0);
+    offer(hits.map(h => ({...h, address: shortLabel(h)})), text);
   }
-  function drawHits(){
-    const mid = middleOf(placed()), box = $("[data-hits]");
-    box.hidden = !hits.length;
-    box.innerHTML = (chosen >= 0 ? [chosen] : hits.map((_, i) => i)).map(i => {
-      const h = hits[i], on = i === chosen;
-      return `<div class="hit${i === shown && !on ? " shown" : ""}">` +
-        `<button type="button" class="flag" data-hit="${i}" aria-pressed="${on}" aria-label="${esc(t(on ? "hitChosen" : "hitChoose", {s: h.name || asked}))}">${on ? CHECK : ""}</button>` +
-        `<button type="button" class="hbody" data-hit-show="${i}"><b>${esc(h.name || asked)}</b>` +
-        `<small>${esc([shortLabel(h), h.type ? t("type_" + h.type) : ""].filter(Boolean).join(" · "))}</small>` +
-        (mid ? `<span class="km">${esc(t("kmAway", {d: fmtKm(km(mid, h))}))}</span>` : "") + `</button></div>`;
-    }).join("");
-  }
-  // A place on the small map, with the day's stops around it.
-  async function showHit(i){
-    const h = hits[i], turn = ++hitTurn, box = $("[data-hit-map]");
-    shown = i;
-    dlg.querySelectorAll(".hit").forEach(r => r.classList.toggle("shown", r.querySelector(`[data-hit-show="${i}"]`) !== null && chosen < 0));
-    box.hidden = false;
-    if(hitMap){ hitMap.remove(); hitMap = null; }
-    box.innerHTML = `<div class="msg">${esc(t("mapLoading"))}</div>`;
-    try{
-      const map = await miniMap(box, h, placed());
-      if(turn !== hitTurn || !dlg.open || chosen >= 0) map.remove(); else hitMap = map;
-    }catch(err){ if(turn === hitTurn) box.innerHTML = `<div class="msg">${esc(t("mapFailed"))}</div>`; }
-  }
-  function hideHitMap(){
-    hitTurn++;
-    if(hitMap){ hitMap.remove(); hitMap = null; }
-    $("[data-hit-map]").hidden = true;
-  }
-  // Its box: taken (or, taken already, the others back).
-  function take(i){
-    if(chosen === i){ chosen = -1; drawHits(); showHit(i); return; }
-    const h = hits[i];
-    chosen = i;
-    if(h.name) $("#stop-title").value = h.name;
-    st.lat = h.lat; st.lng = h.lng; st.source = h.source; st.address = shortLabel(h);
-    if(h.type) setChoice("type", h.type);
-    hideHitMap();
-    drawHits();
-    showPos(); movePick(); fitSource(); refresh();
-  }
-
 
   // What follows the day, the time and the fields: the chips, the new day's line, what
   // to know before it goes there (ST5), the rows' values (ST3), what the button says (ST4).
@@ -463,10 +463,6 @@ export function openStopEditor(o){
       return;
     }
     if(e.target.closest("[data-search]")){ search(); return; }
-    const hit = e.target.closest("[data-hit]");
-    if(hit){ take(+hit.dataset.hit); return; }
-    const look = e.target.closest("[data-hit-show]");
-    if(look){ if(chosen < 0) showHit(+look.dataset.hitShow); return; }
     const head = e.target.closest(".dhead[aria-controls]");
     if(head) return;   // opened or closed by the sheet
     const day = e.target.closest("[data-closed]");
@@ -499,13 +495,13 @@ export function openStopEditor(o){
   // once; a name is searched only when asked (Search, or Enter).
   const isSource = text => { const r = parseMapsInput(text); return !!(r.link || r.lat !== undefined); };
   $("#stop-title").addEventListener("paste", e => setTimeout(() => { if(isSource(e.target.value)) readSource(e.target.value); }, 0));
-  $("#stop-title").addEventListener("change", e => { if(isSource(e.target.value)) readSource(e.target.value); });
+  $("#stop-title").addEventListener("change", e => { if(isSource(e.target.value)) readSource(e.target.value, {again: false}); });
   $("#stop-title").addEventListener("input", () => { fitSource(); refresh(); });
   $("#stop-title").addEventListener("keydown", e => {
     if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); search(); }
   });
   dlg.addEventListener("input", e => { if(e.target.closest(".dbody")) refresh(); });
-  dlg.addEventListener("close", () => { closePicker(); hideHitMap(); }, {once: true});
+  dlg.addEventListener("close", () => { closePicker(); results.close(); }, {once: true});
   dlg.addEventListener("change", e => { if(e.target.matches("#stop-hh, #stop-mm, #stop-time-words, #stop-plan")) refresh(); });
   $("#stop-day").addEventListener("change", () => { fillPlans(); refresh(); });
   const dateNow = () => days[+$("#stop-day").value].date;
@@ -515,8 +511,10 @@ export function openStopEditor(o){
 
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const title = $("#stop-title").value.trim();
-    if(!title){
+    // A link leads to one place: saved without touching its box, it is that place.
+    takeLinked();
+    const title = titleNow();
+    if(!title || isSource(title)){
       const box = $("[data-error]");
       box.textContent = t("titleRequired");
       box.hidden = false;
@@ -570,7 +568,7 @@ export function openStopEditor(o){
   refresh();
   fitSource();
   // Something shared or pasted: read if it is a place, else searched as a name.
-  if(o.prefill){ $("#stop-title").value = o.prefill; if(isSource(o.prefill)) readSource(o.prefill); else search(); }
+  if(o.prefill){ $("#stop-title").value = o.prefill; if(isSource(o.prefill)) readSource(o.prefill, {chosen: true}); else search(); }
   else if(!editing) focusFirst($("#stop-title"));
 }
 

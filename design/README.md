@@ -416,12 +416,16 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 
-- **ST1** What, found: one field for a name, an address or a link. A link or coordinates
-  pasted are read at once; a name is searched with Search or Enter, never while typing
-  (OpenStreetMap's rules), around the day first: up to three places, with their kind and
-  how far; a tap on one shows it on a small map; its box (SH5) takes it (name, address,
-  position, kind): the map closes and only it stays; its box again brings the others
-  back. The name on the sign is small and optional, under the field.
+- **ST1** What, found: one field for a name, an address or a link. A name is searched with
+  Search or Enter, never while typing (OpenStreetMap's rules), around the day first: up to
+  three places, with their kind and how far; a tap on one shows it on a small map; its box
+  (SH5) takes it (name, address, position, kind): the map closes and only it stays; its box
+  again brings the others back, and the form as it was. A link or coordinates pasted are
+  read at once, and the text stays in the field: the place it leads to is offered the same
+  way, one row, which says when its position is being looked for, is only the area, or was
+  not found (then "On the map" puts it there by hand). It is taken by its box, or by saving;
+  a place shared to the app, or brought by "Paste", comes taken already.
+  Search always searches again. The name on the sign is small and optional, under the field.
 - **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
   minutes, two lists (Android's own clock dialog puts its Set button off narrow screens,
   and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
