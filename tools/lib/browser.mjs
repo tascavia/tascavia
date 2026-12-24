@@ -58,7 +58,9 @@ function findChrome(){
 }
 
 async function launch(profile){
-  const flags = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
+  // No extensions: one installed for the whole computer may open a tab of its own in a new
+  // profile; the page then loses the focus, and with it passkeys and a dialog's "close".
+  const flags = ["--headless=new", "--disable-extensions", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
     ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(" ") : []), "about:blank"];
   const chrome = spawn(findChrome(), flags, {stdio: ["ignore", "ignore", "pipe"]});
   const wsUrl = await new Promise((resolve, reject) => {
@@ -149,13 +151,9 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
     await theme("light");
     await page("Page.enable");
     await page("Log.enable");
-    // In front, as a page someone touches: a new tab may open hidden (Chrome 159), and a
-    // hidden page stops getting some events (a dialog's "close"): a step then waits for ever.
-    await page("Page.bringToFront");
     await page("Page.navigate", {url: base});
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
 
-    await until("the page in front", `document.visibilityState === "visible"`);
     await work({run, until, theme, reload, capture, base, blocked, page, on});
     close();
   }finally{
