@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- A Google Maps link pasted stays in the field: the place it leads to is offered under it,
+  as the places of a search are, and is taken with its box or by saving. The row says when
+  its position is being looked for or was not found; then "On the map" puts it by hand.
+- Search with the same link again searches again (it did nothing).
+- The box of a place taken, tapped again, brings back what the form had before.
+
 ## 5.6.1
 
 - A day added by an assistant with a stop copied from another day: the original stop keeps

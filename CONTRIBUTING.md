@@ -73,6 +73,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/private.js` | Private expenses: in the file and on the phone, never in a version or a merge. No DOM. |
 | `js/trip/publish.js` | What of a trip may be published, and what was found in it for the traveller to review: one function, `publishable`, for every way a trip leaves for a page. No DOM. |
 | `js/screens/livemap.js` | The interactive map: Google Maps, or MapLibre with OpenStreetMap from OpenFreeMap. |
+| `js/screens/place-results.js` | Places offered to be taken: what a search found, or where a link leads; and the small map of a place. |
 | `js/screens/google.js` | Loads Google's script once per page, shared by the map and the address search. |
 | `js/screens/editor.js` | The form to add or change a stop. |
 | `js/ui/ask.js` | A question with buttons in a dialog: confirmations and choices. Use it instead of `confirm()`. |

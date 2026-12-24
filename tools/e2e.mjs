@@ -801,6 +801,8 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
+    assert.deepEqual(await run(`return [document.getElementById("stop-title").value.slice(0, 27), document.querySelector(".hit b").textContent];`), ["https://www.google.com/maps", "Pastelaria Exemplo"], "the link stays, its place under it (ST1)");
+    await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
     // The time from two lists, hour and minutes: Android's own clock dialog puts its Set
@@ -922,8 +924,12 @@ await withApp(async ({run, until, reload, blocked}) => {
     await until("the form", `document.querySelector("dialog.sheet[open]")`);
     assert.equal(await run(`return getComputedStyle(document.documentElement).overflow;`), "hidden", "the page under the form does not scroll");
     await fill("#stop-title", "Rua Augusta, 24https://maps.app.goo.gl/AbCdEfGh123456789?g_st=ac");
+    // The place offered under the field, which keeps what was pasted; its box takes it (ST1).
+    await until("the place, on the small map", `document.querySelector(".hit [data-hit-show]") && !document.querySelector("[data-hit-map]").hidden`);
+    assert.deepEqual(await run(`return [document.getElementById("stop-title").value.slice(0, 20), document.querySelector(".hit b").textContent];`), ["Rua Augusta, 24https", "Rua Augusta, 24"]);
+    await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Rua Augusta, 24");
-    await until("the position", `/38\.71000, -9\.13660 · OpenStreetMap/.test(document.querySelector("[data-pos]").textContent)`);
+    assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71000, -9\.13660 · OpenStreetMap/);
     assert.equal(await run(`return document.querySelector('[data-type][aria-checked="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
     const url = new URL(await run(`return window.__geo[0];`));
     assert.equal(url.searchParams.get("q"), "Rua Augusta, 24");
@@ -938,6 +944,43 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.notEqual(await run(`return document.querySelector("[data-pos]").textContent;`), "38.71000, -9.13660 · placed on the map");
     await run(`document.querySelector("dialog.sheet [data-close]").click();`);
     assert.equal(await run(`return getComputedStyle(document.documentElement).overflow;`), "visible");
+    await reload();
+  });
+
+  await step("a link pasted stays in the field, its place offered under it; without a position, taken all the same or put on the map; Search searches again (ST1)", async () => {
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-add-stop]")`);
+    await run(`window.__geo3 = 0; window.__say = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo3++, Promise.resolve(new Response(JSON.stringify(window.__say)))) : real(u, o);`);
+    const link = "https://www.google.com/maps/place/Loja+Exemplo,+Rua+Exemplo+5,+1100-005+Lisboa,+Portugal/data=!4m2!3m1!1s0x0:0x0";
+    const box = () => run(`const h = document.querySelector("dialog.sheet[open] .hit"); return h && [h.querySelector("b").textContent, h.querySelector(".state") ? h.querySelector(".state").textContent : "", h.querySelector("[data-hit]").getAttribute("aria-pressed"), !!h.querySelector("[data-hit-pick]")];`);
+    const field = () => run(`return document.getElementById("stop-title").value;`);
+    await run(`document.querySelector("[data-add-stop]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] [data-search]")`);
+    await fill("#stop-title", link);
+    assert.deepEqual(await box(), ["Loja Exemplo", "Looking for the position…", "false", false]);
+    await until("not found", `document.querySelector("dialog.sheet[open] .hit.none")`, 15000);
+    assert.deepEqual(await box(), ["Loja Exemplo", "Position not found", "false", true]);
+    assert.equal(await field(), link, "the link is still there");
+    // Searched again: found this time, on the small map; taken, then put back.
+    const asked = await run(`window.__say = [{lat: "38.7105", lon: "-9.1366", category: "shop", type: "gift"}]; return window.__geo3;`);
+    await run(`document.querySelector("[data-search]").click();`);
+    await until("found", `document.querySelector("dialog.sheet[open] .hit [data-hit-show]")`, 15000);
+    assert.ok(await run(`return window.__geo3;`) > asked, "Search asked again");
+    assert.deepEqual(await box(), ["Loja Exemplo", "", "false", false]);
+    await run(`document.querySelector("[data-hit]").click();`);
+    assert.deepEqual([await field(), await run(`return document.querySelector("[data-pos]").textContent.startsWith("38.71050");`)], ["Loja Exemplo", true]);
+    await run(`document.querySelector("[data-hit]").click();`);
+    assert.deepEqual([await field(), await run(`return document.querySelector("[data-pos]").textContent.startsWith("38.71050");`)], [link, false], "the form as it was");
+    // Not found again: put on the map by hand from its row.
+    await run(`window.__say = []; document.querySelector("[data-search]").click();`);
+    await until("not found", `document.querySelector("dialog.sheet[open] .hit.none")`, 15000);
+    await run(`document.querySelector("[data-hit-pick]").click();`);
+    await until("the map to put it on", `document.querySelector(".live.pick.maplibregl-map") && document.querySelector(".live.pick .pickpin")`);
+    await run(`const m = document.querySelector(".live.pick .maplibregl-canvas"), r = m.getBoundingClientRect(), at = {bubbles: true, clientX: r.left + r.width / 2 + 40, clientY: r.top + r.height / 2 + 30, button: 0};
+      for(const type of ["mousedown", "mouseup", "click"]) m.dispatchEvent(new MouseEvent(type, at));`);
+    await until("a position put by hand", `/placed on the map/.test(document.querySelector("[data-pos]").textContent)`);
+    assert.deepEqual(await box(), ["Loja Exemplo", "", "true", false]);
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
     await reload();
   });
 
@@ -1435,6 +1478,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await submit();
     await until("day 5", `location.hash === "#day-5"`);
     assert.deepEqual(await stopTitles(), ["Pastelaria Exemplo"]);
+    assert.equal(await run(`const m = await import(new URL("js/screens/shell.js", location.href)); return m.trip().days[4].stops[0].link;`), PLACE, "saved without touching its box: its name and its link");
     assert.equal(await count(".dchip:not(.info)"), 5);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Day 5 added · version/);
     // Delete it: asked first, then gone with its stop.
