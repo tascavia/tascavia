@@ -1,0 +1,758 @@
+{
+ "jp-gsi": {
+  "https://zipcloud.ibsnet.co.jp/api/search?zipcode=1600023": {
+   "message": null,
+   "results": [
+    {
+     "address1": "東京都",
+     "address2": "新宿区",
+     "address3": "西新宿",
+     "kana1": "ﾄｳｷｮｳﾄ",
+     "kana2": "ｼﾝｼﾞｭｸｸ",
+     "kana3": "ﾆｼｼﾝｼﾞｭｸ",
+     "prefcode": "13",
+     "zipcode": "1600023"
+    }
+   ],
+   "status": 200
+  },
+  "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E8%A5%BF%E6%96%B0%E5%AE%BF2%E4%B8%81%E7%9B%AE8-1": [
+   {
+    "geometry": {
+     "coordinates": [
+      139.691772,
+      35.689629
+     ],
+     "type": "Point"
+    },
+    "type": "Feature",
+    "properties": {
+     "addressCode": "",
+     "title": "東京都新宿区西新宿二丁目８番"
+    }
+   }
+  ]
+ },
+ "fr-ban": {
+  "https://data.geopf.fr/geocodage/search?limit=3&q=109%20Rue%20Oberkampf%2C%2075011%20Paris": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       2.377822,
+       48.865834
+      ]
+     },
+     "properties": {
+      "label": "109 Rue Oberkampf 75011 Paris",
+      "score": 0.9809390909090907,
+      "housenumber": "109",
+      "id": "75111_6858_00109",
+      "banId": "9c6d65d9-de10-438c-8153-8b16a6f846f0",
+      "name": "109 Rue Oberkampf",
+      "postcode": "75011",
+      "citycode": "75111",
+      "x": 654357.03,
+      "y": 6863046.89,
+      "city": "Paris",
+      "district": "Paris 11e Arrondissement",
+      "context": "75, Paris, Île-de-France",
+      "type": "housenumber",
+      "importance": 0.79033,
+      "depcode": "75",
+      "street": "Rue Oberkampf",
+      "_type": "address"
+     }
+    }
+   ],
+   "query": "109 Rue Oberkampf, 75011 Paris"
+  }
+ },
+ "be-best": {
+  "https://best.pr.fedservices.be/api/opendata/best/v1/belgianAddress/v2/addresses?postCode=4000&streetName=Rue+Saint-Gilles&houseNumber=10": {
+   "self": "/api/opendata/best/v1/belgianAddress/v2/addresses?postCode=4000&streetName=Rue%20Saint-Gilles&houseNumber=10&page=1",
+   "items": [
+    {
+     "id": "geodata.wallonie.be/id/Address/1870924/2",
+     "bestidentifier": {
+      "nameSpace": "geodata.wallonie.be/id/Address",
+      "objectIdentifier": "1870924",
+      "versionIdentifier": "2"
+     },
+     "hasStreetName": {
+      "id": "geodata.wallonie.be/id/Streetname/7731307/1",
+      "href": "/api/opendata/best/v1/belgianAddress/v2/streets/geodata.wallonie.be%2Fid%2FStreetname%2F7731307%2F1",
+      "name": {
+       "fr": "Rue Saint-Gilles"
+      },
+      "streetNameType": "streetname"
+     },
+     "hasMunicipality": {
+      "id": "geodata.wallonie.be/id/Municipality/62063/7",
+      "href": "/api/opendata/best/v1/belgianAddress/v2/municipalities/geodata.wallonie.be%2Fid%2FMunicipality%2F62063%2F7",
+      "nisCode": "62063",
+      "name": {
+       "nl": "Luik",
+       "fr": "Liège",
+       "de": "Lüttich"
+      }
+     },
+     "hasPostalInfo": {
+      "id": "geodata.wallonie.be/id/PostalInfo/4000/1",
+      "href": "/api/opendata/best/v1/belgianAddress/v2/postalInfos/geodata.wallonie.be%2Fid%2FPostalInfo%2F4000%2F1",
+      "postCode": "4000",
+      "name": {}
+     },
+     "hasPartOfMunicipality": {
+      "id": "geodata.wallonie.be/id/PartOfMunicipality/863/1",
+      "href": "/api/opendata/best/v1/belgianAddress/v2/partOfMunicipalities/geodata.wallonie.be%2Fid%2FPartOfMunicipality%2F863%2F1",
+      "name": {
+       "fr": "Liège"
+      }
+     },
+     "houseNumber": "10",
+     "status": "current",
+     "validFrom": "2019-04-04T00:00:00",
+     "beginLifeSpanVersion": "2019-12-11T22:02:44",
+     "addressPosition": {
+      "lambert72": {
+       "x": 234817.63758026558,
+       "y": 148383.99642968737
+      },
+      "lambert08": {
+       "x": 734819.29,
+       "y": 648394.68
+      },
+      "wgs84": {
+       "lat": 50.639930241584345,
+       "long": 5.567891083839066
+      },
+      "positionGeometryMethod": "assignedByAdministrator",
+      "positionSpecification": "plot"
+     },
+     "isOfficiallyAssigned": true
+    }
+   ],
+   "totalPages": 1,
+   "pageSize": 250,
+   "total": 1,
+   "first": "/api/opendata/best/v1/belgianAddress/v2/addresses?postCode=4000&streetName=Rue%20Saint-Gilles&houseNumber=10&page=1",
+   "last": "/api/opendata/best/v1/belgianAddress/v2/addresses?postCode=4000&streetName=Rue%20Saint-Gilles&houseNumber=10&page=1"
+  }
+ },
+ "nl-pdok": {
+  "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=3&fq=type:adres&fl=centroide_ll,straatnaam,huis_nlt,postcode,weergavenaam&q=Damrak%201%2C%201012%20LG%20Amsterdam": {
+   "response": {
+    "numFound": 942486,
+    "start": 0,
+    "maxScore": 22.003124,
+    "numFoundExact": true,
+    "docs": [
+     {
+      "huis_nlt": "1",
+      "weergavenaam": "Damrak 1, 1012LG Amsterdam",
+      "postcode": "1012LG",
+      "centroide_ll": "POINT(4.89803846 52.37714446)",
+      "straatnaam": "Damrak"
+     },
+     {
+      "huis_nlt": "8-1",
+      "weergavenaam": "Damrak 8-1, 1012LG Amsterdam",
+      "postcode": "1012LG",
+      "centroide_ll": "POINT(4.89767196 52.3768951)",
+      "straatnaam": "Damrak"
+     },
+     {
+      "huis_nlt": "8-H",
+      "weergavenaam": "Damrak 8-H, 1012LG Amsterdam",
+      "postcode": "1012LG",
+      "centroide_ll": "POINT(4.89767196 52.3768951)",
+      "straatnaam": "Damrak"
+     }
+    ]
+   }
+  }
+ },
+ "ch-swisstopo": {
+  "https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&origins=address&sr=4326&limit=3&searchText=Bahnhofstrasse%2010%20%208001%20Z%C3%BCrich": {
+   "results": [
+    {
+     "attrs": {
+      "detail": "bahnhofstrasse 10 8001 zuerich 261 zuerich ch zh",
+      "featureId": "2372910_1",
+      "geom_quadindex": "030003300030131300230",
+      "geom_st_box2d": "BOX(8.540009 47.368183,8.540009 47.368183)",
+      "label": "Bahnhofstrasse 10 <b>8001 Zürich</b>",
+      "lat": 47.36818313598633,
+      "links": [
+       {
+        "href": "/rest/services/ech/MapServer/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/101699452",
+        "rel": "related",
+        "title": "ch.swisstopo.amtliches-gebaeudeadressverzeichnis"
+       },
+       {
+        "href": "/rest/services/ech/MapServer/ch.bfs.gebaeude_wohnungs_register/2372910_1",
+        "rel": "related",
+        "title": "ch.bfs.gebaeude_wohnungs_register"
+       }
+      ],
+      "lon": 8.540020942687988,
+      "num": 10,
+      "objectclass": "",
+      "origin": "address",
+      "rank": 7,
+      "x": 8.540020942687988,
+      "y": 47.36818313598633,
+      "zoomlevel": 10
+     },
+     "id": 2518735,
+     "weight": 100
+    },
+    {
+     "attrs": {
+      "detail": "bahnhofstrasse 100 8001 zuerich 261 zuerich ch zh",
+      "featureId": "9039293_0",
+      "geom_quadindex": "030003122230310010220",
+      "geom_st_box2d": "BOX(8.539677 47.376228,8.539677 47.376228)",
+      "label": "Bahnhofstrasse 100 <b>8001 Zürich</b>",
+      "lat": 47.376224517822266,
+      "links": [
+       {
+        "href": "/rest/services/ech/MapServer/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/101244949",
+        "rel": "related",
+        "title": "ch.swisstopo.amtliches-gebaeudeadressverzeichnis"
+       },
+       {
+        "href": "/rest/services/ech/MapServer/ch.bfs.gebaeude_wohnungs_register/9039293_0",
+        "rel": "related",
+        "title": "ch.bfs.gebaeude_wohnungs_register"
+       }
+      ],
+      "lon": 8.539688110351562,
+      "num": 100,
+      "objectclass": "",
+      "origin": "address",
+      "rank": 7,
+      "x": 8.539688110351562,
+      "y": 47.376224517822266,
+      "zoomlevel": 10
+     },
+     "id": 2521140,
+     "weight": 4
+    },
+    {
+     "attrs": {
+      "detail": "bahnhofstrasse 102 8001 zuerich 261 zuerich ch zh",
+      "featureId": "2372739_1",
+      "geom_quadindex": "030003122230132232231",
+      "geom_st_box2d": "BOX(8.539693 47.376259,8.539693 47.376259)",
+      "label": "Bahnhofstrasse 102 <b>8001 Zürich</b>",
+      "lat": 47.376258850097656,
+      "links": [
+       {
+        "href": "/rest/services/ech/MapServer/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/101698618",
+        "rel": "related",
+        "title": "ch.swisstopo.amtliches-gebaeudeadressverzeichnis"
+       },
+       {
+        "href": "/rest/services/ech/MapServer/ch.bfs.gebaeude_wohnungs_register/2372739_1",
+        "rel": "related",
+        "title": "ch.bfs.gebaeude_wohnungs_register"
+       }
+      ],
+      "lon": 8.539704322814941,
+      "num": 102,
+      "objectclass": "",
+      "origin": "address",
+      "rank": 7,
+      "x": 8.539704322814941,
+      "y": 47.376258850097656,
+      "zoomlevel": 10
+     },
+     "id": 2847570,
+     "weight": 4
+    }
+   ]
+  }
+ },
+ "no-kartverket": {
+  "https://ws.geonorge.no/adresser/v1/sok?treffPerSide=3&sok=Karl%20Johans%20gate%2010%20%200154%20Oslo": {
+   "metadata": {
+    "treffPerSide": 3,
+    "side": 0,
+    "totaltAntallTreff": 1,
+    "viserFra": 0,
+    "viserTil": 3,
+    "sokeStreng": "treffPerSide=3&sok=Karl%20Johans%20gate%2010%20%200154%20Oslo",
+    "asciiKompatibel": true
+   },
+   "adresser": [
+    {
+     "adressenavn": "Karl Johans gate",
+     "adressetekst": "Karl Johans gate 10",
+     "adressetilleggsnavn": null,
+     "adressekode": 13630,
+     "nummer": 10,
+     "bokstav": "",
+     "kommunenummer": "0301",
+     "kommunenavn": "OSLO",
+     "gardsnummer": 207,
+     "bruksnummer": 88,
+     "festenummer": 0,
+     "undernummer": null,
+     "bruksenhetsnummer": [],
+     "objtype": "Vegadresse",
+     "poststed": "OSLO",
+     "postnummer": "0154",
+     "adressetekstutenadressetilleggsnavn": "Karl Johans gate 10",
+     "stedfestingverifisert": false,
+     "representasjonspunkt": {
+      "epsg": "EPSG:4258",
+      "lat": 59.911811768479645,
+      "lon": 10.74645792382382
+     },
+     "oppdateringsdato": "2020-06-15T18:04:06",
+     "adresseid": "285717652",
+     "atkomstpunkt": {
+      "oy": null,
+      "nodetat": null,
+      "sommer": null,
+      "vinter": null,
+      "generell": null
+     }
+    }
+   ]
+  }
+ },
+ "cz-ruian": {
+  "https://ags.cuzk.cz/arcgis/rest/services/RUIAN/Vyhledavaci_sluzba_nad_daty_RUIAN/MapServer/exts/GeocodeSOE/findAddressCandidates?outSR=4326&maxLocations=3&f=json&SingleLine=Celetn%C3%A1%20557%2F10%2C%2011000": {
+   "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+   },
+   "candidates": [
+    {
+     "address": "Celetná 557/10, Staré Město, 11000 Praha 1",
+     "location": {
+      "x": 14.423125164547193,
+      "y": 50.08715398083304,
+      "spatialReference": {
+       "wkid": 4326,
+       "latestWkid": 4326
+      }
+     },
+     "score": 100,
+     "attributes": {
+      "Addr_type": "",
+      "Loc_name": "",
+      "Type": "AdresniMisto",
+      "City": "",
+      "Country": "",
+      "Match_addr": "Celetná 557/10, Staré Město, 11000 Praha 1",
+      "Score": 100
+     }
+    }
+   ]
+  }
+ },
+ "pl-gugik": {
+  "https://services.gugik.gov.pl/uug/?request=GetAddress&srid=4326&address=Krak%C3%B3w%2C%20Floria%C5%84ska%2010": {
+   "type": "address",
+   "max results limit": 15,
+   "min accuracy limit": 0.4,
+   "only exact numbers": 1,
+   "found objects": 15,
+   "returned objects": 2,
+   "results": {
+    "1": {
+     "city": "Kraków",
+     "citypart": null,
+     "street": "Floriańska",
+     "number": "10",
+     "teryt": "126101",
+     "simc": "0950463",
+     "ulic": "05085",
+     "code": "31-021",
+     "jednostka": "{Polska,małopolskie,Kraków,Kraków}",
+     "x": "19.9396202491515",
+     "y": "50.0627258466159",
+     "geometry_wkt": "POINT(19.9396202491515 50.0627258466159)",
+     "accuracy": "1",
+     "city_accuracy": "1",
+     "street_part_accuracy": "1",
+     "street_accuracy": "1",
+     "id": 1
+    },
+    "2": {
+     "city": "Kraków",
+     "citypart": null,
+     "street": "Ariańska",
+     "number": "10",
+     "teryt": "126101",
+     "simc": "0950463",
+     "ulic": "00405",
+     "code": "31-505",
+     "jednostka": "{Polska,małopolskie,Kraków,Kraków}",
+     "x": "19.9542258649548",
+     "y": "50.0665233004264",
+     "geometry_wkt": "POINT(19.9542258649548 50.0665233004264)",
+     "accuracy": "0.666667",
+     "city_accuracy": "1",
+     "street_part_accuracy": "0.428571",
+     "street_accuracy": "0.428571",
+     "id": 2
+    }
+   },
+   "request time": 0.002987015247344971
+  }
+ },
+ "es-cartociudad": {
+  "https://www.cartociudad.es/geocoder/api/geocoder/find?q=Calle%20Mayor%2010%2C%20Madrid": {
+   "id": "13.PV.MUN_280790145206",
+   "province": "Madrid",
+   "provinceCode": "28",
+   "comunidadAutonoma": "Comunidad de Madrid",
+   "comunidadAutonomaCode": "13",
+   "muni": "Madrid",
+   "muniCode": "28079",
+   "type": "portal",
+   "address": "MAYOR",
+   "postalCode": "28013",
+   "poblacion": "Madrid",
+   "geom": "POINT(-3.70603871147454 40.4164982305371)",
+   "tip_via": "CALLE",
+   "lat": 40.416498230537115,
+   "lng": -3.7060387114745437,
+   "portalNumber": 10,
+   "noNumber": false,
+   "stateMsg": "",
+   "extension": null,
+   "state": 0,
+   "refCatastral": "0144604VK4704C",
+   "countryCode": "011"
+  }
+ },
+ "ee-ads": {
+  "https://inaadress.maaamet.ee/inaadress/gazetteer?results=3&address=Pikk%2010%2C%20Tallinn": {
+   "addresses": [
+    {
+     "pikkaadress": "Harju maakond, Tallinn, Kesklinna linnaosa, Pikk tn 10",
+     "taisaadress": "Harju maakond, Tallinn, Kesklinna linnaosa, Kinga tn 10 // Pikk tn 10",
+     "ipikkaadress": "Pikk tn 10, Kesklinna linnaosa, Tallinn, Harju maakond",
+     "aadresstekst": "Pikk tn 10",
+     "old_aadresstekst": "",
+     "leitud_osa": "",
+     "unik": "1",
+     "onkort": "1",
+     "liik": "E",
+     "liikVal": "EHITISHOONE",
+     "tunnus": "101035741",
+     "ads_oid": "EE00652661",
+     "adr_id": "2314016",
+     "adob_id": "6584411",
+     "ehakmk": "37",
+     "maakond": "Harju maakond",
+     "ehakov": "784",
+     "omavalitsus": "Tallinn",
+     "ehak": "298",
+     "asustusyksus": "Kesklinna linnaosa",
+     "kood4": "",
+     "vaikekoht": "",
+     "kood5": "05ZS",
+     "liikluspind": "Pikk tn",
+     "kood6": "",
+     "nimi": "",
+     "kood7": "0QFU",
+     "aadress_nr": "10",
+     "kood8": "",
+     "kort_nr": "",
+     "koodaadress": "377840298000005ZS00000QFU00000000",
+     "asum": "Vanalinna asum",
+     "sihtnumber": "10123",
+     "viitepunkt_x": "542249.72",
+     "viitepunkt_y": "6589128.48",
+     "boundingbox": "542241.97,6589115.68 542241.97,6589131.50 542259.69,6589131.50 542259.69,6589115.68 542241.97,6589115.68",
+     "viitepunkt_l": "24.744572",
+     "viitepunkt_b": "59.437875",
+     "g_boundingbox": "59.4377678398,24.7444284926 59.4377678398,24.7447488101 59.4379096573,24.7447488101 59.4379096573,24.7444284926 59.4377678398,24.7444284926",
+     "poid": [],
+     "tehn_id2": "700853",
+     "appartments": [
+      {
+       "tahis": "1",
+       "tunnus": "101035741-2336494",
+       "unik": "1",
+       "koodaadress": "377840298000005ZS00000QFU1B460000",
+       "ads_oid": "MR01229833",
+       "adr_id": "2267145",
+       "adob_id": "10264455",
+       "olek": "K"
+      }
+     ],
+     "kvaliteet": "tapne_nr",
+     "kaugus": "0",
+     "olek": "K",
+     "primary": "true"
+    }
+   ],
+   "host": "inaadress-674d69d859-ngd76"
+  }
+ },
+ "gb-postcodes": {
+  "https://api.postcodes.io/postcodes/SW1A2AA": {
+   "status": 200,
+   "result": {
+    "postcode": "SW1A 2AA",
+    "quality": 1,
+    "eastings": 530047,
+    "northings": 179951,
+    "country": "England",
+    "nhs_ha": "London",
+    "longitude": -0.12767,
+    "latitude": 51.503541,
+    "european_electoral_region": "London",
+    "primary_care_trust": "Westminster",
+    "region": "London",
+    "lsoa": "Westminster 018C",
+    "msoa": "Westminster 018",
+    "incode": "2AA",
+    "outcode": "SW1A",
+    "parliamentary_constituency": "Cities of London and Westminster",
+    "parliamentary_constituency_2024": "Cities of London and Westminster",
+    "senedd_constituency": null,
+    "senedd_constituency_no": null,
+    "admin_district": "Westminster",
+    "parish": "Westminster, unparished area",
+    "admin_county": null,
+    "date_of_introduction": "198001",
+    "date_of_termination": null,
+    "index_of_multiple_deprivation": 24862,
+    "admin_ward": "St James's",
+    "ced": null,
+    "ccg": "NHS West and North London",
+    "nuts": "Westminster",
+    "pfa": "Metropolitan Police",
+    "nhs_region": "London",
+    "ttwa": "London",
+    "national_park": "England (non-National Park)",
+    "bua": "City of Westminster",
+    "icb": "NHS West and North London Integrated Care Board",
+    "cancer_alliance": "West London",
+    "lsoa11": "Westminster 018C",
+    "msoa11": "Westminster 018",
+    "lsoa21": "Westminster 018C",
+    "msoa21": "Westminster 018",
+    "oa21": "E00023936",
+    "ruc11": "(England/Wales) Urban major conurbation",
+    "ruc21": "Urban: Nearer to a major town or city",
+    "lep1": "London",
+    "lep2": null,
+    "codes": {
+     "admin_district": "E09000033",
+     "admin_county": "E99999999",
+     "admin_ward": "E05013806",
+     "parish": "E43000236",
+     "parliamentary_constituency": "E14001172",
+     "parliamentary_constituency_2024": "E14001172",
+     "ccg": "E38000256",
+     "ccg_id": "W2U3Z",
+     "ced": "E99999999",
+     "nuts": "TLI35",
+     "lsoa": "E01004736",
+     "msoa": "E02000977",
+     "lau2": "E09000033",
+     "pfa": "E23000001",
+     "nhs_region": "E40000003",
+     "ttwa": "E30000234",
+     "national_park": "E65000001",
+     "bua": "E63012036",
+     "icb": "E54000071",
+     "cancer_alliance": "E56000021",
+     "lsoa11": "E01004736",
+     "msoa11": "E02000977",
+     "lsoa21": "E01004736",
+     "msoa21": "E02000977",
+     "oa21": "E00023936",
+     "ruc11": "A1",
+     "ruc21": "UN1",
+     "lep1": "E37000051",
+     "lep2": null
+    }
+   }
+  }
+ },
+ "at-vienna": {
+  "https://data.wien.gv.at/daten/OGDAddressService.svc/GetAddressInfo?crs=EPSG:4326&Address=Graben%2010": {
+   "type": "FeatureCollection",
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   },
+   "bbox": [
+    16.370358348515065,
+    48.20811956270721,
+    16.370358348515065,
+    48.20811956270721
+   ],
+   "features": [
+    {
+     "type": "Feature",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       16.370358348515065,
+       48.20811956270721
+      ]
+     },
+     "bbox": [
+      16.370358348515065,
+      48.20811956270721,
+      16.370358348515065,
+      48.20811956270721
+     ],
+     "properties": {
+      "Bezirk": "1",
+      "Adresse": "Graben 10",
+      "CountryCode": "AUT",
+      "StreetName": "Graben",
+      "StreetNumber": "10",
+      "CountrySubdivision": "Wien",
+      "Municipality": "Wien",
+      "MunicipalitySubdivision": "Innere Stadt",
+      "Kategorie": "Adresse",
+      "Zaehlbezirk": "0107",
+      "Zaehlgebiet": "01075",
+      "Ranking": 0,
+      "PostalCode": "1010",
+      "ACD": "000088",
+      "SCD": "01563",
+      "STRABS": "01563002009",
+      "AdressID": 10052177,
+      "GIP_NAME_ID": 10001518,
+      "HauptIdentAdresse": "I",
+      "QueryTypeKatInfo": ""
+     }
+    }
+   ]
+  }
+ },
+ "photon": {
+  "https://photon.komoot.io/api/?limit=5&q=Karl-Liebknecht-Stra%C3%9Fe%2040%2C%2004107%20Leipzig&lat=51.326&lon=12.373": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "properties": {
+      "osm_type": "W",
+      "osm_id": 40905455,
+      "osm_key": "tourism",
+      "osm_value": "hotel",
+      "type": "house",
+      "housenumber": "40",
+      "name": "ViaCity",
+      "street": "Karl-Liebknecht-Straße",
+      "district": "center south",
+      "city": "Leipzig",
+      "state": "Saxony",
+      "country": "Germany",
+      "postcode": "04107",
+      "countrycode": "DE",
+      "extent": [
+       12.3732925,
+       51.3258171,
+       12.3734738,
+       51.3256923
+      ]
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       12.3733839,
+       51.3257583
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "osm_type": "W",
+      "osm_id": 40905455,
+      "osm_key": "amenity",
+      "osm_value": "restaurant",
+      "type": "house",
+      "housenumber": "40",
+      "name": "ViaCity",
+      "street": "Karl-Liebknecht-Straße",
+      "district": "center south",
+      "city": "Leipzig",
+      "state": "Saxony",
+      "country": "Germany",
+      "postcode": "04107",
+      "countrycode": "DE",
+      "extent": [
+       12.3732925,
+       51.3258171,
+       12.3734738,
+       51.3256923
+      ]
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       12.3733839,
+       51.3257583
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "nominatim": {
+  "https://nominatim.openstreetmap.org/search?q=Via+Nazionale+7%2C+00184+Roma%2C+IT&format=jsonv2&limit=3&addressdetails=1&namedetails=1&accept-language=en": [
+   {
+    "place_id": 80913977,
+    "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "osm_type": "node",
+    "osm_id": 4269740977,
+    "lat": "41.9016357",
+    "lon": "12.4948372",
+    "category": "tourism",
+    "type": "hotel",
+    "place_rank": 30,
+    "importance": 0.00008896238651097914,
+    "addresstype": "tourism",
+    "name": "Hotel Quirinale",
+    "display_name": "Hotel Quirinale, 7, Via Nazionale, Castro Pretorio, Municipio Roma I, Rome, Roma Capitale, Lazio, 00184, Italy",
+    "address": {
+     "tourism": "Hotel Quirinale",
+     "house_number": "7",
+     "road": "Via Nazionale",
+     "quarter": "Castro Pretorio",
+     "suburb": "Municipio Roma I",
+     "city": "Rome",
+     "county": "Roma Capitale",
+     "ISO3166-2-lvl6": "IT-RM",
+     "state": "Lazio",
+     "ISO3166-2-lvl4": "IT-62",
+     "postcode": "00184",
+     "country": "Italy",
+     "country_code": "it"
+    },
+    "namedetails": {
+     "name": "Hotel Quirinale"
+    },
+    "boundingbox": [
+     "41.9015857",
+     "41.9016857",
+     "12.4947872",
+     "12.4948872"
+    ]
+   }
+  ]
+ }
+}

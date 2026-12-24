@@ -217,7 +217,7 @@ export function openStopEditor(o){
   function showPos(){
     const has = st.lat !== undefined;
     const label = st.searching ? t("posSearching")
-      : has ? `${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}` + (st.source === "link" ? " · " + t("posFromLink") : st.source === "map" ? " · " + t("posFromMap") : st.source === "google" ? " · Google" : st.source === "osm" ? " · OpenStreetMap" : "")
+      : has ? `${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}` + (st.source === "link" ? " · " + t("posFromLink") : st.source === "map" ? " · " + t("posFromMap") : st.source === "google" ? " · Google" : st.by ? " · " + st.by : "")
       : t("posNone");
     $("[data-pos]").textContent = label;
     $("[data-pos]").classList.toggle("muted", !has);
@@ -334,7 +334,7 @@ export function openStopEditor(o){
     if(search){
       const hit = await findStop({title: r.title, address: r.address}, days[+$("#stop-day").value].city, {googleKey: o.googleKey, lang, near: area()});
       if(old()) return;
-      results.update(place, hit ? {lat: hit.lat, lng: hit.lng, source: hit.source, type: place.type || hit.type || undefined, state: undefined} : {state: "none"});
+      results.update(place, hit ? {lat: hit.lat, lng: hit.lng, source: hit.source, by: hit.by, type: place.type || hit.type || undefined, state: hit.about ? "about" : undefined} : {state: "none"});
     }
     mine.busy = false;
   }
@@ -349,7 +349,8 @@ export function openStopEditor(o){
     const hit = await findStop({title, address: st.address}, day.city, {googleKey: o.googleKey, lang, near: area()});
     st.searching = false;
     if(hit){
-      st.lat = hit.lat; st.lng = hit.lng; st.source = hit.source; movePick();
+      st.lat = hit.lat; st.lng = hit.lng; st.source = hit.source; st.by = hit.by; movePick();
+      note(hit.about ? t("placeAbout") : "");
       if(hit.type && !st.type) setChoice("type", hit.type);
     }
     else note(t("posNotFound"));
@@ -371,16 +372,16 @@ export function openStopEditor(o){
   // had before comes back too.
   let before = null, putBack = false;
   const titleNow = () => $("#stop-title").value.trim();
-  const fillFrom = x => { for(const k of ["lat", "lng", "source", "address", "link"]) st[k] = x[k]; };
+  const fillFrom = x => { for(const k of ["lat", "lng", "source", "by", "address", "link"]) st[k] = x[k]; };
   const results = placeResults({
     list: $("[data-hits]"), map: $("[data-hit-map]"), around: placed, live: () => dlg.open,
     onTake(p){
-      if(!before) before = {title: $("#stop-title").value, type: st.type, lat: st.lat, lng: st.lng, source: st.source, address: st.address, link: st.link};
+      if(!before) before = {title: $("#stop-title").value, type: st.type, lat: st.lat, lng: st.lng, source: st.source, by: st.by, address: st.address, link: st.link};
       // The name takes the place of what was searched or pasted, never of one written since.
       if(!p.pasted || isSource(titleNow())) $("#stop-title").value = p.name || "";
       // A place without a position keeps the one put on the map by hand.
       const at = p.lat !== undefined ? p : st.source === "map" ? st : {source: ""};
-      fillFrom({lat: at.lat, lng: at.lng, source: at.source, address: p.address || "", link: p.link || before.link});
+      fillFrom({lat: at.lat, lng: at.lng, source: at.source, by: at.by, address: p.address || "", link: p.link || before.link});
       if(p.type && !(p.pasted && st.type)) setChoice("type", p.type);
       note("");
       showPos(); movePick(); fitSource(); refresh();
@@ -408,7 +409,7 @@ export function openStopEditor(o){
     const hits = await searchPlaces(text, {googleKey: o.googleKey, lang, near: area()});
     if(!dlg.open) return;
     note(hits.length ? "" : t("whatNotFound"));
-    offer(hits.map(h => ({...h, address: shortLabel(h)})), text);
+    offer(hits.map(h => ({...h, address: shortLabel(h), ...(h.about ? {state: "about"} : {})})), text);
   }
 
   // What follows the day, the time and the fields: the chips, the new day's line, what
