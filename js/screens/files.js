@@ -11,7 +11,6 @@ import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
 
 import { toast } from "../ui/message.js";
-import { trip } from "./shell.js";
 
 export function download(file){
   const url = URL.createObjectURL(file);
@@ -23,7 +22,7 @@ export function download(file){
 
 // Chrome on Android offers the share sheet but refuses .json files in it
 // (NotAllowedError: the type is not on its list). Once refused, download directly.
-export let shareRefused = false;
+let shareRefused = false;
 
 // Hands a file over: the share sheet where the phone has one and takes the file
 // (WhatsApp, Drive, Files…), a download otherwise. false if the traveller closed the

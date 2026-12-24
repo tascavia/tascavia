@@ -55,8 +55,8 @@ export const $toast = document.getElementById("toast");
 export const trip = () => S.rec && S.rec.trip;
 // Each city of the trip gets a colour of the palette in css/app.css (--p0…--p7), in
 // the order the cities first appear: the file says nothing about colours.
-export const PALETTE = 8;
-export const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
+const PALETTE = 8;
+const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
 export const cityVar = city => `var(--p${cityIndex(city)})`;
 // The same colour as a value, for the interactive map, in the theme on screen.
 export const cityColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--p${cityIndex(city)}`).trim();

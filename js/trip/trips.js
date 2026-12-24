@@ -92,7 +92,7 @@ export function fileText(trip, priv = null){
  * has, to carry the whole history to another phone or address without an account. A
  * format of its own around the trip file, which stays as it is.
  */
-export const HISTORY = "travel-in-my-pocket/history";
+const HISTORY = "travel-in-my-pocket/history";
 export const isHistory = data => !!data && typeof data === "object" && data.format === HISTORY;
 
 /** The versions this phone has before the trip's own, newest first. */

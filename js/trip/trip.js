@@ -22,7 +22,7 @@ export const FORMAT_1 = "travel-in-my-pocket/1";
 export const TRAVEL = ["metro", "bus", "train", "plane", "boat"];
 export const TYPES = ["sight", "museum", "food", "park", "view", "shop", "walk", "hotel"];
 // Whether a stop needs booking, and whether it is done. Unknown values: a warning.
-export const BOOKING = ["required", "advised", "booked"];
+const BOOKING = ["required", "advised", "booked"];
 // The days a place is closed: days of the week, as in `closed`.
 export const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 

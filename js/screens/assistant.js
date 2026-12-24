@@ -5,7 +5,6 @@
 import { REPO_URL } from "../context/config.js";
 import { S, render } from "./shell.js";
 import { ask } from "../ui/ask.js";
-import { box } from "./day.js";
 import { changesBrief, outline } from "../trip/changes.js";
 import { copyText, openSheet } from "../ui/sheet.js";
 import { esc, jsonIn } from "../context/util.js";
@@ -33,10 +32,10 @@ export function errorBox(){
 // github.com pages more readily than a small site (tools/check-llms.mjs keeps it up to
 // date). For an assistant that opens no link at all, the second button copies the
 // format itself (formatBrief), about forty lines.
-export const llmsUrl = () => REPO_URL ? `${REPO_URL}/blob/main/llms.txt` : new URL("llms.txt", document.baseURI).href;
+const llmsUrl = () => REPO_URL ? `${REPO_URL}/blob/main/llms.txt` : new URL("llms.txt", document.baseURI).href;
 // The request the traveller wrote in the app, as the last line; without one, the part in
 // brackets to fill in, in the chat.
-export const tripLine = () => t("aiTripLine", {x: (S.drafts.new || "").trim() || t("aiTripPh")});
+const tripLine = () => t("aiTripLine", {x: (S.drafts.new || "").trim() || t("aiTripPh")});
 export const aiMessage = () => t("aiPrompt", {url: llmsUrl()}) + "\n" + tripLine();
 // The long part first, the line to fill in last: pasted in a chat, the cursor is already there.
 export const aiMessageFull = () => formatBrief() + "\n\n" + t("aiPromptFull") + "\n" + tripLine();
@@ -84,14 +83,14 @@ export function openAssistant(){
 // new version. Few tokens either way.
 // The version of the app, for an assistant that read the format guide (llms.txt) earlier
 // in the chat: a newer one tells it to read the guide again. Only on a published copy.
-export const appVersion = () => (/^\d+\.\d+\.\d+/.exec(S.version) || [""])[0];
-export const versionLine = () => appVersion() ? "\n\n" + t("aiVersion", {v: appVersion(), url: llmsUrl()}) : "";
+const appVersion = () => (/^\d+\.\d+\.\d+/.exec(S.version) || [""])[0];
+const versionLine = () => appVersion() ? "\n\n" + t("aiVersion", {v: appVersion(), url: llmsUrl()}) : "";
 export const aiEditMessage = () => changesBrief() + "\n\n" + outline(S.rec.trip, privOf(), S.state) + versionLine() + "\n\n" + t("aiEditPrompt") +
   "\n" + t("aiEditLine", {x: (S.drafts["edit:" + S.rec.id] || "").trim() || t("aiEditPh")});
 
 // What the traveller writes for an assistant stays on the phone (a draft per new trip,
 // one per trip to change), until they clear it.
-export let draftTimer = 0;
+let draftTimer = 0;
 export function setDraft(key, value){
   if(value) S.drafts[key] = value; else delete S.drafts[key];
   clearTimeout(draftTimer);
@@ -99,7 +98,7 @@ export function setDraft(key, value){
 }
 // The box where the request is written: the hint shows while it is empty; Clear beside its
 // label, only when there is something to clear.
-export const requestBox = (id, key, label, hint) => `<div class="field ask-box"><div class="lrow"><label for="${id}">${esc(label)}</label>` +
+const requestBox = (id, key, label, hint) => `<div class="field ask-box"><div class="lrow"><label for="${id}">${esc(label)}</label>` +
   `<button type="button" class="btn small" data-act="clear-draft" data-key="${esc(key)}" data-stay${S.drafts[key] ? "" : " hidden"}>${esc(t("clearDraft"))}</button></div>` +
   `<textarea id="${id}" rows="3" data-draft="${esc(key)}" placeholder="${esc(hint)}">${esc(S.drafts[key] || "")}</textarea></div>`;
 
@@ -112,7 +111,7 @@ export async function copyForAi(text, done){
 }
 
 // The problems of a refused file, worded for the assistant that wrote it.
-export function messageForAi(){
+function messageForAi(){
   const e = S.importError;
   return e.ai ? e.ai + versionLine() : t("aiFixPrompt") + versionLine() + "\n\n" + e.all.map(x => "- " + x).join("\n");
 }

@@ -2305,7 +2305,7 @@ function fakeService(){
 }
 
 async function accountSteps({run, until, reload, page, blocked, service, capture}){
-  // Sync now and what it says are on You (the owner, 17 December): there and back.
+  // Sync now and what it says are on You: there and back.
   const SYNC = `{ const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector('[data-act="sync"]'); i++) await new Promise(r => setTimeout(r, 50));
     document.querySelector('[data-act="sync"]').click(); location.hash = was; await new Promise(r => setTimeout(r, 200)); }`;
   const syncSays = () => run(`const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector(".sync-line small[data-sync-text]"); i++) await new Promise(r => setTimeout(r, 50));

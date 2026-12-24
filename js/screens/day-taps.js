@@ -5,7 +5,7 @@
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, stopMenu, tickMenuAt } from "./day-actions.js";
-import { box, dragged, isOpen, live, pickStop, planOf, setMapSize } from "./day.js";
+import { dragged, isOpen, live, pickStop, planOf, setMapSize } from "./day.js";
 import { findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
 
@@ -143,8 +143,8 @@ export function dayTap(e){
 // leave them selected once the map is open.
 export let hold = null;
 export const $root = document.documentElement;
-export const clearSelection = () => { try{ const sel = getSelection(); if(sel && sel.rangeCount) sel.removeAllRanges(); }catch(e){} };
-export function endHold(){
+const clearSelection = () => { try{ const sel = getSelection(); if(sel && sel.rangeCount) sel.removeAllRanges(); }catch(e){} };
+function endHold(){
   if(!hold) return;
   clearTimeout(hold.timer);
   const fired = hold.fired;
@@ -172,7 +172,7 @@ for(const type of ["pointerup", "pointercancel"]) document.addEventListener(type
 // The phone's own menu for a long press (copy, select) would open on top of the map.
 document.addEventListener("contextmenu", e => { if($root.classList.contains("holding")) e.preventDefault(); });
 document.addEventListener("selectionchange", () => { if(hold && hold.fired) clearSelection(); });
-export function showOnMap(idx){
+function showOnMap(idx){
   try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
   if(!S.ui.mapSize) setMapSize(2);
   const box = document.querySelector(".mapstage");

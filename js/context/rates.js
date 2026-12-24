@@ -11,7 +11,7 @@ import { getKV, setKV } from "./store.js";
 import { ratesFrom, monthEnd, BASE } from "./money.js";
 
 // Anyone hosting a copy can point it to their own Frankfurter.
-export const RATES_URL = "https://api.frankfurter.dev/v2/rates";
+const RATES_URL = "https://api.frankfurter.dev/v2/rates";
 
 const key = month => "rates:" + month;
 const utcToday = () => new Date().toISOString().slice(0, 10);

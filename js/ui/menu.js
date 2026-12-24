@@ -82,9 +82,6 @@ function swallowClick(doc){
   doc.addEventListener("pointerdown", done, true);
 }
 
-/** Closes the menu showing, if any (the page drawn again elsewhere, another day). */
-export function closeMenu(){ if(open) open.close(null, false); }
-
 // Under the anchor, its right edge with the anchor's, inside the screen; above it when
 // there is no room under it (near the bottom of the screen).
 function place(m, anchor, win){

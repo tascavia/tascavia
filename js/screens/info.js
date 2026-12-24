@@ -34,7 +34,7 @@ export const PHONE = /^\+?\d[\d ().-]{1,18}\d$/;
 
 // The places to sleep of the trip, from its days, each with the nights it covers. A
 // stay given as plain text ("Night train") is not a place: it shows on its day only.
-export function staysOf(tr){
+function staysOf(tr){
   const byName = new Map();
   tr.days.forEach(d => {
     if(!d.stay || typeof d.stay !== "object") return;
