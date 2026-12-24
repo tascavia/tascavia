@@ -48,7 +48,7 @@ const CHEVRON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d
 
 // Who made a version and how, from what the service says of it: in the app, or with a
 // chat app (Claude, ChatGPT…) the traveller linked; another person's name on a shared trip.
-export function madeBy(info, me){
+function madeBy(info, me){
   if(!info) return "";
   // Made before the service kept how: only who, when it was someone else.
   if(info.via === undefined) return info.by && info.by !== me ? info.by : "";

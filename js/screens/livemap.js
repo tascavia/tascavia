@@ -30,7 +30,7 @@ function hasWebGL(){
 let mapLibre = null;
 // MapLibre, loaded once, the first time a map needs it (also the editor's map to pick
 // a point). It needs WebGL; without it, the day keeps its sketch map.
-export function loadMapLibre(){
+function loadMapLibre(){
   if(!mapLibre){
     mapLibre = (async () => {
       if(!hasWebGL()) throw new Error("webgl");
@@ -62,7 +62,7 @@ function readable(style, lang){
 
 const styles = new Map();   // language → the style, asked for once
 // The vector style, or the images of OpenStreetMap when it does not come.
-export function mapStyle(){
+function mapStyle(){
   const key = getLang();
   if(!styles.has(key)){
     const ask = new AbortController();
@@ -460,7 +460,7 @@ export const counted = {maps: 0, draws: 0, resizes: 0, marks: 0};
 export function createLiveMap({googleKey, onNotice, onPick = null, seen = null}){
   const el = document.createElement("div");
   el.className = "live";
-  let canvas = null, impl = null, dead = false, data = null;
+  let impl = null, dead = false, data = null;
   const hidden = () => seen && el.offsetHeight ? Math.max(0, el.offsetHeight - seen()) : 0;
   // The height it was last drawn at: whatever changes it (a size, the page drawn again, put
   // back after being closed), its top stays where it was.
@@ -482,7 +482,6 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
 
   const message = text => {
     el.innerHTML = `<div class="msg">${esc(text)}</div>`;
-    canvas = null;
   };
 
   async function start(useGoogle){
@@ -498,7 +497,6 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
       if(dead){ made.destroy(); return; }
       const msg = el.querySelector(".msg");
       if(msg) msg.remove();
-      canvas = fresh;
       impl = made;
       counted.maps++;
       if(data){ draw(data); impl.fit(null, hidden()); }

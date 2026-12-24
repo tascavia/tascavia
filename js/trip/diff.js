@@ -59,7 +59,5 @@ export function diffTrips(from0, to0){
     other, ...(other ? others(from, to) : {days: [], trip: []}), ids: before && !after};
 }
 
-export const isEmpty = d => !d.added.length && !d.removed.length && !d.changed.length && !d.moved.length && !d.other;
-
 // Counts for a short message: moved stops count as changed.
 export const counts = d => ({added: d.added.length, changed: d.changed.length + d.moved.length, removed: d.removed.length});

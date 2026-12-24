@@ -14,8 +14,8 @@ import { dayFacts, stopFacts } from "../trip/facts.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
 import { esc, namesShort } from "../context/util.js";
 import { isIntact } from "../context/version.js";
-import { keepPlace, light } from "../ui/motion.js";
-import { money, moneyOptions, shortDay, tripToday } from "./costs.js";
+import { keepPlace } from "../ui/motion.js";
+import { moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
 import { serviceApi, tripHistory, tripMembers } from "../context/share.js";
@@ -30,14 +30,14 @@ import { saveState } from "./session.js";
 import { timeText } from "./day.js";
 
 // The list of the open day (its plan's), as it is in the trip, and where it is.
-export function hereList(){
+function hereList(){
   const here = currentPlace(), d = trip().days[here.dayIndex];
   const p = here.planId && d.plans ? d.plans.find(x => x.id === here.planId) : null;
   return {here, d, ref: {date: d.date, plan: here.planId}, list: p ? p.stops : d.stops};
 }
 
 // A list after an option left it: a group left with one option is a plain stop again.
-export function tidyIn(tr, {date, plan}){
+function tidyIn(tr, {date, plan}){
   const out = JSON.parse(JSON.stringify(tr)), d = out.days.find(x => x.date === date);
   const p = plan && d.plans ? d.plans.find(x => x.id === plan) : null;
   if(p) p.stops = tidyGroups(p.stops); else if(d.stops) d.stops = tidyGroups(d.stops);
@@ -50,8 +50,8 @@ export const groupMarks = () => !!(S.account && S.rec && S.rec.share && S.rec.sh
 
 // Who the group reaches, for the lines of the small menu (T10): the others on the trip, as
 // last known (asked once a session per trip, in the background); "" when not known yet.
-export const othersSeen = new Map();
-export function othersShort(){
+const othersSeen = new Map();
+function othersShort(){
   const sid = S.rec && S.rec.share && S.rec.share.id;
   if(!sid) return "";
   if(!othersSeen.has(sid)){ othersSeen.set(sid, null); othersOnTrip().then(o => { if(o && o.length) othersSeen.set(sid, o); else othersSeen.delete(sid); }); }
@@ -61,7 +61,7 @@ export function othersShort(){
 
 // What I did with the group: shown at once (the group's marks as they will be), sent at the
 // next sync (groupPending). `on`: the mark made, or taken back.
-export function markWithGroup(kind, key, on){
+function markWithGroup(kind, key, on){
   S.rec = withGroupMark(S.rec, kind, key, on, S.account.handle, new Date().toISOString());
   S.records = S.records.map(r => r.id === S.rec.id ? S.rec : r);
   store.putTrip(S.rec).catch(() => {});
@@ -129,8 +129,8 @@ export async function dayMenu(btn){
 
 // The versions of a trip, as History gets them: this phone's, else the account's, checked
 // and kept here too; and who made each, when the trip is on the account.
-export const onAccountOf = rec => !!(S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public);
-export const authorsOf = rec => onAccountOf(rec) ? async () => new Map((await tripHistory(rec.share.id)).map(v => [v.id, v])) : null;
+const onAccountOf = rec => !!(S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public);
+const authorsOf = rec => onAccountOf(rec) ? async () => new Map((await tripHistory(rec.share.id)).map(v => [v.id, v])) : null;
 export function versionOf(rec){
   let here = null;
   return async id => {
@@ -145,7 +145,7 @@ export function versionOf(rec){
   };
 }
 // The trip's people, for About this stop: only on a trip shared with others.
-export const membersOf = rec => onAccountOf(rec) && rec.share.shared ? () => tripMembers(rec.share.id) : null;
+const membersOf = rec => onAccountOf(rec) && rec.share.shared ? () => tripMembers(rec.share.id) : null;
 
 export function aboutStop(key){
   const c = stopCtx.get(key), rec = S.rec, me = S.account && S.account.handle;
@@ -163,7 +163,7 @@ export function aboutDay(){
 }
 
 // A stop's name by its key in the ticks (the day's date, the plan, the stop).
-export function stopTitleOf(key){
+function stopTitleOf(key){
   const el = $app.querySelector(`[data-tick="${CSS.escape(key)}"]`), st = el && el.closest(".stop"), n = st && st.querySelector(".tt .tap, .tt");
   return n ? n.textContent.trim() : "";
 }
@@ -225,7 +225,7 @@ export function lookAt(change){
 }
 // Where a choice goes: "all", "me", or null (cancelled, or not allowed). `anchor`: the
 // "Choose" tapped, where the small menu opens; `name`: what is chosen, on top of it.
-export async function reachOf(anchor, name){
+async function reachOf(anchor, name){
   if(!canChange()) return "me";
   const sid = S.rec.share && S.rec.share.id, known = sid && othersSeen.get(sid);
   const others = known && known.length ? known : await othersOnTrip();
@@ -289,7 +289,7 @@ export function chooseLooked(fn, id, sel, anchor){
 // Keeping a place (TM12) near the bottom: a group closing there would make the page shorter
 // than the place needs, and the browser would pull it down. The page keeps the height it
 // needs while this day is shown; another page or day lets it go.
-export let roomHeld = null;
+let roomHeld = null;
 export const PAGE = {top: () => scrollTop(), to: y => {
   const max = scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
   if(y > max + 0.5){ $app.style.minHeight = Math.ceil($app.offsetHeight + y - max) + "px"; roomHeld = location.hash; }
@@ -312,7 +312,7 @@ export function setMine(options, s){
 
 // "Add an alternative" to a stop: the stop form, with its day, time and kind, in its
 // group (or a new one, named from the time and kind: Lunch, Dinner, Alternatives).
-export function addAlternativeHere(id){
+function addAlternativeHere(id){
   if(!mayChange()) return;
   const {here, ref, list} = hereList();
   const s = list.find(x => x.id === id);

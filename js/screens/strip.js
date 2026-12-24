@@ -4,7 +4,7 @@
 
 import { $days, $strip, S, scrollTop, scroller } from "./shell.js";
 import { dateRange } from "./trips.js";
-import { drag, dragged, float, moving } from "./day.js";
+import { drag, dragged, moving } from "./day.js";
 import { esc } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { hasService } from "../context/share.js";
@@ -20,7 +20,7 @@ export function renderStrip(r){
   const lang = getLang(), ti = todayIndex();
   // The trip is the title: a tap opens the list of trips (R12: a sign for what leads
   // elsewhere). Its dates under it.
-  const tr = trip(), first = tr.days[0], last = tr.days[tr.days.length - 1];
+  const tr = trip(), first = tr.days[0];
   const title = document.getElementById("trip-title");
   title.innerHTML = `${PILE}<span class="tt2"><b>${esc(tr.title)}</b>${first ? `<small>${esc(dateRange(tr, lang))}</small>` : ""}</span>`;
   title.setAttribute("aria-label", t("tripsOf", {s: tr.title}));
@@ -56,7 +56,7 @@ export function renderStrip(r){
 // way to the account and the settings. On a page without the bar of days (welcome, You
 // without a trip) it floats in the same place.
 export const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.3 4-5 7.2-5s5.9 1.7 7.2 5"/></svg>';
-export function drawMeButton(r){
+function drawMeButton(r){
   const b = document.getElementById("me-btn");
   const u = hasService() && S.account;
   b.innerHTML = u ? `<span>${esc(u.handle.slice(0, 1).toUpperCase())}</span><i class="sdir" aria-hidden="true"></i>` : PERSON;
@@ -82,7 +82,7 @@ export function drawMeButton(r){
 // Where the bar ends on the screen: under an iPhone's notch, the notch is above it.
 export const barBottom = () => $strip.getBoundingClientRect().bottom;
 
-export function markStrip(){
+function markStrip(){
   $strip.classList.toggle("scrolled", scrollTop() > 4);
   // The map stays right under the bar (M2).
   document.documentElement.style.setProperty("--strip-h", $strip.offsetHeight + "px");
@@ -90,8 +90,8 @@ export function markStrip(){
   $days.classList.toggle("more-l", $days.scrollLeft > 2);
   $days.classList.toggle("more-r", $days.scrollLeft < max - 2);
 }
-export let stripFrame = 0;
-export const onScroll = () => { if(!stripFrame) stripFrame = requestAnimationFrame(() => { stripFrame = 0; markStrip(); }); };
+let stripFrame = 0;
+const onScroll = () => { if(!stripFrame) stripFrame = requestAnimationFrame(() => { stripFrame = 0; markStrip(); }); };
 (scroller || window).addEventListener("scroll", onScroll, {passive: true});
 window.addEventListener("resize", onScroll, {passive: true});
 $days.addEventListener("scroll", onScroll, {passive: true});

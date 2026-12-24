@@ -8,7 +8,7 @@
 // phones chose apart, and the join kept both): the first by time, then by title, the
 // same on every phone, until the next choice settles it. No DOM here.
 
-import { minutesOf, clockMinutes } from "./parts.js";
+import { minutesOf } from "./parts.js";
 
 const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 /** The group a stop is an option of, or null. */
@@ -87,11 +87,6 @@ export function tidyGroups(stops){
   const counts = new Map();
   for(const s of stops) if(groupOf(s)) counts.set(groupOf(s), (counts.get(groupOf(s)) || 0) + 1);
   return stops.map(s => groupOf(s) && counts.get(groupOf(s)) < 2 ? without(s, "choice", "chosen") : s);
-}
-
-/** The stop `id` as the first option of a new group `name`, chosen: before an alternative is added to it. */
-export function startGroup(stops, id, name){
-  return stops.map(x => x.id === id ? {...x, choice: name, chosen: true} : x);
 }
 
 /**

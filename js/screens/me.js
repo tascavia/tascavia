@@ -5,12 +5,11 @@
 import { LANGS, getLang, t } from "../context/i18n.js";
 import { MOVED_TO, REPO_URL } from "../context/config.js";
 import { S, $app, route, render, applyLang, refocus } from "./shell.js";
-import { box } from "./day.js";
 import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
 import { deleteAccount, hasService, linkedApps, passkeys, signIn, signOut, exportAccount } from "../context/share.js";
 import { esc, rich } from "../context/util.js";
-import { light, fold } from "../ui/motion.js";
+import { fold } from "../ui/motion.js";
 import { openApprove, accountError, legalUrl, openDevices, openLinkPhone, openLinkedApps, openRecover, openSignInHere } from "./account.js";
 import { openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
@@ -26,10 +25,10 @@ import { applyMapSettings } from "./google.js";
 
 // Installed, or open in a browser tab; and which phone, only to say its steps first.
 export const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-export const phoneOs = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios"
+const phoneOs = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios"
   : /Android/.test(navigator.userAgent) ? "android" : "";
 // Adding Tascavia to the Home Screen (WL5, YO3): this phone's steps; the other phone's folded.
-export function installSteps(){
+function installSteps(){
   const os = phoneOs(), step = k => `<li>${rich(t(k))}</li>`;
   const mine = os === "ios" ? ["installIos"] : os === "android" ? ["installAndroid"] : ["installIos", "installAndroid"];
   const other = os === "ios" ? "installAndroid" : os === "android" ? "installIos" : "";
@@ -37,20 +36,20 @@ export function installSteps(){
     (other ? `<details class="others"><summary class="tbtn quiet">${esc(t("otherPhones"))}</summary><ol class="steps">${step(other)}</ol></details>` : "");
 }
 
-export function langPicker(){
+function langPicker(){
   const options = [["auto", t("langAuto")], ...Object.entries(LANGS)];
   return `<div class="seg" role="group" aria-label="${esc(t("language"))}">${options.map(([id, name]) =>
     `<button type="button" data-lang="${esc(id)}" aria-pressed="${S.langPref === id}">${esc(name)}</button>`).join("")}</div>`;
 }
 
-export function themePicker(){
+function themePicker(){
   const options = [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]];
   return `<div class="seg" role="group" aria-label="${esc(t("theme"))}">${options.map(([id, name]) =>
     `<button type="button" data-theme-choice="${id}" aria-pressed="${S.theme === id}">${esc(name)}</button>`).join("")}</div>`;
 }
 
 // The traveller's own currency: what costs are converted into.
-export function homePicker(){
+function homePicker(){
   const lang = getLang();
   const common = ["EUR", "USD", "GBP", "CHF", "JPY"];
   const all = [...new Set([S.home, ...common, ...currencies()])];
@@ -64,7 +63,7 @@ export function homePicker(){
 // sight; the rest in a quiet row; the Home Screen's steps only when not installed.
 // The copy left at the old address (MO1): where the app went, at the top of Trips and
 // Welcome, with how to move.
-export const movedHost = () => new URL(MOVED_TO).host;
+const movedHost = () => new URL(MOVED_TO).host;
 export const movedCard = () => !MOVED_TO ? "" : `<section class="moved" aria-labelledby="moved-h"><h2 id="moved-h">${esc(t("movedTitle", {u: movedHost()}))}</h2>
   <p>${esc(t("movedText"))}</p><div class="acts"><a class="btn primary" href="${esc(MOVED_TO)}/" target="_blank" rel="noopener">${esc(t("movedOpen", {u: movedHost()}))}</a>
   <button type="button" class="tbtn" data-act="how-to-move">${esc(t("movedHow"))}</button></div></section>`;
@@ -110,7 +109,7 @@ export function renderWelcome(){
 // The account with the sharing service, on You (and on the welcome screen, for a new
 // phone, to sign in), only when this copy of the app has one (js/context/config.js). Without an
 // account the app is exactly as before.
-export function accountSection(){
+function accountSection(){
   if(!hasService()) return "";
   const u = S.account;
   if(!u) return `<section class="acct" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${PERSON}</span>` +
@@ -138,7 +137,7 @@ export function accountSection(){
 
 // You (YO1–YO4): the account, then this phone's settings as rows with their value (the
 // open one kept across redraws), then the app, small.
-export const meRow = (k, label, value, body) => `<div class="srow"><button type="button" class="dhead${value ? " set" : ""}" data-me-row="${k}" aria-expanded="${S.meRow === k}" aria-controls="me-${k}"><span>${esc(label)}</span><span class="v">${esc(value || "")}</span></button>` +
+const meRow = (k, label, value, body) => `<div class="srow"><button type="button" class="dhead${value ? " set" : ""}" data-me-row="${k}" aria-expanded="${S.meRow === k}" aria-controls="me-${k}"><span>${esc(label)}</span><span class="v">${esc(value || "")}</span></button>` +
   `<div class="dbody" id="me-${k}"${S.meRow === k ? "" : " hidden"}>${body}</div></div>`;
 export function renderMe(){
   const lang = S.langPref === "auto" ? `${t("langAuto")} · ${LANGS[getLang()]}` : LANGS[S.langPref];
@@ -165,7 +164,7 @@ export function renderMe(){
 
 /* ---------- sync with the sharing service ---------- */
 // What the account's buttons on You lead to.
-export async function accountActions(what){
+async function accountActions(what){
   if(!S.account) return;
   const again = dlg => dlg && dlg.addEventListener("close", () => { S.acctValues = undefined; if(route().name === "me") render(); });
   if(what === "devices") again(await openDevices({toast, save: handOver, handle: S.account.handle}));
@@ -176,7 +175,7 @@ export async function accountActions(what){
 }
 
 // A copy of everything the service keeps about the account, as a file to keep.
-export async function exportMyData(){
+async function exportMyData(){
   try{
     const data = await exportAccount();
     const day = new Date().toISOString().slice(0, 10);
@@ -187,7 +186,7 @@ export async function exportMyData(){
 
 // The account deleted for good: the handle written again, then a passkey of it used now.
 // The trips on this phone stay, as this phone's only.
-export async function removeAccount(){
+async function removeAccount(){
   const handle = S.account.handle;
   const sure = await ask({title: t("deleteAccountTitle"), text: t("deleteAccountText"), type: {label: t("deleteAccountLabel"), expected: handle},
     actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteAccount"), kind: "danger", needsType: true}]});
@@ -231,7 +230,7 @@ export async function accountSignIn(){
 }
 
 // This phone added from one already signed in, with a code (LK1-LK3). Not asked about itself.
-export function accountLink(){
+function accountLink(){
   openLinkPhone({onDone: user => { if(user.linked) seenLink(user.linked); signedInAs(user, t("linkedWelcome", {h: user.handle})); }});
 }
 

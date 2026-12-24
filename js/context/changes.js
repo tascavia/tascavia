@@ -26,7 +26,7 @@ export function checkChanges(data, doc, {format, noun}){
 }
 
 /** The kinds of change there are, in words: "add, update or remove". */
-export const kindsOf = operations => Object.keys(operations).join(", ").replace(/, ([^,]*)$/, " or $1");
+const kindsOf = operations => Object.keys(operations).join(", ").replace(/, ([^,]*)$/, " or $1");
 
 /**
  * Runs the changes in order, each {"<kind>": {…}} through the operation of its name. One

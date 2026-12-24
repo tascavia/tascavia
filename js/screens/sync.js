@@ -7,15 +7,13 @@ import { S, render, renderKeepingFocus, versions } from "./shell.js";
 import { TERMS } from "../context/share-api.js";
 import { acceptTerms, hasService, removePasskey, serviceApi, whoAmI } from "../context/share.js";
 import { accountError, deviceName, openTerms, recently } from "./account.js";
-import { apply, fileName, followIds, inspect } from "../trip/trips.js";
+import { apply, followIds, inspect } from "../trip/trips.js";
 import { ask } from "../ui/ask.js";
-import { busy } from "./day.js";
 import { canonical } from "../context/version.js";
 import { esc } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { keepReadOnlyChanges, sayReadOnlyCopies } from "./arrive.js";
 import { marksInto, mergePrivate } from "../trip/private.js";
-import { ms } from "../ui/motion.js";
 import { seenText } from "./trips.js";
 import * as store from "../context/store.js";
 import { syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
@@ -34,7 +32,7 @@ export const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share 
   || !!(r.share.groupPending && ["done", "skipped"].some(k => Object.keys(r.share.groupPending[k] || {}).length)));
 
 // When the last sync went through, in words: the time today, else the day too.
-export function syncedWhen(at){
+function syncedWhen(at){
   const d = new Date(at), today = new Date().toDateString() === d.toDateString();
   const time = new Intl.DateTimeFormat(getLang(), {hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).format(d);
   return today ? t("syncedToday", {t: time}) : t("syncedOn", {t: new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short"}).format(d) + ", " + time});
@@ -43,7 +41,7 @@ export function syncedWhen(at){
 // Where the trips are with the account (SY1–SY3), from the moment the app opens: syncing,
 // synced (and when), waiting (offline, or changes to send), or not working. kind: busy,
 // ok, wait, err, idle (not synced yet since the app opened).
-export function syncState(){
+function syncState(){
   if(!hasService() || !S.account) return null;
   const when = S.syncedAt ? syncedWhen(S.syncedAt) : t("syncNever"), waiting = S.records.some(unsent);
   if(S.sync === "busy"){
@@ -83,8 +81,8 @@ export function forgetSynced(){
 
 // When the trips last agreed with the account, kept on the phone: at once after a sync,
 // at most once a minute after a check that found nothing (a check every 20 seconds).
-export let seenKept = 0;
-export function keepSeen(now = false){
+let seenKept = 0;
+function keepSeen(now = false){
   if(!now && Date.now() - seenKept < 60000) return;
   seenKept = Date.now();
   store.setKV("share:syncedAt", S.syncedAt).catch(() => {});
@@ -97,7 +95,7 @@ export function keepSeen(now = false){
 // and at once when it comes back: the stamp of all the trips; the same, a few bytes, and
 // the trips agree with the account; another, the trips whose stamp moved are synced (and
 // those with something to send). A trip new on the account, or gone from it: all.
-export const CHECK_EVERY = 20000;
+const CHECK_EVERY = 20000;
 export let checking = false;
 export async function checkStamps(){
   if(!hasService() || !S.account || !S.online || syncing || checking || document.visibilityState !== "visible") return;
@@ -148,7 +146,7 @@ export function syncLine(){
 // the service's trip ids (their stamp moved: something arrived). Asked while one runs:
 // the next one goes through all that was asked.
 export let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
-export const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
+const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
 export const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
 export async function keepSynced(next, from){
@@ -275,10 +273,10 @@ export function syncNow(scope = "all"){
 // The account as the service has it, asked once a session, at the first sync: the terms
 // it accepted (changed, or never asked: the sheet to read and accept them), then a phone
 // added to it with a code. Not over another sheet: then next time.
-export let termsAsked = false;
+let termsAsked = false;
 // Signed out: the next account is asked about its terms again.
 export function askTermsAgain(){ termsAsked = false; }
-export async function checkTerms(){
+async function checkTerms(){
   try{
     const user = await whoAmI();
     S.account = user;
@@ -293,7 +291,7 @@ export async function checkTerms(){
 // A phone added to the account with a code (LK4): asked once on each of its other
 // devices; not on the phone added, nor on the one that approved it.
 export const seenLink = linked => store.setKV("linkSeen", linked.at).catch(() => {});
-export async function askLinked(linked){
+async function askLinked(linked){
   if(await store.getKV("linkSeen").catch(() => null) === linked.at) return;
   await seenLink(linked);
   if(linked.by === navigator.userAgent.slice(0, 200)) return;

@@ -4,13 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.6.1
 
 - A day added by an assistant with a stop copied from another day: the original stop keeps
   its ticks.
 - Code: versions, joins, comparisons, changes, the personal set and the sync no longer know
   the trip's format (`js/context/`); joining stops across days and the marks in
-  `js/program/`; how each list joins is said in the format's table.
+  `js/program/`; how each list joins is said in the format's table. Unused exports, imports
+  and functions removed.
 
 ## 5.6.0
 
@@ -300,7 +301,7 @@ From the first tries of 5.2.0 on an iPhone.
 - Copying the recovery codes copies them on iPhones too, right after Face ID; every copy in
   the app is one function now.
 - A group of alternatives with long names no longer makes the day wider than the screen.
-- Italian: "Per tutti: arriva a miriana alla prossima sincronizzazione", with no verb to
+- Italian: "Per tutti: arriva a ugo alla prossima sincronizzazione", with no verb to
   agree with one person or many.
 
 ## 4.18.0
@@ -418,7 +419,6 @@ while you travel. What this release adds to make that whole:
 
 ## 4.10.1
 
-From the owner's tries of 4.10.0:
 - **Italian**: a time in a warning reads right when it is a part of the day ("c'è già … nel
   pomeriggio", no longer "alle pomeriggio"); moving days and an assistant's moves said the
   part in English and the dates as 2027-05-17: now as the language says them. Also
@@ -478,7 +478,6 @@ From the owner's tries of 4.10.0:
 
 ## 4.8.1
 
-From the owner's tries of 4.8.0:
 - **The search's places have a box**: a tap on a place shows it on the small map; its box
   takes it, the map closes and only it stays; its box again brings the others back.
 - **On Android the form went wider than the screen** once a place was taken (a long
@@ -529,7 +528,7 @@ From the owner's tries of 4.8.0:
   only for you; you see theirs, a circle each beside the option or plan ("You and ugo";
   "Elsewhere: ugo" when you go with the group). **Ticks for everyone**: a stop ticked by
   one is done for all who ticked the box, with who did it under it. Never seen by a
-  linked chat, a published page or a file. Needs TIMP-share 1.12.0.
+  linked chat, a published page or a file. Needs the sharing service 1.12.0.
 - Fixed: since 4.3.0, on a trip on the account, ticks after the first one reached your
   other phones only once the trip was opened again.
 
@@ -582,7 +581,7 @@ From the owner's tries of 4.8.0:
   many stops, and the day's other plan as its action. A museum in the rain says nothing.
 - A day gone keeps the last forecast it had ("was 21°, sun"), on this phone.
 - From MET Norway (CC BY 4.0, named under You, About), through TIMP's service: only a
-  place rounded to about 10 km leaves the phone. Needs TIMP-share 1.11.0.
+  place rounded to about 10 km leaves the phone. Needs the sharing service 1.11.0.
 
 ## 4.3.0
 
@@ -594,7 +593,7 @@ From the owner's tries of 4.8.0:
 - **Ticks, skips, the plan you look at and your own choices** now reach all your phones
   on the account (until now they stayed on one phone). They stay yours: never in the
   trip, never seen by the people it is shared with, nor by a linked chat.
-- Needs TIMP-share 1.10.0 (the service keeps a personal set without expenses).
+- Needs the sharing service 1.10.0 (the service keeps a personal set without expenses).
 
 ## 4.2.2
 

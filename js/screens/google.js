@@ -12,7 +12,7 @@ let refused = false;                // Google rejected the key for this site
 let loadedWith = null;              // {key, lang} of the script in this page
 const onRefusal = new Set();        // called when Google rejects the key
 
-export function googleNeedsReload(key){
+function googleNeedsReload(key){
   return !!(key && loadedWith && (loadedWith.key !== key || loadedWith.lang !== getLang()));
 }
 
