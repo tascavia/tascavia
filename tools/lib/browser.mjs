@@ -149,9 +149,13 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
     await theme("light");
     await page("Page.enable");
     await page("Log.enable");
+    // In front, as a page someone touches: a new tab may open hidden (Chrome 159), and a
+    // hidden page stops getting some events (a dialog's "close"): a step then waits for ever.
+    await page("Page.bringToFront");
     await page("Page.navigate", {url: base});
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
 
+    await until("the page in front", `document.visibilityState === "visible"`);
     await work({run, until, theme, reload, capture, base, blocked, page, on});
     close();
   }finally{
