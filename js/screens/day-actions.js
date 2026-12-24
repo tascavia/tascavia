@@ -19,11 +19,10 @@ import { money, moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
 import { serviceApi, tripHistory, tripMembers } from "../context/share.js";
-import { setDone, setSkipped } from "../program/marks.js";
+import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js";
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
 import { t } from "../context/i18n.js";
-import { tickOf, withGroupMark } from "../trip/sync.js";
 
 import { toast } from "../ui/message.js";
 import { saveUi, trip } from "./shell.js";

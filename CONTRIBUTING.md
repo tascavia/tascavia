@@ -46,10 +46,12 @@ taps, add a check to `tools/e2e.mjs`.
 ## How it is organised
 
 The modules are in five layers, each a folder of `js/`: `context/` (versions, sharing, the
-foundations), `program/` (days, plans, choices, marks), `trip/` (the trip, its places, its
-join and sync), `ui/` (the UI framework: drawing, motion, the small menu, sheets,
+foundations), `program/` (days, plans, choices, marks), `trip/` (the trip and its places),
+`ui/` (the UI framework: drawing, motion, the small menu, sheets,
 questions, messages) and `screens/`. A module uses its own layer and those under it; the
-first three never touch the page. `node tools/check-layers.mjs` (in `npm run check`)
+first three never touch the page. The context knows no format: a kind of document gives it
+its table of fields, its ids and its operations, as the trip does (and as an invented
+packing list does in `test/context.test.mjs`). `node tools/check-layers.mjs` (in `npm run check`)
 holds it. The components are seen and measured in `tools/gallery/`.
 
 | Path | What it does |
@@ -79,7 +81,11 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/places/gmaps.js` | Reads Google Maps links and shared text: name, address, position. No DOM. |
 | `js/trip/places/geocode.js` | Finds the coordinates of an address: Google, then OpenStreetMap. |
 | `js/context/version.js` | Version ids, like Git's, and how two versions relate. No DOM. |
-| `js/trip/merge.js` | Three-way merge of two versions of a trip. No DOM. |
+| `js/context/schema.js` | A document's fields in one table: from it its checks, its JSON Schema and how two versions of it join. |
+| `js/context/merge.js`, `diff.js`, `story.js` | Two versions joined three ways; what changed between them, item by item; when a part came and last changed. |
+| `js/context/documents.js`, `changes.js`, `personal.js`, `sync.js` | The life of a document (an edit, a copy received, a version brought back); an assistant's list of changes, run through its operations; what is only one person's over it; agreeing with the service. |
+| `js/program/days.js`, `join.js`, `marks.js` | The lists of stops of the days and where a stop goes by time; joining what spans the days (a stop moved, plans); my marks and the group's. |
+| `js/trip/merge.js` | The three-way join of two versions of a trip: the two above, on the trip's fields. No DOM. |
 | `js/trip/ids.js` | Stop ids: new ones, the fixed rule that converts the ids of before, copies told apart. No DOM. |
 | `js/trip/diff.js` | What changed between two versions, stop by stop: the only comparison, used by the history and by the choice when a file is loaded. No DOM. |
 | `js/screens/history.js` | The History sheet: the versions in words, and a way back to any of them. |

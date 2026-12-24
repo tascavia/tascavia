@@ -10,8 +10,8 @@ import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/
 import { newMap, miniMap } from "./livemap.js";
 import { icon } from "./icons.js";
 import { TRAVEL, TYPES } from "../trip/trip.js";
-import { clockMinutes, dayAfter, moveWarnings } from "../trip/edit.js";
-import { PARTS, partOf, atTime } from "../program/parts.js";
+import { dayAfter, moveWarnings } from "../trip/edit.js";
+import { PARTS, partOf, atTime, clockMinutes } from "../program/parts.js";
 import { ask } from "../ui/ask.js";
 import { CHECK, EDIT } from "./icons.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";

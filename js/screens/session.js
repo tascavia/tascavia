@@ -5,7 +5,7 @@
 import { S, scrollToY, applyLang, render, versions } from "./shell.js";
 import { accountError } from "./account.js";
 import { addDay, addStop, ensureIds, moveDayStops, moveWarnings, removeDay, renamePlan, swapDays, updateDay, updateStop } from "../trip/edit.js";
-import { apply, fileName, inspect, isHistory, joinChanges, keepHistory, moveMarks, prepare, restore, saveEdit, separate } from "../trip/trips.js";
+import { apply, fileName, inspect, isHistory, joinChanges, keepHistory, prepare, restore, saveEdit, separate } from "../trip/trips.js";
 import { applyChanges, isChanges } from "../trip/changes.js";
 import { areaAround } from "../trip/places/geocode.js";
 import { ask } from "../ui/ask.js";
@@ -25,7 +25,7 @@ import { openFindPositions } from "./positions.js";
 import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
-import { withGroup } from "../trip/sync.js";
+import { withGroup, moveMarks } from "../program/marks.js";
 
 import { toast } from "../ui/message.js";
 import { googleKey, route, todayIndex, trip } from "./shell.js";

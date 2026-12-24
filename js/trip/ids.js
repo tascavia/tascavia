@@ -7,10 +7,10 @@
 // one by a fixed rule (oldStopId), so every phone, the service, a join and a chat that
 // still names "lunch" make the same id from it, without asking each other.
 //
-// Every list of stops a trip has, where an id is checked or fixed: the plain stops of a
-// day, or the stops of each of its plans. No DOM here.
+// No DOM here.
 
 import { canonical } from "../context/version.js";
+import { listsOf } from "../program/days.js";
 
 const ABC = "0123456789abcdefghijklmnopqrstuvwxyz";
 const SPACE = 36n ** 11n;
@@ -99,22 +99,10 @@ export const oldStopId = (trip, date, old, plan = null) => idFrom([trip, date, o
 // A copy's id: where it is, what it copies, and a counter.
 const copyId = (trip, date, plan, id, n) => idFrom(["copy", trip, date, plan || "", id, n].join("|"));
 
-// Every list of stops of a trip: [date, plan id or null, stops]. Anything not shaped
-// like a trip is skipped (a file not checked yet).
-function listsOf(trip){
-  const out = [];
-  for(const d of isObj(trip) && Array.isArray(trip.days) ? trip.days : []){
-    if(!isObj(d)) continue;
-    if(Array.isArray(d.plans)) for(const p of d.plans){ if(isObj(p) && Array.isArray(p.stops)) out.push([d.date, p.id ?? null, p.stops]); }
-    else if(Array.isArray(d.stops)) out.push([d.date, null, d.stops]);
-  }
-  return out;
-}
-
 // Whether every stop that has an id has one of this kind, used once in the trip.
 function fine(trip){
   const seen = new Set();
-  for(const [, , stops] of listsOf(trip)) for(const s of stops){
+  for(const {stops} of listsOf(trip)) for(const s of stops){
     if(!isObj(s) || s.id === undefined) continue;
     if(!isStopId(s.id) || seen.has(s.id)) return false;
     seen.add(s.id);
@@ -140,7 +128,7 @@ export function uniqueStopIds(trip, base = null){
   const out = JSON.parse(JSON.stringify(trip)), tid = String(out.id || ""), moves = [];
   // Ids of before: the first in the day by the day's rule, again in another plan by its own.
   const firstIn = new Map();
-  for(const [date, plan, stops] of listsOf(out)){
+  for(const {date, plan, stops} of listsOf(out)){
     if(!firstIn.has(date)) firstIn.set(date, new Set());
     const seen = firstIn.get(date);
     for(const s of stops){
@@ -154,7 +142,7 @@ export function uniqueStopIds(trip, base = null){
   // An id in more than one place: the copies get their own.
   const where = t => {
     const m = new Map();
-    for(const [date, plan, stops] of listsOf(t)) for(const s of stops) if(isObj(s) && typeof s.id === "string"){
+    for(const {date, plan, stops} of listsOf(t)) for(const s of stops) if(isObj(s) && typeof s.id === "string"){
       if(!m.has(s.id)) m.set(s.id, []);
       m.get(s.id).push({date, plan, s});
     }

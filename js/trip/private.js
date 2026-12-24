@@ -15,10 +15,11 @@
 // stop: the id of the stop where it was paid, on the day in `date`. When the stop is
 //   deleted, the expense stays, with its own title and date.
 
+import { isEmptySet, joinSets } from "../context/personal.js";
+import { isObj } from "../context/schema.js";
+import { listsOf } from "../program/days.js";
 import { addExpense, updateExpense, removeExpense, newId } from "./edit.js";
 import { findStopId } from "./ids.js";
-
-const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** A new owner code: nothing about the person, only a way to know their expenses again. */
 export function newOwner(){
@@ -48,9 +49,12 @@ export function splitPrivate(file){
 /* ---------- marks: ticks, skips, a plan and options of my own ---------- */
 
 const MARKS = ["done", "skipped", "plans", "chosen"];
+// The set, as js/context/personal.js joins one: the expenses by date, then by id (the same
+// order on every phone), and the marks.
+const SET = {lists: {expenses: x => (x.date || "") + "\u0000" + x.id}, maps: "marks", names: MARKS};
 
 /** A set with nothing in it: no expenses, no marks. */
-export const emptySet = p => !p || (!(p.expenses || []).length && !MARKS.some(k => p.marks && p.marks[k] && Object.keys(p.marks[k]).length));
+export const emptySet = p => isEmptySet(SET, p);
 
 /** The set with the marks of `state`; null when nothing is left. Always with `marks`: without it, an app of before wrote the set (mergePrivate). */
 export function withMarks(priv, state){
@@ -155,12 +159,10 @@ export function followIds(priv, trip){
   if(!priv) return priv;
   let changed = false;
   const expenses = priv.expenses.map(x => {
-    const d = x.stop && trip.days.find(y => y.date === x.date);
-    if(!d) return x;
-    const lists = d.plans ? d.plans.map(p => [p.id, p.stops]) : [[null, d.stops]];
-    if(lists.some(([, l]) => l.some(s => s.id === x.stop))) return x;
-    for(const [plan, l] of lists){
-      const to = findStopId(trip, x.date, plan, l, x.stop);
+    const lists = x.stop ? listsOf(trip).filter(l => l.date === x.date) : [];
+    if(lists.some(l => l.stops.some(s => s.id === x.stop))) return x;
+    for(const {plan, stops} of lists){
+      const to = findStopId(trip, x.date, plan, stops, x.stop);
       if(to){ changed = true; return {...x, stop: to}; }
     }
     return x;
@@ -176,42 +178,15 @@ export function unlinkStop(priv, date, id){
 
 /* ---------- with the sharing service (js/trip/sync.js) ---------- */
 
-// The same content, whatever the order of the fields.
-const same = (a, b) => {
-  const c = v => v && typeof v === "object" ? JSON.stringify(Object.keys(v).sort().reduce((o, k) => (o[k] = v[k], o), {})) : JSON.stringify(v);
-  return c(a) === c(b);
-};
-
-// Entry by entry, as two copies of a trip are joined: changed on one side only, that
-// side; on both, this phone's; gone on one side and untouched on the other, gone; gone
-// on one, changed on the other, kept; new on either side, kept.
-function join3(B, L, S){
-  const out = new Map();
-  for(const k of new Set([...L.keys(), ...S.keys()])){
-    const b = B.get(k), l = L.get(k), s = S.get(k);
-    if(l !== undefined && s !== undefined) out.set(k, same(l, b) ? s : l);
-    else if(l !== undefined){ if(b === undefined || !same(l, b)) out.set(k, l); }
-    else if(b === undefined || !same(s, b)) out.set(k, s);
-  }
-  return out;
-}
-
 /**
  * The personal set changed on this phone and on the service since the last sync
- * (`base`), joined three ways: the expenses by id, each mark by its key. A set from the
- * service without marks was written by an app of before, which knows none: its marks
- * are taken as unchanged, never as all removed.
+ * (`base`), joined three ways (js/context/personal.js): the expenses by id, each mark by
+ * its key. A set from the service without marks was written by an app of before, which
+ * knows none: its marks are taken as unchanged, never as all removed.
  * @returns the set, or null when nothing is left
  */
 export function mergePrivate(base, local, server){
-  const byId = s => new Map((s ? s.expenses || [] : []).map(x => [x.id, x]));
-  // The same order on every phone: by date, then by id.
-  const key = x => (x.date || "") + "\u0000" + x.id;
-  const expenses = [...join3(byId(base), byId(local), byId(server)).values()].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
-  const marksOf = s => (s && s.marks) || {};
-  const theirs = server && server.marks ? server.marks : marksOf(base);
-  const marks = Object.fromEntries(MARKS.map(k => [k, Object.fromEntries(join3(...[marksOf(base), marksOf(local), theirs].map(m => new Map(Object.entries(m[k] || {})))))]).filter(([, v]) => Object.keys(v).length));
   const owner = (local && local.owner) || (server && server.owner) || (base && base.owner);
-  const out = {...(owner ? {owner} : {}), expenses, marks};
+  const out = {...(owner ? {owner} : {}), ...joinSets(SET, base, local, server)};
   return emptySet(out) ? null : out;
 }
