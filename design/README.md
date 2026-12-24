@@ -426,6 +426,15 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   not found (then "On the map" puts it there by hand). It is taken by its box, or by saving;
   a place shared to the app, or brought by "Paste", comes taken already.
   Search always searches again. The name on the sign is small and optional, under the field.
+- **PL1** Where an address is, the app finds by itself: with the traveller's Google key first;
+  else with the best service of that country or region, then the ones for everywhere
+  (docs/address-services.md). Which one is never asked, nor a setting.
+- **PL2** Around the trip first: "Via Roma, 3" is the one of the trip's town. An address that
+  says its town and country is where it says.
+- **PL3** A position is sure when the number and the street are those asked; else it is offered
+  as "About here: check it on the map", never as the place.
+- **PL4** A shop of a chain is taken by its name only a few steps from its address: the next
+  one is another shop.
 - **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
   minutes, two lists (Android's own clock dialog puts its Set button off narrow screens,
   and a page cannot change a dialog of the system; tried again on 27 November 2026) or a

@@ -10,6 +10,12 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   as the places of a search are, and is taken with its box or by saving. The row says when
   its position is being looked for or was not found; then "On the map" puts it by hand.
 - Search with the same link again searches again (it did nothing).
+- Addresses are found with the official service of their country: Japan, France, Belgium, the
+  Netherlands, Switzerland, Norway, Czechia, Poland, Spain, Estonia, the United Kingdom (by
+  postal code) and Vienna; elsewhere with Photon and Nominatim, on OpenStreetMap's data. With
+  a Google key, Google first, as before. One that does not answer is skipped.
+- When only the street or the block is found, it says "About here: check it on the map".
+- A country or a region is added with one file (`docs/address-services.md`).
 - The box of a place taken, tapped again, brings back what the form had before.
 
 ## 5.6.1

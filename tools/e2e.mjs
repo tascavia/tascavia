@@ -870,7 +870,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("the stop form: a name searched, places around the day, the first taken; the day as chips; moving says what to know first (ST1–ST6)", async () => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
-    await run(`window.__geo2 = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo2.push(String(u)), Promise.resolve(new Response(JSON.stringify([
+    await run(`window.__geo2 = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo2.push(String(u)), Promise.resolve(new Response(JSON.stringify([
       {lat: "38.6975", lon: "-9.2032", category: "amenity", type: "cafe", name: "Pastéis de Belém", display_name: "Pastéis de Belém, Rua de Belém 84, Santa Maria de Belém, Lisboa, 1300-085, Portugal"},
       {lat: "41.15", lon: "-8.61", category: "shop", type: "bakery", name: "Pastelaria Belém", display_name: "Pastelaria Belém, Rua Exemplo, Porto"}])))) : real(u, o);`);
     await run(`document.querySelector("[data-add-stop]").click();`);
@@ -919,7 +919,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
     // No request leaves the test: Nominatim answers from here.
-    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.71","lon":"-9.1366","category":"tourism","type":"museum"}]'))) : real(u, o);`);
+    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.71","lon":"-9.1366","category":"tourism","type":"museum"}]'))) : real(u, o);`);
     await run(`document.querySelector("[data-add-stop]").click();`);
     await until("the form", `document.querySelector("dialog.sheet[open]")`);
     assert.equal(await run(`return getComputedStyle(document.documentElement).overflow;`), "hidden", "the page under the form does not scroll");
@@ -929,7 +929,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.deepEqual(await run(`return [document.getElementById("stop-title").value.slice(0, 20), document.querySelector(".hit b").textContent];`), ["Rua Augusta, 24https", "Rua Augusta, 24"]);
     await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Rua Augusta, 24");
-    assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71000, -9\.13660 · OpenStreetMap/);
+    assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71000, -9\.13660 · Nominatim/);
     assert.equal(await run(`return document.querySelector('[data-type][aria-checked="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
     const url = new URL(await run(`return window.__geo[0];`));
     assert.equal(url.searchParams.get("q"), "Rua Augusta, 24");
@@ -950,7 +950,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("a link pasted stays in the field, its place offered under it; without a position, taken all the same or put on the map; Search searches again (ST1)", async () => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
-    await run(`window.__geo3 = 0; window.__say = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo3++, Promise.resolve(new Response(JSON.stringify(window.__say)))) : real(u, o);`);
+    await run(`window.__geo3 = 0; window.__say = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo3++, Promise.resolve(new Response(JSON.stringify(window.__say)))) : real(u, o);`);
     const link = "https://www.google.com/maps/place/Loja+Exemplo,+Rua+Exemplo+5,+1100-005+Lisboa,+Portugal/data=!4m2!3m1!1s0x0:0x0";
     const box = () => run(`const h = document.querySelector("dialog.sheet[open] .hit"); return h && [h.querySelector("b").textContent, h.querySelector(".state") ? h.querySelector(".state").textContent : "", h.querySelector("[data-hit]").getAttribute("aria-pressed"), !!h.querySelector("[data-hit-pick]")];`);
     const field = () => run(`return document.getElementById("stop-title").value;`);
@@ -962,7 +962,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.deepEqual(await box(), ["Loja Exemplo", "Position not found", "false", true]);
     assert.equal(await field(), link, "the link is still there");
     // Searched again: found this time, on the small map; taken, then put back.
-    const asked = await run(`window.__say = [{lat: "38.7105", lon: "-9.1366", category: "shop", type: "gift"}]; return window.__geo3;`);
+    const asked = await run(`window.__say = [{lat: "38.7105", lon: "-9.1366", category: "shop", type: "gift", address: {house_number: "5", road: "Rua Exemplo", postcode: "1100-005", country_code: "pt"}}]; return window.__geo3;`);
     await run(`document.querySelector("[data-search]").click();`);
     await until("found", `document.querySelector("dialog.sheet[open] .hit [data-hit-show]")`, 15000);
     assert.ok(await run(`return window.__geo3;`) > asked, "Search asked again");
@@ -971,8 +971,9 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.deepEqual([await field(), await run(`return document.querySelector("[data-pos]").textContent.startsWith("38.71050");`)], ["Loja Exemplo", true]);
     await run(`document.querySelector("[data-hit]").click();`);
     assert.deepEqual([await field(), await run(`return document.querySelector("[data-pos]").textContent.startsWith("38.71050");`)], [link, false], "the form as it was");
-    // Not found again: put on the map by hand from its row.
-    await run(`window.__say = []; document.querySelector("[data-search]").click();`);
+    // Another, found nowhere: put on the map by hand from its row.
+    await run(`window.__say = [];`);
+    await fill("#stop-title", link.replace("Exemplo+5", "Exemplo+6"));
     await until("not found", `document.querySelector("dialog.sheet[open] .hit.none")`, 15000);
     await run(`document.querySelector("[data-hit-pick]").click();`);
     await until("the map to put it on", `document.querySelector(".live.pick.maplibregl-map") && document.querySelector(".live.pick .pickpin")`);
@@ -3250,7 +3251,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return [...document.querySelectorAll(".stop")].filter(li => li.querySelector(".nopos-sign")).map(li => li.querySelector(".tt").textContent).join();`), "Lunch in Alfama");
     assert.equal(await run(`return document.querySelector(".stop .nopos-sign").getAttribute("aria-label");`), "Lunch in Alfama: no position. Find it, Food");
     const before = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip.version.id); }; });`);
-    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","display_name":"Taberna Exemplo, Rua dos Remédios, Lisboa"}]'))) : real(u, o);`);
+    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","display_name":"Taberna Exemplo, Rua dos Remédios, Lisboa"}]'))) : real(u, o);`);
     await atOnce(run, `document.querySelector(".nopos-sign").click()`, "finding positions");
     await until("the result", `document.querySelector("dialog.sheet[open] [data-found]")`, 15000);
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");

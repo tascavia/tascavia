@@ -1,6 +1,6 @@
 # Privacy policy
 
-Version of 29 November 2026. Tascavia was called TIMP until 29 November 2026; nothing else changed with the name. [In italiano](privacy.it.md).
+Version of 24 December 2026: the public address services your phone may ask are listed. Tascavia was called TIMP until 29 November 2026. [In italiano](privacy.it.md).
 
 ## Who is responsible
 
@@ -19,8 +19,8 @@ trips are encrypted where they are kept, in the European Union.
   to work. Google's map code loads only if you choose Google Maps, under Google's terms.
 - Your phone asks other services only for what a feature needs, and they see your IP
   address: the map tiles (OpenFreeMap, OpenStreetMap or Google) for the area you look at;
-  a stop's name and address to find its position (Google with a key, otherwise
-  OpenStreetMap); a Google Maps short link to Tascavia's link resolver, which keeps nothing;
+  a stop's name and address to find its position (Google with a key, otherwise the public
+  address services [listed here](address-services.md)); a Google Maps short link to Tascavia's link resolver, which keeps nothing;
   the month of an exchange rate from Frankfurter, never an amount or a place.
 - The weather is asked of Tascavia's service with a place rounded to about 10 km; the service
   asks MET Norway with at most a kilometre of precision and keeps nothing about who asked.

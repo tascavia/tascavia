@@ -81,7 +81,7 @@ export function openFindPositions(o){
         continue;
       }
       const f = far.get(r.id), on = touched.has(r.id) ? was.has(r.id) : !(f && f.far);
-      const where = [r.hit.type ? t("type_" + r.hit.type) : "", f ? t(f.far ? "posFar" : "posNear", {d: fmt(f.km)}) : ""].filter(Boolean).join(" · ");
+      const where = [r.hit.about ? t("placeAbout") : "", r.hit.type ? t("type_" + r.hit.type) : "", f ? t(f.far ? "posFar" : "posNear", {d: fmt(f.km)}) : ""].filter(Boolean).join(" · ");
       // Two actions: the tick takes the point, the row shows it (SH3).
       put(row, "found" + (f && f.far ? " far" : ""), `<input type="checkbox" data-found="${esc(r.id)}" aria-label="${esc(s.title)}"${on ? " checked" : ""}>` +
         `<button type="button" class="what" data-show="${esc(r.id)}" aria-expanded="${!!mini && mini.id === r.id}"><b>${esc(s.title)}</b>${r.hit.label ? `<small>${esc(r.hit.label)}</small>` : ""}${where ? `<small class="dist">${esc(where)}</small>` : ""}</button>`);
