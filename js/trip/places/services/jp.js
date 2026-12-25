@@ -1,7 +1,7 @@
 // Japan: the town in Japanese from the postal code (Japan Post's data, by zipcloud), then the
-// Geospatial Information Authority's address search. Google writes "2 Chome-3-1 Kanda
-// Sudacho, Chiyoda City, Tokyo 101-0041": its Latin letters mean nothing to a Japanese
-// register, its postal code and its numbers do (千代田区神田須田町2丁目3-1).
+// Geospatial Information Authority's address search. Google writes "2 Chome-8-1
+// Nishishinjuku, Shinjuku City, Tokyo 160-0023": its Latin letters mean nothing to a Japanese
+// register, its postal code and its numbers do (新宿区西新宿2丁目8-1).
 const GSI = "https://msearch.gsi.go.jp/address-search/AddressSearch?q=";
 const wide = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[－−‐ー―](?=\d)/g, "-");
 export default {

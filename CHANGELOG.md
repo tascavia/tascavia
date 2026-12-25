@@ -4,48 +4,40 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.7.0
 
-- A trip added to the account elsewhere, whose arrival was cut short (the phone put away, the
-  line lost), never came to this phone. It comes at the next check, within 20 seconds.
-- A trip deleted from the account and added again is linked again to the copy on this phone.
-- Trips says when trips of the account were taken off this phone, with "Bring back".
-- **Your AI**: the steps for Gemini, and that ChatGPT and Gemini are linked from a browser, not
-  from their apps.
-- "I'm here" and "My position" on the map wait for the phone's good position instead of taking
-  its first, rough one. When it stays rough, the row says by how many metres, and "On the map"
-  puts it right. With few places near, it looks up to 600 m away.
-- A message with a button (Undo, Update) works over an open sheet: it was shown, and could
-  not be touched.
-- A new version of the app is offered once the sheet open is closed: updating loads the page
-  again. On You the version is in a box with its button: "Check for updates", or "New
-  version ready" with Update.
-- **I'm here**: on a new stop with nothing written, the app offers your position and the
-  places around, the likeliest first, with how many metres away. Names in other alphabets come
-  in English, with the one on the sign.
-- Deleting a trip from the account asks for a box to be ticked, and says who loses it; its
-  title is no longer written again (with an emoji, a long dash or a curly apostrophe it could
-  not be matched).
-- A Google Maps link pasted stays in the field: the place it leads to is offered under it,
-  as the places of a search are, and is taken with its box or by saving. The row says when
-  its position is being looked for or was not found; then "On the map" puts it by hand.
-- Search with the same link again searches again (it did nothing).
+Places
+- **I'm here**: on a new stop with nothing written, the app offers your position and the places
+  around, the likeliest first, with how many metres away. Names in other alphabets come in
+  English, with the one on the sign.
 - Addresses are found with the official service of their country: Japan, France, Belgium, the
   Netherlands, Switzerland, Norway, Czechia, Poland, Spain, Estonia, the United Kingdom (by
-  postal code) and Vienna; elsewhere with Photon and Nominatim, on OpenStreetMap's data. With
-  a Google key, Google first, as before. One that does not answer is skipped.
-- When only the street or the block is found, it says "About here: check it on the map".
+  postal code) and Vienna; elsewhere with Photon and Nominatim. With a Google key, Google
+  first, as before. When only the street or the block is found, it says "About here".
+- A Google Maps link pasted stays in the field: its place is offered under it, as the places of
+  a search are, and is taken with its box or by saving. Not found: "On the map" puts it by
+  hand. Search with the same link again searches again.
+- "My position" on the map waits for the phone's good position instead of its first, rough one.
 - A country or a region is added with one file (`docs/address-services.md`).
-- The box of a place taken, tapped again, brings back what the form had before.
 
-## 5.6.1
+Trips and the account
+- A trip added to the account elsewhere, whose arrival was cut short, never came to this phone:
+  it comes at the next check, within 20 seconds.
+- Trips says when trips of the account were taken off this phone, with "Bring back".
+- A trip deleted from the account and added again is linked again to the copy on this phone.
+- Deleting a trip from the account asks for a box to be ticked, and says who loses it; its title
+  is no longer written again (with an emoji or a curly apostrophe it could not be matched).
+- **Your AI**: the steps for Gemini; ChatGPT and Gemini are linked from a browser, not from their
+  apps.
+- A day added by an assistant with a stop copied from another day: the original stop keeps its
+  ticks.
 
-- A day added by an assistant with a stop copied from another day: the original stop keeps
-  its ticks.
-- Code: versions, joins, comparisons, changes, the personal set and the sync no longer know
-  the trip's format (`js/context/`); joining stops across days and the marks in
-  `js/program/`; how each list joins is said in the format's table. Unused exports, imports
-  and functions removed.
+The app
+- A message with a button (Undo, Update) can be touched over an open sheet.
+- A new version is offered once the sheet open is closed. On You the version is in a box: "Check
+  for updates", or "New version ready" with Update.
+- Code: versions, joins, changes, the personal set and the sync no longer know the trip's format
+  (`js/context/`); unused code removed.
 
 ## 5.6.0
 
