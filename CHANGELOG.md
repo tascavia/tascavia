@@ -6,6 +6,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Your AI**: the steps for Gemini, and that ChatGPT and Gemini are linked from a browser, not
+  from their apps.
 - "I'm here" and "My position" on the map wait for the phone's good position instead of taking
   its first, rough one. When it stays rough, the row says by how many metres, and "On the map"
   puts it right. With few places near, it looks up to 600 m away.

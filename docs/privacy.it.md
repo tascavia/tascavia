@@ -61,7 +61,7 @@ altro ti ha condiviso restano nel suo viaggio quando te ne vai, non più legate 
 - **Cloudflare** serve anche i file dell'app; **GitHub** li ha serviti al vecchio indirizzo
   fino al 26 dicembre 2026. **MET Norway** riceve un luogo arrotondato per il meteo.
   I servizi di mappa, ricerca e cambi li interroga il tuo telefono, come sopra.
-- **La tua chat AI**: quando colleghi Claude, ChatGPT o un'altra chat, ciò che legge dei tuoi
+- **La tua chat AI**: quando colleghi Claude, ChatGPT, Gemini o un'altra chat, ciò che legge dei tuoi
   viaggi va a quella società, alle sue condizioni. Scegli tu quale, e la scolleghi in Tu →
   La tua AI quando vuoi.
 

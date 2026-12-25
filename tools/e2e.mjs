@@ -2624,7 +2624,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-connector]").textContent;`), /^https?:\/\/.+\/mcp$/);
     assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^In Claude: Settings → Connectors/);
     await run(`document.querySelector('dialog.sheet[open] [data-link-app="chatgpt"]').click();`);
-    assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^In ChatGPT: Settings → Apps & Connectors/);
+    assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^On chatgpt\.com, in a browser \(not in its app\)/);
+    await run(`document.querySelector('dialog.sheet[open] [data-link-app="gemini"]').click();`);
+    assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^On gemini\.google\.com, in a browser .+Google has not opened them to your account yet\.$/);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.sheet[open] [data-link-app]")].filter(b => b.scrollWidth > b.clientWidth || b.offsetHeight > 40).map(b => b.textContent);`), [], "four names on one line, whole");
     // Cancel keeps it.
     await run(`document.querySelector("dialog.sheet[open] [data-unlink]").click();`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
