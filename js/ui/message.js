@@ -5,9 +5,11 @@
 import { esc } from "../context/util.js";
 import { t } from "../context/i18n.js";
 
-const $toast = document.getElementById("toast");
+const $toast = globalThis.document ? document.getElementById("toast") : null;   // without a page: only imported
 let toastTimer = 0;
 
+/** Whether a message is on show. */
+export const messageShowing = () => !!$toast && !$toast.hidden;
 
 let pendingOffer = null;  // a toast with a button waits behind short messages instead of being lost
 
@@ -30,8 +32,16 @@ export function toast(text, action){
   toastFor(action ? OFFER_MS : TOAST_MS);
 }
 // Over an open sheet too: the toast goes to the top layer, above whatever was shown there
-// before it (a sheet covers anything that is not).
+// before it (a sheet covers anything that is not), and inside the sheet: what is outside an
+// open modal dialog is seen but cannot be touched. The sheet closed, it goes back to the page.
 function onTop(){
+  const sheet = [...document.querySelectorAll("dialog[open]")].pop();
+  put(sheet || document.body);
+  if(sheet) sheet.addEventListener("close", () => { if($toast.parentNode === sheet) put(document.body); }, {once: true});
+}
+function put(where){
+  if($toast.parentNode !== where) where.appendChild($toast);
+  if($toast.hidden) return;
   try{ if($toast.matches(":popover-open")) $toast.hidePopover(); $toast.showPopover(); }catch(e){ /* no popovers: under the sheet, as before */ }
 }
 function toastFor(ms){
@@ -43,5 +53,5 @@ function toastFor(ms){
     if(offer && !itself) toast(offer.text, offer.action);
   }, ms);
 }
-for(const [on, keep] of [["pointerenter", true], ["focusin", true], ["pointerleave", false], ["focusout", false]])
+if($toast) for(const [on, keep] of [["pointerenter", true], ["focusin", true], ["pointerleave", false], ["focusout", false]])
   $toast.addEventListener(on, () => { if($toast.hidden) return; if(keep) clearTimeout(toastTimer); else toastFor($toast.querySelector(".act") ? OFFER_MS : TOAST_MS); });

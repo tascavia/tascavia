@@ -274,8 +274,8 @@ export function openStopEditor(o){
       const marker = new ml.Marker({element: node, draggable: true}).setLngLat(start).addTo(map);
       const put = ll => {
         st.lat = Math.round(ll.lat * 1e5) / 1e5; st.lng = Math.round(ll.lng * 1e5) / 1e5; st.source = "map"; showPos();
-        const p = results.taken();   // the place taken had no position: this is it
-        if(p && p.state === "none") results.update(p, {lat: st.lat, lng: st.lng, source: "map", state: undefined}, false);
+        const p = results.taken();   // the place taken had no position, or a rough one: this is it
+        if(p && (p.state === "none" || p.within)) results.update(p, {lat: st.lat, lng: st.lng, source: "map", state: undefined, within: undefined}, false);
       };
       marker.on("dragend", () => put(marker.getLngLat()));
       map.on("click", e => { marker.setLngLat(e.lngLat); put(e.lngLat); });
@@ -427,19 +427,24 @@ export function openStopEditor(o){
 
   // Nothing written: where the traveller is now (ST9). Their own position first, by its
   // street; then the places around, the likeliest first.
-  const ROUGH_M = 80;   // the phone is this far wrong, or more: said
+  // The phone may be this far wrong, or more: said, and put right on the map; farther still,
+  // it gives only a rough position on purpose (a setting of the phone).
+  const ROUGH_M = 50, VAGUE_M = 500;
   let looking = false;
   async function here(){
     if(looking) return;
     if(navigator.onLine === false){ note(t("posOffline")); return; }
     looking = true;
-    note(t("hereLooking"));
+    note(t("herePrecise"));
     try{
-      const at = await whereAmI();
+      const at = await whereAmI({better: x => { if(dlg.open && x.accuracy > ROUGH_M) note(t("herePreciseNow", {d: Math.round(x.accuracy)})); }});
+      if(!dlg.open || titleNow()) return note("");
+      note(t("hereLooking"));
       const {mine, places} = await around(at, {lang});
       if(!dlg.open || titleNow()) return note("");   // something was written meanwhile
-      note(places.length ? "" : t("hereNothing"));
-      offer([{...mine, name: t("hereMine"), as: mine.street, source: "here", by: t("hereMine"), km: 0, ...(at.accuracy > ROUGH_M ? {state: "about"} : {})}, ...places], "", {from: mine, some: 5});
+      const rough = at.accuracy > ROUGH_M ? Math.round(at.accuracy) : 0;
+      note(rough > VAGUE_M ? t("hereVague") : places.length ? "" : t("hereNothing"));
+      offer([{...mine, name: t("hereMine"), as: mine.street, source: "here", by: t("hereMine"), km: 0, ...(rough ? {within: rough} : {})}, ...places], "", {from: mine, some: 5});
     }catch(e){ note(t("mapNoPosition")); }
     finally{ looking = false; }
   }

@@ -2,6 +2,7 @@
 // its actions (sign in, a phone by code, recovery, the data, leaving), the settings of this
 // phone (language, theme, home currency, the map, installing). A screen module.
 
+import { updateState } from "./updates.js";
 import { LANGS, getLang, t } from "../context/i18n.js";
 import { MOVED_TO, REPO_URL } from "../context/config.js";
 import { S, $app, route, render, applyLang, refocus } from "./shell.js";
@@ -156,10 +157,19 @@ export function renderMe(){
     ${installed() ? "" : meRow("install", t("installTitle"), "", installSteps())}
   </div>
   <section class="sec about"><p class="foot">Tascavia${S.version ? " · " + esc(t("version", {v: S.version})) : ""}${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
+    ${updateRow()}
     <p class="foot">${esc(t("wxCredit"))}</p>
     ${hasService() ? `<p class="foot"><a href="${esc(legalUrl("privacy"))}" target="_blank" rel="noopener">${esc(t("legalPrivacy"))}</a> · <a href="${esc(legalUrl("terms"))}" target="_blank" rel="noopener">${esc(t("legalTerms"))}</a></p>` : ""}
     ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
   </section>`;
+}
+
+// Under the version (UP2): the new one, when it is there; else to look for it.
+function updateRow(){
+  const u = updateState();
+  if(!u.can) return "";
+  if(u.waiting) return `<div class="newver"><span>${esc(u.ready ? t("updateHere", {v: u.ready}) : t("updateReady"))}</span><button type="button" class="btn small primary" data-act="update-now">${esc(t("reload"))}</button></div>`;
+  return `<button type="button" class="tbtn quiet" data-act="update-look"${u.looking ? " disabled" : ""}>${esc(t(u.looking ? "updateLooking" : "updateLook"))}</button>`;
 }
 
 /* ---------- sync with the sharing service ---------- */

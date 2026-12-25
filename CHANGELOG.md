@@ -6,6 +6,13 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- "I'm here" and "My position" on the map wait for the phone's good position instead of taking
+  its first, rough one. When it stays rough, the row says by how many metres, and "On the map"
+  puts it right. With few places near, it looks up to 600 m away.
+- A message with a button (Undo, Update) works over an open sheet: it was shown, and could
+  not be touched.
+- A new version of the app is offered once the sheet open is closed: updating loads the page
+  again. On You, by the version: "New version ready" with Update, or "Check for updates".
 - **I'm here**: on a new stop with nothing written, the app offers your position and the
   places around, the likeliest first, with how many metres away. Names in other alphabets come
   in English, with the one on the sign.

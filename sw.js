@@ -77,6 +77,7 @@ const FILES = [
   "js/screens/strip.js",
   "js/screens/sync.js",
   "js/screens/trips.js",
+  "js/screens/updates.js",
   "js/trip/changes.js",
   "js/trip/diff.js",
   "js/trip/edit.js",

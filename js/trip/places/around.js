@@ -11,6 +11,7 @@ const NOT_A_PLACE = new Set(["tomb", "vacant", "drinking_water", "toilets", "ben
 // The phone is some metres wrong and a museum is large: what a traveller goes to comes
 // before the shop next to it. In metres.
 const FIRST = {sight: -30, museum: -30, view: -20, park: -10, food: -10, hotel: 0, shop: 10}, OTHER = 40;
+const NEAR_KM = 0.15, FAR_KM = 0.6, FEW = 3;
 const LATIN = /\p{Script=Latin}/u;
 
 /**
@@ -22,10 +23,13 @@ const LATIN = /\p{Script=Latin}/u;
 export async function around(at, {lang = "en", limit = 12} = {}){
   newSearch();
   const point = {lat: Math.round(at.lat * 1e5) / 1e5, lng: Math.round(at.lng * 1e5) / 1e5};
-  const [[here], near] = await Promise.all([ask(POINTS, get => POINTS.at(point, get, {lang})), ask(KINDS, get => KINDS.near(point, get))]);
-  const named = near.filter(h => h.name && !NOT_A_PLACE.has(h.kinds[1]));
+  const near = async radius => (await ask(KINDS, get => KINDS.near(point, get, {radius}))).filter(h => h.name && !NOT_A_PLACE.has(h.kinds[1]));
+  let radius = NEAR_KM;
+  const [[here], close] = await Promise.all([ask(POINTS, get => POINTS.at(point, get, {lang})), near(radius)]);
+  // A village, a park: what there is, a little farther.
+  const named = close.length < FEW ? await near(radius = FAR_KM) : close;
   // A name the traveller cannot read: its English one too, the sign's kept.
-  const english = new Map(named.some(h => !LATIN.test(h.name)) ? (await ask(KINDS, get => KINDS.near(point, get, {english: true}))).map(h => [h.id, h.name]) : []);
+  const english = new Map(named.some(h => !LATIN.test(h.name)) ? (await ask(KINDS, get => KINDS.near(point, get, {english: true, radius}))).map(h => [h.id, h.name]) : []);
   const places = [], seen = new Set();
   for(const h of named){
     const other = english.get(h.id), local = !LATIN.test(h.name) && other && other !== h.name ? h.name : undefined, name = local ? other : h.name;

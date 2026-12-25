@@ -97,6 +97,9 @@ test("around the traveller: the likeliest places first, what is no place left ou
   assert.deepEqual(r.places.map(p => [p.name, p.local, p.type, Math.round(p.km * 1000)]), [["Art Museum", "美術館", "museum", 25], ["Taberna", undefined, "food", 12], ["Cabeleireiro", undefined, "shop", 4], ["Banco", undefined, null, 3]]);
   assert.equal(r.places[1].address, "Rua Exemplo 4, 1300-085");
   assert.deepEqual(asked.filter(x => x === "photon").length, 2, "in English only when a name needs it");
+  // Few places near, as in a village: a little farther too.
+  const [village] = await online((id, url) => id === "nominatim" ? {} : {features: url.searchParams.get("radius") === "0.6" ? [place(8, "Bar Exemplo", "amenity", "bar", 210)] : []}, () => around({lat: 38.7, lng: -9.2005}));
+  assert.deepEqual(village.places.map(p => [p.name, Math.round(p.km * 100)]), [["Bar Exemplo", 21]]);
 });
 
 test("an official register answers alone; it does not answer, twice: the next, and it rests a minute", async () => {

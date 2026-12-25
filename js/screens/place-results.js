@@ -44,8 +44,9 @@ const STATE = {searching: "placeSearching", about: "placeAbout", none: "placeNon
  *   live()      whether the sheet is open
  *   onTake(p), onBack(p)  a place taken; its box again
  *   onPick(p)   a place without a position, to be put on the map by hand
- * A place: {name?, address?, lat?, lng?, type?, source?, link?, state?, km?} (`km`: from the
- * traveller, when they are there; else it is said how far it is from the day's stops).
+ * A place: {name?, address?, lat?, lng?, type?, source?, link?, state?, km?, within?} (`km`: from
+ * the traveller, when they are there; else it is said how far it is from the day's stops;
+ * `within`: metres it may be wrong, when many: said, and it can be put on the map by hand).
  */
 export function placeResults(o){
   const map = placeMap(o.map, o.live);
@@ -59,9 +60,9 @@ export function placeResults(o){
       `<button type="button" class="flag" data-hit="${i}" aria-pressed="${on}" aria-label="${esc(t(on ? "hitChosen" : "hitChoose", {s: name}))}">${on ? CHECK : ""}</button>` +
       `<${body}${placed(p) ? ` type="button" data-hit-show="${i}"` : ""} class="hbody"><b>${esc(name)}</b>` +
       `<small>${esc([p.address !== name && p.address, p.type ? t("type_" + p.type) : ""].filter(Boolean).join(" · "))}</small>` +
-      (STATE[p.state] ? `<small class="state">${esc(t(STATE[p.state]))}</small>` : "") +
+      (p.within || STATE[p.state] ? `<small class="state">${esc(p.within ? t("placeWithin", {d: p.within}) : t(STATE[p.state]))}</small>` : "") +
       (p.km !== undefined ? p.km > 0.0005 ? `<span class="km">${esc(p.km < 1 ? t("mAway", {d: Math.round(p.km * 1000)}) : t("kmAway", {d: far(p.km)}))}</span>` : "" : mid && placed(p) ? `<span class="km">${esc(t("kmAway", {d: far(km(mid, p))}))}</span>` : "") + `</${body}>` +
-      (p.state === "none" ? `<button type="button" class="btn small" data-hit-pick="${i}">${esc(t("posPick"))}</button>` : "") + `</div>`;
+      (p.state === "none" || p.within ? `<button type="button" class="btn small" data-hit-pick="${i}">${esc(t("posPick"))}</button>` : "") + `</div>`;
   }
   function draw(){
     const mid = middleOf(o.around());

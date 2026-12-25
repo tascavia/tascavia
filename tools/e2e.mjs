@@ -91,7 +91,7 @@ async function step(name, fn){
   }
 }
 
-await withApp(async ({run, until, reload, blocked, page}) => {
+await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   const count = sel => run(`return document.querySelectorAll(${JSON.stringify(sel)}).length;`);
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   // What is done (in the day's row) and skipped (in the heading), without the day's cost.
@@ -919,7 +919,8 @@ await withApp(async ({run, until, reload, blocked, page}) => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
     await page("Browser.grantPermissions", {origin: await run(`return location.origin;`), permissions: ["geolocation"]});
-    await page("Emulation.setGeolocationOverride", {latitude: 38.6975, longitude: -9.2032, accuracy: 10});
+    // The phone's first answer is rough and far, as it often is; the good one comes after.
+    await page("Emulation.setGeolocationOverride", {latitude: 38.705, longitude: -9.21, accuracy: 700});
     // No request leaves the test: invented places.
     await run(`const f = (osm_id, name, osm_key, osm_value, lat) => ({geometry: {coordinates: [-9.2032, lat]}, properties: {osm_type: "N", osm_id, name, osm_key, osm_value, street: "Rua Exemplo", housenumber: String(osm_id)}});
       const near = en => [f(1, "Loja Exemplo", "shop", "gift", 38.69752), f(2, en ? "Example Museum" : "例の美術館", "tourism", "museum", 38.6977), f(3, "Taberna Exemplo", "amenity", "restaurant", 38.69765), f(4, "Bica", "amenity", "drinking_water", 38.6975), f(5, "Café Exemplo", "amenity", "cafe", 38.6978), f(6, "Banco Exemplo", "amenity", "bank", 38.6978), f(7, "Hotel Exemplo", "tourism", "hotel", 38.6979)];
@@ -933,6 +934,9 @@ await withApp(async ({run, until, reload, blocked, page}) => {
     assert.deepEqual([await word(), await run(`return document.getElementById("stop-title").offsetWidth;`)], ["Search", wide], "the field keeps its width");
     await type("");
     await run(`document.querySelector("[data-search]").click();`);
+    await until("how rough it is", `/within 700 m so far/.test(document.querySelector("[data-src-note]").textContent)`, 10000);
+    assert.equal(await run(`return document.querySelectorAll("dialog.sheet[open] .hit").length;`), 0, "nothing offered from there");
+    await page("Emulation.setGeolocationOverride", {latitude: 38.6975, longitude: -9.2032, accuracy: 10});
     await until("the places", `document.querySelectorAll("dialog.sheet[open] .hit").length === 5`, 10000);
     const rows = () => run(`return [...document.querySelectorAll(".hit")].map(h => [h.querySelector("b").textContent, h.querySelector(".km") ? h.querySelector(".km").textContent : ""]);`);
     assert.deepEqual(await rows(), [["My position", ""], ["Example Museum", "22 m"], ["Taberna Exemplo", "17 m"], ["Loja Exemplo", "2 m"], ["Café Exemplo", "33 m"]]);
@@ -948,6 +952,46 @@ await withApp(async ({run, until, reload, blocked, page}) => {
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
     await page("Emulation.clearGeolocationOverride");
     await reload();
+  });
+
+  await step("a message over an open sheet can be touched; a new version of the app waits for the sheet to close, and is on You (UP1–UP3)", async () => {
+    await reload();
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-add-stop]")`);
+    await run(`document.querySelector("[data-add-stop]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    await fill("#stop-title", "Not saved yet");
+    // Any message with a button, over the sheet: a real tap reaches it.
+    await run(`window.__done = 0; (await import(new URL("js/ui/message.js", location.href))).toast("Done.", {label: "Undo", run: () => { window.__done++; }});`);
+    await new Promise(r => setTimeout(r, 400));
+    await touch("#toast .act");
+    assert.deepEqual(await run(`return [window.__done, document.getElementById("toast").hidden, !!document.querySelector("dialog.sheet[open]")];`), [1, true, true], "its button works, the sheet stays");
+    // The app published again meanwhile: downloaded, not offered over the form.
+    newerApp("9.9.9+test");
+    await run(`await (await navigator.serviceWorker.getRegistration()).update();`);
+    await until("downloaded", `(await navigator.serviceWorker.getRegistration()).waiting`, 30000);
+    await new Promise(r => setTimeout(r, 900));
+    assert.deepEqual(await run(`return [document.getElementById("toast").hidden, document.getElementById("stop-title").value];`), [true, "Not saved yet"]);
+    // The sheet closed: offered, back on the page.
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await until("offered", `!document.getElementById("toast").hidden && /New version available/.test(document.getElementById("toast").textContent)`, 5000);
+    assert.equal(await run(`return document.getElementById("toast").parentNode === document.body;`), true);
+    await touch("#toast .x");
+    // Later, from You: which one, and Update; the page loads again with it.
+    await run(`location.hash = "#me";`);
+    await until("the new version on You", `/New version ready: 9\\.9\\.9/.test((document.querySelector(".newver") || {}).textContent)`);
+    await run(`window.__before = true;`);
+    await touch('[data-act="update-now"]');
+    await until("loaded again", `!window.__before && document.querySelector('[data-act="update-look"]')`, 20000);
+    assert.match(await run(`return document.querySelector(".about").textContent;`), /9\.9\.9\+test/, "the version running");
+    await touch('[data-act="update-look"]');
+    await until("nothing newer", `/You have the latest version/.test(document.getElementById("toast").textContent)`, 10000);
+    // Back to the version the steps after expect.
+    newerApp("dev");
+    await run(`window.__before = true; const r = await navigator.serviceWorker.getRegistration(); await r.update();`);
+    await until("downloaded", `(await navigator.serviceWorker.getRegistration()).waiting`, 30000);
+    await run(`(await navigator.serviceWorker.getRegistration()).waiting.postMessage("skip-waiting");`);
+    await until("loaded again", `!window.__before && /Version dev/.test((document.querySelector(".about") || {}).textContent)`, 20000);
   });
 
   await step("an address shared on its own is searched around the trip; the pin can be put on a map", async () => {
