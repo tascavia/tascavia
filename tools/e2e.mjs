@@ -983,7 +983,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`window.__before = true;`);
     await touch('[data-act="update-now"]');
     await until("loaded again", `!window.__before && document.querySelector('[data-act="update-look"]')`, 20000);
-    assert.match(await run(`return document.querySelector(".about").textContent;`), /9\.9\.9\+test/, "the version running");
+    assert.match(await run(`return document.querySelector(".about").textContent;`), /Version 9\.9\.9\s*test/, "the version running");
     await touch('[data-act="update-look"]');
     await until("nothing newer", `/You have the latest version/.test(document.getElementById("toast").textContent)`, 10000);
     // Back to the version the steps after expect.

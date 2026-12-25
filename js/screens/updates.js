@@ -38,8 +38,9 @@ async function ready(sw){
   const kept = await versionsKept();
   S.newVersion = kept.length > 1 ? kept[kept.length - 1] : "";
   redraw();
-  // After the sheet open, and after its own message ("Stop added", with Undo).
-  whenFree(() => toast(t("updateReady"), {label: t("reload"), run: updateNow}), messageShowing);
+  // After the sheet open, and after its own message ("Stop added", with Undo). On You its box
+  // says it already.
+  whenFree(() => route().name === "me" || toast(t("updateReady"), {label: t("reload"), run: updateNow}), messageShowing);
 }
 
 /** Looks for a new version now (You). */

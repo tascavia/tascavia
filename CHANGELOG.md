@@ -18,7 +18,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - A message with a button (Undo, Update) works over an open sheet: it was shown, and could
   not be touched.
 - A new version of the app is offered once the sheet open is closed: updating loads the page
-  again. On You, by the version: "New version ready" with Update, or "Check for updates".
+  again. On You the version is in a box with its button: "Check for updates", or "New
+  version ready" with Update.
 - **I'm here**: on a new stop with nothing written, the app offers your position and the
   places around, the likeliest first, with how many metres away. Names in other alphabets come
   in English, with the one on the sign.

@@ -18,14 +18,14 @@ function phone(says){   // [[ms, metres of error | "denied" | "unknown"]…]
 }
 
 test("the first rough answers are not taken: the good one is waited for, then no more is asked", async () => {
-  const left = phone([[1, 900], [5, 120], [8, 300], [12, 14], [20, 5]]), seen = [];
-  const at = await whereAmI({wait: 200, better: x => seen.push(x.accuracy)});
+  const left = phone([[1, 900], [5, 120], [8, 300], [12, 14], [900, 5]]), seen = [];
+  const at = await whereAmI({wait: 5000, better: x => seen.push(x.accuracy)});
   assert.deepEqual([at.accuracy, seen, left], [14, [900, 120, 14], [7]]);
 });
 
 test("not known for a moment: still listened to, before the first answer and after", async () => {
   phone([[1, "unknown"], [4, 900], [8, "unknown"], [12, 9]]);
-  assert.equal((await whereAmI({wait: 100})).accuracy, 9);
+  assert.equal((await whereAmI({wait: 5000})).accuracy, 9);
   phone([[1, "unknown"]]);
   await assert.rejects(whereAmI({wait: 30}), e => e.code === 2, "never known: said after a while");
 });

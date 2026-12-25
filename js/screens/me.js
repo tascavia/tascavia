@@ -156,20 +156,23 @@ export function renderMe(){
     ${meRow("map", t("mapProvider"), S.useGoogle ? "Google Maps" : "OpenStreetMap", mapSettings())}
     ${installed() ? "" : meRow("install", t("installTitle"), "", installSteps())}
   </div>
-  <section class="sec about"><p class="foot">Tascavia${S.version ? " · " + esc(t("version", {v: S.version})) : ""}${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
-    ${updateRow()}
+  <section class="sec about">${versionBox()}
+    <p class="foot">Tascavia${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
     <p class="foot">${esc(t("wxCredit"))}</p>
     ${hasService() ? `<p class="foot"><a href="${esc(legalUrl("privacy"))}" target="_blank" rel="noopener">${esc(t("legalPrivacy"))}</a> · <a href="${esc(legalUrl("terms"))}" target="_blank" rel="noopener">${esc(t("legalTerms"))}</a></p>` : ""}
     ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
   </section>`;
 }
 
-// Under the version (UP2): the new one, when it is there; else to look for it.
-function updateRow(){
-  const u = updateState();
-  if(!u.can) return "";
-  if(u.waiting) return `<div class="newver"><span>${esc(u.ready ? t("updateHere", {v: u.ready}) : t("updateReady"))}</span><button type="button" class="btn small primary" data-act="update-now">${esc(t("reload"))}</button></div>`;
-  return `<button type="button" class="tbtn quiet" data-act="update-look"${u.looking ? " disabled" : ""}>${esc(t(u.looking ? "updateLooking" : "updateLook"))}</button>`;
+// The version (UP2): the one running, with a button to look for another; the new one, when it
+// is there, with Update. One box, which only changes its words, never its size.
+function versionBox(){
+  // "5.7.0+c9b44afa": the version, and which build of it, smaller.
+  const u = updateState(), [number, build = ""] = String(S.version || "").split("+"), now = number ? t("version", {v: number}) : "Tascavia";
+  const [says, under, act, label, main] = u.waiting ? [u.ready ? t("updateHere", {v: u.ready}) : t("updateReady"), now, "update-now", t("reload"), true]
+    : [now, u.looking ? t("updateLooking") : build, "update-look", t("updateLook"), false];
+  return `<div class="newver"><span class="says"><b>${esc(says)}</b>${under ? `<small role="status">${esc(under)}</small>` : ""}</span>` +
+    (u.can ? `<button type="button" class="btn small${main ? " primary" : ""}" data-act="${act}"${u.looking ? " disabled" : ""}>${esc(label)}</button>` : "") + `</div>`;
 }
 
 /* ---------- sync with the sharing service ---------- */
