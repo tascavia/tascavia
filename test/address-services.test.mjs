@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { readAddress, isAddress, isNamed } from "../js/trip/places/address.js";
 import { SERVICES, servicesFor } from "../js/trip/places/services/index.js";
 import { areaAround, findStop, geocode, searchPlaces, useGoogleLoader } from "../js/trip/places/geocode.js";
+import { around } from "../js/trip/places/around.js";
 import { km } from "../js/context/geo.js";
 
 const KEPT = JSON.parse(readFileSync(new URL("address-services.json", import.meta.url), "utf8"));
@@ -86,6 +87,18 @@ for(const s of SERVICES) test(`${s.id}: its own answers read, at its own hosts`,
   for(const nothing of [{}, s.id === "nominatim" || s.id === "jp-gsi" ? [] : {features: []}]) assert.deepEqual(await s.find(a, async () => nothing, {}), []);
 });
 
+test("around the traveller: the likeliest places first, what is no place left out, a name they can read", async () => {
+  const place = (osm_id, name, osm_key, osm_value, m) => ({geometry: {coordinates: [-9.2, 38.7 + m / 111195]}, properties: {osm_type: "N", osm_id, name, osm_key, osm_value, street: "Rua Exemplo", housenumber: String(osm_id), postcode: "1300-085"}});
+  const all = [place(1, "Cabeleireiro", "shop", "hairdresser", 4), place(2, "Bica", "amenity", "drinking_water", 1), place(3, "美術館", "tourism", "museum", 25), place(4, "Taberna", "amenity", "restaurant", 12), place(5, "Taberna", "amenity", "restaurant", 14), place(6, undefined, "amenity", "cafe", 2), place(7, "Banco", "amenity", "bank", 3)];
+  const say = english => (id, url) => id === "nominatim" ? {address: {road: "Rua Exemplo", house_number: "8", postcode: "1300-085", city: "Lisboa", country: "Portugal"}}
+    : {features: url.searchParams.get("lang") === "en" && english ? all.map(f => f.properties.osm_id === 3 ? {...f, properties: {...f.properties, name: "Art Museum"}} : f) : all};
+  const [r, asked] = await online(say(true), () => around({lat: 38.7000001, lng: -9.2}, {lang: "it"}));
+  assert.deepEqual(r.mine, {lat: 38.7, lng: -9.2, street: "Rua Exemplo 8", address: "Rua Exemplo 8, 1300-085 Lisboa, Portugal"});
+  assert.deepEqual(r.places.map(p => [p.name, p.local, p.type, Math.round(p.km * 1000)]), [["Art Museum", "美術館", "museum", 25], ["Taberna", undefined, "food", 12], ["Cabeleireiro", undefined, "shop", 4], ["Banco", undefined, null, 3]]);
+  assert.equal(r.places[1].address, "Rua Exemplo 4, 1300-085");
+  assert.deepEqual(asked.filter(x => x === "photon").length, 2, "in English only when a name needs it");
+});
+
 test("an official register answers alone; it does not answer, twice: the next, and it rests a minute", async () => {
   const fr = Object.values(KEPT["fr-ban"])[0];
   const [hit, asked] = await online(id => id === "fr-ban" ? fr : undefined, () => geocode("109 Rue Oberkampf, 75011 Paris, France"));
@@ -145,4 +158,9 @@ test("with the traveller's key Google is asked first, around the trip and then a
   await online(() => undefined, () => geocode("Rua Exemplo 7, 1100-005 Lisboa, Portugal", o));
   await online(() => undefined, () => geocode("Rua Exemplo 8, 1100-005 Lisboa, Portugal", o));
   assert.deepEqual(turns, ["near"]);
+});
+
+test("around the traveller, nobody answers: the point itself, without its address", async () => {
+  const [alone] = await online(() => 429, () => around({lat: 38.8, lng: -9.3}));
+  assert.deepEqual(alone, {mine: {lat: 38.8, lng: -9.3, street: "", address: ""}, places: []});
 });

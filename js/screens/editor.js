@@ -14,7 +14,9 @@ import { TRAVEL, TYPES } from "../trip/trip.js";
 import { dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes } from "../program/parts.js";
 import { ask } from "../ui/ask.js";
-import { EDIT } from "./icons.js";
+import { EDIT, LOCATE } from "./icons.js";
+import { around } from "../trip/places/around.js";
+import { whereAmI } from "../ui/where.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
@@ -142,7 +144,7 @@ export function openStopEditor(o){
       <label for="stop-title">${esc(t("fWhat"))}</label>
       <div class="row">
         <textarea id="stop-title" rows="1" required autocomplete="off" spellcheck="false" placeholder="${esc(t("fWhatPh"))}">${esc(s0.title || "")}</textarea>
-        <button type="button" class="btn small" data-search>${esc(t("search"))}</button>
+        <button type="button" class="btn small find" data-search>${esc(t("search"))}</button>
       </div>
       <p class="foot" data-src-note role="status" hidden></p>
       <button type="button" class="local" data-local-show${local0 ? "" : " hidden"}>${esc(t("fLocalLine", {s: local0}))}</button>
@@ -245,6 +247,9 @@ export function openStopEditor(o){
     const el = $("#stop-title");
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight + 2, 104) + "px";   // about three lines, then it scrolls
+    // Nothing written: the traveller may be there now (ST9).
+    const b = $("[data-search]"), here = !el.value.trim();
+    if(b.dataset.here !== String(here)){ b.dataset.here = String(here); b.innerHTML = here ? LOCATE + esc(t("here")) : esc(t("search")); }
   }
 
   // A small map to put the pin where it belongs, when the search got it wrong.
@@ -376,9 +381,10 @@ export function openStopEditor(o){
   const results = placeResults({
     list: $("[data-hits]"), map: $("[data-hit-map]"), around: placed, live: () => dlg.open,
     onTake(p){
-      if(!before) before = {title: $("#stop-title").value, type: st.type, lat: st.lat, lng: st.lng, source: st.source, by: st.by, address: st.address, link: st.link};
+      if(!before) before = {title: $("#stop-title").value, local: $("#stop-local").value, type: st.type, lat: st.lat, lng: st.lng, source: st.source, by: st.by, address: st.address, link: st.link};
       // The name takes the place of what was searched or pasted, never of one written since.
-      if(!p.pasted || isSource(titleNow())) $("#stop-title").value = p.name || "";
+      if(!p.pasted || isSource(titleNow())) $("#stop-title").value = (p.as !== undefined ? p.as : p.name) || "";
+      if(p.local) setLocal(p.local);
       // A place without a position keeps the one put on the map by hand.
       const at = p.lat !== undefined ? p : st.source === "map" ? st : {source: ""};
       fillFrom({lat: at.lat, lng: at.lng, source: at.source, by: at.by, address: p.address || "", link: p.link || before.link});
@@ -388,12 +394,19 @@ export function openStopEditor(o){
     },
     onBack(){
       putBack = true;
-      if(before){ $("#stop-title").value = before.title; fillFrom(before); setChoice("type", before.type); before = null; }
+      if(before){ $("#stop-title").value = before.title; setLocal(before.local); fillFrom(before); setChoice("type", before.type); before = null; }
       showPos(); fitSource(); refresh();
     },
     onPick: () => openPicker()
   });
-  const offer = (places, text) => { before = null; putBack = false; results.set(places, text); };
+  const offer = (places, text, o) => { before = null; putBack = false; results.set(places, text, o); };
+  // The name on the sign, written in its field; none, the field as it was.
+  function setLocal(text){
+    if($("#stop-local").value === text) return;
+    $("#stop-local").value = text;
+    $("[data-local-add]").hidden = !!text;
+    $("[data-local-field]").hidden = !text;
+  }
   // The one place of a link pasted, taken if it is not yet; not when put back on purpose,
   // unless the field still holds the link.
   function takeLinked(){
@@ -402,7 +415,7 @@ export function openStopEditor(o){
   }
   async function search(){
     const text = titleNow();
-    if(!text) return;
+    if(!text) return here();
     if(isSource(text)){ readSource(text); return; }
     if(navigator.onLine === false){ note(t("posOffline")); return; }
     note(t("posSearching"));
@@ -410,6 +423,25 @@ export function openStopEditor(o){
     if(!dlg.open) return;
     note(hits.length ? "" : t("whatNotFound"));
     offer(hits.map(h => ({...h, address: shortLabel(h), ...(h.about ? {state: "about"} : {})})), text);
+  }
+
+  // Nothing written: where the traveller is now (ST9). Their own position first, by its
+  // street; then the places around, the likeliest first.
+  const ROUGH_M = 80;   // the phone is this far wrong, or more: said
+  let looking = false;
+  async function here(){
+    if(looking) return;
+    if(navigator.onLine === false){ note(t("posOffline")); return; }
+    looking = true;
+    note(t("hereLooking"));
+    try{
+      const at = await whereAmI();
+      const {mine, places} = await around(at, {lang});
+      if(!dlg.open || titleNow()) return note("");   // something was written meanwhile
+      note(places.length ? "" : t("hereNothing"));
+      offer([{...mine, name: t("hereMine"), as: mine.street, source: "here", by: t("hereMine"), km: 0, ...(at.accuracy > ROUGH_M ? {state: "about"} : {})}, ...places], "", {from: mine, some: 5});
+    }catch(e){ note(t("mapNoPosition")); }
+    finally{ looking = false; }
   }
 
   // What follows the day, the time and the fields: the chips, the new day's line, what
@@ -499,7 +531,7 @@ export function openStopEditor(o){
   $("#stop-title").addEventListener("change", e => { if(isSource(e.target.value)) readSource(e.target.value, {again: false}); });
   $("#stop-title").addEventListener("input", () => { fitSource(); refresh(); });
   $("#stop-title").addEventListener("keydown", e => {
-    if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); search(); }
+    if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); if(titleNow()) search(); }
   });
   dlg.addEventListener("input", e => { if(e.target.closest(".dbody")) refresh(); });
   dlg.addEventListener("close", () => { closePicker(); results.close(); }, {once: true});

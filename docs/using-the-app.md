@@ -123,6 +123,10 @@ opens; **Continue** does the same as the Share menu on Android. In Maps, Share â
 from an AI assistant, copy the answer. A `.json` file: save it in Files and use **Load a
 file**.
 
+**You are there now?** With the name left empty, tap **I'm here**: the app offers your
+position, by its street, and the places around it, the likeliest first. Take the one you are
+at with its box.
+
 When a position has to be looked up, the app asks Google (with a key that has the
 Geocoding API enabled, see [Google Maps](google-maps.md)); otherwise the official address
 service of that country, where one is open, then OpenStreetMap

@@ -20,7 +20,8 @@ trips are encrypted where they are kept, in the European Union.
 - Your phone asks other services only for what a feature needs, and they see your IP
   address: the map tiles (OpenFreeMap, OpenStreetMap or Google) for the area you look at;
   a stop's name and address to find its position (Google with a key, otherwise the public
-  address services [listed here](address-services.md)); a Google Maps short link to Tascavia's link resolver, which keeps nothing;
+  address services [listed here](address-services.md)); your position, only when you tap "I'm here" on a new
+  stop, to Photon and Nominatim, for its address and the places around; a Google Maps short link to Tascavia's link resolver, which keeps nothing;
   the month of an exchange rate from Frankfurter, never an amount or a place.
 - The weather is asked of Tascavia's service with a place rounded to about 10 km; the service
   asks MET Norway with at most a kilometre of precision and keeps nothing about who asked.

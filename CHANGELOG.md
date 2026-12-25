@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **I'm here**: on a new stop with nothing written, the app offers your position and the
+  places around, the likeliest first, with how many metres away. Names in other alphabets come
+  in English, with the one on the sign.
 - Deleting a trip from the account asks for a box to be ticked, and says who loses it; its
   title is no longer written again (with an emoji, a long dash or a curly apostrophe it could
   not be matched).

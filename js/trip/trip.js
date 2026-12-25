@@ -319,7 +319,7 @@ export function typeFrom(tags){
   const has = (...xs) => xs.some(x => tags.includes(x));
   if(has("museum", "gallery", "art_gallery", "arts_centre")) return "museum";
   if(has("hotel", "hostel", "guest_house", "apartment", "motel", "lodging", "camp_site")) return "hotel";
-  if(has("restaurant", "cafe", "bar", "pub", "fast_food", "ice_cream", "food_court", "bakery", "food", "meal_takeaway", "biergarten")) return "food";
+  if(has("restaurant", "cafe", "bar", "pub", "fast_food", "ice_cream", "food_court", "bakery", "pastry", "food", "meal_takeaway", "biergarten")) return "food";
   if(has("viewpoint", "peak")) return "view";
   if(has("park", "garden", "nature_reserve", "beach", "zoo", "national_park", "natural_feature")) return "park";
   if(has("shop", "marketplace", "mall", "store", "shopping_mall", "department_store", "supermarket")) return "shop";
