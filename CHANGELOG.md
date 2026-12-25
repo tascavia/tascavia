@@ -6,13 +6,20 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- A trip added to the account elsewhere, whose arrival was cut short (the phone put away, the
+  line lost), never came to this phone. It comes at the next check, within 20 seconds.
+- A trip deleted from the account and added again is linked again to the copy on this phone.
+- Trips says when trips of the account were taken off this phone, with "Bring back".
+- **Your AI**: the steps for Gemini, and that ChatGPT and Gemini are linked from a browser, not
+  from their apps.
 - "I'm here" and "My position" on the map wait for the phone's good position instead of taking
   its first, rough one. When it stays rough, the row says by how many metres, and "On the map"
   puts it right. With few places near, it looks up to 600 m away.
 - A message with a button (Undo, Update) works over an open sheet: it was shown, and could
   not be touched.
 - A new version of the app is offered once the sheet open is closed: updating loads the page
-  again. On You, by the version: "New version ready" with Update, or "Check for updates".
+  again. On You the version is in a box with its button: "Check for updates", or "New
+  version ready" with Update.
 - **I'm here**: on a new stop with nothing written, the app offers your position and the
   places around, the likeliest first, with how many metres away. Names in other alphabets come
   in English, with the one on the sign.

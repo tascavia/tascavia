@@ -555,8 +555,12 @@ div.hbody{cursor:default}
 /* versions on the Trips page */
 .unsaved{font-size:.86rem;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px}
 
-/* a new version of the app, by the version on You */
-.newver{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);font-size:var(--fs-m);font-weight:600}
+/* something to take when one wants: a new version of the app (You), trips taken off this phone (Trips) */
+.newver{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:64px;padding:var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);border-radius:var(--r-m);background:var(--card);font-size:var(--fs-base);font-weight:600}
+.newver .btn{flex:none}
+.newver .says{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.newver small{color:var(--muted);font-size:var(--fs-s);font-weight:400}
+.newver + .foot{margin-top:var(--sp-4)}
 /* toast */
 /* Centred with left and right, not with a transform: a transform would give the text
    only half the screen to wrap in. */

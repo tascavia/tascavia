@@ -68,3 +68,17 @@ export async function syncGroup(rec, remote, api, me){
   const next = withGroup({...rec, share}, g, me);
   return canonical(next) === canonical(rec) ? rec : next;
 }
+
+/**
+ * What the stamps of the account's trips say to do (SY4, SY8). A trip the account has and this
+ * phone has not is fetched whatever was seen before: seen is not arrived (the phone may have
+ * lost the line, or been put away, while it came).
+ * @param o {was, now}  the stamps known and those of now: {id of the service: stamp}
+ *   here  the ids of the trips on this phone; open: the one open
+ *   left  those that stay away from this phone (taken off it, or that cannot come)
+ * @returns {{fetch: Set<string>, stale: string[]}}  stale: something new, fetched when opened
+ */
+export function arrivals({was = {}, now = {}, here, open, left}){
+  const ids = Object.keys(now).filter(id => !left.has(id)), changed = id => was[id] !== now[id];
+  return {fetch: new Set(ids.filter(id => !here.has(id) || (id === open && changed(id)))), stale: ids.filter(id => here.has(id) && id !== open && changed(id))};
+}

@@ -19,7 +19,7 @@ import { toast } from "../ui/message.js";
 import { saveFile, handOver } from "./files.js";
 import { PERSON } from "./strip.js";
 import { errorBox } from "./assistant.js";
-import { syncLine, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow } from "./sync.js";
+import { syncLine, tripsOff, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow } from "./sync.js";
 import { ask } from "../ui/ask.js";
 import { mapSettings } from "./info.js";
 import { applyMapSettings } from "./google.js";
@@ -100,7 +100,7 @@ export function renderWelcome(){
     <div class="say"><h1>${esc(t("welcomeHead"))}</h1><p>${esc(t("welcomeLine"))}</p></div>
     ${errorBox()}
     <button type="button" class="btn primary big" data-act="assistant">${esc(t("planWithAi"))}</button>
-    ${S.account ? syncLine() : hasService() ? `<div class="two"><button type="button" class="btn" data-act="signup">${esc(t("signUp"))}</button><button type="button" class="btn" data-act="signin">${esc(t("signIn"))}</button></div>` : ""}
+    ${S.account ? syncLine() + tripsOff() : hasService() ? `<div class="two"><button type="button" class="btn" data-act="signup">${esc(t("signUp"))}</button><button type="button" class="btn" data-act="signin">${esc(t("signIn"))}</button></div>` : ""}
     <div class="already"><button type="button" class="tbtn" data-act="demo">${esc(t("seeExample"))}</button><span aria-hidden="true">·</span><button type="button" class="tbtn" data-act="pick">${esc(t("loadFile"))}</button><span aria-hidden="true">·</span><button type="button" class="tbtn" data-act="paste">${esc(t("pasteTripShort"))}</button></div>
     ${installed() ? "" : `<section class="install"><h2>${esc(t("installTitle"))}</h2>${installSteps()}</section>`}
     ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
@@ -126,7 +126,7 @@ function accountSection(){
   }
   // Synced, and Sync, inside the account's box: where the trips are with it.
   return `<section class="acct me" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${esc(u.handle.slice(0, 1).toUpperCase())}</span>` +
-    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine()}</section>` +
+    `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine() + tripsOff()}</section>` +
     `<nav class="me-list" aria-label="${esc(t("account"))}">
       <button type="button" data-me="chats">${esc(t("chatsTitle"))}${val(v && v.ai.join(", "))}</button>
       <button type="button" data-me="devices">${esc(t("devicesTitle"))}${val(v && (v.keys === 1 ? t("passkeysOne") : t("passkeysMany", {n: v.keys})))}</button>
@@ -156,20 +156,23 @@ export function renderMe(){
     ${meRow("map", t("mapProvider"), S.useGoogle ? "Google Maps" : "OpenStreetMap", mapSettings())}
     ${installed() ? "" : meRow("install", t("installTitle"), "", installSteps())}
   </div>
-  <section class="sec about"><p class="foot">Tascavia${S.version ? " · " + esc(t("version", {v: S.version})) : ""}${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
-    ${updateRow()}
+  <section class="sec about">${versionBox()}
+    <p class="foot">Tascavia${REPO_URL ? ` · <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}</p>
     <p class="foot">${esc(t("wxCredit"))}</p>
     ${hasService() ? `<p class="foot"><a href="${esc(legalUrl("privacy"))}" target="_blank" rel="noopener">${esc(t("legalPrivacy"))}</a> · <a href="${esc(legalUrl("terms"))}" target="_blank" rel="noopener">${esc(t("legalTerms"))}</a></p>` : ""}
     ${store.isPersistent() ? "" : `<p class="foot">${esc(t("storageWarn"))}</p>`}
   </section>`;
 }
 
-// Under the version (UP2): the new one, when it is there; else to look for it.
-function updateRow(){
-  const u = updateState();
-  if(!u.can) return "";
-  if(u.waiting) return `<div class="newver"><span>${esc(u.ready ? t("updateHere", {v: u.ready}) : t("updateReady"))}</span><button type="button" class="btn small primary" data-act="update-now">${esc(t("reload"))}</button></div>`;
-  return `<button type="button" class="tbtn quiet" data-act="update-look"${u.looking ? " disabled" : ""}>${esc(t(u.looking ? "updateLooking" : "updateLook"))}</button>`;
+// The version (UP2): the one running, with a button to look for another; the new one, when it
+// is there, with Update. One box, which only changes its words, never its size.
+function versionBox(){
+  // "5.7.0+c9b44afa": the version, and which build of it, smaller.
+  const u = updateState(), [number, build = ""] = String(S.version || "").split("+"), now = number ? t("version", {v: number}) : "Tascavia";
+  const [says, under, act, label, main] = u.waiting ? [u.ready ? t("updateHere", {v: u.ready}) : t("updateReady"), now, "update-now", t("reload"), true]
+    : [now, u.looking ? t("updateLooking") : build, "update-look", t("updateLook"), false];
+  return `<div class="newver"><span class="says"><b>${esc(says)}</b>${under ? `<small role="status">${esc(under)}</small>` : ""}</span>` +
+    (u.can ? `<button type="button" class="btn small${main ? " primary" : ""}" data-act="${act}"${u.looking ? " disabled" : ""}>${esc(label)}</button>` : "") + `</div>`;
 }
 
 /* ---------- sync with the sharing service ---------- */

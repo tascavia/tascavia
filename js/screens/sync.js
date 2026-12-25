@@ -16,7 +16,7 @@ import { keepReadOnlyChanges, sayReadOnlyCopies } from "./arrive.js";
 import { marksInto, mergePrivate } from "../trip/private.js";
 import { seenText } from "./trips.js";
 import * as store from "../context/store.js";
-import { syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
+import { arrivals, syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
 
 import { toast } from "../ui/message.js";
 import { route, trip } from "./shell.js";
@@ -75,6 +75,7 @@ export function showSync(){
 }
 
 export function forgetSynced(){
+  elsewhere.clear(); notNow.clear();
   S.syncedAt = 0; S.seenAt = new Map(); S.stamps = {all: "-", trips: {}}; S.stale = new Set();
   for(const k of ["syncedAt", "seen", "stamps", "stale"]) store.delKV("share:" + k).catch(() => {});
 }
@@ -96,6 +97,12 @@ function keepSeen(now = false){
 // the trips agree with the account; another, the trips whose stamp moved are synced (and
 // those with something to send). A trip new on the account, or gone from it: all.
 const CHECK_EVERY = 20000;
+// Trips of the account that do not come here: another with the same id is on this phone; or it
+// did not come just now (until when it is not asked again).
+const AGAIN_MS = 60000, elsewhere = new Set(), notNow = new Map();
+const whatArrived = (was, now) => arrivals({was, now, open: S.rec && S.rec.share && S.rec.share.id,
+  here: new Set(S.records.map(r => r.share && r.share.id).filter(Boolean)),
+  left: new Set([...S.hidden, ...elsewhere, ...[...notNow].filter(([, until]) => until > Date.now()).map(([id]) => id)])});
 export let checking = false;
 export async function checkStamps(){
   if(!hasService() || !S.account || !S.online || syncing || checking || document.visibilityState !== "visible") return;
@@ -110,19 +117,20 @@ export async function checkStamps(){
       if(S.sync !== "partial" && S.sync !== "error") { S.sync = "ok"; S.syncedAt = now; }
       keepSeen();
       showSync();
-      if(S.records.some(unsent)) syncSoon(0);
+      // Nothing new, but a trip of the account is not here: it did not arrive the last time.
+      const {fetch} = whatArrived(S.stamps.trips, S.stamps.trips);
+      if(fetch.size) syncNow(fetch);
+      else if(S.records.some(unsent)) syncSoon(0);
       return;
     }
     S.stamps = st;
     if(known.all === "-"){ syncNow("all"); return; }
-    // Fetched now: the open trip, and a trip new on the account (to show it); the others
+    // Fetched now: the open trip, and a trip of the account not on this phone; the others
     // wait, marked, until they are opened (SY8): the check stays light.
-    const ids = Object.keys(st.trips), was = known.trips || {};
-    const changed = ids.filter(id => was[id] !== st.trips[id]), open = S.rec && S.rec.share && S.rec.share.id;
-    const now = new Set(changed.filter(id => id === open || !(id in was)));
-    for(const id of changed) if(!now.has(id)) S.stale.add(id);
+    const {fetch, stale} = whatArrived(known.trips, st.trips);
+    for(const id of stale) S.stale.add(id);
     keepSeen(true);
-    if(now.size || S.records.some(unsent)) syncNow(now);
+    if(fetch.size || S.records.some(unsent)) syncNow(fetch);
     else showSync();
   }catch(e){
     if(e && e.status === 401) { S.account = null; render(); }
@@ -135,9 +143,12 @@ export function syncLine(){
   const st = syncState();
   if(!st) return "";
   return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><span class="sdot" aria-hidden="true"></span><span class="stx">${esc(st.text)}</span></small>` +
-    `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button>` +
-    (S.hidden.size ? `<button type="button" class="btn small" data-act="unhide">${esc(t("hiddenBack", {n: S.hidden.size}))}</button>` : "") + `</span></section>`;
+    `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button></span></section>`;
 }
+// The account's trips taken off this phone (SY10): on Trips, on You, on the welcome screen when
+// none is left.
+export const tripsOff = () => !S.account || !S.hidden.size ? "" : `<div class="newver" data-trips-off><span class="says">${esc(t(S.hidden.size === 1 ? "tripsOffOne" : "tripsOffMany", {n: S.hidden.size}))}</span>` +
+  `<button type="button" class="btn small" data-act="unhide">${esc(t("tripsOffBack"))}</button></div>`;
 // Trips go to the service and come from it (js/trip/sync.js): those of this phone, those of
 // the same account made on another phone, those shared with this account. One sync at
 // a time; one asked for meanwhile runs after it.
@@ -184,13 +195,23 @@ export function syncNow(scope = "all"){
     const before = shownNow(), openWas = S.rec && S.rec.trip.version.id, openId = S.rec && S.rec.id;
     try{
       const api = serviceApi(), remote = await api.list(), arrived = new Set();
+      // Taken off this phone and gone from the account since: nothing to bring back.
+      const off = [...S.hidden].filter(id => remote.some(r => r.id === id));
+      if(off.length !== S.hidden.size){ S.hidden = new Set(off); store.setKV("share:hidden", off).catch(() => {}); }
       for(const r of remote){
         if(S.hidden.has(r.id) || S.records.some(x => x.share && x.share.id === r.id)) continue;
-        const trip = await api.version(r.id, r.head);
+        let trip;
+        try{ trip = await api.version(r.id, r.head); notNow.delete(r.id); }
+        catch(e){
+          if(!e || e.status === 0 || e.status === 401) throw e;   // offline, or signed out: all of it waits
+          notNow.set(r.id, Date.now() + AGAIN_MS);   // the others go on
+          continue;
+        }
         const here = S.records.find(x => x.id === trip.id);
-        // The same trip, on this phone already (from a file): linked, then joined below.
-        if(here && !here.share){ await keepSynced({...here, share: {id: r.id, role: r.role}}); arrived.add(here.id); continue; }
-        if(here) continue;   // another trip with the same id: it stays on the service
+        // The same trip, on this phone already (from a file, or put on the account again after it
+        // was deleted from it): linked, then joined below.
+        if(here && (!here.share || here.share.gone)){ await keepSynced({...here, share: {id: r.id, role: r.role}}); arrived.add(here.id); continue; }
+        if(here){ elsewhere.add(r.id); continue; }   // another trip with the same id: it stays on the service
         await versions.put(trip);
         const rec = {id: trip.id, trip, importedAt: Date.now(), fileName: "", exported: trip.version.id, share: {id: r.id, role: r.role, head: r.head}};
         await store.putTrip(rec);

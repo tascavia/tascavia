@@ -292,8 +292,8 @@ moment (a message that passes, with Undo when there is one).
 - **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
   the page.
 - **UP2** A new version of the app is downloaded by itself and offered when nothing is open and no
-  other message shows. It can wait: on You, by the version, "New version ready" with Update,
-  else "Check for updates". Closed and opened again, the app is the new one.
+  other message shows. It can wait: on You the version is in a box of its own, with a button:
+  "Check for updates", or, when it is there, "New version ready" with Update. Closed and opened again, the app is the new one.
 - **UP3** Updating loads the page again: never under a sheet, what is being written is kept.
 
 ## The weather
@@ -639,6 +639,9 @@ they are, above all when the app opens.
 - **SY8** Only the open trip is fetched by the checks: another trip with something new is
   marked on its card ("New changes") and fetched when opened. A
   trip new on the account comes at once, to be listed. My changes always go at once.
+- **SY10** A trip of the account that is not on this phone comes at the next check, whatever was
+  seen before: a sync cut short does not lose it. One taken off this phone stays away, and
+  Trips says so, with "Bring back".
 
 ## Costs, your AI, devices
 

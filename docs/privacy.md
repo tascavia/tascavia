@@ -57,7 +57,7 @@ their trip after you leave, no longer linked to you.
 - **Cloudflare** also serves the app's files; **GitHub** served them at the old address
   until 26 December 2026. **MET Norway** gets a rounded place for the weather.
   The map, search and exchange-rate services are asked by your phone, as above.
-- **Your AI chat**: when you link Claude, ChatGPT or another chat, what it reads of your
+- **Your AI chat**: when you link Claude, ChatGPT, Gemini or another chat, what it reads of your
   trips goes to that company, under its own terms. You choose which, and unlink it in
   You → Your AI whenever you want.
 
