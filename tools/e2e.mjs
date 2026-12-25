@@ -2673,7 +2673,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await new Promise(r => setTimeout(r, 800));
     assert.equal(await run(`return !!${card};`), false);
     await run(`document.querySelector("[data-trips-off] button").click();`);
-    await until("back", `${card} && !document.querySelector("[data-trips-off]")`, 10000);
+    // The only trip: it opens as it comes back.
+    await until("back", `document.querySelector(".stop") && !document.querySelector("[data-trips-off]")`, 10000);
+    await run(`location.hash = "#trips";`);
+    await until("in the list", card);
     // Left as it was for the steps after.
     service.trips.delete("t-late");
     await run(`await new Promise(r => setTimeout(r, 300)); (await import(new URL("js/screens/sync.js", location.href))).syncNow();`);
