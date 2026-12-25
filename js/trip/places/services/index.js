@@ -18,7 +18,9 @@
 //               `get(url)` answers its JSON. `sure` only when the service itself knows (`best`:
 //               and no other service knows more, though it is only the area); else
 //               number and street are compared with the address (`matched`: the number
-//               only, the service itself found the street by its name). `o`: {here, box, lang}, the
+//               only, the service itself found the street by its name).
+//   near(point, get, o)  only some: the places around a point, as `find` answers them
+//   at(point, get, o)    only some: the address of a point, [{lat, lng, street, label}] `o`: {here, box, lang}, the
 //               middle of the trip's area, the area to stay in, the app's language.
 // Free, open to a page and without a key: a key could not be kept in a public app.
 import jp from "./jp.js";
@@ -40,8 +42,9 @@ export const SERVICES = [jp, fr, be, nl, ch, no, cz, pl, es, ee, gb, vienna, pho
 
 // Those that know places by their name, the first the one to believe.
 export const NAMES = [nominatim, photon];
-// The one that says what is at an address.
+// The one that says what is at an address, or around a point; the one that says a point's address.
 export const KINDS = photon;
+export const POINTS = nominatim;
 
 const within = (p, [s, n, w, e]) => p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e;
 

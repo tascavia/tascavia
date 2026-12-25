@@ -91,7 +91,7 @@ async function step(name, fn){
   }
 }
 
-await withApp(async ({run, until, reload, blocked}) => {
+await withApp(async ({run, until, reload, blocked, page}) => {
   const count = sel => run(`return document.querySelectorAll(${JSON.stringify(sel)}).length;`);
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   // What is done (in the day's row) and skipped (in the heading), without the day's cost.
@@ -913,6 +913,41 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Move to day 3");
     assert.equal(await run(`return document.querySelector('[data-v="booking"]').textContent;`), "Done", "the row says its value");
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
+  });
+
+  await step("I'm here: with nothing written, my position and the places around, the likeliest first; one taken, its name on the sign too (ST9)", async () => {
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-add-stop]")`);
+    await page("Browser.grantPermissions", {origin: await run(`return location.origin;`), permissions: ["geolocation"]});
+    await page("Emulation.setGeolocationOverride", {latitude: 38.6975, longitude: -9.2032, accuracy: 10});
+    // No request leaves the test: invented places.
+    await run(`const f = (osm_id, name, osm_key, osm_value, lat) => ({geometry: {coordinates: [-9.2032, lat]}, properties: {osm_type: "N", osm_id, name, osm_key, osm_value, street: "Rua Exemplo", housenumber: String(osm_id)}});
+      const near = en => [f(1, "Loja Exemplo", "shop", "gift", 38.69752), f(2, en ? "Example Museum" : "例の美術館", "tourism", "museum", 38.6977), f(3, "Taberna Exemplo", "amenity", "restaurant", 38.69765), f(4, "Bica", "amenity", "drinking_water", 38.6975), f(5, "Café Exemplo", "amenity", "cafe", 38.6978), f(6, "Banco Exemplo", "amenity", "bank", 38.6978), f(7, "Hotel Exemplo", "tourism", "hotel", 38.6979)];
+      const real = window.fetch; window.fetch = (u, o) => { const s = String(u); return s.includes("photon.komoot") ? Promise.resolve(new Response(JSON.stringify({features: near(s.includes("lang=en"))}))) : s.includes("nominatim") ? Promise.resolve(new Response(JSON.stringify({address: {road: "Rua Exemplo", house_number: "8", city: "Lisboa", country: "Portugal"}}))) : real(u, o); };
+      document.querySelector("[data-add-stop]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] [data-search]")`);
+    const word = () => run(`return document.querySelector("[data-search]").textContent;`), type = v => run(`const f = document.getElementById("stop-title"); f.value = ${JSON.stringify(v)}; f.dispatchEvent(new Event("input", {bubbles: true}));`);
+    assert.equal(await word(), "I'm here");
+    const wide = await run(`return document.getElementById("stop-title").offsetWidth;`);
+    await type("p");
+    assert.deepEqual([await word(), await run(`return document.getElementById("stop-title").offsetWidth;`)], ["Search", wide], "the field keeps its width");
+    await type("");
+    await run(`document.querySelector("[data-search]").click();`);
+    await until("the places", `document.querySelectorAll("dialog.sheet[open] .hit").length === 5`, 10000);
+    const rows = () => run(`return [...document.querySelectorAll(".hit")].map(h => [h.querySelector("b").textContent, h.querySelector(".km") ? h.querySelector(".km").textContent : ""]);`);
+    assert.deepEqual(await rows(), [["My position", ""], ["Example Museum", "22 m"], ["Taberna Exemplo", "17 m"], ["Loja Exemplo", "2 m"], ["Café Exemplo", "33 m"]]);
+    await run(`document.querySelector("[data-hit-more]").click();`);
+    assert.deepEqual((await rows()).slice(5).map(r => r[0]), ["Hotel Exemplo", "Banco Exemplo"], "the others, without the fountain");
+    const form = () => run(`return [document.getElementById("stop-title").value, document.getElementById("stop-local").value, document.querySelector("[data-pos]").textContent.slice(0, 18)];`);
+    await run(`document.querySelector('[data-hit="1"]').click();`);
+    assert.deepEqual(await form(), ["Example Museum", "例の美術館", "38.69770, -9.20320"]);
+    await run(`document.querySelector('[data-hit="1"]').click();`);
+    assert.deepEqual((await form()).slice(0, 2), ["", ""], "its box again: the form as it was");
+    await run(`document.querySelector('[data-hit="0"]').click();`);
+    assert.deepEqual(await form(), ["Rua Exemplo 8", "", "38.69750, -9.20320"], "my position, called by its street");
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await page("Emulation.clearGeolocationOverride");
+    await reload();
   });
 
   await step("an address shared on its own is searched around the trip; the pin can be put on a map", async () => {
@@ -2478,18 +2513,19 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // On request, it comes back.
     await run(`document.querySelector('[data-act="unhide"]').click();`);
     await until("back", card, 15000);
-    // From the account: gone everywhere, only once the trip's name is written.
+    // From the account: gone everywhere, only once its box is ticked (SH8).
     await remove("all");
-    await until("the name asked", `document.querySelector("dialog.ask[open] .ask-type input")`);
+    await until("asked again", `document.querySelector("dialog.ask[open] .ask-check input")`);
     assert.equal(await text("dialog.ask[open] #ask-title"), "Delete from your account?");
-    const forever = `document.querySelector('dialog.ask[open] [data-answer="yes"]')`;
-    const write = v => run(`const i = document.querySelector("dialog.ask[open] .ask-type input"); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event("input"));`);
-    assert.equal(await run(`return ${forever}.disabled;`), true, "nothing written: it cannot be pressed");
-    await write("Lisbon");
-    assert.equal(await run(`return ${forever}.disabled;`), true, "another name: still not");
+    assert.match(await text("dialog.ask[open] p"), /^“Lisbon in my pocket \(example\)” will be gone from every phone of yours\. This cannot be undone\.$/, "shared with no one: said so");
+    const forever = `document.querySelector('dialog.ask[open] [data-answer="yes"]')`, tick = `document.querySelector("dialog.ask[open] .ask-check input").click();`;
+    assert.equal(await run(`return ${forever}.disabled;`), true, "not ticked: it cannot be pressed");
+    await run(tick);
+    assert.equal(await run(`return ${forever}.disabled;`), false);
+    await run(tick);
+    assert.equal(await run(`return ${forever}.disabled;`), true, "unticked again: not");
     assert.equal(service.trips.size, 1, "nothing deleted yet");
-    await write("  lisbon in my pocket   (EXAMPLE) ");
-    assert.equal(await run(`return ${forever}.disabled;`), false, "the name, whatever the case and spaces");
+    await run(tick);
     await run(`${forever}.click(); await new Promise(r => setTimeout(r, 600));`);
     assert.match(await text("#toast"), /Deleted from your account and every phone\./);
     assert.equal(service.trips.size, 0);

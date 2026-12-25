@@ -18,6 +18,7 @@ import { RESOLVER_URL } from "../../context/config.js";
 import { km, middleOf } from "../../context/geo.js";
 import { queryOf } from "./gmaps.js";
 import { readAddress, isAddress, isNamed, sameStreet } from "./address.js";
+import { ask, found, newSearch, timeout } from "./ask.js";
 import { KINDS, NAMES, servicesFor } from "./services/index.js";
 
 const round = v => Math.round(v * 1e5) / 1e5;
@@ -51,52 +52,6 @@ async function google(text, key, near){
 
 /* ---------- the open services ---------- */
 
-const ANSWER_MS = 8000, AGAIN_MS = 500, REST_MS = 60000, NO_LINE_MS = 5000, KEPT = 200;
-const nextAt = new Map(), restUntil = new Map(), answers = new Map(), empty = new Set();
-const newSearch = () => { for(const url of empty) answers.delete(url); empty.clear(); };
-
-// One request to a service: spaced as it wants, its answer kept while the app is open (with
-// nothing in it, only for this search: asked again, it is searched again). A fault is tried again once, at once: most are of a moment. Then the next service is asked
-// and this one left alone: a minute when it is busy or too slow, a moment when it cannot be
-// reached (it may be the phone's own connection).
-async function request(s, url, again = true){
-  if(answers.has(url)) return answers.get(url);
-  if((restUntil.get(s.id) || 0) > Date.now()) throw new Error(s.id + ": resting");
-  const wait = (nextAt.get(s.id) || 0) - Date.now();
-  nextAt.set(s.id, Date.now() + Math.max(0, wait) + (s.gap || 0));
-  if(wait > 0) await new Promise(r => setTimeout(r, wait));
-  let status = 0, late = false;   // 403, 429: it refuses, too many requests
-  try{
-    const res = await fetch(url, {headers: {"Accept": "application/json"}, signal: timeout(ANSWER_MS), credentials: "omit"}).catch(e => { late = !(e instanceof TypeError); throw e; });
-    status = res.status;
-    if(status === 403 || status === 429 || status >= 500) throw new Error(`${s.id}: ${status}`);
-    // Not found, or an address it cannot read (a 4xx): nothing there.
-    const body = res.ok ? await res.json() : {};
-    if(answers.size >= KEPT) answers.delete(answers.keys().next().value);
-    answers.set(url, body);
-    return body;
-  }catch(e){
-    if(again && !late && status !== 403 && status !== 429){
-      await new Promise(r => setTimeout(r, AGAIN_MS));
-      return request(s, url, false);
-    }
-    restUntil.set(s.id, Date.now() + (late || status ? REST_MS : NO_LINE_MS));
-    throw e;
-  }
-}
-// What a service finds; nothing when it cannot be asked.
-async function ask(s, a, o){
-  const asked = [];
-  try{
-    const hits = (await s.find(a, url => { asked.push(url); return request(s, url); }, o)).filter(h => Number.isFinite(h.lat) && Number.isFinite(h.lng));
-    if(!hits.length) for(const url of asked) empty.add(url);
-    return hits;
-  }catch(e){ return []; }
-}
-// A place found, as this module answers. `about`: only where it is, more or less.
-const found = (s, h, about) => ({lat: round(h.lat), lng: round(h.lng), source: s.id, by: s.name, type: typeFrom(h.kinds || []),
-  name: String(h.name || String(h.label || "").split(",")[0]).trim(), ...(h.label ? {label: String(h.label).slice(0, 200)} : {}), ...(about ? {about: true} : {})});
-
 const middle = b => b ? middleOf([{lat: b.south, lng: b.west}, {lat: b.north, lng: b.east}]) : null;
 // Said with its postal code or its country, an address is in one place only.
 const complete = a => !!(a.postcode || a.country);
@@ -104,7 +59,7 @@ const complete = a => !!(a.postcode || a.country);
 // The very address `a`, inside `area` (anywhere without one): from the first service that has it.
 async function address(a, area, {lang, near}){
   const o = {here: middle(near), lang, box: complete(a) ? null : area};
-  for(const s of servicesFor(a, o.here)) for(const h of await ask(s, a, o)) if(inside(h, area)){
+  for(const s of servicesFor(a, o.here)) for(const h of await ask(s, get => s.find(a, get, o))) if(inside(h, area)){
     if(isAddress(a, h)) return [found(s, h)];
     if(h.best) return [found(s, h, true)];
   }
@@ -115,7 +70,7 @@ async function address(a, area, {lang, near}){
 const FAR_KM = 100, CLOSE_KM = 0.2;
 async function nearly(a, {lang, near}){
   const here = middle(near);
-  for(const s of servicesFor(a, here)) for(const h of await ask(s, a, {here, lang, box: null})){
+  for(const s of servicesFor(a, here)) for(const h of await ask(s, get => s.find(a, get, {here, lang, box: null}))){
     if(a.country && h.country && h.country !== a.country) continue;
     if(!complete(a) && here && km(here, h) > FAR_KM) continue;
     if(h.sure === false || sameStreet(a, h)) return [found(s, h, true)];
@@ -127,7 +82,7 @@ async function nearly(a, {lang, near}){
 async function named(text, area, {lang, near, limit, name}){
   const said = readAddress(text);
   for(const [i, s] of NAMES.entries()){
-    const hits = (await ask(s, {text}, {here: middle(near), lang, box: area})).filter(h => !(name || i) || (inside(h, area) && isNamed(name || text, h)));
+    const hits = (await ask(s, get => s.find({text}, get, {here: middle(near), lang, box: area}))).filter(h => !(name || i) || (inside(h, area) && isNamed(name || text, h)));
     // For an address with its number, only its street came: about there.
     if(hits.length) return hits.slice(0, limit).map(h => found(s, h, !!said.number && sameStreet(said, h) && !isAddress(said, h)));
   }
@@ -136,7 +91,7 @@ async function named(text, area, {lang, near, limit, name}){
 
 // The kind of the place called `name` at that very point, or null.
 async function kindAt(name, at){
-  const h = (await ask(KINDS, {text: name}, {here: at})).find(h => km(at, h) <= CLOSE_KM && isNamed(name, h));
+  const h = (await ask(KINDS, get => KINDS.find({text: name}, get, {here: at}))).find(h => km(at, h) <= CLOSE_KM && isNamed(name, h));
   return h ? typeFrom(h.kinds) : null;
 }
 
@@ -229,14 +184,6 @@ export async function findStop({title, address: line}, city, o = {}){
   const [byName] = await inTurn(queryOf({title, address: line}), {googleKey, near},
     area => named([title, town].filter(Boolean).join(", "), area, {lang, near, limit: 1, name: title}));
   return byName ? byName.source === "google" ? byName : {...byName, about: true} : null;
-}
-
-// A signal that aborts after `ms`. AbortSignal.timeout is missing before Safari 16.
-function timeout(ms){
-  if(AbortSignal.timeout) return AbortSignal.timeout(ms);
-  const c = new AbortController();
-  setTimeout(() => c.abort(), ms);
-  return c.signal;
 }
 
 /**

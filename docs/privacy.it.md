@@ -22,7 +22,8 @@ europea.
 - Il telefono chiede ad altri servizi solo ciò che serve a una funzione, e loro vedono il
   tuo indirizzo IP: i riquadri della mappa (OpenFreeMap, OpenStreetMap o Google) per la zona
   che guardi; il nome e l'indirizzo di una tappa per trovarne la posizione (Google con una
-  chiave, altrimenti i servizi pubblici di indirizzi [elencati qui](address-services.md)); un link breve di Google Maps al risolutore di link di
+  chiave, altrimenti i servizi pubblici di indirizzi [elencati qui](address-services.md)); la tua posizione, solo quando tocchi "Sono qui" in una
+  tappa, a Photon e Nominatim, per l'indirizzo e i posti intorno; un link breve di Google Maps al risolutore di link di
   Tascavia, che non conserva nulla; il mese di un cambio a Frankfurter, mai un importo o un
   luogo.
 - Il meteo si chiede al servizio di Tascavia con un luogo arrotondato a circa 10 km; il servizio

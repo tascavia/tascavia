@@ -3,6 +3,7 @@
 // the phone draws from vector tiles (OpenFreeMap), with names the traveller can read.
 // Both draw the same things: numbered pins, a straight line along the route, a small card per pin.
 
+import { whereAmI } from "../ui/where.js";
 import { esc, mapsUrl, dirUrl } from "../context/util.js";
 import { legsOf, bridgesOf, midpoint, pinGone, legGone } from "../trip/geo.js";
 import { icon } from "./icons.js";
@@ -193,10 +194,6 @@ function meNode(){
   el.setAttribute("aria-label", t("mapYou"));
   return el;
 }
-const where = () => new Promise((ok, no) => {
-  if(!navigator.geolocation) return no(new Error("no-geolocation"));
-  navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), no, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
-});
 
 // The map is made once (design/README.md, M11); `draw` changes what it shows in place: the
 // day's pins, lines and travel icons, those of before taken off first.
@@ -250,7 +247,7 @@ async function drawOsm(canvas, onPick){
   const select = pt => pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt));
   let me = null;
   const locate = async () => {
-    const ll = await where();
+    const at = await whereAmI(), ll = [at.lat, at.lng];
     if(!me) me = new ml.Marker({element: meNode()});
     me.setLngLat(lngLat(ll)).addTo(map);
     map.jumpTo({center: lngLat(ll), zoom: Math.max(map.getZoom(), 15)});
@@ -426,7 +423,7 @@ async function drawGoogle(canvas, key, onPick, at){
   };
   let me = null;
   const locate = async () => {
-    const [lat, lng] = await where();
+    const {lat, lng} = await whereAmI();
     const pos = new LatLng(lat, lng);
     if(me) me.setMap(null);
     me = new Pin(pos, meNode(), "overlayLayer");

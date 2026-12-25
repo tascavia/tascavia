@@ -329,6 +329,9 @@ html:has(dialog[open]){overflow:hidden}
 .sheet,.ask{overscroll-behavior:contain}
 .sheet .row{display:flex;gap:8px;align-items:flex-start}
 .sheet .row input{flex:1 1 auto}
+/* one width for both its words: the field beside it stays as it is */
+.sheet .row .find{flex:none;min-width:6.9rem;justify-content:center}
+.sheet .row .find svg{width:16px;height:16px;flex:none}
 .sheet .seg.wrap{display:flex;flex-wrap:wrap;border-radius:12px}
 .sheet .seg.wrap button{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;border-radius:10px}
 .sheet .seg.wrap button[aria-checked="true"]{background:var(--ink);color:var(--bg)}

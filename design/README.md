@@ -435,6 +435,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   as "About here: check it on the map", never as the place.
 - **PL4** A shop of a chain is taken by its name only a few steps from its address: the next
   one is another shop.
+- **PL5** Around the traveller: sights and places to eat before the shop next door (the phone is
+  some metres wrong), never what is no place to go (a fountain to drink, a car park, an empty
+  shop). A name in letters they do not read comes in English, the one on the sign beside it.
 - **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
   minutes, two lists (Android's own clock dialog puts its Set button off narrow screens,
   and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
@@ -454,6 +457,10 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   position only through a place taken.
 - **ST8** R16 in the form: no links; "+ A private cost" and "+ As on the sign" are text
   buttons.
+- **ST9** Nothing written: the button beside the field says "I'm here" instead of Search. It
+  offers, as a search does, the traveller's own position (called by its street) and the
+  likeliest places around, four at first, with how many metres away. The phone's position is
+  asked on that tap only.
 
 ## Moving days
 
@@ -696,6 +703,10 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
 - **SH7** A sheet opened from a row of another (a trip's sheet: Share, History, Lock,
   Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
   from, drawn again with what changed; done (saved, made, sent), it does not.
+- **SH8** What cannot be undone for others too (a trip deleted from the account) asks twice:
+  where from, then who loses it, with a box to tick before the red button works. Never its
+  title written again: a symbol or an apostrophe could not be. The account asks for its
+  handle, plain letters.
 
 ## The small menu
 

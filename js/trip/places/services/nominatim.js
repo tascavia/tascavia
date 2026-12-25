@@ -11,5 +11,12 @@ export default {
     const r = await get("https://nominatim.openstreetmap.org/search?" + q);
     return (Array.isArray(r) ? r : []).map(x => { const d = x.address || {}; return {lat: +x.lat, lng: +x.lon, matched: true, number: d.house_number, street: d.road || d.pedestrian || d.square || "", postcode: d.postcode, country: (d.country_code || "").toUpperCase(),
       name: x.name, names: Object.values(x.namedetails || {}), kinds: [x.category, x.type], label: x.display_name}; });
+  },
+  async at({lat, lng}, get, {lang = "en"} = {}){
+    const r = await get("https://nominatim.openstreetmap.org/reverse?" + new URLSearchParams({lat, lon: lng, zoom: "18", format: "jsonv2", addressdetails: "1", "accept-language": lang}));
+    const d = r.address;
+    if(!d) return [];
+    const street = [d.road || d.pedestrian || d.square, d.house_number].filter(Boolean).join(" ");
+    return [{lat, lng, street, label: [street, [d.postcode, d.city || d.town || d.village || d.municipality].filter(Boolean).join(" "), d.country].filter(Boolean).join(", ")}];
   }
 };
