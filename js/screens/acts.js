@@ -1,6 +1,7 @@
 // What a [data-act] button does, on any page or in a sheet (the trip's, the assistant's,
 // the welcome's): open a trip, save it, share it, paste, sign in… A screen module.
 
+import { lookForUpdate, updateNow } from "./updates.js";
 import { $file, S, scrollToY, render } from "./shell.js";
 import { accountRecover, accountSignIn, howToMove, putBackOnAccount, signedInAs } from "./me.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteAnything, pasteTrip, setDraft } from "./assistant.js";
@@ -38,6 +39,8 @@ export function runAct(act){
   else if(a === "demo") loadDemo();
   else if(a === "signup") openSignUp({onDone: user => signedInAs(user, t("welcome", {h: user.handle})), onSignIn: accountSignIn, onRecover: accountRecover});
   else if(a === "sync") syncNow();
+  else if(a === "update-now") updateNow();
+  else if(a === "update-look") lookForUpdate();
   else if(a === "unhide"){ S.hidden.clear(); store.delKV("share:hidden").catch(() => {}); render(); syncNow(); }
   else if(a === "reup") putBackOnAccount(act.dataset.id);
   else if(a === "lock") toggleLock(act.dataset.id);

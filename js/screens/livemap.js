@@ -247,10 +247,13 @@ async function drawOsm(canvas, onPick){
   const select = pt => pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt));
   let me = null;
   const locate = async () => {
-    const at = await whereAmI(), ll = [at.lat, at.lng];
-    if(!me) me = new ml.Marker({element: meNode()});
-    me.setLngLat(lngLat(ll)).addTo(map);
-    map.jumpTo({center: lngLat(ll), zoom: Math.max(map.getZoom(), 15)});
+    // The dot at once, then where the phone says better.
+    await whereAmI({better: at => {
+      const ll = [at.lng, at.lat];
+      if(!me) me = new ml.Marker({element: meNode()});
+      me.setLngLat(ll).addTo(map);
+      map.jumpTo({center: ll, zoom: Math.max(map.getZoom(), 15)});
+    }});
   };
   // What the map draws, said on the page (a canvas has no elements to count): the
   // lines on show and how many are dashed; "ready" once the tiles are drawn.
@@ -423,13 +426,14 @@ async function drawGoogle(canvas, key, onPick, at){
   };
   let me = null;
   const locate = async () => {
-    const {lat, lng} = await whereAmI();
-    const pos = new LatLng(lat, lng);
-    if(me) me.setMap(null);
-    me = new Pin(pos, meNode(), "overlayLayer");
-    me.setMap(map);
-    map.setCenter(pos);
-    if(map.getZoom() < 15) map.setZoom(15);
+    await whereAmI({better: ({lat, lng}) => {
+      const pos = new LatLng(lat, lng);
+      if(me) me.setMap(null);
+      me = new Pin(pos, meNode(), "overlayLayer");
+      me.setMap(map);
+      map.setCenter(pos);
+      if(map.getZoom() < 15) map.setZoom(15);
+    }});
   };
   // Google resizes by itself, keeping the centre: moved the same way.
   const stretch = dh => { if(dh) map.panBy(0, dh / 2); };   // its tiles are elements: nothing to draw again

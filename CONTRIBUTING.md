@@ -74,6 +74,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/publish.js` | What of a trip may be published, and what was found in it for the traveller to review: one function, `publishable`, for every way a trip leaves for a page. No DOM. |
 | `js/screens/livemap.js` | The interactive map: Google Maps, or MapLibre with OpenStreetMap from OpenFreeMap. |
 | `js/screens/place-results.js` | Places offered to be taken: what a search found, or where a link leads; and the small map of a place. |
+| `js/screens/updates.js` | A new version of the app: downloaded, offered when nothing is open, taken from You. |
 | `js/screens/google.js` | Loads Google's script once per page, shared by the map and the address search. |
 | `js/screens/editor.js` | The form to add or change a stop. |
 | `js/ui/ask.js` | A question with buttons in a dialog: confirmations and choices. Use it instead of `confirm()`. |

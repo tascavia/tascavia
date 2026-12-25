@@ -15,8 +15,8 @@ export default {
     return (r.features || []).map(read);
   },
   // `english`: the names in English, where they have one, instead of the ones on the sign.
-  async near({lat, lng}, get, {english = false} = {}){
-    const r = await get(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&radius=0.15&limit=30${PLACES}${english ? "&lang=en" : ""}`);
+  async near({lat, lng}, get, {english = false, radius = 0.15} = {}){
+    const r = await get(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&radius=${radius}&limit=30${PLACES}${english ? "&lang=en" : ""}`);
     return (r.features || []).map(read);
   }
 };

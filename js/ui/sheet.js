@@ -8,6 +8,15 @@ import { reshape } from "./motion.js";
 
 let n = 0;
 
+/** Whether a sheet or a question is open. */
+export const sheetOpen = () => !!document.querySelector("dialog[open]");
+/** Runs `what` now, or once nothing is open (and `until()`, when given, is false too). */
+export function whenFree(what, until = () => false){
+  const free = () => !sheetOpen() && !until();
+  if(free()) return what();
+  const again = setInterval(() => { if(free()){ clearInterval(again); what(); } }, 400);
+}
+
 // A sheet opened from a row of another (a trip's sheet: Share, History…): dismissed (×,
 // Cancel, the backdrop, Escape), the one it came from comes back, drawn again; done (saved,
 // made, sent), not (SH7). `reopen` is taken by the next sheet or question opened, within a

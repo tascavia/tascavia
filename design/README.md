@@ -289,6 +289,12 @@ moment (a message that passes, with Undo when there is one).
   (Undo, Save the file) ten, with a ✕. A finger or the focus on it keeps it. What it
   offered is never only there: the history undoes, the trip's card says what is not
   saved.
+- **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
+  the page.
+- **UP2** A new version of the app is downloaded by itself and offered when nothing is open and no
+  other message shows. It can wait: on You, by the version, "New version ready" with Update,
+  else "Check for updates". Closed and opened again, the app is the new one.
+- **UP3** Updating loads the page again: never under a sheet, what is being written is kept.
 
 ## The weather
 
@@ -460,7 +466,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 - **ST9** Nothing written: the button beside the field says "I'm here" instead of Search. It
   offers, as a search does, the traveller's own position (called by its street) and the
   likeliest places around, four at first, with how many metres away. The phone's position is
-  asked on that tap only.
+  asked on that tap only. Its first answer is often hundreds of metres wrong: the good one is
+  waited for (ten seconds at most), and what may still be off is said on the row, with "On
+  the map" to put it right.
 
 ## Moving days
 
