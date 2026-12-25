@@ -17,7 +17,7 @@ import { LOCK, SIG_ICON } from "./icons.js";
 import { render } from "./shell.js";
 import { isLocked, needsSaving, readOnly } from "./session.js";
 import { assistantRow, errorBox } from "./assistant.js";
-import { keepSynced, unsent } from "./sync.js";
+import { keepSynced, tripsOff, unsent } from "./sync.js";
 import { movedCard } from "./me.js";
 import { S } from "./shell.js";
 
@@ -185,7 +185,7 @@ export function renderTrips(){
   ${movedCard()}
   ${errorBox()}
   ${cards}
-  ${S.account && S.hidden.size ? `<div class="newver" data-trips-off><span class="says">${esc(t(S.hidden.size === 1 ? "tripsOffOne" : "tripsOffMany", {n: S.hidden.size}))}</span><button type="button" class="btn small" data-act="unhide">${esc(t("tripsOffBack"))}</button></div>` : ""}
+  ${tripsOff()}
   <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>
     <div class="actions">
       <button type="button" class="btn primary" data-act="pick">${esc(t("loadFile"))}</button>

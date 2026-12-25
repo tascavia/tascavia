@@ -143,9 +143,12 @@ export function syncLine(){
   const st = syncState();
   if(!st) return "";
   return `<section class="sync-line"><small role="status" data-sync-text data-kind="${esc(st.kind)}" data-dir="${esc(st.dir || "")}"><span class="sdot" aria-hidden="true"></span><span class="stx">${esc(st.text)}</span></small>` +
-    `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button>` +
-    (S.hidden.size ? `<button type="button" class="btn small" data-act="unhide">${esc(t("hiddenBack", {n: S.hidden.size}))}</button>` : "") + `</span></section>`;
+    `<span class="acts"><button type="button" class="btn small" data-act="sync"${S.sync === "busy" ? " disabled" : ""}>${esc(t("syncNow"))}</button></span></section>`;
 }
+// The account's trips taken off this phone (SY10): on Trips, on You, on the welcome screen when
+// none is left.
+export const tripsOff = () => !S.account || !S.hidden.size ? "" : `<div class="newver" data-trips-off><span class="says">${esc(t(S.hidden.size === 1 ? "tripsOffOne" : "tripsOffMany", {n: S.hidden.size}))}</span>` +
+  `<button type="button" class="btn small" data-act="unhide">${esc(t("tripsOffBack"))}</button></div>`;
 // Trips go to the service and come from it (js/trip/sync.js): those of this phone, those of
 // the same account made on another phone, those shared with this account. One sync at
 // a time; one asked for meanwhile runs after it.
