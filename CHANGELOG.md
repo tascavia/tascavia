@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- Deleting a trip from the account asks for a box to be ticked, and says who loses it; its
+  title is no longer written again (with an emoji, a long dash or a curly apostrophe it could
+  not be matched).
 - A Google Maps link pasted stays in the field: the place it leads to is offered under it,
   as the places of a search are, and is taken with its box or by saving. The row says when
   its position is being looked for or was not found; then "On the map" puts it by hand.

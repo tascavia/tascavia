@@ -696,6 +696,10 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
 - **SH7** A sheet opened from a row of another (a trip's sheet: Share, History, Lock,
   Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
   from, drawn again with what changed; done (saved, made, sent), it does not.
+- **SH8** What cannot be undone for others too (a trip deleted from the account) asks twice:
+  where from, then who loses it, with a box to tick before the red button works. Never its
+  title written again: a symbol or an apostrophe could not be. The account asks for its
+  handle, plain letters.
 
 ## The small menu
 

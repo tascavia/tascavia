@@ -5,6 +5,8 @@ import { S, render, versions } from "./shell.js";
 import { accountError } from "./account.js";
 import { ask } from "../ui/ask.js";
 import { deleteFromAccount, leaveTrip } from "../context/share.js";
+import { namesShort } from "../context/util.js";
+import { othersOnTrip } from "./day-actions.js";
 import { fileName, fileText, historyName, historyText, olderVersions } from "../trip/trips.js";
 import { importText, isLocked, keepRecord, openRecord } from "./session.js";
 import * as store from "../context/store.js";
@@ -101,15 +103,16 @@ export async function removeRecord(id){
   }else{
     // On the account: from this phone only, or from the account (the owner), or out of
     // the sharing (someone it was shared with).
-    const own = rec.share.role === "owner";
+    const own = rec.share.role === "owner", people = own ? othersOnTrip(rec) : null;
     const answer = await ask({title: t("removeTripTitle"), text: t(own ? "removeSyncedText" : "removeSharedText", {t: rec.trip.title}),
       actions: [{id: "no", label: t("cancel")}, {id: "here", label: t("removeHere")}, {id: "all", label: t(own ? "removeEverywhere" : "leaveShare"), kind: "danger"}]});
     if(answer !== "here" && answer !== "all") return;
-    // From the account, for everyone, for good: once more, with the trip's name written.
+    // From the account, for good: once more, saying who loses it, with a box to tick (SH8).
     if(answer === "all" && own){
-      const sure = await ask({title: t("removeForeverTitle"), text: t("removeForeverText", {t: rec.trip.title}),
-        type: {label: t("removeForeverLabel"), expected: rec.trip.title},
-        actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("removeForever"), kind: "danger", needsType: true}]});
+      const others = await people;   // null: only mine; []: not known now
+      const text = t(!others ? "removeForeverMine" : others.length ? "removeForeverShared" : "removeForeverAnyone", {t: rec.trip.title, who: namesShort(others || [])});
+      const sure = await ask({title: t("removeForeverTitle"), text, check: {label: t(others ? "removeForeverYesAll" : "removeForeverYes"), checked: false},
+        actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("removeForever"), kind: "danger", needsCheck: true}]});
       if(sure !== "yes") return;
     }
     if(answer === "all"){

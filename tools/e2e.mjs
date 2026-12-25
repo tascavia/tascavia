@@ -2478,18 +2478,19 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // On request, it comes back.
     await run(`document.querySelector('[data-act="unhide"]').click();`);
     await until("back", card, 15000);
-    // From the account: gone everywhere, only once the trip's name is written.
+    // From the account: gone everywhere, only once its box is ticked (SH8).
     await remove("all");
-    await until("the name asked", `document.querySelector("dialog.ask[open] .ask-type input")`);
+    await until("asked again", `document.querySelector("dialog.ask[open] .ask-check input")`);
     assert.equal(await text("dialog.ask[open] #ask-title"), "Delete from your account?");
-    const forever = `document.querySelector('dialog.ask[open] [data-answer="yes"]')`;
-    const write = v => run(`const i = document.querySelector("dialog.ask[open] .ask-type input"); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event("input"));`);
-    assert.equal(await run(`return ${forever}.disabled;`), true, "nothing written: it cannot be pressed");
-    await write("Lisbon");
-    assert.equal(await run(`return ${forever}.disabled;`), true, "another name: still not");
+    assert.match(await text("dialog.ask[open] p"), /^“Lisbon in my pocket \(example\)” will be gone from every phone of yours\. This cannot be undone\.$/, "shared with no one: said so");
+    const forever = `document.querySelector('dialog.ask[open] [data-answer="yes"]')`, tick = `document.querySelector("dialog.ask[open] .ask-check input").click();`;
+    assert.equal(await run(`return ${forever}.disabled;`), true, "not ticked: it cannot be pressed");
+    await run(tick);
+    assert.equal(await run(`return ${forever}.disabled;`), false);
+    await run(tick);
+    assert.equal(await run(`return ${forever}.disabled;`), true, "unticked again: not");
     assert.equal(service.trips.size, 1, "nothing deleted yet");
-    await write("  lisbon in my pocket   (EXAMPLE) ");
-    assert.equal(await run(`return ${forever}.disabled;`), false, "the name, whatever the case and spaces");
+    await run(tick);
     await run(`${forever}.click(); await new Promise(r => setTimeout(r, 600));`);
     assert.match(await text("#toast"), /Deleted from your account and every phone\./);
     assert.equal(service.trips.size, 0);
