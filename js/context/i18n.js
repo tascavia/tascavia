@@ -256,7 +256,7 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     removeForeverYes: "Yes, delete it for good", removeForeverYesAll: "Yes, delete it for everyone",
     removedHere: "Taken off this phone: it is still on your account.", removedEverywhere: "Deleted from your account and every phone.",
     leftShare: "You left the sharing.", removeNeedsNet: "This needs a connection.",
-    hiddenBack: "Bring back trips taken off ({n})", goneFromAccount: "No longer on your account: on this phone only",
+    hiddenBack: "Bring back trips taken off ({n})", tripsOffOne: "A trip of your account was taken off this phone.", tripsOffMany: "{n} trips of your account were taken off this phone.", tripsOffBack: "Bring back", goneFromAccount: "No longer on your account: on this phone only",
     // Private expenses: the traveller's own, outside the shared trip
     kindTrip: "For the trip", kindPrivate: "Only mine", fKind: "For the trip or only mine",
     privateHelp: "Private: yours only. It goes in the file only when you save it with private expenses.",
@@ -679,7 +679,7 @@ fWhat: "Nome", fWhatPh: "Nome, indirizzo o link", fLocalAdd: "Nome sull'insegna"
     removeForeverYes: "Sì, eliminalo per sempre", removeForeverYesAll: "Sì, eliminalo per tutti",
     removedHere: "Tolto da questo telefono: resta sul tuo account.", removedEverywhere: "Eliminato dal tuo account e da ogni telefono.",
     leftShare: "Sei uscito dalla condivisione.", removeNeedsNet: "Serve la connessione.",
-    hiddenBack: "Riporta i viaggi tolti ({n})", goneFromAccount: "Non più sul tuo account: solo su questo telefono",
+    hiddenBack: "Riporta i viaggi tolti ({n})", tripsOffOne: "Un viaggio del tuo account è stato tolto da questo telefono.", tripsOffMany: "{n} viaggi del tuo account sono stati tolti da questo telefono.", tripsOffBack: "Riporta", goneFromAccount: "Non più sul tuo account: solo su questo telefono",
     // Spese private: solo del viaggiatore, fuori dal viaggio condiviso
     kindTrip: "Per il viaggio", kindPrivate: "Solo mia", fKind: "Per il viaggio o solo mia",
     privateHelp: "Privata: solo tua. Va nel file solo quando lo salvi con le spese private.",

@@ -6,6 +6,10 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- A trip added to the account elsewhere, whose arrival was cut short (the phone put away, the
+  line lost), never came to this phone. It comes at the next check, within 20 seconds.
+- A trip deleted from the account and added again is linked again to the copy on this phone.
+- Trips says when trips of the account were taken off this phone, with "Bring back".
 - **Your AI**: the steps for Gemini, and that ChatGPT and Gemini are linked from a browser, not
   from their apps.
 - "I'm here" and "My position" on the map wait for the phone's good position instead of taking

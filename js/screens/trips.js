@@ -185,6 +185,7 @@ export function renderTrips(){
   ${movedCard()}
   ${errorBox()}
   ${cards}
+  ${S.account && S.hidden.size ? `<div class="newver" data-trips-off><span>${esc(t(S.hidden.size === 1 ? "tripsOffOne" : "tripsOffMany", {n: S.hidden.size}))}</span><button type="button" class="btn small" data-act="unhide">${esc(t("tripsOffBack"))}</button></div>` : ""}
   <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>
     <div class="actions">
       <button type="button" class="btn primary" data-act="pick">${esc(t("loadFile"))}</button>

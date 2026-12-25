@@ -2647,6 +2647,43 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(blocked(), []);
   });
 
+  await step("a trip added elsewhere whose arrival is cut short comes at the next check; taken off this phone, Trips says so and brings it back (SY10)", async () => {
+    const {trip: late} = await prepare({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "late-trip", title: "Added from the computer"});
+    const card = `document.querySelector('[data-act="trip-menu"][data-id="late-trip"]')`, back = () => run(`document.dispatchEvent(new Event("visibilitychange"));`);
+    await run(`location.hash = "#trips";`);
+    await until("the account in step", `document.querySelector('[data-sync="ok"]')`, 15000);
+    // It is there; the line goes as it comes.
+    await run(`window.__cut = 1; const real = window.fetch; window.fetch = (u, o) => window.__cut && /trips\\/t-late\\/versions/.test(String(u)) ? (window.__cut--, Promise.reject(new TypeError("Failed to fetch"))) : real(u, o);`);
+    service.trips.set("t-late", {id: "t-late", owner: "fra", localId: "late-trip", head: late.version.id, versions: new Map([[late.version.id, late]])});
+    await back();
+    await until("cut short", `window.__cut === 0`, 10000);
+    await new Promise(r => setTimeout(r, 600));
+    assert.equal(await run(`return !!${card};`), false);
+    // Changed there meanwhile, by a chat: here it comes, with the change.
+    const next = await commit(addStop(late, {date: "2027-05-15"}, {time: "21:30", title: "Asked to a chat"}).trip, late), kept = service.trips.get("t-late");
+    kept.versions.set(next.version.id, next); kept.head = next.version.id;
+    await back();
+    await until("arrived", card, 10000);
+    // Taken off this phone: it stays away, and Trips says so.
+    await run(`${inSheet("late-trip", "remove")}.click();`);
+    await until("the question", `document.querySelector('dialog.ask[open] [data-answer="here"]')`);
+    await run(`document.querySelector('dialog.ask[open] [data-answer="here"]').click();`);
+    await until("said on Trips", `!${card} && /taken off this phone/.test((document.querySelector("[data-trips-off]") || {}).textContent)`, 10000);
+    await back();
+    await new Promise(r => setTimeout(r, 800));
+    assert.equal(await run(`return !!${card};`), false);
+    await run(`document.querySelector("[data-trips-off] button").click();`);
+    await until("back", `${card} && !document.querySelector("[data-trips-off]")`, 10000);
+    // Left as it was for the steps after.
+    service.trips.delete("t-late");
+    await run(`await new Promise(r => setTimeout(r, 300)); (await import(new URL("js/screens/sync.js", location.href))).syncNow();`);
+    await until("in step", `document.querySelector('[data-sync="ok"]')`, 15000);
+    await run(`${inSheet("late-trip", "remove")}.click();`);
+    await until("the question", `document.querySelector('dialog.ask[open] [data-answer="yes"]')`);
+    await run(`document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`);
+    await until("gone", `!${card}`);
+  });
+
   await step("a trip the service fails on does not stop the others, and says why; one no longer on the account goes back on request", async () => {
     // A trip made on another phone of the account, and the example here, which the service fails on.
     const {trip: other} = await prepare({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "other-phone", title: "From the other phone"});

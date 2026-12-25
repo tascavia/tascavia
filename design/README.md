@@ -639,6 +639,9 @@ they are, above all when the app opens.
 - **SY8** Only the open trip is fetched by the checks: another trip with something new is
   marked on its card ("New changes") and fetched when opened. A
   trip new on the account comes at once, to be listed. My changes always go at once.
+- **SY10** A trip of the account that is not on this phone comes at the next check, whatever was
+  seen before: a sync cut short does not lose it. One taken off this phone stays away, and
+  Trips says so, with "Bring back".
 
 ## Costs, your AI, devices
 
