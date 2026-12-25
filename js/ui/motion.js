@@ -5,7 +5,7 @@
 // graphics chip and stays smooth. Frames are counted only while something moves.
 
 export const EASE = "cubic-bezier(0.2,0.8,0.2,1)";
-export const calm = () => !!(globalThis.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const calm = () => !!(globalThis.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 export const ms = k => calm() ? 0 : {state: 120, expand: 200, enter: 280}[k];
 
 let slow = false, counting = false;

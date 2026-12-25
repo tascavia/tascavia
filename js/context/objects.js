@@ -3,12 +3,12 @@
 // and any other part larger than SPLIT characters of JSON (a map picture, the hotels),
 // stored once under the SHA-256 of its content; its parent holds {"\u0000": sha} in its
 // place. A version that changes one stop adds a few small pieces (the stop, its list,
-// its day, the list of days, the trip) and shares all the others.
+// its day, the list of days, the whole) and shares all the others.
 //
-// The version id does not change: it is still computed on the whole trip (js/context/version.js).
-// Commits are kept under "<trip id>@<version id>": {root, parents, date}. The history is
+// The version id does not change: it is still computed on the whole document (js/context/version.js).
+// Commits are kept under "<document id>@<version id>": {root, parents, date}. The history is
 // rebuilt from the parents, as Git does; it is kept as a list only for a version whose
-// parents this device never had (the first file of a trip received from elsewhere).
+// parents this device never had (the first file received from elsewhere).
 // No DOM here: the backend (js/context/store.js) is passed in, the tests pass the memory one.
 
 import { canonical, contentOf, withVersion, historyFrom } from "./version.js";
@@ -76,24 +76,24 @@ async function load(db, root){
 }
 
 /**
- * The versions of every trip on this device.
- *   put(trip)          keeps the version a trip carries (nothing if already kept)
- *   get(tripId, id)    the trip at that version, or null if this device does not have it;
+ * The versions of every document on this device.
+ *   put(doc)          keeps the version a document carries (nothing if already kept)
+ *   get(docId, id)    the document at that version, or null if this device does not have it;
  *                      versions kept before format 2 come back converted (upgrade)
- *   ids(tripId)        the versions kept for a trip
- *   drop(tripId)       forgets all the versions of a trip
- * `upgrade`: what turns a version kept in an older format into today's (the trip's, given
+ *   ids(docId)        the versions kept for a document
+ *   drop(docId)       forgets all the versions of a document
+ * `upgrade`: what turns a version kept in an older format into today's (the domain's, given
  * by the app: this store knows no format).
  */
 export function versionStore(db, {upgrade = x => x} = {}){
   const known = new Set();   // pieces already in the store, to skip writing them again
-  const key = (tripId, id) => tripId + "@" + id;
+  const key = (docId, id) => docId + "@" + id;
 
-  // All the commits of a trip, by version id: one read.
-  async function commitsOf(tripId){
-    const keys = await db.keys("commits", tripId + "@");
+  // All the commits of a document, by version id: one read.
+  async function commitsOf(docId){
+    const keys = await db.keys("commits", docId + "@");
     const got = await db.getMany("commits", keys);
-    return new Map([...got].map(([k, c]) => [String(k).slice(tripId.length + 1), c]));
+    return new Map([...got].map(([k, c]) => [String(k).slice(docId.length + 1), c]));
   }
 
   // A version's history from its parents; null if a parent is not on this device.
@@ -121,31 +121,31 @@ export function versionStore(db, {upgrade = x => x} = {}){
   }
 
   return {
-    async put(trip){
-      const v = trip.version, commits = await commitsOf(trip.id);
+    async put(doc){
+      const v = doc.version, commits = await commitsOf(doc.id);
       if(commits.has(v.id)) return;
       const out = new Map();
-      const root = (await split(contentOf(trip), out, true))[REF];
+      const root = (await split(contentOf(doc), out, true))[REF];
       const fresh = [...out].filter(([id]) => !known.has(id));
       if(fresh.length) await db.putMany("objects", fresh);
       out.forEach((p, id) => known.add(id));
       const c = {root, parents: v.parents, ...(v.date ? {date: v.date} : {})};
       const rebuilt = rebuild(v.parents, commits);
       if(!rebuilt || rebuilt.join() !== v.history.join()) c.history = v.history;
-      await db.put("commits", c, key(trip.id, v.id));
+      await db.put("commits", c, key(doc.id, v.id));
     },
-    async get(tripId, id){
-      const commits = await commitsOf(tripId), c = commits.get(id);
+    async get(docId, id){
+      const commits = await commitsOf(docId), c = commits.get(id);
       if(!c) return null;
       const version = {id, parents: c.parents, history: c.history || rebuild(c.parents, commits), ...(c.date ? {date: c.date} : {})};
       try{ return upgrade(withVersion(build({[REF]: c.root}, await load(db, c.root)), version)); }
       catch(e){ return null; }
     },
-    async ids(tripId){
-      return (await db.keys("commits", tripId + "@")).map(k => String(k).slice(tripId.length + 1));
+    async ids(docId){
+      return (await db.keys("commits", docId + "@")).map(k => String(k).slice(docId.length + 1));
     },
-    async drop(tripId){
-      const keys = await db.keys("commits", tripId + "@");
+    async drop(docId){
+      const keys = await db.keys("commits", docId + "@");
       if(keys.length) await db.del("commits", keys);
       await sweep();
     }

@@ -29,8 +29,8 @@ about $7 per 1,000 beyond that (figures from November 2026: check the
 A group of travellers uses a few hundred, and the daily limit of step 6 keeps it at zero.
 
 If Google refuses the key (wrong site, quota reached), the app says so and shows
-OpenStreetMap instead. Without the Geocoding API, positions are looked up on
-OpenStreetMap.
+OpenStreetMap instead. Without the Geocoding API, positions are looked up with
+the [open address services](address-services.md).
 
 On each device, the You page (the circle at the top right) shows which map is in use
 and lets you:

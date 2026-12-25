@@ -5,7 +5,6 @@
 
 import { TYPES } from "../trip/trip.js";
 import { TYPE_COLORS } from "./mapsketch.js";
-import { addExpense } from "../trip/edit.js";
 import { convert, formatMoney, formatRate, monthsFor, symbolOf } from "../context/money.js";
 import { esc, todayIn } from "../context/util.js";
 import { fetchMonth, keptRates } from "../context/rates.js";
@@ -22,13 +21,13 @@ import { editExpense } from "./day-actions.js";
 /* ---------- what the trip cost ---------- */
 
 // The currencies the totals can be shown in: the traveller's, the trip's, euro or dollar.
-export function costCurrencies(){
+function costCurrencies(){
   return [...new Set([S.home, localCurrency(), S.home === "EUR" ? "USD" : "EUR"])].slice(0, 3);
 }
 
 // At the end of Info, folded: what the trip costs, as a summary or as a receipt.
 export function costsSection(){
-  const tr = trip(), lang = getLang();
+  const tr = trip();
   const items = costItems(tr).filter(x => !x.skipped);
   const choices = costCurrencies();
   const to = choices.includes(S.ui.costCur) ? S.ui.costCur : S.home;
@@ -50,7 +49,7 @@ export function costsSection(){
 }
 
 // Approximate when any rate is an estimate.
-export const approxMoney = (r, to, o) => (r.estimate ? "≈ " : "") + money(r.value, to, o);
+const approxMoney = (r, to, o) => (r.estimate ? "≈ " : "") + money(r.value, to, o);
 
 // The summary: the total, done and still to do, then day by day, by kind of place, the
 // expenses outside the stops and the private ones (a tap changes one).
@@ -156,8 +155,8 @@ export function costReceipt(items, to, all){
 /* ---------- money ---------- */
 
 // The currency of a place, when the trip does not say: from where its stops are.
-export const REGION_CURRENCY = {jp: "JPY", kr: "KRW", na: "USD", eu: "EUR"};
-export function localCurrency(){
+const REGION_CURRENCY = {jp: "JPY", kr: "KRW", na: "USD", eu: "EUR"};
+function localCurrency(){
   const tr = trip();
   if(tr.currency) return tr.currency;
   const here = tr.days.flatMap(d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops).find(s => s.lat !== undefined);
@@ -171,9 +170,9 @@ export const shortDay = date => new Intl.DateTimeFormat(getLang(), {day: "numeri
 
 // Rates are asked for a month at a time, only when a cost on screen needs them, and
 // only once while the app is open (again after a failure, when back online).
-export const ratesAsked = new Set();
-export let ratesWanted = new Set(), ratesTimer = 0, ratesListener = null;
-export function conv(amount, from, to, date){
+const ratesAsked = new Set();
+let ratesWanted = new Set(), ratesTimer = 0, ratesListener = null;
+function conv(amount, from, to, date){
   const today = tripToday();
   const c = convert(amount, from, to, date, S.rates, today);
   if(!c) for(const m of monthsFor([date], today)) if(!ratesAsked.has(m)) ratesWanted.add(m);
@@ -195,7 +194,7 @@ export function askRates(){
     if(got){ renderKeepingFocus(); if(ratesListener) ratesListener(); }
   }, 30);
 }
-export const ratesFailed = new Set();
+const ratesFailed = new Set();
 export function retryRates(){ for(const m of ratesFailed) ratesAsked.delete(m); ratesFailed.clear(); }
 
 // The rates kept on the phone for the trip's costs; the months not over yet are asked
@@ -209,7 +208,7 @@ export async function loadRates(){
 }
 
 // The sum of some costs in a currency, converted on their days.
-export function sumIn(items, to){
+function sumIn(items, to){
   let value = 0, estimate = false;
   const missing = new Map();
   for(const x of items){
@@ -256,7 +255,7 @@ export function costItems(tr){
 }
 
 // The name of a private expense: the stop's, while it is paid at one that exists.
-export function privateTitle(x){
+function privateTitle(x){
   const d = x.stop && trip().days.find(d => d.date === x.date);
   const s = d && (d.plans ? d.plans.flatMap(p => p.stops) : d.stops).find(s => s.id === x.stop);
   return s ? s.title : x.title;
@@ -272,7 +271,7 @@ export function moneyOptions(){
 }
 
 // What the traveller paid privately at a stop, in one text: "¥1,500", "¥1,500 + €4".
-export const paidText = (paid, o) => paid.map(x => money(x.cost, costCurrency(x), o)).join(" + ");
+const paidText = (paid, o) => paid.map(x => money(x.cost, costCurrency(x), o)).join(" + ");
 
 // The cost in the margin of a stop: small, in the currency it is paid in. The trip's;
 // without one, the private one.

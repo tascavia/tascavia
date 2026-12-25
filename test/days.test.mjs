@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { swapDays, moveDayStops, moveWarnings } from "../js/trip/edit.js";
-import { moveMarks } from "../js/trip/trips.js";
+import { moveMarks } from "../js/program/marks.js";
 import { validateTrip } from "../js/trip/trip.js";
 
 const trip = () => ({format: "travel-in-my-pocket/2", title: "T", days: [

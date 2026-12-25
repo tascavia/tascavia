@@ -329,6 +329,9 @@ html:has(dialog[open]){overflow:hidden}
 .sheet,.ask{overscroll-behavior:contain}
 .sheet .row{display:flex;gap:8px;align-items:flex-start}
 .sheet .row input{flex:1 1 auto}
+/* one width for both its words: the field beside it stays as it is */
+.sheet .row .find{flex:none;min-width:6.9rem;justify-content:center}
+.sheet .row .find svg{width:16px;height:16px;flex:none}
 .sheet .seg.wrap{display:flex;flex-wrap:wrap;border-radius:12px}
 .sheet .seg.wrap button{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;border-radius:10px}
 .sheet .seg.wrap button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
@@ -432,8 +435,12 @@ button.crow{cursor:pointer}
 .hit .flag[aria-pressed="true"]::before{border-color:var(--ink);background:var(--ink)}
 .hit .flag svg{grid-area:1 / 1;width:14px;height:14px;position:relative}
 .hbody{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3);align-items:center;min-width:0;padding:var(--sp-3) var(--sp-3) var(--sp-3) 0;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.hit.none{border-style:dashed}
+.hit > .btn{flex:none;align-self:center;white-space:nowrap;margin-right:var(--sp-3)}
+div.hbody{cursor:default}
 .hbody b{font-weight:600;overflow-wrap:anywhere}
 .hbody small{grid-column:1;color:var(--muted);font-size:var(--fs-s);overflow-wrap:anywhere}
+.hbody .state{color:var(--ink)}
 .hbody .km{grid-row:1 / span 2;grid-column:2;color:var(--muted);font-size:var(--fs-s)}
 /* Welcome (WL1–WL5): the name small; the headline on one line (fitted once drawn); one main
    action; the account as two buttons; the rest in a quiet row; the Home Screen's steps */
@@ -548,6 +555,12 @@ button.crow{cursor:pointer}
 /* versions on the Trips page */
 .unsaved{font-size:.86rem;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px}
 
+/* something to take when one wants: a new version of the app (You), trips taken off this phone (Trips) */
+.newver{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:64px;padding:var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);border-radius:var(--r-m);background:var(--card);font-size:var(--fs-base);font-weight:600}
+.newver .btn{flex:none}
+.newver .says{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.newver small{color:var(--muted);font-size:var(--fs-s);font-weight:400}
+.newver + .foot{margin-top:var(--sp-4)}
 /* toast */
 /* Centred with left and right, not with a transform: a transform would give the text
    only half the screen to wrap in. */

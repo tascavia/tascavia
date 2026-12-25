@@ -5,7 +5,9 @@ import { ensureVersion, commit, commitMerge, relation, commonBase, versionId, ca
 import { mergeTrips } from "../js/trip/merge.js";
 import { diffTrips, counts } from "../js/trip/diff.js";
 const merge = (base, ours, theirs) => { const trip = mergeTrips(base, ours, theirs); return {trip, report: counts(diffTrips(ours, trip))}; };
-import { ensureIds, addStop, updateStop, removeStop, insertIndex, clockMinutes, newId, dayAfter, addDay, updateDay, removeDay, addExpense, updateExpense, removeExpense } from "../js/trip/edit.js";
+import { ensureIds, addStop, updateStop, removeStop, newId, dayAfter, addDay, updateDay, removeDay, addExpense, updateExpense, removeExpense } from "../js/trip/edit.js";
+import { insertIndex } from "../js/program/days.js";
+import { clockMinutes } from "../js/program/parts.js";
 import { validateTrip } from "../js/trip/trip.js";
 import { isStopId, oldStopId } from "../js/trip/ids.js";
 import { demo, ID } from "./demo.mjs";
@@ -258,7 +260,8 @@ test("stops without an id get one, and the old keys are reported so ticks can fo
 
 /* ---------- receiving files and editing, as the app does ---------- */
 
-import { prepare, saveEdit, inspect, apply, restore, moveMarks, fileName } from "../js/trip/trips.js";
+import { prepare, saveEdit, inspect, apply, restore, fileName } from "../js/trip/trips.js";
+import { moveMarks } from "../js/program/marks.js";
 // What the app does on "Unisci", "Prendi" and so on: inspect, then apply the usual choice.
 async function receive(versions, local, incoming, choice){
   const x = await inspect(versions, local, incoming);

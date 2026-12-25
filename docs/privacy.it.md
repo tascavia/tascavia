@@ -1,6 +1,6 @@
 # Informativa sulla privacy
 
-Versione del 29 novembre 2026. Tascavia si chiamava TIMP fino al 29 novembre 2026; con il nome non è cambiato altro. [In English](privacy.md).
+Versione del 24 dicembre 2026: elencati i servizi pubblici di indirizzi a cui il telefono può chiedere. Tascavia si chiamava TIMP fino al 29 novembre 2026. [In English](privacy.md).
 
 ## Chi è responsabile
 
@@ -22,7 +22,8 @@ europea.
 - Il telefono chiede ad altri servizi solo ciò che serve a una funzione, e loro vedono il
   tuo indirizzo IP: i riquadri della mappa (OpenFreeMap, OpenStreetMap o Google) per la zona
   che guardi; il nome e l'indirizzo di una tappa per trovarne la posizione (Google con una
-  chiave, altrimenti OpenStreetMap); un link breve di Google Maps al risolutore di link di
+  chiave, altrimenti i servizi pubblici di indirizzi [elencati qui](address-services.md)); la tua posizione, solo quando tocchi "Sono qui" in una
+  tappa, a Photon e Nominatim, per l'indirizzo e i posti intorno; un link breve di Google Maps al risolutore di link di
   Tascavia, che non conserva nulla; il mese di un cambio a Frankfurter, mai un importo o un
   luogo.
 - Il meteo si chiede al servizio di Tascavia con un luogo arrotondato a circa 10 km; il servizio
@@ -60,7 +61,7 @@ altro ti ha condiviso restano nel suo viaggio quando te ne vai, non più legate 
 - **Cloudflare** serve anche i file dell'app; **GitHub** li ha serviti al vecchio indirizzo
   fino al 26 dicembre 2026. **MET Norway** riceve un luogo arrotondato per il meteo.
   I servizi di mappa, ricerca e cambi li interroga il tuo telefono, come sopra.
-- **La tua chat AI**: quando colleghi Claude, ChatGPT o un'altra chat, ciò che legge dei tuoi
+- **La tua chat AI**: quando colleghi Claude, ChatGPT, Gemini o un'altra chat, ciò che legge dei tuoi
   viaggi va a quella società, alle sue condizioni. Scegli tu quale, e la scolleghi in Tu →
   La tua AI quando vuoi.
 

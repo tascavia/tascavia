@@ -8,24 +8,13 @@
 
 import { t, getLang } from "../context/i18n.js";
 import { esc } from "../context/util.js";
+import { km, middleOf } from "../context/geo.js";
 import { openSheet } from "../ui/sheet.js";
 import { reshape } from "../ui/motion.js";
+import { placeMap } from "./place-results.js";
 
 // Farther than this from the other stops of the day: probably another place.
 export const FAR_KM = 30;
-
-/** The distance between two points, in km. */
-export function km(a, b){
-  const rad = x => x * Math.PI / 180, dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
-/** The middle of some points, or null without any. */
-export function middleOf(points){
-  const ps = (points || []).filter(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng));
-  return ps.length ? {lat: ps.reduce((n, p) => n + p.lat, 0) / ps.length, lng: ps.reduce((n, p) => n + p.lng, 0) / ps.length} : null;
-}
 
 /**
  * How far each result is, and which ones are far: from the stops of the day that have a
@@ -92,7 +81,7 @@ export function openFindPositions(o){
         continue;
       }
       const f = far.get(r.id), on = touched.has(r.id) ? was.has(r.id) : !(f && f.far);
-      const where = [r.hit.type ? t("type_" + r.hit.type) : "", f ? t(f.far ? "posFar" : "posNear", {d: fmt(f.km)}) : ""].filter(Boolean).join(" · ");
+      const where = [r.hit.about ? t("placeAbout") : "", r.hit.type ? t("type_" + r.hit.type) : "", f ? t(f.far ? "posFar" : "posNear", {d: fmt(f.km)}) : ""].filter(Boolean).join(" · ");
       // Two actions: the tick takes the point, the row shows it (SH3).
       put(row, "found" + (f && f.far ? " far" : ""), `<input type="checkbox" data-found="${esc(r.id)}" aria-label="${esc(s.title)}"${on ? " checked" : ""}>` +
         `<button type="button" class="what" data-show="${esc(r.id)}" aria-expanded="${!!mini && mini.id === r.id}"><b>${esc(s.title)}</b>${r.hit.label ? `<small>${esc(r.hit.label)}</small>` : ""}${where ? `<small class="dist">${esc(where)}</small>` : ""}</button>`);
@@ -103,30 +92,22 @@ export function openFindPositions(o){
   // a tap on its row again closes it.
   const hide = () => {
     if(!mini) return;
-    if(mini.map) mini.map.remove();
+    mini.map.hide();
     mini.box.remove();
     const b = rowOf(mini.id).querySelector("[data-show]");
     if(b) b.setAttribute("aria-expanded", "false");
     mini = null;
   };
-  async function show(id){
+  function show(id){
     const again = mini && mini.id === id;
     hide();
     if(again) return;
-    const hit = results.find(x => x.id === id).hit, row = rowOf(id);
-    const m = mini = {id, box: document.createElement("div"), map: null};
-    m.box.className = "live mini";
-    m.box.innerHTML = `<div class="msg">${esc(t("mapLoading"))}</div>`;
-    row.after(m.box);
+    const row = rowOf(id), box = document.createElement("div");
+    box.className = "live mini";
+    row.after(box);
     row.querySelector("[data-show]").setAttribute("aria-expanded", "true");
-    try{
-      const {miniMap} = await import("./livemap.js");
-      const map = await miniMap(m.box, hit, o.around);
-      if(mini !== m){ map.remove(); return; }
-      m.map = map;
-    }catch(e){
-      if(mini === m) m.box.innerHTML = `<div class="msg">${esc(t("mapFailed"))}</div>`;
-    }
+    mini = {id, box, map: placeMap(box, () => !closed)};
+    mini.map.show(results.find(x => x.id === id).hit, o.around);
   }
   return new Promise(resolve => {
     dlg.addEventListener("close", () => { closed = true; hide(); resolve(answer); });

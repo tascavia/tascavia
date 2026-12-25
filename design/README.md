@@ -32,8 +32,8 @@ under the circle for the rest (SM7): no row of words to change it.
 **R3. One main action per screen, and it depends on the moment.** One filled element in
 the accent colour. On a day, adding is the last row of the list ("+ Add a stop ·
 Paste"), every day; on the day itself the next stop's bar is the one thing floating.
-Nothing else floats (the owner, 25 November: a "+" over the stops covered them and said
-again what the last row says).
+Nothing else floats: a "+" over the stops covered them and said again what the last row
+says.
 
 **R4. Three weights of button; the weight says the consequence.** Filled: the main
 action. Outlined: an action that changes the trip. Text: add, open, cancel. Changes for
@@ -289,6 +289,12 @@ moment (a message that passes, with Undo when there is one).
   (Undo, Save the file) ten, with a ✕. A finger or the focus on it keeps it. What it
   offered is never only there: the history undoes, the trip's card says what is not
   saved.
+- **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
+  the page.
+- **UP2** A new version of the app is downloaded by itself and offered when nothing is open and no
+  other message shows. It can wait: on You the version is in a box of its own, with a button:
+  "Check for updates", or, when it is there, "New version ready" with Update. Closed and opened again, the app is the new one.
+- **UP3** Updating loads the page again: never under a sheet, what is being written is kept.
 
 ## The weather
 
@@ -416,12 +422,28 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 
 Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 
-- **ST1** What, found: one field for a name, an address or a link. A link or coordinates
-  pasted are read at once; a name is searched with Search or Enter, never while typing
-  (OpenStreetMap's rules), around the day first: up to three places, with their kind and
-  how far; a tap on one shows it on a small map; its box (SH5) takes it (name, address,
-  position, kind): the map closes and only it stays; its box again brings the others
-  back. The name on the sign is small and optional, under the field.
+- **ST1** What, found: one field for a name, an address or a link. A name is searched with
+  Search or Enter, never while typing (OpenStreetMap's rules), around the day first: up to
+  three places, with their kind and how far; a tap on one shows it on a small map; its box
+  (SH5) takes it (name, address, position, kind): the map closes and only it stays; its box
+  again brings the others back, and the form as it was. A link or coordinates pasted are
+  read at once, and the text stays in the field: the place it leads to is offered the same
+  way, one row, which says when its position is being looked for, is only the area, or was
+  not found (then "On the map" puts it there by hand). It is taken by its box, or by saving;
+  a place shared to the app, or brought by "Paste", comes taken already.
+  Search always searches again. The name on the sign is small and optional, under the field.
+- **PL1** Where an address is, the app finds by itself: with the traveller's Google key first;
+  else with the best service of that country or region, then the ones for everywhere
+  (docs/address-services.md). Which one is never asked, nor a setting.
+- **PL2** Around the trip first: "Via Roma, 3" is the one of the trip's town. An address that
+  says its town and country is where it says.
+- **PL3** A position is sure when the number and the street are those asked; else it is offered
+  as "About here: check it on the map", never as the place.
+- **PL4** A shop of a chain is taken by its name only a few steps from its address: the next
+  one is another shop.
+- **PL5** Around the traveller: sights and places to eat before the shop next door (the phone is
+  some metres wrong), never what is no place to go (a fountain to drink, a car park, an empty
+  shop). A name in letters they do not read comes in English, the one on the sign beside it.
 - **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
   minutes, two lists (Android's own clock dialog puts its Set button off narrow screens,
   and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
@@ -441,6 +463,12 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   position only through a place taken.
 - **ST8** R16 in the form: no links; "+ A private cost" and "+ As on the sign" are text
   buttons.
+- **ST9** Nothing written: the button beside the field says "I'm here" instead of Search. It
+  offers, as a search does, the traveller's own position (called by its street) and the
+  likeliest places around, four at first, with how many metres away. The phone's position is
+  asked on that tap only. Its first answer is often hundreds of metres wrong: the good one is
+  waited for (ten seconds at most), and what may still be off is said on the row, with "On
+  the map" to put it right.
 
 ## Moving days
 
@@ -611,6 +639,9 @@ they are, above all when the app opens.
 - **SY8** Only the open trip is fetched by the checks: another trip with something new is
   marked on its card ("New changes") and fetched when opened. A
   trip new on the account comes at once, to be listed. My changes always go at once.
+- **SY10** A trip of the account that is not on this phone comes at the next check, whatever was
+  seen before: a sync cut short does not lose it. One taken off this phone stays away, and
+  Trips says so, with "Bring back".
 
 ## Costs, your AI, devices
 
@@ -683,6 +714,10 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
 - **SH7** A sheet opened from a row of another (a trip's sheet: Share, History, Lock,
   Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
   from, drawn again with what changed; done (saved, made, sent), it does not.
+- **SH8** What cannot be undone for others too (a trip deleted from the account) asks twice:
+  where from, then who loses it, with a box to tick before the red button works. Never its
+  title written again: a symbol or an apostrophe could not be. The account asks for its
+  handle, plain letters.
 
 ## The small menu
 

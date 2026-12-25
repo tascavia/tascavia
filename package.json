@@ -1,6 +1,6 @@
 {
   "name": "travel-in-my-pocket",
-  "version": "5.6.0",
+  "version": "5.7.0",
   "description": "A pocket travel guide that works offline. The app is public, your trip stays on your phone.",
   "author": "Francesco Falqui",
   "private": true,
@@ -12,7 +12,7 @@
     "test": "node --test test/*.test.mjs",
     "e2e": "node tools/e2e.mjs",
     "webkit": "node tools/webkit.mjs",
-    "check": "node tools/validate-trip.mjs examples/demo-trip.json && node tools/tokens.mjs && node tools/check-precache.mjs && node tools/check-llms.mjs && node tools/check-contract.mjs && node tools/check-repo.mjs && node tools/check-layers.mjs",
+    "check": "node tools/validate-trip.mjs examples/demo-trip.json && node tools/tokens.mjs && node tools/check-precache.mjs && node tools/check-llms.mjs && node tools/check-contract.mjs && node tools/check-repo.mjs && node tools/check-layers.mjs && node tools/check-places.mjs",
     "build": "node tools/build.mjs",
     "screenshots": "node tools/screenshots.mjs"
   },

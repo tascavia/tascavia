@@ -47,6 +47,12 @@ test("a full link with a position is read without following anything", async () 
   assert.ok(net.asked.every(a => a.url.startsWith("https://nominatim.")));
 });
 
+test("asked to read the link only (the app), nothing is searched", async () => {
+  const net = network();
+  assert.deepEqual(await resolve(SHORT, net.get, {search: false}), {link: SHORT, title: "Via Roma, 12", address: "Via Roma, 12, 00184 Roma RM"});
+  assert.equal(net.asked.length, 1, "Google's redirect");
+});
+
 test("only Google Maps links are accepted", async () => {
   for(const bad of ["https://evil.example/maps", "http://maps.app.goo.gl/x", "https://maps.app.goo.gl.evil.example/x", "javascript:alert(1)", ""]){
     await assert.rejects(resolve(bad, () => { throw new Error("no request may be made"); }), e => e.status === 400, bad);

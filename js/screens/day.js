@@ -8,10 +8,9 @@ import { AHEAD, dayWeather, localHours, placeOf, stopWeather } from "../trip/wea
 import { CHECK, DOTS, PLUS, icon, partSign } from "./icons.js";
 import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
-import { EASE, light, ms } from "../ui/motion.js";
+import { EASE, ms } from "../ui/motion.js";
 import { TRAVEL, TYPES, placeQuery, stayOf } from "../trip/trip.js";
 import { TYPE_COLORS, painter, zoneSVG } from "./mapsketch.js";
-import { addStop, choosePlan, clockMinutes } from "../trip/edit.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf, daylight } from "../context/sun.js";
@@ -20,30 +19,26 @@ import { closedOn, localLang, regionOf, reviewSite } from "../trip/places/places
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
 import { createLiveMap } from "./livemap.js";
 import { dirUrl, esc, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
-import { draw } from "../ui/draw.js";
 import { getLang, t } from "../context/i18n.js";
-import { isDone } from "../program/marks.js";
-import { makeCopy } from "./arrive.js";
-import { minutesOf, partOf, partsOfDay } from "../program/parts.js";
+import { tickOf } from "../program/marks.js";
+import { minutesOf, partOf, partsOfDay, clockMinutes } from "../program/parts.js";
 import { routeUrl, zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
-import { sig } from "./trips.js";
-import { tickOf } from "../trip/sync.js";
 
 import { toast } from "../ui/message.js";
 import { CLIP, CLOSE, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON } from "./icons.js";
 import { cityColor, cityVar, dateParts, googleKey, mapColor, route, saveUi, todayIndex, trip } from "./shell.js";
 import { saveState } from "./session.js";
 import { goersIn, groupMarks, optionLabel, whoCircles, youMark } from "./day-actions.js";
-import { isLocked, privOf, readOnly, stopsOfDay } from "./session.js";
+import { isLocked, privOf, readOnly } from "./session.js";
 import { barBottom } from "./strip.js";
 import { canonical } from "../context/version.js";
 import { hasService, weatherOf } from "../context/share.js";
 import * as store from "../context/store.js";
 import { applyMapSettings } from "./google.js";
 
-export let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)
-export let dayWx = null;                            // the hours of the day drawn, on the trip's clock
+let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)
+let dayWx = null;                            // the hours of the day drawn, on the trip's clock
 // An id for aria-controls from a stop's or a group's key: the same at each drawing, so
 // the page drawn again keeps its elements (js/ui/draw.js matches them by id).
 const idOf = (prefix, key) => prefix + "-" + String(key).replace(/[^\w-]/g, "_");
@@ -52,14 +47,14 @@ export let live = null;          // {key, handle} — the interactive map surviv
 export const stopCtx = new Map();
 export let dayCtx = null;
 // Live when there is a connection, the sketch when not (M6): no choice to make.
-export function effectiveView(){
+function effectiveView(){
   return S.online ? "live" : "schema";
 }
 
 // The day as a map (M2–M7): a stage on top of the list, which scrolls under it. The lines
 // always (M4); two controls, you and the whole day (M5); a row of zones on a day with
 // more than one. Offline, the sketch, in scale.
-export function mapStage(zs, color, view, gone, paint){
+function mapStage(zs, color, view, gone, paint){
   const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
   const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].q) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
   if(view === "live"){
@@ -93,8 +88,8 @@ export function mapStage(zs, color, view, gone, paint){
 // it lies on the lip, and it never goes nor comes back. All of it is the map's tab (a button over the
 // row): a tap opens the map, and always closes it; pulled down, it opens and follows the
 // finger. A day without places: the row, no map.
-export const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
-export function dayRow(i, done, total, places){
+const SIZES = ["mapClosed", "mapSmall", "mapHalf", "mapMost"];
+function dayRow(i, done, total, places){
   const open = places && S.ui.mapSize > 0;
   const left = `<span class="dr-t">${esc(t("dayOf", {i: i + 1, n: trip().days.length}))}</span>`;
   const mid = !places ? `<span></span>` : `<span class="dr-map" aria-hidden="true"><span data-list="${open}">${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}</span><span class="ml-bar"></span></span>`;
@@ -105,16 +100,16 @@ export function dayRow(i, done, total, places){
 // The map's lip (TM11): a band under the map, never on it, the row's dash on it; dragged, the map
 // follows (half, most, smaller, closed). Its touch reaches down over the list, never up over
 // the map: a tap there is the list's (passed on), only a drag is the lip's.
-export function mapLip(h){
+function mapLip(h){
   const n = S.ui.mapSize;
   return `<div class="maplip" data-lip${h < LIP_H ? ` style="height:${h}px"` : ""} role="slider" tabindex="0" aria-label="${esc(t("mapSize"))}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}" aria-valuetext="${esc(t(SIZES[n]))}"></div>`;
 }
 // Three sizes, the same on every day (TM3): about a third, half and most of the screen's
 // steady height (Safari's bars coming and going do not change them: 100svh, measured once
 // for a width), the largest leaving a stop's row of the list in sight.
-export const ROW_H = 44, LIP_H = 24;
-export let steady = {w: 0, h: 0};
-export function screenH(){
+const ROW_H = 44, LIP_H = 24;
+let steady = {w: 0, h: 0};
+function screenH(){
   if(steady.w !== innerWidth){
     const p = document.createElement("div");
     p.style.cssText = "position:fixed;top:0;height:100svh;visibility:hidden;pointer-events:none";
@@ -124,12 +119,12 @@ export function screenH(){
   }
   return steady.h;
 }
-export function mapHeight(n){
+function mapHeight(n){
   const h = screenH(), most = Math.max(240, Math.min(Math.round(h * .7), h - barBottom() - ROW_H - LIP_H - 120));
   return [0, Math.min(Math.round(h * .28), most - 120), Math.min(Math.round(h * .45), most - 60), most][n];
 }
 // The row and the lip say the size now, without drawing the page again.
-export function markSize(){
+function markSize(){
   const n = S.ui.mapSize, tab = $app.querySelector(".dr-tab"), lip = $app.querySelector("[data-lip]");
   if(tab){ tab.dataset.size = n; tab.setAttribute("aria-pressed", String(n > 0)); tab.setAttribute("aria-label", t("mapTab", {s: t(SIZES[n])})); }
   markLabel(n > 0);
@@ -148,21 +143,21 @@ export function setMapSize(n){
 }
 // "Map" or "List" in the row: changed as the drawer starts to move, not when it ends, and
 // fading in (a change of state, opacity only).
-export function markLabel(open){
+function markLabel(open){
   const el = $app.querySelector(".dayrow .dr-map > span:first-child");
   if(!el || el.dataset.list === String(open)) return;
   el.dataset.list = String(open);
   el.innerHTML = `${open ? LISTICON : MAPICON}${esc(t(open ? "viewList" : "viewMap"))}`;
   if(ms("state")) el.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
 }
-export const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
+const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
 export const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
-export const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
+const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 // The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
 // While it moves, only what shows moves (freeze, below).
-export let stageAt = 0;
-export const setStage = (t, at) => frozen ? float(t) : lay(t, at);
-export function lay(t, at){
+let stageAt = 0;
+const setStage = (t, at) => frozen ? float(t) : lay(t, at);
+function lay(t, at){
   stageAt = t;
   const b = box(), l = $app.querySelector("[data-lip]"), row = $app.querySelector(".dayrow");
   keepReading(() => {
@@ -187,7 +182,7 @@ export const stageH = () => { if(frozen) return stageAt; const b = box(), l = $a
 // drawer's top cut at the row (.frozen). Let go, the page is laid out once at the size reached,
 // nothing seen moving. On a phone drawing 30 frames a second, none is missed.
 export let frozen = null;
-export function freeze(top, t, at){
+function freeze(top, t, at){
   const st = $app.querySelector(".mapstage:not(.sketch)");
   if(frozen || !st) return;
   lay(top, at);
@@ -226,7 +221,7 @@ export function land(t, at){
   lay(t, at);
 }
 // The map inside at `h`, its top where it was (the map keeps it, js/screens/livemap.js).
-export function sizeCanvas(h){
+function sizeCanvas(h){
   const slot = document.getElementById("live-slot");
   if(!slot || slot.offsetHeight === h) return;
   slot.style.height = h + "px";
@@ -236,7 +231,7 @@ export function sizeCanvas(h){
 // before and after: a finger on it keeps its gesture (Safari sends a finger's moves to the
 // element it touched, which must stay on the page), the keyboard its focus. The sketch
 // (offline) has no drawer: it is there at once.
-export function openDrawer(){
+function openDrawer(){
   const tab = $app.querySelector(".dr-tab");
   keepReading(() => {
     S.ui.mapSize = 1;
@@ -261,7 +256,7 @@ export function drawerHolds(){ if((drag && drag.moved) || frozen){ renderAfter =
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
 export const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
-export async function settle(n, at = reading()){
+async function settle(n, at = reading()){
   moving = true;
   busy(true);
   markLabel(n > 0);
@@ -280,7 +275,7 @@ export async function settle(n, at = reading()){
   busy(false);
   if(again) keepReading(render);
 }
-export function glide(from, to, at){
+function glide(from, to, at){
   const d = Math.round((ms("enter") || 0) * Math.min(1, .45 + Math.abs(to - from) / 500));
   if(!d || from === to){ setStage(to, at); return Promise.resolve(); }
   return new Promise(done => {
@@ -323,7 +318,7 @@ document.addEventListener("pointermove", e => {
     setStage(Math.max(0, Math.min(stageOf(3), drag.t0 + drag.dy - drag.base)), drag.at);
   });
 });
-export function letGo(e){
+function letGo(e){
   if(!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
   if(d.frame) cancelAnimationFrame(d.frame);
@@ -340,7 +335,7 @@ document.addEventListener("pointerup", letGo);
 // The phone took the gesture (iOS): the drawer settles where it was going.
 document.addEventListener("pointercancel", letGo);
 // A tap on the lip's reach over the list is the list's: passed to what is under the finger.
-export function passTap(lip, x, y){
+function passTap(lip, x, y){
   const r = lip.getBoundingClientRect();
   if(y <= r.bottom) return;   // on the lip itself: nothing
   lip.style.pointerEvents = "none";
@@ -357,7 +352,7 @@ document.addEventListener("keydown", e => {
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
 // The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
-export function readLine(){
+function readLine(){
   const st = $app.querySelector(".mapstage:not(.sketch)"), el = st || $app.querySelector(".dayrow");
   return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
 }
@@ -369,7 +364,7 @@ export function reading(){
   const i = scrollTop() > 0 ? all.findIndex(li => li.getBoundingClientRect().bottom > from + 1) : -1;
   return {i, gap: i >= 0 ? all[i].getBoundingClientRect().top - from : 0};
 }
-export function keepReading(change, at = reading()){
+function keepReading(change, at = reading()){
   change();
   const li = at.i >= 0 && $app.querySelectorAll(".stops > li")[at.i];
   if(li) scrollToY(Math.max(0, scrollTop() + li.getBoundingClientRect().top - readLine() - at.gap));
@@ -405,7 +400,7 @@ export function chip(kind, value){
 // before it that has a place and is not skipped; for the first one, where the night
 // before was spent (the day before's stay, when it is a place), or else the last place
 // of the day before. "" when there is none: directions then start from the phone.
-export function comingFrom(dayIndex, list, k, skipped){
+function comingFrom(dayIndex, list, k, skipped){
   for(let j = k - 1; j >= 0; j--){ if(skipped(j)) continue; const q = placeQuery(list[j]); if(q) return q; }
   const prev = trip().days[dayIndex - 1];
   if(!prev) return "";
@@ -448,7 +443,7 @@ export const canChange = () => !isLocked(S.rec) && !(S.rec.share && !S.rec.share
 // when it is today (nowOf). A group is drawn once, where its first option is: with a
 // choice, the chosen option and "+N" for the others; opened, or with no choice yet, its
 // options as a choice to make.
-export function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: false, next: -1}){
+function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: false, next: -1}){
   const dayIndex = trip().days.indexOf(day);
   const skippedAt = j => { const k = stopKey(day, planId, list[j], j); return !S.state.done[k] && !!S.state.skipped[k]; };
   const change = canChange(), ro = readOnly();
@@ -593,7 +588,7 @@ export function stopsHTML(day, planId, list, parts, paint, all = list, now = {to
 // What a stop has to say, the most important first (W5): closed that day, booking
 // needed, the weather outdoors (WX2), booking advised, the trip's own label (W4), booked. Nothing once it is done or
 // skipped (W3).
-export function signalsOf(s, day, ended){
+function signalsOf(s, day, ended){
   if(ended) return [];
   const out = [];
   const closed = closedOn(s, day.date);
@@ -607,10 +602,10 @@ export function signalsOf(s, day, ended){
   if(s.booking === "booked") out.push({level: "ok", kind: "ticket", text: t("booked")});
   return out;
 }
-export const sigHTML = x => `<span class="sig ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span></span>`;
+const sigHTML = x => `<span class="sig ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span></span>`;
 
 // What a group of options may cost, when every option says it in the same currency.
-export function groupRange(options){
+function groupRange(options){
   const priced = options.every(o => typeof o.cost === "number") && new Set(options.map(costCurrency)).size === 1;
   if(!priced) return "";
   const by = [...options].sort((a, b) => a.cost - b.cost);
@@ -620,7 +615,7 @@ export function groupRange(options){
 // Where today is (R14): the next stop to do (the first not done nor skipped from now,
 // by the clock; or after the last done), and the time now, on the trip's clock. Stops
 // left behind stay as they are (V6).
-export function nowOf(day, planId, list){
+function nowOf(day, planId, list){
   const today = trip().days.indexOf(day) === todayIndex();
   if(!today) return {today: false, next: -1, min: null};
   const min = clockOf(new Date(), trip().timezone);
@@ -631,7 +626,7 @@ export function nowOf(day, planId, list){
   const next = byClock >= 0 ? byClock : list.findIndex((s, j) => j > last && !ended(j));
   return {today: true, next, min};
 }
-export const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
 // Welcome's headline on one line in every language (WL1): smaller when it is longer.
 export function fitHeadline(){
@@ -672,7 +667,7 @@ export function markTail(){
 export function renderDay(i){
   const tr = trip(), d = tr.days[i], lang = getLang();
   const color = cityVar(d.city);
-  const prev = tr.days[i - 1], next = tr.days[i + 1];
+  const prev = tr.days[i - 1];
   const plan = planShown(d);
   // Every stop of the list (options too), and what the day goes through (js/program/choices.js).
   const all = mineIn(plan ? plan.stops : d.stops, d), list = programOf(all);
@@ -714,7 +709,7 @@ export function renderDay(i){
     : was ? `<span class="wx was" role="img" aria-label="${esc(t("wxWas", {b: was.max, k: t("wx_" + was.kind).toLowerCase()}))}">${WX_ICON[was.kind] || ""}${was.max}°</span>` : "";
   // The colours of this day's pins, lines and numbers (js/trip/geo.js).
   const paint = painter(cityColor(d.city), parts);
-  const dp = dateParts(d.date, lang), ti = todayIndex();
+  const dp = dateParts(d.date, lang);
   // The heading: the day, its title, its city as the name of a line; the night, the
   // sun, how far the day has gone.
   const city = d.city || "";
@@ -778,7 +773,7 @@ export function renderDay(i){
 // The day's line (W1–W5): what matters today, in one place. Closed, the most important
 // and "+N"; opened, one per row, each with its action. Closures and bookings of the
 // stops still ahead, choices to make, stops without a position, the lock, the notes.
-export function dayLine(d, pid, list, all){
+function dayLine(d, pid, list, all){
   const items = [];
   const ended = s => { const j = list.indexOf(s), k = stopKey(d, pid, s, j); return !!(S.state.done[k] || S.state.skipped[k]); };
   for(const s of list){
@@ -852,7 +847,7 @@ $next.className = "nextbar";
 $next.hidden = true;
 $next.setAttribute("role", "region");
 document.body.appendChild($next);
-export let nextSeen = null;
+let nextSeen = null;
 export function watchNext(){
   if(nextSeen){ nextSeen.disconnect(); nextSeen = null; }
   const card = $app.querySelector(".stops .next");
@@ -864,7 +859,7 @@ export function watchNext(){
 $next.addEventListener("click", e => { if(e.target.closest("[data-to-next]")) goToNow(true); });
 
 // Search (S1–S5): the trip's stops and notes, found as one types; a tap goes there.
-export function openSearchHere(){
+function openSearchHere(){
   const tr = trip(), lang = getLang();
   let shown = [];
   openSearch({strip: $strip, button: document.getElementById("search-btn"), icons: {lens: SEARCH, close: CLOSE},
@@ -888,8 +883,8 @@ export function openSearchHere(){
 }
 
 // The day of a result, with the stop open and in view, the focus on it (S4).
-export let revealing = null;
-export function goToResult(r){
+let revealing = null;
+function goToResult(r){
   if(!r) return;
   const tr = trip(), d = tr.days[r.dayIndex];
   // A result in another plan: looked at, not chosen (G3).
@@ -951,7 +946,7 @@ export function timeText(time, light = dayLight){
   return t("part_" + p) + real;
 }
 // The same, drawn: a part of the day with its sign.
-export function timeHTML(time, light = dayLight){
+function timeHTML(time, light = dayLight){
   const p = partOf(time);
   return p ? `<span class="tm part">${partSign(p)}<span>${esc(timeText(time, light))}</span></span>` : `<span class="tm">${esc(time)}</span>`;
 }
@@ -959,7 +954,7 @@ export function timeHTML(time, light = dayLight){
 // The weather (design/README.md, WX1–WX7), kept on the phone by place: asked again after
 // an hour, trusted 12 hours (WX5). When it arrives, the day is drawn again.
 export const wx = new Map(), wxAsked = new Set();   // place → {at, forecast}
-export async function wantWeather(place){
+async function wantWeather(place){
   if(!wx.has(place)){ const kept = await store.getKV("wx:" + place).catch(() => null); if(kept){ wx.set(place, kept); renderKeepingFocus(); } }
   const k = wx.get(place);
   if((k && Date.now() - k.at < 3600_000) || wxAsked.has(place) || !hasService() || !S.online) return;
@@ -973,7 +968,7 @@ export async function wantWeather(place){
   setTimeout(() => wxAsked.delete(place), 600_000);
 }
 // The last forecast of each day, kept for the days gone (WX6).
-export function keepWeather(date, w){
+function keepWeather(date, w){
   if(canonical(S.wxLog[date] || null) === canonical(w)) return;
   S.wxLog = {...S.wxLog, [date]: w};
   store.setKV("wxlog:" + S.rec.id, S.wxLog).catch(() => {});

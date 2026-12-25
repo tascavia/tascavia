@@ -107,14 +107,14 @@ export function openSignUp(o){
 }
 
 /**
- * The chat apps (Claude, ChatGPT…) that can reach the trips, each with what it can do,
+ * The chat apps (Claude, ChatGPT, Gemini…) that can reach the trips, each with what it can do,
  * since when, when last used, and Unlink: its keys stop working at once.
  * @param toast  says something short over the page
  */
 export async function openLinkedApps(toast){
   // Linking, for the chat app chosen (AI2): its steps, the address, what to ask it.
-  const APPS = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["other", t("otherApp")]];
-  const steps = app => [t({claude: "linkStepClaude", chatgpt: "linkStepChatgpt", other: "linkStepOther"}[app]), t("linkStepPaste")];
+  const APPS = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"], ["other", t("otherApp")]];
+  const steps = app => [t({claude: "linkStepClaude", chatgpt: "linkStepChatgpt", gemini: "linkStepGemini", other: "linkStepOther"}[app]), t("linkStepPaste"), ...(app === "gemini" ? [t("linkStepGeminiSee")] : [])];
   const dlg = openSheet({id: "chats-title", title: t("chatsTitle"), cls: "tall", body: `
     <p class="foot">${esc(t("chatsHelp"))}</p>
     <div class="srows" data-chats aria-busy="true"><p class="foot">…</p></div>

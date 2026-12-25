@@ -8,24 +8,22 @@ import { cameFrom, openSheet } from "../ui/sheet.js";
 import { canonical, shortId } from "../context/version.js";
 import { esc, todayIn } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
-import { makeCopy, useAsBase } from "./arrive.js";
 import { serviceApi } from "../context/share.js";
-import { whereOf, withGroup } from "../trip/sync.js";
+import { whereOf } from "../trip/sync.js";
+import { withGroup } from "../program/marks.js";
 import { runAct } from "./acts.js";
 import { toast } from "../ui/message.js";
 import { LOCK, SIG_ICON } from "./icons.js";
-import { trip, render } from "./shell.js";
-import { saveFile } from "./files.js";
+import { render } from "./shell.js";
 import { isLocked, needsSaving, readOnly } from "./session.js";
 import { assistantRow, errorBox } from "./assistant.js";
-import { keepSynced, unsent } from "./sync.js";
+import { keepSynced, tripsOff, unsent } from "./sync.js";
 import { movedCard } from "./me.js";
-import { box } from "./day.js";
 import { S } from "./shell.js";
 
 // Where a trip is in time, seen from today where it happens: under way (which day),
 // coming (in how many days), or over.
-export function tripWhen(tr){
+function tripWhen(tr){
   const first = tr.days[0] && tr.days[0].date, last = tr.days.length && tr.days[tr.days.length - 1].date;
   const today = todayIn(tr.timezone);
   if(!first || today > last) return {phase: "past", first, last};
@@ -65,7 +63,7 @@ export function seenText(r){
 // A trip's card (TR1, TR2): a tap opens the trip; its state in signals, only what there
 // is to know; ⋯ opens its sheet, where everything else is.
 export const sig = (level, svg, text, name) => `<span class="sig ${level}" data-${name}>${svg}<span>${esc(text)}</span></span>`;
-export const tripSigns = r => [
+const tripSigns = r => [
   S.syncErrors.has(r.id) && sig("err", SIG_ICON.warn, t("notSyncedBadge"), "sync-error"),
   needsSaving(r) && sig("warn", SIG_ICON.warn, t("unsavedBadge"), "unsaved"),
   r.share && !r.share.gone && r.share.role !== "owner" && sig("info", SIG_ICON.shared, t(r.share.role === "edit" ? "sharedEditBadge" : "sharedReadBadge"), "shared"),
@@ -74,7 +72,7 @@ export const tripSigns = r => [
   r.share && r.share.gone && sig("info", SIG_ICON.warn, t("goneBadge"), "gone")
 ].filter(Boolean).join("");
 
-export function tripCard(r, current, lang){
+function tripCard(r, current, lang){
   // Someone else's published trip is not "in N days": it is theirs, read here.
   const w = !r.public && tripWhen(r.trip);
   const when = !w ? "" : w.phase === "now" ? t("phaseNow", {d: w.day, n: r.trip.days.length})
@@ -130,7 +128,7 @@ export function tripMenu(id){
 
 // A box of "With the group" (G1, T5): saved on the service at once; offline or refused, it
 // goes back as it was. Receiving again, what the group did meanwhile comes (fromGroup).
-export async function setGroupBox(id, input){
+async function setGroupBox(id, input){
   const rec = S.records.find(r => r.id === id);
   if(!rec || !rec.share || !rec.share.id) return;
   const was = {where: false, ...(rec.group || {}), receive: !(rec.group && rec.group.receive === false)}, want = {...was, [input.dataset.groupBox]: input.checked};
@@ -187,6 +185,7 @@ export function renderTrips(){
   ${movedCard()}
   ${errorBox()}
   ${cards}
+  ${tripsOff()}
   <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>
     <div class="actions">
       <button type="button" class="btn primary" data-act="pick">${esc(t("loadFile"))}</button>

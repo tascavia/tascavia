@@ -1,6 +1,6 @@
 # Privacy policy
 
-Version of 29 November 2026. Tascavia was called TIMP until 29 November 2026; nothing else changed with the name. [In italiano](privacy.it.md).
+Version of 24 December 2026: the public address services your phone may ask are listed. Tascavia was called TIMP until 29 November 2026. [In italiano](privacy.it.md).
 
 ## Who is responsible
 
@@ -19,8 +19,9 @@ trips are encrypted where they are kept, in the European Union.
   to work. Google's map code loads only if you choose Google Maps, under Google's terms.
 - Your phone asks other services only for what a feature needs, and they see your IP
   address: the map tiles (OpenFreeMap, OpenStreetMap or Google) for the area you look at;
-  a stop's name and address to find its position (Google with a key, otherwise
-  OpenStreetMap); a Google Maps short link to Tascavia's link resolver, which keeps nothing;
+  a stop's name and address to find its position (Google with a key, otherwise the public
+  address services [listed here](address-services.md)); your position, only when you tap "I'm here" on a new
+  stop, to Photon and Nominatim, for its address and the places around; a Google Maps short link to Tascavia's link resolver, which keeps nothing;
   the month of an exchange rate from Frankfurter, never an amount or a place.
 - The weather is asked of Tascavia's service with a place rounded to about 10 km; the service
   asks MET Norway with at most a kilometre of precision and keeps nothing about who asked.
@@ -56,7 +57,7 @@ their trip after you leave, no longer linked to you.
 - **Cloudflare** also serves the app's files; **GitHub** served them at the old address
   until 26 December 2026. **MET Norway** gets a rounded place for the weather.
   The map, search and exchange-rate services are asked by your phone, as above.
-- **Your AI chat**: when you link Claude, ChatGPT or another chat, what it reads of your
+- **Your AI chat**: when you link Claude, ChatGPT, Gemini or another chat, what it reads of your
   trips goes to that company, under its own terms. You choose which, and unlink it in
   You → Your AI whenever you want.
 

@@ -1,9 +1,9 @@
 // The app's layers, from the bottom, each a folder of js/: a shared context (versions,
-// sharing, the foundations), a program in time (days, items, choices), the trip (with its
-// join, differences, changes, personal set and sync as written today), the UI framework,
-// the screens. A file may use only its own layer and those under it, and the first three
-// never touch the page. What crosses today is listed in tools/layers-debt.json:
-// a new crossing fails, and so does one listed but gone (the list only shrinks).
+// joins, changes, sharing, the foundations; no format in it), a program in time (days,
+// items, choices), the trip (its format, rules and operations, given to the context), the
+// UI framework, the screens. A file may use only its own layer and those under it, and the
+// first three never touch the page. A crossing would be listed in tools/layers-debt.json
+// (empty: keep it so); one listed but gone fails too.
 //
 //   node tools/check-layers.mjs           the check (in npm run check)
 //   node tools/check-layers.mjs --report  every crossing, listed or not

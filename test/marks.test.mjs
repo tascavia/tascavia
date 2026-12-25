@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDone, isSkipped, setDone, setSkipped } from "../js/program/marks.js";
-import { withGroupMark } from "../js/trip/sync.js";
+import { isDone, isSkipped, setDone, setSkipped, withGroupMark } from "../js/program/marks.js";
 
 test("my marks (T1, T9): done wins over skipped; a new state each time, the old one untouched", () => {
   const s0 = {done: {}, skipped: {a: 1}, plans: {x: 1}};

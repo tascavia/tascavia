@@ -2,6 +2,8 @@
 //
 //   GET /?url=https://maps.app.goo.gl/AbCd…
 //   → {"title": "…", "address": "…", "lat": 41.89, "lng": 12.49, "type": "sight", "link": "…"}
+//   &only=link  what the link itself says, nothing searched: the app finds the position by
+//               itself, from the phone (js/trip/places/geocode.js)
 //
 // Why it exists: a browser may not follow a short link to the place (Google sends no
 // CORS header), and the full link Google redirects to has a name and an address but
@@ -25,12 +27,13 @@ const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 const AGENT = "Tascavia link resolver (https://github.com/tascavia/tascavia)";
 
 /**
- * Follows a Google Maps link to the place. `get` is fetch, or a stand-in in tests.
+ * Follows a Google Maps link to the place. `get` is fetch, or a stand-in in tests;
+ * `search` false: only what the link says.
  * @returns {Promise<{title?, address?, lat?, lng?, type?, link}>}
  * @throws {Error} with .status 400 for a link it does not accept, 404 for one that
  *   does not lead to a place.
  */
-export async function resolve(link, get = fetch){
+export async function resolve(link, get = fetch, {search = true} = {}){
   if(!SHORT.test(link) && !FULL.test(link)) throw fail(400, "Only Google Maps links are accepted.");
   let url = link;
   for(let hops = 0; !FULL.test(url) && hops < 4; hops++){
@@ -48,6 +51,8 @@ export async function resolve(link, get = fetch){
   const out = {link};
   for(const k of ["title", "address", "lat", "lng"]) if(place[k] !== undefined && place[k] !== "") out[k] = place[k];
   if(!out.title && !out.address && out.lat === undefined) throw fail(404, "The link does not say which place it is.");
+
+  if(!search) return out;
 
   // Position and kind of place from OpenStreetMap: the address when there is one,
   // otherwise the name near the position the link gave.
@@ -93,10 +98,10 @@ export default {
   async fetch(request){
     if(request.method === "OPTIONS") return new Response(null, {headers: {...HEADERS, "access-control-allow-methods": "GET"}});
     if(request.method !== "GET") return reply({error: "Use GET."}, 405);
-    const link = new URL(request.url).searchParams.get("url");
-    if(!link) return reply({usage: "GET ?url=<a Google Maps link>", about: "https://github.com/tascavia/tascavia/tree/main/worker"});
+    const asked = new URL(request.url).searchParams, link = asked.get("url");
+    if(!link) return reply({usage: "GET ?url=<a Google Maps link>[&only=link]", about: "https://github.com/tascavia/tascavia/tree/main/worker"});
     try{
-      return reply(await resolve(link.trim()));
+      return reply(await resolve(link.trim(), fetch, {search: asked.get("only") !== "link"}));
     }catch(e){
       return reply({error: e.status ? e.message : "Google Maps could not be reached."}, e.status || 502);
     }

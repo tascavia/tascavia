@@ -123,18 +123,24 @@ opens; **Continue** does the same as the Share menu on Android. In Maps, Share â
 from an AI assistant, copy the answer. A `.json` file: save it in Files and use **Load a
 file**.
 
+**You are there now?** With the name left empty, tap **I'm here**: the app offers your
+position, by its street, and the places around it, the likeliest first. Take the one you are
+at with its box.
+
 When a position has to be looked up, the app asks Google (with a key that has the
-Geocoding API enabled, see [Google Maps](google-maps.md)) or OpenStreetMap otherwise. It
-searches around the stops of that day first, because Maps often shares an address
-without its town. If the pin lands in the wrong place, or nothing is found, tap **On the
+Geocoding API enabled, see [Google Maps](google-maps.md)); otherwise the official address
+service of that country, where one is open, then OpenStreetMap
+([the list](address-services.md)). It searches around the stops of that day first, because Maps often shares an address
+without its town. When only the street or the block is known, it says "About here".
+If the pin lands in the wrong place, or nothing is found, tap **On the
 map** and put it where it belongs. A stop without a position is saved without a pin: its
 Map and Directions links work all the same. When the place is known, its kind (museum,
 restaurant, parkâ€¦) is filled in too.
 
 **The link resolver.** A browser is not allowed to follow a short link to the place
 (Google sends no CORS header). So the app asks a tiny service of this project, the
-[link resolver](../worker/README.md), which follows the link and answers with name,
-address, position and kind of place. Only the link is sent, and the resolver keeps
+[link resolver](../worker/README.md), which follows the link and answers with the name,
+the address and the position it carries. Only the link is sent, and the resolver keeps
 nothing. It is optional: a copy of the app without one reads full links on its own and
 asks for the name of a short one.
 

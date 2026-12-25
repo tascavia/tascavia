@@ -5,7 +5,7 @@
 import { S, scrollToY, applyLang, render, versions } from "./shell.js";
 import { accountError } from "./account.js";
 import { addDay, addStop, ensureIds, moveDayStops, moveWarnings, removeDay, renamePlan, swapDays, updateDay, updateStop } from "../trip/edit.js";
-import { apply, fileName, inspect, isHistory, joinChanges, keepHistory, moveMarks, prepare, restore, saveEdit, separate } from "../trip/trips.js";
+import { apply, inspect, isHistory, joinChanges, keepHistory, prepare, restore, saveEdit, separate } from "../trip/trips.js";
 import { applyChanges, isChanges } from "../trip/changes.js";
 import { areaAround } from "../trip/places/geocode.js";
 import { ask } from "../ui/ask.js";
@@ -17,7 +17,7 @@ import { describe, openHistory } from "./history.js";
 import { emptySet, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
 import { getLang, t } from "../context/i18n.js";
-import { loadRates, money, moneyOptions, shortDay } from "./costs.js";
+import { loadRates, moneyOptions, shortDay } from "./costs.js";
 import { lockOnAccount, serviceApi, tripHistory } from "../context/share.js";
 import { makeCopy } from "./arrive.js";
 import { openDayEditor, openMoveDay, openStopEditor } from "./editor.js";
@@ -25,7 +25,7 @@ import { openFindPositions } from "./positions.js";
 import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
-import { withGroup } from "../trip/sync.js";
+import { withGroup, moveMarks } from "../program/marks.js";
 
 import { toast } from "../ui/message.js";
 import { googleKey, route, todayIndex, trip } from "./shell.js";
@@ -85,7 +85,7 @@ export function ownerNow(prefer){
 
 // A list of changes written by an AI assistant (js/trip/changes.js): applied to the trip it
 // names, or to the open one, as one new version, like an edit made on this phone.
-export async function importChanges(data){
+async function importChanges(data){
   const rec = data.trip ? S.records.find(r => r.id === data.trip) : S.rec;
   const fail = items => { S.importError = {title: t("changesFailed"), items: items.slice(0, 12), all: items}; render(); scrollToY(0); };
   // Not on this phone (a private window closed, the browser cleared): said as it is; what
@@ -123,7 +123,7 @@ export async function importChanges(data){
 
 // An assistant's changes that moved stops to other days (MV6): what to know there, said
 // once they are applied, with Undo.
-export function knowAfterChanges(before, res){
+function knowAfterChanges(before, res){
   const lines = [];
   for(const m of res.moves || []){
     if(!m.toDate || m.toDate === m.date) continue;
@@ -234,7 +234,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
 
 // Both the file and this phone changed: show what, and ask what to do. `check`: the box
 // for the file's private expenses, when there is a question about them.
-export async function chooseMerge(x, check){
+async function chooseMerge(x, check){
   const answer = await ask({
     check: check || undefined,
     title: t("divTitle"),
@@ -251,7 +251,7 @@ export async function chooseMerge(x, check){
 // The file and the trip on this phone have the same id but no version in common: most
 // likely two trips with the same name and first day (a friend's), or the same trip
 // written again from scratch, which is joined as before.
-export async function chooseUnrelated(x){
+async function chooseUnrelated(x){
   const answer = await ask({title: t("unrelTitle"), text: t("unrelText", {t: x.incoming.title}),
     actions: [{id: "cancel", label: t("cancel")}, {id: "merge", label: t("mergeBoth")}, {id: "separate", label: t("keepApart"), kind: "primary"}]});
   return answer === "merge" || answer === "separate" ? answer : null;
@@ -259,7 +259,7 @@ export async function chooseUnrelated(x){
 
 // A file with private expenses that may not be this traveller's: add them or not.
 // `yes`: they are no one's yet (an assistant wrote them), and adding is suggested.
-export async function askPrivate(priv, yes){
+async function askPrivate(priv, yes){
   const n = priv.expenses.length;
   const answer = await ask({title: t("privTitle"), text: t(yes ? "privTextNew" : "privText", {n}),
     actions: [{id: "no", label: t("privSkip")}, {id: "yes", label: t("privTake"), kind: yes ? "primary" : ""}]});
@@ -307,7 +307,7 @@ export function showHistory(id){
 // good: it is theirs. To change it, "Use as a base" makes a copy.
 export const isLocked = rec => !!(rec && (rec.locked || rec.public || (rec.share && !rec.share.gone && rec.share.locked)));
 // What a locked trip says when something would change it: its own words for a trip of someone else's.
-export const lockedText = (rec, key, vars) => rec && rec.public ? t("publicNoEdit", {h: rec.public.by}) : t(key, vars);
+const lockedText = (rec, key, vars) => rec && rec.public ? t("publicNoEdit", {h: rec.public.by}) : t(key, vars);
 // Shared with me read only (RO1): to look at; to change it or tick it, a copy of my own.
 export const readOnly = (rec = S.rec) => !!(rec && rec.share && !rec.share.gone && rec.share.role === "read");
 export const editable = (rec = S.rec) => {
@@ -366,7 +366,7 @@ export async function applyEdit(change, message, extra = {}, privMessage = "priv
 // Undo, right after a change saved for everyone: a new version with the content from
 // before (as History → Restore), while nothing else changed since. The ticks and the
 // private expenses that followed moved stops go back with them.
-export async function undoEdit(before, after, moves = []){
+async function undoEdit(before, after, moves = []){
   if(!S.rec || S.rec.trip.version.id !== after.version.id){ toast(t("undoLate")); return; }
   const back = moves.map(m => ({date: m.toDate || m.date, plan: m.toDate ? m.toPlan : m.plan, from: m.to, to: m.from, toDate: m.date, toPlan: m.plan}));
   await applyEdit(() => ({trip: JSON.parse(JSON.stringify(contentOf(before))), marks: back, priv: followStops(privOf(), back)}), "undone");
@@ -386,7 +386,7 @@ export function editorBase(){
 
 // The trip with the day a stop goes to, when the form chose a new one after the last.
 export const withDay = (tr, newDay) => newDay ? addDay(tr, {...newDay, stops: []}) : tr;
-export const goToDay = date => { const k = trip().days.findIndex(d => d.date === date); if(route().name !== "day" || route().i !== k) location.hash = "#day-" + (k + 1); };
+const goToDay = date => { const k = trip().days.findIndex(d => d.date === date); if(route().name !== "day" || route().i !== k) location.hash = "#day-" + (k + 1); };
 
 // A new stop: on the day on screen, or today when the trip is under way; with
 // newDay, on a new day after the last.

@@ -91,7 +91,7 @@ async function step(name, fn){
   }
 }
 
-await withApp(async ({run, until, reload, blocked}) => {
+await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   const count = sel => run(`return document.querySelectorAll(${JSON.stringify(sel)}).length;`);
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   // What is done (in the day's row) and skipped (in the heading), without the day's cost.
@@ -801,6 +801,8 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
+    assert.deepEqual(await run(`return [document.getElementById("stop-title").value.slice(0, 27), document.querySelector(".hit b").textContent];`), ["https://www.google.com/maps", "Pastelaria Exemplo"], "the link stays, its place under it (ST1)");
+    await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
     // The time from two lists, hour and minutes: Android's own clock dialog puts its Set
@@ -868,7 +870,7 @@ await withApp(async ({run, until, reload, blocked}) => {
   await step("the stop form: a name searched, places around the day, the first taken; the day as chips; moving says what to know first (ST1–ST6)", async () => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
-    await run(`window.__geo2 = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo2.push(String(u)), Promise.resolve(new Response(JSON.stringify([
+    await run(`window.__geo2 = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo2.push(String(u)), Promise.resolve(new Response(JSON.stringify([
       {lat: "38.6975", lon: "-9.2032", category: "amenity", type: "cafe", name: "Pastéis de Belém", display_name: "Pastéis de Belém, Rua de Belém 84, Santa Maria de Belém, Lisboa, 1300-085, Portugal"},
       {lat: "41.15", lon: "-8.61", category: "shop", type: "bakery", name: "Pastelaria Belém", display_name: "Pastelaria Belém, Rua Exemplo, Porto"}])))) : real(u, o);`);
     await run(`document.querySelector("[data-add-stop]").click();`);
@@ -913,17 +915,100 @@ await withApp(async ({run, until, reload, blocked}) => {
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
 
+  await step("I'm here: with nothing written, my position and the places around, the likeliest first; one taken, its name on the sign too (ST9)", async () => {
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-add-stop]")`);
+    await page("Browser.grantPermissions", {origin: await run(`return location.origin;`), permissions: ["geolocation"]});
+    // The phone's first answer is rough and far, as it often is; the good one comes after.
+    await page("Emulation.setGeolocationOverride", {latitude: 38.705, longitude: -9.21, accuracy: 700});
+    // No request leaves the test: invented places.
+    await run(`const f = (osm_id, name, osm_key, osm_value, lat) => ({geometry: {coordinates: [-9.2032, lat]}, properties: {osm_type: "N", osm_id, name, osm_key, osm_value, street: "Rua Exemplo", housenumber: String(osm_id)}});
+      const near = en => [f(1, "Loja Exemplo", "shop", "gift", 38.69752), f(2, en ? "Example Museum" : "例の美術館", "tourism", "museum", 38.6977), f(3, "Taberna Exemplo", "amenity", "restaurant", 38.69765), f(4, "Bica", "amenity", "drinking_water", 38.6975), f(5, "Café Exemplo", "amenity", "cafe", 38.6978), f(6, "Banco Exemplo", "amenity", "bank", 38.6978), f(7, "Hotel Exemplo", "tourism", "hotel", 38.6979)];
+      const real = window.fetch; window.fetch = (u, o) => { const s = String(u); return s.includes("photon.komoot") ? Promise.resolve(new Response(JSON.stringify({features: near(s.includes("lang=en"))}))) : s.includes("nominatim") ? Promise.resolve(new Response(JSON.stringify({address: {road: "Rua Exemplo", house_number: "8", city: "Lisboa", country: "Portugal"}}))) : real(u, o); };
+      document.querySelector("[data-add-stop]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] [data-search]")`);
+    const word = () => run(`return document.querySelector("[data-search]").textContent;`), type = v => run(`const f = document.getElementById("stop-title"); f.value = ${JSON.stringify(v)}; f.dispatchEvent(new Event("input", {bubbles: true}));`);
+    assert.equal(await word(), "I'm here");
+    const wide = await run(`return document.getElementById("stop-title").offsetWidth;`);
+    await type("p");
+    assert.deepEqual([await word(), await run(`return document.getElementById("stop-title").offsetWidth;`)], ["Search", wide], "the field keeps its width");
+    await type("");
+    await run(`document.querySelector("[data-search]").click();`);
+    await until("how rough it is", `/within 700 m so far/.test(document.querySelector("[data-src-note]").textContent)`, 10000);
+    assert.equal(await run(`return document.querySelectorAll("dialog.sheet[open] .hit").length;`), 0, "nothing offered from there");
+    await page("Emulation.setGeolocationOverride", {latitude: 38.6975, longitude: -9.2032, accuracy: 10});
+    await until("the places", `document.querySelectorAll("dialog.sheet[open] .hit").length === 5`, 10000);
+    const rows = () => run(`return [...document.querySelectorAll(".hit")].map(h => [h.querySelector("b").textContent, h.querySelector(".km") ? h.querySelector(".km").textContent : ""]);`);
+    assert.deepEqual(await rows(), [["My position", ""], ["Example Museum", "22 m"], ["Taberna Exemplo", "17 m"], ["Loja Exemplo", "2 m"], ["Café Exemplo", "33 m"]]);
+    await run(`document.querySelector("[data-hit-more]").click();`);
+    assert.deepEqual((await rows()).slice(5).map(r => r[0]), ["Hotel Exemplo", "Banco Exemplo"], "the others, without the fountain");
+    const form = () => run(`return [document.getElementById("stop-title").value, document.getElementById("stop-local").value, document.querySelector("[data-pos]").textContent.slice(0, 18)];`);
+    await run(`document.querySelector('[data-hit="1"]').click();`);
+    assert.deepEqual(await form(), ["Example Museum", "例の美術館", "38.69770, -9.20320"]);
+    await run(`document.querySelector('[data-hit="1"]').click();`);
+    assert.deepEqual((await form()).slice(0, 2), ["", ""], "its box again: the form as it was");
+    await run(`document.querySelector('[data-hit="0"]').click();`);
+    assert.deepEqual(await form(), ["Rua Exemplo 8", "", "38.69750, -9.20320"], "my position, called by its street");
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await page("Emulation.clearGeolocationOverride");
+    await reload();
+  });
+
+  await step("a message over an open sheet can be touched; a new version of the app waits for the sheet to close, and is on You (UP1–UP3)", async () => {
+    await reload();
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-add-stop]")`);
+    await run(`document.querySelector("[data-add-stop]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    await fill("#stop-title", "Not saved yet");
+    // Any message with a button, over the sheet: a real tap reaches it.
+    await run(`window.__done = 0; (await import(new URL("js/ui/message.js", location.href))).toast("Done.", {label: "Undo", run: () => { window.__done++; }});`);
+    await new Promise(r => setTimeout(r, 400));
+    await touch("#toast .act");
+    assert.deepEqual(await run(`return [window.__done, document.getElementById("toast").hidden, !!document.querySelector("dialog.sheet[open]")];`), [1, true, true], "its button works, the sheet stays");
+    // The app published again meanwhile: downloaded, not offered over the form.
+    newerApp("9.9.9+test");
+    await run(`await (await navigator.serviceWorker.getRegistration()).update();`);
+    await until("downloaded", `(await navigator.serviceWorker.getRegistration()).waiting`, 30000);
+    await new Promise(r => setTimeout(r, 900));
+    assert.deepEqual(await run(`return [document.getElementById("toast").hidden, document.getElementById("stop-title").value];`), [true, "Not saved yet"]);
+    // The sheet closed: offered, back on the page.
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    await until("offered", `!document.getElementById("toast").hidden && /New version available/.test(document.getElementById("toast").textContent)`, 5000);
+    assert.equal(await run(`return document.getElementById("toast").parentNode === document.body;`), true);
+    await touch("#toast .x");
+    // Later, from You: which one, and Update; the page loads again with it.
+    await run(`location.hash = "#me";`);
+    await until("the new version on You", `/New version ready: 9\\.9\\.9/.test((document.querySelector(".newver") || {}).textContent)`);
+    await run(`window.__before = true;`);
+    await touch('[data-act="update-now"]');
+    await until("loaded again", `!window.__before && document.querySelector('[data-act="update-look"]')`, 20000);
+    assert.match(await run(`return document.querySelector(".about").textContent;`), /Version 9\.9\.9\s*test/, "the version running");
+    await touch('[data-act="update-look"]');
+    await until("nothing newer", `/You have the latest version/.test(document.getElementById("toast").textContent)`, 10000);
+    // Back to the version the steps after expect.
+    newerApp("dev");
+    await run(`window.__before = true; const r = await navigator.serviceWorker.getRegistration(); await r.update();`);
+    await until("downloaded", `(await navigator.serviceWorker.getRegistration()).waiting`, 30000);
+    await run(`(await navigator.serviceWorker.getRegistration()).waiting.postMessage("skip-waiting");`);
+    await until("loaded again", `!window.__before && /Version dev/.test((document.querySelector(".about") || {}).textContent)`, 20000);
+  });
+
   await step("an address shared on its own is searched around the trip; the pin can be put on a map", async () => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
     // No request leaves the test: Nominatim answers from here.
-    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.71","lon":"-9.1366","category":"tourism","type":"museum"}]'))) : real(u, o);`);
+    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.71","lon":"-9.1366","category":"tourism","type":"museum"}]'))) : real(u, o);`);
     await run(`document.querySelector("[data-add-stop]").click();`);
     await until("the form", `document.querySelector("dialog.sheet[open]")`);
     assert.equal(await run(`return getComputedStyle(document.documentElement).overflow;`), "hidden", "the page under the form does not scroll");
     await fill("#stop-title", "Rua Augusta, 24https://maps.app.goo.gl/AbCdEfGh123456789?g_st=ac");
+    // The place offered under the field, which keeps what was pasted; its box takes it (ST1).
+    await until("the place, on the small map", `document.querySelector(".hit [data-hit-show]") && !document.querySelector("[data-hit-map]").hidden`);
+    assert.deepEqual(await run(`return [document.getElementById("stop-title").value.slice(0, 20), document.querySelector(".hit b").textContent];`), ["Rua Augusta, 24https", "Rua Augusta, 24"]);
+    await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Rua Augusta, 24");
-    await until("the position", `/38\.71000, -9\.13660 · OpenStreetMap/.test(document.querySelector("[data-pos]").textContent)`);
+    assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71000, -9\.13660 · Nominatim/);
     assert.equal(await run(`return document.querySelector('[data-type][aria-checked="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
     const url = new URL(await run(`return window.__geo[0];`));
     assert.equal(url.searchParams.get("q"), "Rua Augusta, 24");
@@ -938,6 +1023,44 @@ await withApp(async ({run, until, reload, blocked}) => {
     assert.notEqual(await run(`return document.querySelector("[data-pos]").textContent;`), "38.71000, -9.13660 · placed on the map");
     await run(`document.querySelector("dialog.sheet [data-close]").click();`);
     assert.equal(await run(`return getComputedStyle(document.documentElement).overflow;`), "visible");
+    await reload();
+  });
+
+  await step("a link pasted stays in the field, its place offered under it; without a position, taken all the same or put on the map; Search searches again (ST1)", async () => {
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-add-stop]")`);
+    await run(`window.__geo3 = 0; window.__say = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo3++, Promise.resolve(new Response(JSON.stringify(window.__say)))) : real(u, o);`);
+    const link = "https://www.google.com/maps/place/Loja+Exemplo,+Rua+Exemplo+5,+1100-005+Lisboa,+Portugal/data=!4m2!3m1!1s0x0:0x0";
+    const box = () => run(`const h = document.querySelector("dialog.sheet[open] .hit"); return h && [h.querySelector("b").textContent, h.querySelector(".state") ? h.querySelector(".state").textContent : "", h.querySelector("[data-hit]").getAttribute("aria-pressed"), !!h.querySelector("[data-hit-pick]")];`);
+    const field = () => run(`return document.getElementById("stop-title").value;`);
+    await run(`document.querySelector("[data-add-stop]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] [data-search]")`);
+    await fill("#stop-title", link);
+    assert.deepEqual(await box(), ["Loja Exemplo", "Looking for the position…", "false", false]);
+    await until("not found", `document.querySelector("dialog.sheet[open] .hit.none")`, 15000);
+    assert.deepEqual(await box(), ["Loja Exemplo", "Position not found", "false", true]);
+    assert.equal(await field(), link, "the link is still there");
+    // Searched again: found this time, on the small map; taken, then put back.
+    const asked = await run(`window.__say = [{lat: "38.7105", lon: "-9.1366", category: "shop", type: "gift", address: {house_number: "5", road: "Rua Exemplo", postcode: "1100-005", country_code: "pt"}}]; return window.__geo3;`);
+    await run(`document.querySelector("[data-search]").click();`);
+    await until("found", `document.querySelector("dialog.sheet[open] .hit [data-hit-show]")`, 15000);
+    assert.ok(await run(`return window.__geo3;`) > asked, "Search asked again");
+    assert.deepEqual(await box(), ["Loja Exemplo", "", "false", false]);
+    await run(`document.querySelector("[data-hit]").click();`);
+    assert.deepEqual([await field(), await run(`return document.querySelector("[data-pos]").textContent.startsWith("38.71050");`)], ["Loja Exemplo", true]);
+    await run(`document.querySelector("[data-hit]").click();`);
+    assert.deepEqual([await field(), await run(`return document.querySelector("[data-pos]").textContent.startsWith("38.71050");`)], [link, false], "the form as it was");
+    // Another, found nowhere: put on the map by hand from its row.
+    await run(`window.__say = [];`);
+    await fill("#stop-title", link.replace("Exemplo+5", "Exemplo+6"));
+    await until("not found", `document.querySelector("dialog.sheet[open] .hit.none")`, 15000);
+    await run(`document.querySelector("[data-hit-pick]").click();`);
+    await until("the map to put it on", `document.querySelector(".live.pick.maplibregl-map") && document.querySelector(".live.pick .pickpin")`);
+    await run(`const m = document.querySelector(".live.pick .maplibregl-canvas"), r = m.getBoundingClientRect(), at = {bubbles: true, clientX: r.left + r.width / 2 + 40, clientY: r.top + r.height / 2 + 30, button: 0};
+      for(const type of ["mousedown", "mouseup", "click"]) m.dispatchEvent(new MouseEvent(type, at));`);
+    await until("a position put by hand", `/placed on the map/.test(document.querySelector("[data-pos]").textContent)`);
+    assert.deepEqual(await box(), ["Loja Exemplo", "", "true", false]);
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
     await reload();
   });
 
@@ -1435,6 +1558,7 @@ await withApp(async ({run, until, reload, blocked}) => {
     await submit();
     await until("day 5", `location.hash === "#day-5"`);
     assert.deepEqual(await stopTitles(), ["Pastelaria Exemplo"]);
+    assert.equal(await run(`const m = await import(new URL("js/screens/shell.js", location.href)); return m.trip().days[4].stops[0].link;`), PLACE, "saved without touching its box: its name and its link");
     assert.equal(await count(".dchip:not(.info)"), 5);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Day 5 added · version/);
     // Delete it: asked first, then gone with its stop.
@@ -2305,7 +2429,7 @@ function fakeService(){
 }
 
 async function accountSteps({run, until, reload, page, blocked, service, capture}){
-  // Sync now and what it says are on You (the owner, 17 December): there and back.
+  // Sync now and what it says are on You: there and back.
   const SYNC = `{ const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector('[data-act="sync"]'); i++) await new Promise(r => setTimeout(r, 50));
     document.querySelector('[data-act="sync"]').click(); location.hash = was; await new Promise(r => setTimeout(r, 200)); }`;
   const syncSays = () => run(`const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector(".sync-line small[data-sync-text]"); i++) await new Promise(r => setTimeout(r, 50));
@@ -2433,18 +2557,19 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // On request, it comes back.
     await run(`document.querySelector('[data-act="unhide"]').click();`);
     await until("back", card, 15000);
-    // From the account: gone everywhere, only once the trip's name is written.
+    // From the account: gone everywhere, only once its box is ticked (SH8).
     await remove("all");
-    await until("the name asked", `document.querySelector("dialog.ask[open] .ask-type input")`);
+    await until("asked again", `document.querySelector("dialog.ask[open] .ask-check input")`);
     assert.equal(await text("dialog.ask[open] #ask-title"), "Delete from your account?");
-    const forever = `document.querySelector('dialog.ask[open] [data-answer="yes"]')`;
-    const write = v => run(`const i = document.querySelector("dialog.ask[open] .ask-type input"); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event("input"));`);
-    assert.equal(await run(`return ${forever}.disabled;`), true, "nothing written: it cannot be pressed");
-    await write("Lisbon");
-    assert.equal(await run(`return ${forever}.disabled;`), true, "another name: still not");
+    assert.match(await text("dialog.ask[open] p"), /^“Lisbon in my pocket \(example\)” will be gone from every phone of yours\. This cannot be undone\.$/, "shared with no one: said so");
+    const forever = `document.querySelector('dialog.ask[open] [data-answer="yes"]')`, tick = `document.querySelector("dialog.ask[open] .ask-check input").click();`;
+    assert.equal(await run(`return ${forever}.disabled;`), true, "not ticked: it cannot be pressed");
+    await run(tick);
+    assert.equal(await run(`return ${forever}.disabled;`), false);
+    await run(tick);
+    assert.equal(await run(`return ${forever}.disabled;`), true, "unticked again: not");
     assert.equal(service.trips.size, 1, "nothing deleted yet");
-    await write("  lisbon in my pocket   (EXAMPLE) ");
-    assert.equal(await run(`return ${forever}.disabled;`), false, "the name, whatever the case and spaces");
+    await run(tick);
     await run(`${forever}.click(); await new Promise(r => setTimeout(r, 600));`);
     assert.match(await text("#toast"), /Deleted from your account and every phone\./);
     assert.equal(service.trips.size, 0);
@@ -2499,7 +2624,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-connector]").textContent;`), /^https?:\/\/.+\/mcp$/);
     assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^In Claude: Settings → Connectors/);
     await run(`document.querySelector('dialog.sheet[open] [data-link-app="chatgpt"]').click();`);
-    assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^In ChatGPT: Settings → Apps & Connectors/);
+    assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^On chatgpt\.com, in a browser \(not in its app\)/);
+    await run(`document.querySelector('dialog.sheet[open] [data-link-app="gemini"]').click();`);
+    assert.match(await text("dialog.sheet[open] [data-link-steps]"), /^On gemini\.google\.com, in a browser .+Google has not opened them to your account yet\.$/);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.sheet[open] [data-link-app]")].filter(b => b.scrollWidth > b.clientWidth || b.offsetHeight > 40).map(b => b.textContent);`), [], "four names on one line, whole");
     // Cancel keeps it.
     await run(`document.querySelector("dialog.sheet[open] [data-unlink]").click();`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
@@ -2517,6 +2645,46 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // The sheet goes on its "close" event, a moment after the tap (later on a slow machine).
     await until("the sheet gone", `!document.querySelector("dialog.sheet")`);
     assert.deepEqual(blocked(), []);
+  });
+
+  await step("a trip added elsewhere whose arrival is cut short comes at the next check; taken off this phone, Trips says so and brings it back (SY10)", async () => {
+    const {trip: late} = await prepare({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "late-trip", title: "Added from the computer"});
+    const card = `document.querySelector('[data-act="trip-menu"][data-id="late-trip"]')`, back = () => run(`document.dispatchEvent(new Event("visibilitychange"));`);
+    await run(`location.hash = "#trips";`);
+    await until("the account in step", `document.querySelector('[data-sync="ok"]')`, 15000);
+    // It is there; the line goes as it comes.
+    await run(`window.__cut = 1; const real = window.fetch; window.fetch = (u, o) => window.__cut && /trips\\/t-late\\/versions/.test(String(u)) ? (window.__cut--, Promise.reject(new TypeError("Failed to fetch"))) : real(u, o);`);
+    service.trips.set("t-late", {id: "t-late", owner: "fra", localId: "late-trip", head: late.version.id, versions: new Map([[late.version.id, late]])});
+    await back();
+    await until("cut short", `window.__cut === 0`, 10000);
+    await new Promise(r => setTimeout(r, 600));
+    assert.equal(await run(`return !!${card};`), false);
+    // Changed there meanwhile, by a chat: here it comes, with the change.
+    const next = await commit(addStop(late, {date: "2027-05-15"}, {time: "21:30", title: "Asked to a chat"}).trip, late), kept = service.trips.get("t-late");
+    kept.versions.set(next.version.id, next); kept.head = next.version.id;
+    await back();
+    await until("arrived", card, 10000);
+    // Taken off this phone: it stays away, and Trips says so.
+    await run(`${inSheet("late-trip", "remove")}.click();`);
+    await until("the question", `document.querySelector('dialog.ask[open] [data-answer="here"]')`);
+    await run(`document.querySelector('dialog.ask[open] [data-answer="here"]').click();`);
+    await until("said on Trips", `!${card} && /taken off this phone/.test((document.querySelector("[data-trips-off]") || {}).textContent)`, 10000);
+    await back();
+    await new Promise(r => setTimeout(r, 800));
+    assert.equal(await run(`return !!${card};`), false);
+    await run(`document.querySelector("[data-trips-off] button").click();`);
+    // The only trip: it opens as it comes back.
+    await until("back", `document.querySelector(".stop") && !document.querySelector("[data-trips-off]")`, 10000);
+    await run(`location.hash = "#trips";`);
+    await until("in the list", card);
+    // Left as it was for the steps after.
+    service.trips.delete("t-late");
+    await run(`await new Promise(r => setTimeout(r, 300)); (await import(new URL("js/screens/sync.js", location.href))).syncNow();`);
+    await until("in step", `document.querySelector('[data-sync="ok"]')`, 15000);
+    await run(`${inSheet("late-trip", "remove")}.click();`);
+    await until("the question", `document.querySelector('dialog.ask[open] [data-answer="yes"]')`);
+    await run(`document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`);
+    await until("gone", `!${card}`);
   });
 
   await step("a trip the service fails on does not stop the others, and says why; one no longer on the account goes back on request", async () => {
@@ -3206,7 +3374,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return [...document.querySelectorAll(".stop")].filter(li => li.querySelector(".nopos-sign")).map(li => li.querySelector(".tt").textContent).join();`), "Lunch in Alfama");
     assert.equal(await run(`return document.querySelector(".stop .nopos-sign").getAttribute("aria-label");`), "Lunch in Alfama: no position. Find it, Food");
     const before = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip.version.id); }; });`);
-    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","display_name":"Taberna Exemplo, Rua dos Remédios, Lisboa"}]'))) : real(u, o);`);
+    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","display_name":"Taberna Exemplo, Rua dos Remédios, Lisboa"}]'))) : real(u, o);`);
     await atOnce(run, `document.querySelector(".nopos-sign").click()`, "finding positions");
     await until("the result", `document.querySelector("dialog.sheet[open] [data-found]")`, 15000);
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");

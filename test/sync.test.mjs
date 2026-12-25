@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { syncTrip, syncPrivate, syncGroup, withGroup, whereOf, tickOf, fromGroup, pendWith } from "../js/trip/sync.js";
+import { arrivals, syncTrip, syncPrivate, syncGroup, whereOf } from "../js/trip/sync.js";
+import { withGroup, tickOf, fromGroup, pendWith } from "../js/program/marks.js";
 import { mergePrivate, splitPrivate, withMarks } from "../js/trip/private.js";
 import { prepare } from "../js/trip/trips.js";
 import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
@@ -249,4 +250,18 @@ test("the group's sync (G1–G7, T4): what I did sent by who may change it, my c
   server = {...server, marks: {done: {z: {by: "ugo", at: "5"}}, skipped: {}}};
   const z = await syncGroup(r, shared, api, "fra");
   assert.deepEqual([Object.keys(z.priv.marks.done).sort(), z.share.groupSeen.done.z], [["mine", "z"], {at: "5", took: true}]);
+});
+
+test("a trip of the account not on this phone is fetched, though its stamp was seen; the others only when something changed", () => {
+  const none = new Set(), plain = x => [[...x.fetch].sort(), x.stale];
+  const o = {here: new Set(["open", "b"]), open: "open", left: none};
+  assert.deepEqual(plain(arrivals({...o, was: {open: 1, b: 1}, now: {open: 1, b: 1}})), [[], []], "nothing new");
+  assert.deepEqual(plain(arrivals({...o, was: {open: 1, b: 1}, now: {open: 2, b: 2}})), [["open"], ["b"]], "the open one now, the other when opened");
+  assert.deepEqual(plain(arrivals({...o, was: {open: 1, b: 1}, now: {open: 1, b: 1, c: 1}})), [["c"], []], "a trip new on the account");
+  // Seen, and never arrived: the phone put away while it came. Changed since or not, it is fetched.
+  assert.deepEqual(plain(arrivals({...o, was: {open: 1, b: 1, c: 1}, now: {open: 1, b: 1, c: 1}})), [["c"], []]);
+  assert.deepEqual(plain(arrivals({...o, was: {open: 1, b: 1, c: 1}, now: {open: 1, b: 1, c: 2}})), [["c"], []]);
+  // Taken off this phone on purpose: not fetched, changed or not.
+  assert.deepEqual(plain(arrivals({...o, left: new Set(["c"]), was: {open: 1, b: 1, c: 1}, now: {open: 1, b: 1, c: 2}})), [[], []]);
+  assert.deepEqual(plain(arrivals({here: none, left: none, was: undefined, now: {a: 1}})), [["a"], []], "a new phone");
 });

@@ -7,7 +7,7 @@ import { minutesOf, partOf, windowOf } from "../program/parts.js";
 /** Today and the next 3 days: further away a forecast is not trusted (WX4). */
 export const AHEAD = 3;
 /** Kinds of places outdoors, where the weather changes something (WX2). */
-export const OUTDOORS = new Set(["park", "view", "walk"]);
+const OUTDOORS = new Set(["park", "view", "walk"]);
 
 /** The place to ask: about 10 km, enough for the weather and nothing more (WX7). */
 export const placeOf = (lat, lng) => `${(+lat).toFixed(1)},${(+lng).toFixed(1)}`;

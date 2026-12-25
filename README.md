@@ -58,8 +58,10 @@ With an account, a linked chat works on your trips itself: "plan four days in Li
 for two", then, on the way, "add a dinner near the hotel on day 2".
 
 1. In Tascavia, **You** → **Your AI**: choose your app and copy the address.
-2. Add it as a connector: in **Claude**, Settings → Connectors → Add custom connector; in
-   **ChatGPT**, Settings → Apps & Connectors, with developer mode on → Create.
+2. Add it as a connector. In **Claude**: Settings → Connectors → Add custom connector. In
+   **ChatGPT**, on chatgpt.com in a browser (not in its app): Plugins → + → Add custom MCP
+   server. In **Gemini**, on gemini.google.com in a browser (not in its app): Settings →
+   Connected Apps → Add a custom app, where Google has opened them to your account.
 3. Allow it in Tascavia with your passkey.
 
 Taking anything away always asks you first. It never touches a locked trip, your private

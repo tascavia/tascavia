@@ -2,14 +2,14 @@
 // one's own of a trip shared read only (RO2–RO5), a trip shared with this person, what a
 // chat app asks (its request answered here). A screen module (js/screens/app.js).
 
-import { acceptInvite, answerChat, chatRequest, hasService, onThisComputer, pageUrl, publicTrip, signIn } from "../context/share.js";
+import { acceptInvite, answerChat, chatRequest, hasService, onThisComputer, pageUrl, publicTrip } from "../context/share.js";
 import { accountError, openSignUp, recently } from "./account.js";
 import { asBase } from "../trip/publish.js";
 import { ask } from "../ui/ask.js";
 import { canonical, contentOf } from "../context/version.js";
 import { chooseFirstDay } from "./publishing.js";
 import { esc, jsonIn } from "../context/util.js";
-import { fileName, prepare, separate } from "../trip/trips.js";
+import { prepare, separate } from "../trip/trips.js";
 import { focusFirst, openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
@@ -19,9 +19,8 @@ import { route, trip, S, scrollToY, render, versions } from "./shell.js";
 import { importText, keepRecord, openRecord, newStop } from "./session.js";
 import { accountRecover, accountSignIn } from "./me.js";
 import { syncNow, syncSoon } from "./sync.js";
-import { box } from "./day.js";
 
-export const pageError = e => e && e.status === 410 ? t("publicGone") : e && e.status === 404 ? t("publicMissing") : accountError(e);
+const pageError = e => e && e.status === 410 ? t("publicGone") : e && e.status === 404 ? t("publicMissing") : accountError(e);
 
 // "Open in Tascavia" (#public=<page>): someone's published trip on this phone, read only, as
 // its page shows it now (opened again, brought up to date). An id of its own, so it never
@@ -103,7 +102,7 @@ export function makeCopy(id){
 // its owner made it read only before they were sent, RO4, RO5): a copy of mine with them,
 // said once after the sync; the trip back to the account's version. Its marks are kept
 // (they are in the copy), and looked for once.
-export const readOnlyCopies = [];
+const readOnlyCopies = [];
 export async function keepReadOnlyChanges(rec, remoteOf, api){
   if(!remoteOf || remoteOf.role !== "read" || !rec.share || rec.public) return rec;
   const changed = !!rec.share.head && rec.trip.version.id !== rec.share.head;

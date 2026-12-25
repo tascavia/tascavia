@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { km, middleOf, distances, FAR_KM } from "../js/screens/positions.js";
+import { km, middleOf } from "../js/context/geo.js";
+import { distances, FAR_KM } from "../js/screens/positions.js";
 
 const SE = {lat: 38.7098, lng: -9.1326}, CASTELO = {lat: 38.7139, lng: -9.1335}, PORTO = {lat: 41.1496, lng: -8.611};
 

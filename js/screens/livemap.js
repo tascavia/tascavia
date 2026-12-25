@@ -3,6 +3,7 @@
 // the phone draws from vector tiles (OpenFreeMap), with names the traveller can read.
 // Both draw the same things: numbered pins, a straight line along the route, a small card per pin.
 
+import { whereAmI } from "../ui/where.js";
 import { esc, mapsUrl, dirUrl } from "../context/util.js";
 import { legsOf, bridgesOf, midpoint, pinGone, legGone } from "../trip/geo.js";
 import { icon } from "./icons.js";
@@ -30,7 +31,7 @@ function hasWebGL(){
 let mapLibre = null;
 // MapLibre, loaded once, the first time a map needs it (also the editor's map to pick
 // a point). It needs WebGL; without it, the day keeps its sketch map.
-export function loadMapLibre(){
+function loadMapLibre(){
   if(!mapLibre){
     mapLibre = (async () => {
       if(!hasWebGL()) throw new Error("webgl");
@@ -62,7 +63,7 @@ function readable(style, lang){
 
 const styles = new Map();   // language → the style, asked for once
 // The vector style, or the images of OpenStreetMap when it does not come.
-export function mapStyle(){
+function mapStyle(){
   const key = getLang();
   if(!styles.has(key)){
     const ask = new AbortController();
@@ -193,10 +194,6 @@ function meNode(){
   el.setAttribute("aria-label", t("mapYou"));
   return el;
 }
-const where = () => new Promise((ok, no) => {
-  if(!navigator.geolocation) return no(new Error("no-geolocation"));
-  navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), no, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
-});
 
 // The map is made once (design/README.md, M11); `draw` changes what it shows in place: the
 // day's pins, lines and travel icons, those of before taken off first.
@@ -250,10 +247,13 @@ async function drawOsm(canvas, onPick){
   const select = pt => pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt));
   let me = null;
   const locate = async () => {
-    const ll = await where();
-    if(!me) me = new ml.Marker({element: meNode()});
-    me.setLngLat(lngLat(ll)).addTo(map);
-    map.jumpTo({center: lngLat(ll), zoom: Math.max(map.getZoom(), 15)});
+    // The dot at once, then where the phone says better.
+    await whereAmI({better: at => {
+      const ll = [at.lng, at.lat];
+      if(!me) me = new ml.Marker({element: meNode()});
+      me.setLngLat(ll).addTo(map);
+      map.jumpTo({center: ll, zoom: Math.max(map.getZoom(), 15)});
+    }});
   };
   // What the map draws, said on the page (a canvas has no elements to count): the
   // lines on show and how many are dashed; "ready" once the tiles are drawn.
@@ -426,13 +426,14 @@ async function drawGoogle(canvas, key, onPick, at){
   };
   let me = null;
   const locate = async () => {
-    const [lat, lng] = await where();
-    const pos = new LatLng(lat, lng);
-    if(me) me.setMap(null);
-    me = new Pin(pos, meNode(), "overlayLayer");
-    me.setMap(map);
-    map.setCenter(pos);
-    if(map.getZoom() < 15) map.setZoom(15);
+    await whereAmI({better: ({lat, lng}) => {
+      const pos = new LatLng(lat, lng);
+      if(me) me.setMap(null);
+      me = new Pin(pos, meNode(), "overlayLayer");
+      me.setMap(map);
+      map.setCenter(pos);
+      if(map.getZoom() < 15) map.setZoom(15);
+    }});
   };
   // Google resizes by itself, keeping the centre: moved the same way.
   const stretch = dh => { if(dh) map.panBy(0, dh / 2); };   // its tiles are elements: nothing to draw again
@@ -460,7 +461,7 @@ export const counted = {maps: 0, draws: 0, resizes: 0, marks: 0};
 export function createLiveMap({googleKey, onNotice, onPick = null, seen = null}){
   const el = document.createElement("div");
   el.className = "live";
-  let canvas = null, impl = null, dead = false, data = null;
+  let impl = null, dead = false, data = null;
   const hidden = () => seen && el.offsetHeight ? Math.max(0, el.offsetHeight - seen()) : 0;
   // The height it was last drawn at: whatever changes it (a size, the page drawn again, put
   // back after being closed), its top stays where it was.
@@ -482,7 +483,6 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
 
   const message = text => {
     el.innerHTML = `<div class="msg">${esc(text)}</div>`;
-    canvas = null;
   };
 
   async function start(useGoogle){
@@ -498,7 +498,6 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
       if(dead){ made.destroy(); return; }
       const msg = el.querySelector(".msg");
       if(msg) msg.remove();
-      canvas = fresh;
       impl = made;
       counted.maps++;
       if(data){ draw(data); impl.fit(null, hidden()); }

@@ -38,6 +38,8 @@ export function serve({share, api, moved = ""} = {}){
       if(address && path === "js/context/config.js") data = Buffer.from(data.toString("utf8").replace('export const SHARE_URL = "";', `export const SHARE_URL = ${JSON.stringify(address)};`));
       // The copy left at an old address (tools/build.mjs --moved-to).
       if(moved && path === "js/context/config.js") data = Buffer.from(data.toString("utf8").replace('export const MOVED_TO = "";', `export const MOVED_TO = ${JSON.stringify(moved)};`));
+      // A new version of the app, published while it is open (newerApp).
+      if(server.newer && path === "sw.js") data = Buffer.from(data.toString("utf8").replace('const VERSION = "dev";', `const VERSION = ${JSON.stringify(server.newer)};`));
       if(share && file.endsWith("index.html")) data = Buffer.from(data.toString("utf8").replace("connect-src 'self'", `connect-src 'self' ${share}`));
       res.writeHead(200, {"content-type": TYPES[extname(file)] || "application/octet-stream"}).end(data);
     }catch(e){
@@ -58,7 +60,9 @@ function findChrome(){
 }
 
 async function launch(profile){
-  const flags = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
+  // No extensions: one installed for the whole computer may open a tab of its own in a new
+  // profile; the page then loses the focus, and with it passkeys and a dialog's "close".
+  const flags = ["--headless=new", "--disable-extensions", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
     ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(" ") : []), "about:blank"];
   const chrome = spawn(findChrome(), flags, {stdio: ["ignore", "ignore", "pipe"]});
   const wsUrl = await new Promise((resolve, reject) => {
@@ -113,6 +117,9 @@ async function connect(wsUrl){
  *   blocked()             what the Content-Security-Policy blocked so far
  *   page(method, params)  any DevTools Protocol command, for what the helpers do not cover
  *   on(event, fn)         listens to a DevTools Protocol event (one listener per event)
+ *   newerApp(version)     from now on the server has a new version of the app
+ *   touch(selector)       a real tap in the middle of an element: what covers it, or makes
+ *                         it inert, gets it instead (a click() from code would not notice)
  * Options: {share, api} a sharing service for the app (see serve); {host} the host the
  *   page is opened on ("localhost" for passkeys: they refuse an IP address).
  */
@@ -152,7 +159,15 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
     await page("Page.navigate", {url: base});
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
 
-    await work({run, until, theme, reload, capture, base, blocked, page, on});
+    const newerApp = version => { server.newer = version; };
+    const touch = async selector => {
+      // Once it is still: a page or a sheet may be moving in.
+      const at = await run(`const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({block: "nearest", behavior: "instant"});
+        let was = null; for(let i = 0; i < 60; i++){ const r = e.getBoundingClientRect(), now = {x: r.left + r.width / 2, y: r.top + r.height / 2}; if(was && now.x === was.x && now.y === was.y) break; was = now; await new Promise(x => setTimeout(x, 60)); } return was;`);
+      for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, ...at, button: "left", clickCount: 1});
+    };
+
+    await work({run, until, theme, reload, capture, base, blocked, page, on, newerApp, touch});
     close();
   }finally{
     chrome.kill();

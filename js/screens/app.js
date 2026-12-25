@@ -1,4 +1,5 @@
 import { upgrade, FORMAT } from "../trip/trip.js";
+import { readVersion, setupUpdates } from "./updates.js";
 import * as store from "../context/store.js";
 import { t, LANGS } from "../context/i18n.js";
 import { esc } from "../context/util.js";
@@ -8,7 +9,8 @@ useGoogleLoader(loadGoogle);
 import { versionStore } from "../context/objects.js";
 import { EASE, ms, light, watch, fold } from "../ui/motion.js";
 import { draw } from "../ui/draw.js";
-import { prepare, moveMarks, followIds, rejoin } from "../trip/trips.js";
+import { prepare, followIds, rejoin } from "../trip/trips.js";
+import { moveMarks } from "../program/marks.js";
 import { followStops, followIds as followIdsPrivate } from "../trip/private.js";
 import { needsStopIds } from "../trip/ids.js";
 import { useGoogleLoader } from "../trip/places/geocode.js";
@@ -20,15 +22,15 @@ import { renderInfo } from "./info.js";
 import { answerChatApp, openPublic, takeInvite, useAsBase } from "./arrive.js";
 import { renderTrips } from "./trips.js";
 import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
-import { $next, box, busy, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
-import { installed, renderWelcome } from "./me.js";
-import { checkStamps, showSync, syncNow, syncing, unsent } from "./sync.js";
+import { $next, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
+import { renderWelcome } from "./me.js";
+import { checkStamps, showSync, syncNow, syncing } from "./sync.js";
 import { renderMe } from "./me.js";
 import { setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
 import { editable, importText, openRecord, readOnly } from "./session.js";
 import { releaseRoom } from "./day-actions.js";
-import { googleKey, route, saveUi, trip } from "./shell.js";
+import { route, saveUi, trip } from "./shell.js";
 import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
 import { meTap, syncThemeColor } from "./me.js";
@@ -262,40 +264,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("offline", () => { S.online = false; render(); });
 
-/* ---------- offline support ---------- */
-
-function setupServiceWorker(){
-  if(!("serviceWorker" in navigator)) return;
-  const hadController = !!navigator.serviceWorker.controller;
-  const offer = sw => toast(t("updateReady"), {label: t("reload"), run: () => sw.postMessage("skip-waiting")});
-  navigator.serviceWorker.register("sw.js").then(reg => {
-    if(reg.waiting && hadController) offer(reg.waiting);
-    reg.addEventListener("updatefound", () => {
-      const sw = reg.installing;
-      if(sw) sw.addEventListener("statechange", () => { if(sw.state === "installed" && hadController) offer(sw); });
-    });
-    if(!hadController) navigator.serviceWorker.ready.then(() => toast(t("offlineReady")));
-    // The browser looks for a new version when the app opens. An app left open in the
-    // background is checked again when it comes back, and once an hour while open.
-    const check = () => { reg.update().catch(() => {}); };
-    document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") check(); });
-    setInterval(check, 60 * 60 * 1000);
-  }).catch(() => {});
-  let reloading = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if(reloading || !hadController) return;
-    reloading = true;
-    location.reload();
-  });
-}
-
-async function readVersion(){
-  try{
-    const keys = await caches.keys();
-    const k = keys.filter(x => x.startsWith("timp-shell-")).sort().pop();
-    if(k) S.version = k.slice("timp-shell-".length);
-  }catch(e){}
-}
+/* ---------- the start ---------- */
 
 export async function start(){
   setVersions(versionStore(await store.backend(), {upgrade}));
@@ -362,7 +331,7 @@ export async function start(){
   render();
   lastRoute = route();
   goToNow();
-  setupServiceWorker();
+  setupUpdates();
   takeSharedPlace();
   if(chat) answerChatApp(chat);
   if(invite) takeInvite(invite);
