@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { esc, rich, dateParts, mapsUrl, jsonIn, cutShort } from "../js/context/util.js";
 import { zonesOf, routeUrl, distKm, legsOf, bridgesOf, pinGone } from "../js/trip/geo.js";
 import { zoneSVG } from "../js/screens/mapsketch.js";
-import { TRAVEL, TYPES, FIELDS, validateTrip, placeQuery, formatBrief } from "../js/trip/trip.js";
+import { TRAVEL, TYPES, FIELDS, validateTrip, placeQuery, mapQuery, formatBrief } from "../js/trip/trip.js";
 import { STRINGS } from "../js/context/i18n.js";
 import { ROOT, precacheList, readSw } from "../tools/lib/app-files.mjs";
 import { llmsText } from "../tools/lib/llms.mjs";
@@ -25,6 +25,11 @@ test("links to Google Maps encode what they are given", () => {
   assert.equal(placeQuery({title: "A", address: "A, Rome"}), "A, Rome");
   assert.equal(placeQuery({title: "A", lat: 41.9, lng: 12.5}), "41.9,12.5");
   assert.equal(placeQuery({title: "Free afternoon"}), "");
+  // Map: the place by name and address, when the stop is a place and its address does not say its name.
+  assert.equal(mapQuery({title: "Osteria Esempio", type: "food", address: "Via Roma 3, Rome"}), "Osteria Esempio, Via Roma 3, Rome");
+  assert.equal(mapQuery({title: "Pantheon", type: "sight", address: "pantheon, Rome"}), "pantheon, Rome");
+  assert.equal(mapQuery({title: "Free afternoon", address: "Via Roma 3, Rome"}), "Via Roma 3, Rome");
+  assert.equal(mapQuery({title: "A", type: "food", lat: 41.9, lng: 12.5}), "41.9,12.5");
 });
 
 test("a trip pasted from a chat is found in the text around it", () => {
@@ -310,9 +315,9 @@ test("the format in short has every field an assistant writes, a valid example, 
     }
   }
   assert.deepEqual(validateTrip(JSON.parse(brief.split("\n").pop())).errors, []);
-  // 4,500 until 3.32 (alternatives added three fields), 5,000 until 5.7 (the full address):
-  // still one paste on a phone.
-  assert.ok(brief.length < 5200, "short enough to paste on a phone: " + brief.length);
+  // 4,500 until 3.32 (alternatives added three fields), 5,000 until 5.7 (the full address,
+  // the stop's link): still one paste on a phone.
+  assert.ok(brief.length < 5500, "short enough to paste on a phone: " + brief.length);
 });
 
 test("the format reference documents every field of the format", () => {

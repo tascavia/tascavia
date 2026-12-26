@@ -9,13 +9,14 @@ import { CHECK, DOTS, PLUS, icon, partSign } from "./icons.js";
 import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
 import { EASE, ms } from "../ui/motion.js";
-import { TRAVEL, TYPES, placeQuery, stayOf } from "../trip/trip.js";
+import { TRAVEL, TYPES, placeQuery, mapQuery, stayOf } from "../trip/trip.js";
 import { TYPE_COLORS, painter, zoneSVG } from "./mapsketch.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf, daylight } from "../context/sun.js";
 import { closeSearch, openSearch, searching } from "./search-sheet.js";
-import { closedOn, localLang, regionOf, reviewSite } from "../trip/places/places.js";
+import { closedOn, localLang, regionOf } from "../trip/places/places.js";
+import { pagesOf } from "../trip/links/links.js";
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
 import { createLiveMap } from "./livemap.js";
 import { dirUrl, esc, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
@@ -56,7 +57,7 @@ function effectiveView(){
 // more than one. Offline, the sketch, in scale.
 function mapStage(zs, color, view, gone, paint){
   const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
-  const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].q) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
+  const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].map) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
   if(view === "live"){
     // One of three sizes (TM3), the map inside at its own height: changing size moves a
     // box, not the map, which is resized once at the end, its top kept.
@@ -492,11 +493,12 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     // app (↗). Changing it is in its ⋯, under the circle (SM7).
     let more = "";
     if(open){
-      const review = reviewSite(s, {city: day.city, timezone: trip().timezone, lang: getLang()});
+      const {pages} = pagesOf(s, {city: day.city, timezone: trip().timezone, ended: isDone || isSkipped});
       const go = [
-        q || s.link ? `<a class="maplink" href="${esc(s.link || mapsUrl(q))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : "",
+        q || s.link ? `<a class="maplink" href="${esc(s.link || mapsUrl(mapQuery(s)))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : "",
         q ? `<a class="maplink" href="${esc(dirUrl(q, comingFrom(dayIndex, list, i >= 0 ? i : opt.slot, skippedAt)))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>` : "",
-        review ? `<a class="maplink" href="${esc(review.url)}" target="_blank" rel="noopener" aria-label="${esc(t("reviewsOn", {s: review.site}))}">${esc(review.site)} ↗</a>` : ""
+        // The stop's page, on a line of its own under them (LN1).
+        ...pages.map(p => `<a class="maplink page" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}"><span>${esc(p.name)}</span><span class="out"> ↗</span></a>`)
       ].filter(Boolean);
       more = `<div class="xpand" id="${mid}">` +
         (sigs.length ? `<div class="sigs">${sigs.map(x => `<p class="sigrow ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span>${x.act || ""}</p>`).join("")}</div>` : "") +
@@ -588,16 +590,21 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
 // What a stop has to say, the most important first (W5): closed that day, booking
 // needed, the weather outdoors (WX2), booking advised, the trip's own label (W4), booked. Nothing once it is done or
 // skipped (W3).
+// A booking still to make takes there, when the stop has its page (LN3).
+function bookAct(s){
+  const {book} = pagesOf(s);
+  return book ? `<a class="sigact" href="${esc(book.url)}" target="_blank" rel="noopener" aria-label="${esc(t("bookOn", {s: book.name}))}">${esc(t("sigBook"))}</a>` : "";
+}
 function signalsOf(s, day, ended){
   if(ended) return [];
   const out = [];
   const closed = closedOn(s, day.date);
   if(closed) out.push({level: "warn", kind: "closed", text: closed.date ? t("closedDate") : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())}),
     act: s.id && canChange() ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("sigMove"))}</button>` : ""});
-  if(s.booking === "required") out.push({level: "warn", kind: "ticket", text: t("bookingRequired")});
+  if(s.booking === "required") out.push({level: "warn", kind: "ticket", text: t("bookingRequired"), act: bookAct(s)});
   const w = dayWx && dayWx.date === day.date && stopWeather(dayWx.hours, day.date, s, dayLight);
   if(w) out.push({level: w.kind === "heat" || w.kind === "cold" ? "info" : "warn", kind: "weather", text: t("wx_" + w.kind + "At", {t: hhmm(w.at)})});
-  if(s.booking === "advised") out.push({level: "info", kind: "ticket", text: t("bookingAdvised")});
+  if(s.booking === "advised") out.push({level: "info", kind: "ticket", text: t("bookingAdvised"), act: bookAct(s)});
   if(s.tag) out.push({level: "info", kind: "note", text: s.tag});
   if(s.booking === "booked") out.push({level: "ok", kind: "ticket", text: t("booked")});
   return out;
@@ -683,11 +690,12 @@ export function renderDay(i){
   const stay = stayOf(d.stay);
   const zs = zonesOf(list, isSkipped);
   // What the cards on the map add to a pin: the name as on the sign, directions from
-  // the stop before, and the review site for a place to eat.
+  // the stop before, and the stop's page.
   for(const z of zs) for(const pt of z.pts){
     const k = pt.items[0].idx, s = list[k];
     if(pt.q) pt.dir = dirUrl(pt.q, comingFrom(i, list, k, isSkipped));
-    pt.review = reviewSite(s, {city: d.city, timezone: tr.timezone, lang});
+    const {book, pages} = pagesOf(s, {city: d.city, timezone: tr.timezone});
+    pt.pages = book ? [book, ...pages] : pages;
     if(s.local){ pt.local = s.local; pt.lang = localLang(s.local, regionOf(s, tr.timezone)); }
   }
   const view = effectiveView();
@@ -781,7 +789,7 @@ function dayLine(d, pid, list, all){
     const closed = closedOn(s, d.date);
     if(closed) items.push({level: "warn", kind: "closed", text: t("lineClosed", {s: s.title, d: closed.date ? t("closedDate").toLowerCase() : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())}).toLowerCase()}),
       act: s.id && canChange() ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("sigMove"))}</button>` : ""});
-    if(s.booking === "required") items.push({level: "warn", kind: "ticket", text: t("lineBooking", {s: s.title})});
+    if(s.booking === "required") items.push({level: "warn", kind: "ticket", text: t("lineBooking", {s: s.title}), act: bookAct(s)});
   }
   // The weather on the stops outdoors (WX3): the first, how many, and the day's other plan.
   const wet = dayWx && dayWx.date === d.date ? list.filter(s => !ended(s)).map(s => [s, stopWeather(dayWx.hours, d.date, s, dayLight)]).filter(([, w]) => w) : [];

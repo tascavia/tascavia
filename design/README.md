@@ -22,7 +22,7 @@ needs a reason in its pull request.
 
 **R1. One element, one action.** Everything that can be tapped does one thing, and it
 is clear which. A closed stop: tapping it opens it; its circle marks it done. Going
-there (Map, Directions, TheFork) lives in the opened stop; changing it (Edit, Skip,
+there (Map, Directions, its page) lives in the opened stop; changing it (Edit, Skip,
 Alternative) and what is known of it, in its ⋯ (SM7).
 
 **R2. Little on screen; actions grow only by opening.** A closed stop shows its time,
@@ -451,7 +451,7 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   chips wider than the sheet fades at the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
-  place, one at a time: kind, how you get there, booking, cost, closed on, description, position; Delete
+  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
   last, red, asking.
 - **ST4** The actions always at the bottom; the main one says what it does: "Add to day
   2", "Add to a new day 5", "Save", "Move to day 3".
@@ -469,6 +469,21 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   asked on that tap only. Its first answer is often hundreds of metres wrong: the good one is
   waited for (ten seconds at most), and what may still be off is said on the row, with "On
   the map" to put it right.
+
+## A stop's link
+
+One web page of the stop's own, besides its place on Google Maps (`js/trip/links/`).
+
+- **LN1** On a line of its own under Map and Directions, where a long name fits. It says where it
+  goes: the site's name, or its address without "www."; never "Link".
+- **LN2** One to write, in a row of the form after Booking: pasted, nothing to choose. What it is
+  for comes from the booking.
+- **LN3** While a booking is to make, the page is where it is made: "Book ↗" in the warning and in
+  the day's line, and only there (W2).
+- **LN4** Only a page someone has seen: pasted, or found by an assistant. The app adds none by
+  guess; a place to eat without one gets the search of Tabelog, Naver or Yelp, where they are used.
+- **LN5** Closed, a stop does not change for having one.
+- **LN6** Map opens the place by its name and address; Directions go to the address.
 
 ## Moving days
 

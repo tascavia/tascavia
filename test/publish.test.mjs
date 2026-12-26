@@ -57,6 +57,19 @@ test("found, and taken out by default: booking codes, phone numbers, emails, whe
   assert.equal(out.info[0].items[1].text, "112", "short public numbers stay");
 });
 
+test("the page of what is booked, and a hotel's, stay out unless kept; the others stay", () => {
+  const t = trip(), [lello, hotel, dinner] = t.days[0].stops;
+  lello.links = [{url: "https://museum.example/tickets"}];
+  hotel.links = [{url: "https://hotel.example/rooms"}];
+  Object.assign(dinner, {booking: "booked", links: [{url: "https://www.thefork.com/booking/abc-secret"}]});
+  const {trip: out, found} = publishable(t), [a, b, c] = out.days[0].stops;
+  assert.deepEqual(found.links, [{label: "Dinner", match: "TheFork"}], "said by its site, not by its address");
+  assert.deepEqual([a.links, b.links, c.links], [[{url: "https://museum.example/tickets"}], undefined, undefined]);
+  assert.ok(!JSON.stringify([out, found]).includes("abc-secret"));
+  const kept = publishable(t, {remove: {links: false}}).trip.days[0].stops;
+  assert.deepEqual([kept[1].links, kept[2].links], [undefined, [{url: "https://www.thefork.com/booking/abc-secret"}]], "a hotel's goes with where you sleep");
+});
+
 test("what is not sensitive stays: times, prices, dates, platforms, short numbers", () => {
   assert.deepEqual(sensitiveIn("Opens 09:30 to 18:00, €10, platform A4, line 28, on 2027-05-14 or 14/05/2027."), []);
   assert.deepEqual(sensitiveIn("Call 112 or 118."), []);

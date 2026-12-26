@@ -745,6 +745,7 @@ main.gutter{gap:var(--sp-4)}
 .sigrow.ok{background:var(--ok-bg);color:var(--ok)}
 .sigrow.info{background:var(--card-off);color:var(--muted)}
 .sigrow .sigact{color:var(--ink)}
+a.sigact{text-decoration:none}
 
 /* A stop: a card of its own on the line of the day (R13, M1). */
 ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}
@@ -795,9 +796,14 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 /* Opened: every signal, the description, the cost; then two zones, never mixed (R2). */
 .xpand{display:grid;gap:var(--sp-3);margin-top:var(--sp-2);cursor:auto}
 .xpand > .desc{margin:0;color:var(--ink)}
-.go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
-.go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
+.go a{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .go a + a{border-left:1px solid var(--line)}
+/* The stop's page: a line of its own, where a long name fits (LN1). */
+.go .page{flex:1 0 100%;gap:.3em}
+.go .page span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.go .page .out{flex:none}
+.go a + .page{border-left:0;border-top:1px solid var(--line)}
 
 /* A group of alternatives: one card. Chosen: the option and "+N"; opened or with no
    choice yet: its options as a choice, on the line (R15). */

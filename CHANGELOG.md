@@ -6,6 +6,16 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **A link for each stop**: one web page, pasted in the form or added by an AI assistant: where
+  to book, the booking, a page to keep. While the booking is to make, the warning and "To know
+  today" have **Book**; otherwise the opened stop shows the site's name under Map and Directions.
+  A published trip leaves out the links of what is booked, unless you keep them.
+- In the trip file: `links`, a list of `{"url"}` on a stop (docs/trip-format.md). Apps before
+  this one keep it and do not show it.
+- TheFork's search is no longer added to every place to eat in Europe. Tabelog, Naver and Yelp
+  stay where the stop has no link of its own.
+- **Map** opens the place, with its reviews and hours, by its name and address together, instead
+  of its street number.
 - An AI assistant is asked for the full address of every place (street, number, postal code,
   town), and for a position only when it looked it up or is sure of it: the app finds the
   position from the address.

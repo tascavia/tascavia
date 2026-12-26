@@ -31,6 +31,7 @@
 // on this phone, outside the trip's versions. Everything is checked against FIELDS once
 // applied, like any trip file.
 
+import { linksOf, pageName } from "./links/links.js";
 import { checkChanges, onlyFields, runChanges, withSet } from "../context/changes.js";
 import { isObj } from "../context/schema.js";
 import { markKey } from "../program/marks.js";
@@ -72,7 +73,7 @@ export function outline(trip, priv = null, marks = null){
   const mark = (d, p, s) => !marks || !s.id ? null : ["done", "skipped"].find(k => marks[k] && marks[k][markKey(d.date, p, s.id)]) || null;
   const stop = (s, list, d, p) => {
     const g = groupOf(s), inGroup = g && groupsIn(list).has(g);
-    const extra = [mark(d, p, s), s.type, inGroup && `${g}: ${s.chosen === true ? "chosen" : "option"}`, s.travel && "by " + s.travel, s.booking && "booking " + s.booking, s.closed && "closed " + s.closed.join(" "),
+    const extra = [mark(d, p, s), s.type, inGroup && `${g}: ${s.chosen === true ? "chosen" : "option"}`, s.travel && "by " + s.travel, s.booking && "booking " + s.booking, linksOf(s).length && "link " + linksOf(s).map(l => pageName(l.url)).join(" "), s.closed && "closed " + s.closed.join(" "),
       s.cost !== undefined && `cost ${s.cost}${s.currency ? " " + s.currency : ""}`, s.lat === undefined && "no position"].filter(Boolean);
     return `[${s.id}] ${s.time ? s.time + " " : ""}${s.title}${extra.length ? " (" + extra.join(", ") + ")" : ""}`;
   };
@@ -128,7 +129,7 @@ export function changesBrief(o = {}){
     "",
     `Options for one moment (a meal): stops with the same "choice" ("Lunch"), 2 to 4; "chosen": true on the one the day goes to (the others lose it). Plans only when the whole day changes.`,
     "",
-    `On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.`
+    `On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. "links": [{"url": "https://…"}] is one web page of the stop, not Google Maps: where to book it, else its own site; only one you found for that very place, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.`
   ].join("\n");
 }
 

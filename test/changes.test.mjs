@@ -149,8 +149,9 @@ test("changes are checked like a trip file once applied, and must be for the ope
 test("the brief for assistants names every kind of change", () => {
   const brief = changesBrief();
   for(const k of ["add", "update", "remove", "setDay", "addDay", "removeDay", "addPlan", "setPlan", "removePlan"]) assert.match(brief, new RegExp(`"${k}"`));
-  // 2,500 until 3.32 (the alternatives' line), 2,800 until 5.7 (the full address): still short.
-  assert.ok(brief.length < 3000, String(brief.length));
+  // 2,500 until 3.32 (the alternatives' line), 2,800 until 5.7 (the full address, the
+  // stop's link): still short.
+  assert.ok(brief.length < 3200, String(brief.length));
 });
 
 test("both briefs ask for a full address on every place, and for no guessed position", async () => {

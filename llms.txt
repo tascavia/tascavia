@@ -79,8 +79,11 @@ stop:
   lat: number from -90 to 90. Latitude, with `lng`: the pin on the map.
   lng: number from -180 to 180. Longitude, with `lat`.
   link: an https:// address. A Google Maps link to the exact place.
+  links: list of link. One web page of the stop, not Google Maps: where to book it, else its own site. Only a page you opened or found by search, for that very place (same address); never a guessed one, nor a site's search.
   choice: text. Options for one moment: stops of a day with the same choice ("Lunch"), 2 to 4.
   chosen: true. On the option the day goes to. None: to choose.
+link:
+  url (required): an https:// address. The page.
 expense:
   title (required): text. What it was: "Flights", "Hotel, 3 nights".
   cost (required): number, 0 or more. What the traveller pays.
@@ -131,6 +134,9 @@ Example:
 - `travel` whenever the way there is by metro, bus, train, plane or boat. A journey that
   is a stop of its own ("Train to Kyoto") has `travel` and no position.
 - `booking: "booked"` only when the traveller says it is done.
+- `links`, one page (`[{"url": "https://…"}]`): where to book what needs it, else the
+  place's own site. Only a page you opened or found by search, for that very place (compare
+  the address: names repeat); never one composed from the name, nor a site's search page.
 - `local` wherever the sign is not in the Latin alphabet: staff and taxi drivers read
   it, and the app searches the reviews with it.
 - `address` on every place, in full: street, number, postal code, town, as the place
@@ -149,7 +155,8 @@ Example:
   `text`. `booking` where a place takes only bookings.
 - For a meal that matters (a famous place, a long queue), a second stop nearby tagged
   "Alternative".
-- No links to review sites: the app links each place to the ones used in its country.
+- Its page, when you found it: the one that takes the booking (TheFork and the like), else
+  its own site. Not its reviews' search: in Japan, Korea and North America the app adds it.
 
 ### Costs
 
@@ -193,7 +200,7 @@ To change an existing trip, answer with ONE JSON object in one code block, minif
 "from" lets the app apply the changes to the trip as you saw it, and join them with what changed on the phone since.
 
 Each change is one of:
-  {"add": {"day": "YYYY-MM-DD", "stop": {…}}}             a new stop (fields: title, local, time, type, travel, text, tag, booking, cost, currency, closed, address, lat, lng, link, choice, chosen); it goes in time order
+  {"add": {"day": "YYYY-MM-DD", "stop": {…}}}             a new stop (fields: title, local, time, type, travel, text, tag, booking, cost, currency, closed, address, lat, lng, link, links, choice, chosen); it goes in time order
   {"update": {"day": "YYYY-MM-DD", "stop": "<id>", "set": {…}}}  changed fields of a stop; null removes a field
   {"update": {"day": …, "stop": "<id>", "to": {"day": "YYYY-MM-DD"}}}  moves the stop to another day (set may go with it)
   {"remove": {"day": "YYYY-MM-DD", "stop": "<id>"}}
@@ -210,7 +217,7 @@ Each change is one of:
 
 Options for one moment (a meal): stops with the same "choice" ("Lunch"), 2 to 4; "chosen": true on the one the day goes to (the others lose it). Plans only when the whole day changes.
 
-On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.
+On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. "links": [{"url": "https://…"}] is one web page of the stop, not Google Maps: where to book it, else its own site; only one you found for that very place, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.
 ```
 
 ## A Google Maps key
@@ -225,7 +232,7 @@ Optional: without it the map is OpenStreetMap's. Only a key the traveller gives 
 - Colours, icons, map settings: the app chooses them.
 - Long paragraphs, or HTML: only `**bold**` is formatting.
 - Guessed prices, or the total for everyone in `cost`.
-- Links to review or booking pages you did not get from the traveller.
+- Links to pages nobody has seen: a guessed address, another place of the same name.
 - Comments or trailing commas in the JSON.
 
 ## A complete example

@@ -94,9 +94,18 @@ A meal is the easiest thing to lose, so food stops get more help:
   (Booking: Done); then it shows Booked.
 - **Closing days**: a stop on a day its place is closed shows a warning, also after you
   move it to another day.
-- A link to the reviews people use there, searched by the local name or the title:
-  **Tabelog** in Japan, **Naver** in Korea, **Yelp** in the United States and Canada,
-  **TheFork** in Europe. Nothing is fetched: the link opens only when you tap it.
+- Without a page of its own (below), a search on the site people use there, by the local
+  name or the title: **Tabelog** in Japan, **Naver** in Korea, **Yelp** in the United States
+  and Canada. Nothing is fetched: it opens only when you tap it.
+
+### A stop's link
+
+Any stop can keep one web page: where the tickets are sold, your booking, the site of a place
+you liked. Paste it in the form, under **Link**, also once the trip is over; an AI assistant can
+add it with the stop. While the booking is still to make, the warning has **Book**, which opens
+it; otherwise the opened stop shows the site's name, under Map and Directions. The people you
+share the trip with see it too. If you publish the trip, the links of what you booked are left
+out, unless you keep them.
 
 ### Pasting a place
 

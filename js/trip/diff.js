@@ -18,7 +18,7 @@ function rest(trip){
 
 // Fields, grouped by what a traveller would call them: a stop's, a day's, the trip's own.
 const STOP_GROUPS = {time: "time", title: "title", local: "title", text: "text", travel: "travel", tag: "tag", type: "type",
-  booking: "booking", closed: "closed", cost: "cost", currency: "cost", lat: "place", lng: "place", address: "place", link: "place",
+  booking: "booking", closed: "closed", cost: "cost", currency: "cost", lat: "place", lng: "place", address: "place", link: "place", links: "link",
   choice: "choice", chosen: "choice"};
 const DAY_GROUPS = {notes: "notes", stay: "stay", city: "title", title: "title", plans: "plans"};
 const TRIP_GROUPS = {info: "info", expenses: "expenses"};
