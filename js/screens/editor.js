@@ -17,6 +17,7 @@ import { ask } from "../ui/ask.js";
 import { EDIT, LOCATE } from "./icons.js";
 import { around } from "../trip/places/around.js";
 import { whereAmI } from "../ui/where.js";
+import { PAGES, linksOf, pageName, readPage } from "../trip/links/links.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
@@ -136,6 +137,8 @@ export function openStopEditor(o){
     </div>`;
 
   const local0 = s0.local || "";
+  // The stop's page (LN2): a field for each it has, and up to PAGES to write.
+  const pages0 = linksOf(s0);
 
   dlg = openSheet({title: alt ? (alt.fixed ? t("altFormTitle", {g: alt.group}) : t("altFormTitleNew", {s: alt.of})) : t(editing ? "editStopTitle" : "newStopTitle"), form: true, cls: "stopform", body: `
     ${alt ? `<p class="foot">${esc(t("altFormHelp", {s: alt.of}))}</p>` : ""}
@@ -184,6 +187,8 @@ export function openStopEditor(o){
       ${row("type", t("fType"), choice("type", TYPES, t("fType")))}
       ${row("travel", t("fTravel"), choice("travel", TRAVEL, t("fTravel")))}
       ${row("booking", t("fBooking"), choice("booking", ["advised", "required", "booked"], t("fBooking")))}
+      ${row("page", t("fPage"), `<div class="field">${Array.from({length: Math.max(PAGES, pages0.length)}, (_, i) =>
+        `<input type="url" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
       ${row("cost", t("fCost"), `${money.kindHtml}${money.html}${money2.kindHtml}${money2.html}<div class="addcost"${both ? " hidden" : ""}><button type="button" class="tbtn" data-add-cost>${esc(t(first === "trip" ? "addPrivateCost" : "addTripCost"))}</button></div>`)}
       ${row("closed", t("fClosed"), `<div class="seg wrap week" role="group" aria-label="${esc(t("fClosed"))}">${WEEK.map(d => `<button type="button" data-closed="${d}" aria-pressed="${closed0.includes(d)}">${esc(weekdayName(d, lang, "short"))}</button>`).join("")}</div>`)}
       ${row("text", t("fText"), `<textarea id="stop-text" rows="3" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
@@ -457,6 +462,12 @@ export function openStopEditor(o){
     if(w.kind === "time") return t("warnTime", {when: atTime(w.time), s: w.title});
     return t("warnGroup", {g: w.name});
   }
+  // The pages as written: one left as it was keeps all the trip says of it; `bad` is a text
+  // that is no page.
+  const pagesNow = () => [...dlg.querySelectorAll("[data-page]")].filter(x => x.value.trim()).map(x => {
+    const url = readPage(x.value);
+    return url ? pages0.find(p => p.url === url) || {url} : {bad: x};
+  });
   function refresh(){
     const i = +$("#stop-day").value, day = days[i], when = dateParts(day.date, lang).long;
     dlg.querySelectorAll("[data-day-chip]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.dayChip === i)));
@@ -473,6 +484,7 @@ export function openStopEditor(o){
     v("type", st.type ? t("type_" + st.type) : "");
     v("travel", st.travel ? t("travel_" + st.travel) : "");
     v("booking", st.booking ? t("booking_" + st.booking) : "");
+    v("page", pagesNow().map(p => pageName(p.url)).filter(Boolean).join(" · "));
     v("cost", ["#stop-cost-amount", "#stop-cost2-amount"].map(x => $(x) && $(x).value.trim()).filter(Boolean).join(" + "));
     v("closed", closedNow().filter(d => WEEK.includes(d)).map(d => weekdayName(d, lang, "short")).join(", "));
     const text = $("#stop-text").value.trim();
@@ -559,6 +571,15 @@ export function openStopEditor(o){
       $("#stop-title").focus();
       return;
     }
+    const pages = pagesNow(), wrong = pages.find(p => p.bad);
+    if(wrong){
+      const box = $("[data-error]"), head = $('[aria-controls="row-page"]');
+      box.textContent = t("pageBad");
+      box.hidden = false;
+      if(head.getAttribute("aria-expanded") !== "true") openRow(dlg, head);
+      wrong.bad.focus();
+      return;
+    }
     const costs = [money.read(), money2.read()];
     const bad = costs.findIndex(c => c.error);
     if(bad >= 0){
@@ -589,7 +610,8 @@ export function openStopEditor(o){
       closed: closedNow(),
       address,
       lat: st.lat, lng: st.lng,
-      link: st.link
+      link: st.link,
+      links: pages.length ? pages.filter((p, i) => pages.findIndex(x => x.url === p.url) === i) : undefined
     };
     delete stop.id;
     if(!stop.closed.length) delete stop.closed;

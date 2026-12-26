@@ -69,7 +69,8 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/context/sun.js` | Sunrise and sunset from the date and the place (the sunrise equation), and the part of the day of each stop. Nothing about it goes in the trip file. No DOM. |
 | `js/context/money.js` | Amounts as people type them, in their currency, and what they make in another at the rate of their own day. No DOM, no network. |
 | `js/context/rates.js` | The exchange rates of a month, from Frankfurter, kept on the phone. No DOM. |
-| `js/trip/places/places.js` | What the app works out about a place: its part of the world, its review site, closing days, the language of its local name. No DOM. |
+| `js/trip/places/places.js` | What the app works out about a place: its part of the world, closing days, the language of its local name. No DOM. |
+| `js/trip/links/links.js`, `sites.js` | The web page of a stop: which pages the screens show for it, what each is called; the sites the app knows, one entry each. A new site is an entry in `sites.js`. No DOM, no network. |
 | `js/trip/private.js` | Private expenses: in the file and on the phone, never in a version or a merge. No DOM. |
 | `js/trip/publish.js` | What of a trip may be published, and what was found in it for the traveller to review: one function, `publishable`, for every way a trip leaves for a page. No DOM. |
 | `js/screens/livemap.js` | The interactive map: Google Maps, or MapLibre with OpenStreetMap from OpenFreeMap. |

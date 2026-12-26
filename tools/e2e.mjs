@@ -1609,30 +1609,44 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
 
-  await step("places to eat: review link, local name, booking and closing-day warnings that follow the stop", async () => {
+  await step("a stop's link, the local name, booking and closing-day warnings that follow the stop", async () => {
     await run(`location.hash = "#day-2";`);
     await until("day 2", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent.includes("Pastéis de Belém"))`);
     const stop = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent.includes(${JSON.stringify(title)}))`;
-    // Lisbon is in Europe: TheFork, searched by name and city; a museum gets none.
-    assert.equal(await run(`return ${stop("Dinner in Cacilhas")}.querySelector('a[aria-label="Reviews on TheFork"]').href;`), "https://www.google.com/search?q=site%3Athefork.com%20Dinner%20in%20Cacilhas%20Lisboa");
+    // Lisbon is in Europe: no search added by itself (LN4). Map by name and address (LN6).
+    const goes = title => run(`return [...${stop(title)}.querySelectorAll(".go a")].map(a => a.textContent);`);
+    assert.deepEqual(await goes("Dinner in Cacilhas"), ["Map ↗", "Directions ↗"]);
+    assert.equal(await run(`return new URL(${stop("Dinner in Cacilhas")}.querySelector(".go a").href).searchParams.get("query");`), "Dinner in Cacilhas, Cacilhas ferry terminal");
     assert.equal(await run(`return ${stop("Dinner in Cacilhas")}.querySelector(".sigrow > span").textContent;`), "Better booked");
-    assert.equal(await run(`return ${stop("Mosteiro")}.querySelector('a[aria-label^="Reviews"]');`), null);
     // Booking required, closed on Saturdays (this day): two warnings, and the name on the sign.
     await run(`${A} await __acts.stop(__acts.sid("${ID("pasteis", "2027-05-15")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-local")`);
     await run(`document.getElementById("stop-local").value = "Antiga Confeitaria de Belém"; document.querySelector('[data-booking="required"]').click(); document.querySelector('[data-closed="sat"]').click();`);
+    // Its link (LN2): a row of its own; what is no page is said, with the row opened on it;
+    // what an app shares around it is left out.
+    const write = v => run(`const x = document.querySelector("[data-page]"); x.value = ${JSON.stringify(v)}; x.dispatchEvent(new Event("input", {bubbles: true})); return document.querySelector('[data-v="page"]').textContent;`);
+    assert.equal(await write("the usual place"), "");
+    await run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 100));`);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-error]").textContent;`), /not the address of a web page/);
+    assert.equal(await run(`return document.activeElement.matches("[data-page]") && document.activeElement.getBoundingClientRect().height > 40;`), true, "the field, in view");
+    assert.equal(await write("A table here? https://www.thefork.com/restaurant/exemplo-r1."), "TheFork");
     assert.equal(await run(`return document.querySelector('[data-closed="sat"]').getAttribute("aria-pressed");`), "true");
     await submit();
     // Most important first (W5): the closed door, then the booking.
     assert.deepEqual(await run(`return [...${stop("Pastéis de Belém")}.querySelectorAll(".sigrow > span")].map(n => n.textContent);`), ["Closed on Saturday", "Booking required: not done yet"]);
+    // To book: Book in the warning and in the day's line, and only there (LN3).
+    const book = await run(`const a = ${stop("Pastéis de Belém")}.querySelector(".sigrow a.sigact"); return [a.textContent, a.href, a.getAttribute("aria-label"), a.target, a.rel];`);
+    assert.deepEqual(book, ["Book ↗", "https://www.thefork.com/restaurant/exemplo-r1", "Book on TheFork", "_blank", "noopener"]);
+    assert.deepEqual(await goes("Pastéis de Belém"), ["Map ↗", "Directions ↗"]);
+    assert.equal(await run(`return document.querySelector(".dayline a.sigact").href;`), "https://www.thefork.com/restaurant/exemplo-r1");
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".local").textContent;`), "Antiga Confeitaria de Belém");
-    // On the map, its pin brings the stop itself: the name on the sign, the review link,
+    // On the map, its pin brings the stop itself: the name on the sign, its link,
     // Directions from the stop before.
     await mapOn();
     await until("the pins", `document.querySelector('.live .pin[aria-label="Pastéis de Belém"]')`);
     await run(`document.querySelector('.live .pin[aria-label="Pastéis de Belém"]').click(); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".stops .picked .local").textContent;`), "Antiga Confeitaria de Belém");
-    assert.ok(await run(`return !!document.querySelector('.stops .picked a[aria-label="Reviews on TheFork"]');`));
+    assert.ok(await run(`return !!document.querySelector('.stops .picked a[aria-label="Book on TheFork"]');`));
     assert.equal(await run(`return new URL([...document.querySelectorAll(".stops .picked .maplink")].find(a => a.textContent.startsWith("Directions")).href).searchParams.get("origin");`), "Mosteiro dos Jerónimos");
     await mapTo(0);
     // Booked: the warning goes, Booked shows; the closing day stays until the stop moves.
@@ -1644,8 +1658,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("day 3", `${stop("Pastéis de Belém")}`);
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelectorAll(".sigrow.warn").length;`), 0, "Sunday: open, and booked");
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".sigrow.ok > span").textContent;`), "Booked");
+    // Booked: the link on a line of its own, as wide as the two above, a long name cut inside it, its arrow kept (LN1).
+    assert.deepEqual(await goes("Pastéis de Belém"), ["Map ↗", "Directions ↗", "TheFork ↗"]);
+    const wide = await run(`const g = ${stop("Pastéis de Belém")}.querySelector(".go"), a = g.querySelector(".page"), b = a.previousElementSibling, w = () => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(), z = g.getBoundingClientRect(); return [x.top >= y.bottom - 1, x.width > z.width - 4, x.right <= z.right + 1, x.height >= 44, g.scrollWidth <= g.clientWidth, a.lastElementChild.getBoundingClientRect().right <= x.right]; };
+      const was = w(); a.firstElementChild.textContent = "a-very-long-name-of-a-place.of-the-square.example"; const long = w(); a.firstElementChild.textContent = "TheFork"; return [was, long];`);
+    assert.deepEqual(wide, [Array(6).fill(true), Array(6).fill(true)]);
     const saved = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("demo-lisbon"); g.onsuccess = () => { const d = g.result.trip.days[2]; r((d.plans ? d.plans[0].stops : d.stops).find(s => s.id === "${ID("pasteis", "2027-05-15")}")); }; }; });`);
-    assert.deepEqual([saved.local, saved.booking, saved.closed], ["Antiga Confeitaria de Belém", "booked", ["sat"]]);
+    assert.deepEqual([saved.local, saved.booking, saved.closed, saved.links], ["Antiga Confeitaria de Belém", "booked", ["sat"], [{url: "https://www.thefork.com/restaurant/exemplo-r1"}]]);
   });
 
   await step("costs: small by the stop, in full when it is opened, at home with one more tap; the trip's at the end of Info", async () => {
@@ -2813,7 +2832,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.match(await text("dialog.publish[open] .foot:last-of-type"), /./);
     await run(`document.querySelector('dialog.sheet[open] [data-take="stays"]').click(); document.querySelector("dialog.sheet[open] #publish-title").closest("form").requestSubmit();`);
     await until("published", `/Published: send the link/.test(document.getElementById("toast").textContent)`, 15000);
-    assert.deepEqual(service.lastPublish, {dates: "hidden", remove: {codes: true, phones: true, emails: true, stays: false}}, "the stays kept, as unticked");
+    assert.deepEqual(service.lastPublish, {dates: "hidden", remove: {codes: true, phones: true, emails: true, links: true, stays: false}}, "the stays kept, as unticked");
     await until("its address", `document.querySelector("dialog.sheet[open] [data-pub-link]")`);
     assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-pub-link]").value;`), /\/t\/pagefortest\d{3}$/);
     assert.match(await text("dialog.sheet[open] [data-pub] .foot"), /^Version \w+ published on .+\. Dates shown as days of the week\.$/);
@@ -2873,8 +2892,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(await run(still), [at0, true], "chosen: in its place, the focus on it");
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .you, .when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
       [["Casa ExemploFOnly you", "true"], ["Lunch in AlfamaThe group's", "false"]]);
-    // Closed: the group's top where it was on the screen (TM12).
-    const groupTop = `return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
+    // Closed: the group's top where it was on the screen (TM12), once the motions end.
+    const groupTop = `await new Promise(r => setTimeout(r, 400)); return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(groupTop), g0, "closed: the group where it was");
     assert.equal(await text(".group .gh"), "LunchFOnly you");
