@@ -6,19 +6,26 @@
 // Never in the copy: private expenses, the Google Maps key, the version and its history,
 // the trip's own id (a copy is another trip). Found, and taken out unless the traveller
 // keeps them: booking codes, phone numbers and email addresses in the texts (replaced by
-// MASK), and where the nights are spent (a stay's address and note, the address and
-// position of a stop of type "hotel"). The dates of a trip not over yet can move to a
+// MASK), the page of a stop that is booked (it often opens the booking without a password),
+// and where the nights are spent (a stay's address and note, the address, position and page
+// of a stop of type "hotel"). The dates of a trip not over yet can move to a
 // year that is plainly not the real one, keeping each day's month and day of the week:
 // a published trip should not say when its traveller is away from home.
 
+import { placedStops } from "../program/days.js";
+import { linksOf, pageName } from "./links/links.js";
+
 export const MASK = "•••";
+
+/** What may be found, in the order it is shown for review. */
+export const FOUND = ["codes", "phones", "emails", "links", "stays"];
 
 // The year the dates move to when they are not shown: plainly not the trip's.
 const SHOWN_YEAR = 2001;
 
 // Keys whose values are not free text written by the traveller: never searched.
 const NOT_TEXT = new Set(["format", "lang", "timezone", "currency", "date", "time", "type", "travel", "booking",
-  "closed", "id", "link", "lat", "lng", "cost", "version", "private", "googleMapsKey", "owner", "stop"]);
+  "closed", "id", "link", "links", "lat", "lng", "cost", "version", "private", "googleMapsKey", "owner", "stop"]);
 
 // A booking code after the word that says so ("booking ABC123", "PNR: XK7QL2",
 // "prenotazione n. 48213"), or on its own: 6 to 12 capitals and digits, both.
@@ -80,7 +87,7 @@ function stays(trip){
     if(d.stay && typeof d.stay === "object" && (d.stay.address || d.stay.note)) out.push({path: ["days", i, "stay"], label: d.stay.name, day: i + 1, kind: "stay"});
     const lists = d.plans ? d.plans.map((p, k) => [["plans", k, "stops"], p.stops]) : [[["stops"], d.stops]];
     for(const [where, stops] of lists) (stops || []).forEach((s, j) => {
-      if(s.type === "hotel" && (s.address || s.lat != null || s.link)) out.push({path: ["days", i, ...where, j], label: s.title, day: i + 1, kind: "hotel"});
+      if(s.type === "hotel" && (s.address || s.lat != null || s.link || s.links)) out.push({path: ["days", i, ...where, j], label: s.title, day: i + 1, kind: "hotel"});
     });
   });
   return out;
@@ -109,16 +116,16 @@ export function dateShift(first){
 /**
  * The copy of a trip that may be published, and what was found in it.
  * @param trip     a trip as the app keeps it (not changed)
- * @param choices  {remove: {codes, phones, emails, stays}: true to take them out (all,
+ * @param choices  {remove: {codes, phones, emails, links, stays}: true to take them out (all,
  *                 by default); dates: "hidden" (moved to SHOWN_YEAR, the default) or "real"}
- * @returns {trip, found: {codes, phones, emails, stays}, dates: "hidden"|"real"}
- *   each found entry: {label, match} for texts, {label, day, kind} for stays.
+ * @returns {trip, found: {codes, phones, emails, links, stays}, dates: "hidden"|"real"}
+ *   each found entry: {label, match} for texts and links (its site), {label, day, kind} for stays.
  */
 export function publishable(trip, {remove = {}, dates = "hidden"} = {}){
-  const take = {codes: true, phones: true, emails: true, stays: true, ...remove};
+  const take = {...Object.fromEntries(FOUND.map(k => [k, true])), ...remove};
   const {private: _own, googleMapsKey: _key, version: _version, id: _id, ...content} = trip;
   const out = structuredClone(content);
-  const found = {codes: [], phones: [], emails: [], stays: []};
+  const found = Object.fromEntries(FOUND.map(k => [k, []]));
 
   for(const {path, value, label} of [...texts(out)]){
     let text = value;
@@ -129,12 +136,18 @@ export function publishable(trip, {remove = {}, dates = "hidden"} = {}){
     if(text !== value) put(out, path, text);
   }
 
+  for(const {stop} of placedStops(out)){
+    if(stop.booking !== "booked" || !stop.links) continue;
+    for(const l of linksOf(stop)) found.links.push({label: stop.title, match: pageName(l.url)});
+    if(take.links) delete stop.links;
+  }
+
   for(const s of stays(out)){
     found.stays.push({label: s.label, day: s.day, kind: s.kind});
     if(!take.stays) continue;
     const o = at(out, s.path);
     if(s.kind === "stay"){ delete o.address; delete o.note; }
-    else{ delete o.address; delete o.lat; delete o.lng; delete o.link; }
+    else{ delete o.address; delete o.lat; delete o.lng; delete o.link; delete o.links; }
   }
 
   if(dates !== "real" && out.days && out.days.length){

@@ -84,6 +84,8 @@ const FILES = [
   "js/trip/facts.js",
   "js/trip/geo.js",
   "js/trip/ids.js",
+  "js/trip/links/links.js",
+  "js/trip/links/sites.js",
   "js/trip/merge.js",
   "js/trip/places/address.js",
   "js/trip/places/around.js",

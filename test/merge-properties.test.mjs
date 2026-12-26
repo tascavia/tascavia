@@ -105,6 +105,8 @@ function anyEdit(trip, r, history){
     if(k < .66) return addDay(trip, {date: dayAfter(trip.days[trip.days.length - 1].date), city: "Lisboa", stops: [{id: idFor(n), time: "10:00", title: "Stop " + n}]});
     if(k < .69 && trip.days.length > 2) return removeDay(trip, d.date);
     if(k < .73){
+      // A stop's page (js/trip/links/links.js): added, replaced, or taken off.
+      if(r() < .4) return updateStop(trip, ref, {...x.stop, links: x.stop.links && r() < .4 ? undefined : [{url: "https://site.example/" + n}]}).trip;
       const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], closed = x.stop.closed || [];
       const next = r() < .5 || !closed.length ? [...new Set([...closed, pick(days)])] : closed.slice(1);
       return updateStop(trip, ref, {...x.stop, closed: next.length ? next : undefined}).trip;
@@ -245,13 +247,16 @@ async function check(seed){
       assert.equal(got.length, 1, say(`"${x.stop.id}" added on ${who} at ${where(x)}: in ${got.length} places`));
     }
 
-  // Texts in lists (a day's notes, a place's closing days, the lines of the Info page):
+  // Texts in lists (a day's notes, a place's closing days and pages, the lines of the Info page):
   // one added on one side stays; one removed on one side, kept on the other, goes.
   const textLists = t => {
     const out = new Map();
     for(const d of t.days){
       out.set(`notes ${d.date}`, d.notes || []);
-      for(const x of placed({days: [d]})) if(single(t, x.stop.id)) out.set(`closed ${x.stop.id}`, x.stop.closed || []);
+      for(const x of placed({days: [d]})) if(single(t, x.stop.id)){
+        out.set(`closed ${x.stop.id}`, x.stop.closed || []);
+        out.set(`links ${x.stop.id}`, (x.stop.links || []).map(l => l.url));
+      }
     }
     for(const sec of t.info || []) out.set(`info ${sec.title}`, sec.items.map(i => i.label));
     return out;

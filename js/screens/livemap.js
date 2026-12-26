@@ -132,14 +132,14 @@ whenGoogleRefuses(() => [...active].forEach(m => m.onGoogleRefused()));
 
 // Google shows the title in the popup's own header (`withTitle` false), MapLibre inside it.
 // The app may add to a pin: `local` (the name as on the sign, with its `lang`), `dir`
-// (directions from the stop before) and `review` ({site, url}, for a place to eat).
+// (directions from the stop before) and `pages` ([{name, url}], js/trip/links/links.js).
 function popupNode(pt, withTitle = true){
   const el = document.createElement("div");
   el.className = "pop";
   const rows = pt.items.map(it => `<span class="when">${it.n}${it.time ? " · " + esc(it.time) : ""}${it.title !== pt.name ? " · " + esc(it.title) : ""}</span>`).join("");
   const local = pt.local ? `<span class="local"${pt.lang ? ` lang="${esc(pt.lang)}"` : ""}>${esc(pt.local)}</span>` : "";
-  const review = pt.review ? `<a href="${esc(pt.review.url)}" target="_blank" rel="noopener" aria-label="${esc(t("reviewsOn", {s: pt.review.site}))}">${esc(pt.review.site)}</a>` : "";
-  el.innerHTML = `${withTitle ? `<b>${esc(pt.name)}</b>` : ""}${local}${rows}<span class="links"><a href="${esc(mapsUrl(pt.q))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a><a href="${esc(pt.dir || dirUrl(pt.q))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>${review}</span>`;
+  const pages = (pt.pages || []).map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}">${esc(p.name)}</a>`).join("");
+  el.innerHTML = `${withTitle ? `<b>${esc(pt.name)}</b>` : ""}${local}${rows}<span class="links"><a href="${esc(mapsUrl(pt.map || pt.q))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a><a href="${esc(pt.dir || dirUrl(pt.q))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>${pages}</span>`;
   return el;
 }
 

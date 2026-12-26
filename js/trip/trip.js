@@ -114,9 +114,13 @@ export const FIELDS = {
     lat: {type: "number", min: -90, max: 90, doc: "Latitude, with `lng`: the pin on the map."},
     lng: {type: "number", min: -180, max: 180, doc: "Longitude, with `lat`."},
     link: {type: "text", pattern: HTTPS, hint: "an https:// address", doc: "A Google Maps link to the exact place."},
+    links: {type: "list", of: "link", join: {key: "url", optional: true}, doc: "One web page of the stop, not Google Maps: where to book it, else its own site. Only a page you opened or found by search, for that very place (same address); never a guessed one, nor a site's search."},
     choice: {type: "text", doc: "Options for one moment: stops of a day with the same choice (\"Lunch\"), 2 to 4."},
     chosen: {type: "yes", hint: "true", doc: "On the option the day goes to. None: to choose."},
     id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."}
+  },
+  link: {
+    url: {type: "text", req: true, pattern: HTTPS, hint: "an https:// address", doc: "The page."}
   },
   expense: {
     title: {type: "text", req: true, doc: "What it was: \"Flights\", \"Hotel, 3 nights\"."},
@@ -309,6 +313,16 @@ export function placeQuery(s){
   if(s.address) return s.address;
   if(s.lat !== undefined) return s.lat + "," + s.lng;
   return "";
+}
+
+/**
+ * What Map looks for: the place itself, with its reviews and hours, by its name and address
+ * together. The address alone opens a street number; the name helps only when the stop is a
+ * place (it has a kind): "Free afternoon" does not. Directions go to the address (placeQuery).
+ */
+export function mapQuery(s){
+  const q = placeQuery(s);
+  return s.address && s.type && s.title && !s.address.toLowerCase().includes(s.title.toLowerCase()) ? `${s.title}, ${q}` : q;
 }
 
 /**

@@ -68,6 +68,9 @@ folder. Never commit a real trip.
 - `travel` whenever the way there is by metro, bus, train, plane or boat. A journey that
   is a stop of its own ("Train to Kyoto") has `travel` and no position.
 - `booking: "booked"` only when the traveller says it is done.
+- `links`, one page (`[{"url": "https://…"}]`): where to book what needs it, else the
+  place's own site. Only a page you opened or found by search, for that very place (compare
+  the address: names repeat); never one composed from the name, nor a site's search page.
 - `local` wherever the sign is not in the Latin alphabet: staff and taxi drivers read
   it, and the app searches the reviews with it.
 - `address` on every place, in full: street, number, postal code, town, as the place
@@ -86,7 +89,8 @@ folder. Never commit a real trip.
   `text`. `booking` where a place takes only bookings.
 - For a meal that matters (a famous place, a long queue), a second stop nearby tagged
   "Alternative".
-- No links to review sites: the app links each place to the ones used in its country.
+- Its page, when you found it: the one that takes the booking (TheFork and the like), else
+  its own site. Not its reviews' search: in Japan, Korea and North America the app adds it.
 
 ### Costs
 
@@ -132,7 +136,7 @@ Optional: without it the map is OpenStreetMap's. Only a key the traveller gives 
 - Colours, icons, map settings: the app chooses them.
 - Long paragraphs, or HTML: only `**bold**` is formatting.
 - Guessed prices, or the total for everyone in `cost`.
-- Links to review or booking pages you did not get from the traveller.
+- Links to pages nobody has seen: a guessed address, another place of the same name.
 - Comments or trailing commas in the JSON.
 <!-- llms.txt: skip -->
 - A real trip in a folder Git tracks.
