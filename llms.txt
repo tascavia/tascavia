@@ -75,7 +75,7 @@ stop:
   cost: number, 0 or more. What the traveller pays. 0: free.
   currency: a currency code like "JPY". The currency of `cost`, if not the trip's.
   closed: list of "mon" to "sun", or a date as "YYYY-MM-DD". Days of the week and dates the place is closed: the app warns on them.
-  address: text. As you would search it in Google Maps: a street address, or name and town.
+  address: text. In full: street, number, postal code, town. Without a street: name and town.
   lat: number from -90 to 90. Latitude, with `lng`: the pin on the map.
   lng: number from -180 to 180. Longitude, with `lat`.
   link: an https:// address. A Google Maps link to the exact place.
@@ -99,10 +99,10 @@ item:
   label (required): text. What the line is about.
   text (required): text. The line itself. Phone numbers become a link to call.
 
-Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Give lat/lng only for places you are sure about; otherwise an address.
+Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Every place has its full address: the app can find it on the map from that. lat/lng only when looked up or sure of, never guessed.
 
 Example:
-{"format":"travel-in-my-pocket/2","title":"Rome in three days","lang":"en","days":[{"date":"2027-04-10","city":"Rome","title":"The ancient city","stay":{"name":"Hotel Example","address":"Via Cavour 1, Rome"},"notes":["Colosseum tickets booked for 9:00"],"stops":[{"time":"09:00","title":"Colosseum","type":"sight","text":"Enter from the Via Sacra side.","address":"Piazza del Colosseo, Rome","lat":41.8902,"lng":12.4922},{"time":"midday","title":"Lunch in Monti","type":"food","travel":"metro"}]}],"info":[{"title":"In case of need","items":[{"label":"Emergency","text":"112"}]}]}
+{"format":"travel-in-my-pocket/2","title":"Rome in three days","lang":"en","days":[{"date":"2027-04-10","city":"Rome","title":"The ancient city","stay":{"name":"Hotel Example","address":"Via Cavour 1, Rome"},"notes":["Colosseum tickets booked for 9:00"],"stops":[{"time":"09:00","title":"Colosseum","type":"sight","text":"Enter from the Via Sacra side.","address":"Piazza del Colosseo 1, 00184 Rome","lat":41.8902,"lng":12.4922},{"time":"midday","title":"Lunch in Monti","type":"food","travel":"metro"}]}],"info":[{"title":"In case of need","items":[{"label":"Emergency","text":"112"}]}]}
 ```
 
 ## Days
@@ -133,10 +133,13 @@ Example:
 - `booking: "booked"` only when the traveller says it is done.
 - `local` wherever the sign is not in the Latin alphabet: staff and taxi drivers read
   it, and the app searches the reviews with it.
+- `address` on every place, in full: street, number, postal code, town, as the place
+  itself writes it. Map and Directions work with it, and the app can find the position
+  from it.
 - Positions with four decimals, looked up whenever you can; from memory only for places
-  you are sure of (major landmarks, main stations). Otherwise a good `address`, as typed
-  into Google Maps: Map and Directions still work. No position for what is not a place
-  ("free afternoon").
+  you are sure of (major landmarks, main stations), never guessed: a missing pin is found
+  from the address, a wrong one misleads. No position for what is not a place ("free
+  afternoon").
 
 ### Places to eat
 
@@ -207,7 +210,7 @@ Each change is one of:
 
 Options for one moment (a meal): stops with the same "choice" ("Lunch"), 2 to 4; "chosen": true on the one the day goes to (the others lose it). Plans only when the whole day changes.
 
-On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. Give lat and lng for new places when you know them. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.
+On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.
 ```
 
 ## A Google Maps key

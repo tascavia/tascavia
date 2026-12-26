@@ -110,7 +110,7 @@ export const FIELDS = {
     cost: {type: "number", min: 0, max: 1e12, doc: "What the traveller pays. 0: free."},
     currency: {type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
     closed: {type: "list", of: "text", min: 1, join: {optional: true}, item: {type: "text", pattern: /^(sun|mon|tue|wed|thu|fri|sat|\d{4}-\d{2}-\d{2})$/, test: closedDay, hint: "\"mon\" to \"sun\", or a date as \"YYYY-MM-DD\""}, doc: "Days of the week and dates the place is closed: the app warns on them."},
-    address: {type: "text", doc: "As you would search it in Google Maps: a street address, or name and town."},
+    address: {type: "text", doc: "In full: street, number, postal code, town. Without a street: name and town."},
     lat: {type: "number", min: -90, max: 90, doc: "Latitude, with `lng`: the pin on the map."},
     lng: {type: "number", min: -180, max: 180, doc: "Longitude, with `lat`."},
     link: {type: "text", pattern: HTTPS, hint: "an https:// address", doc: "A Google Maps link to the exact place."},
@@ -241,7 +241,7 @@ const EXAMPLE = {
     stay: {name: "Hotel Example", address: "Via Cavour 1, Rome"},
     notes: ["Colosseum tickets booked for 9:00"],
     stops: [
-      {time: "09:00", title: "Colosseum", type: "sight", text: "Enter from the Via Sacra side.", address: "Piazza del Colosseo, Rome", lat: 41.8902, lng: 12.4922},
+      {time: "09:00", title: "Colosseum", type: "sight", text: "Enter from the Via Sacra side.", address: "Piazza del Colosseo 1, 00184 Rome", lat: 41.8902, lng: 12.4922},
       {time: "midday", title: "Lunch in Monti", type: "food", travel: "metro"}
     ]
   }],
@@ -275,7 +275,7 @@ export function formatBrief(o = {}){
     "",
     ...Object.keys(FIELDS).filter(k => kinds.has(k)).map(block),
     "",
-    "Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Give lat/lng only for places you are sure about; otherwise an address.",
+    "Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Every place has its full address: the app can find it on the map from that. lat/lng only when looked up or sure of, never guessed.",
     "",
     "Example:",
     JSON.stringify(EXAMPLE)

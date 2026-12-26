@@ -128,7 +128,7 @@ export function changesBrief(o = {}){
     "",
     `Options for one moment (a meal): stops with the same "choice" ("Lunch"), 2 to 4; "chosen": true on the one the day goes to (the others lose it). Plans only when the whole day changes.`,
     "",
-    `On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. Give lat and lng for new places when you know them. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.`
+    `On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.`
   ].join("\n");
 }
 

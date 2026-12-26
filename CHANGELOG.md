@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- An AI assistant is asked for the full address of every place (street, number, postal code,
+  town), and for a position only when it looked it up or is sure of it: the app finds the
+  position from the address.
+
 ## 5.7.0
 
 Places

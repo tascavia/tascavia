@@ -70,10 +70,13 @@ folder. Never commit a real trip.
 - `booking: "booked"` only when the traveller says it is done.
 - `local` wherever the sign is not in the Latin alphabet: staff and taxi drivers read
   it, and the app searches the reviews with it.
+- `address` on every place, in full: street, number, postal code, town, as the place
+  itself writes it. Map and Directions work with it, and the app can find the position
+  from it.
 - Positions with four decimals, looked up whenever you can; from memory only for places
-  you are sure of (major landmarks, main stations). Otherwise a good `address`, as typed
-  into Google Maps: Map and Directions still work. No position for what is not a place
-  ("free afternoon").
+  you are sure of (major landmarks, main stations), never guessed: a missing pin is found
+  from the address, a wrong one misleads. No position for what is not a place ("free
+  afternoon").
 
 ### Places to eat
 
