@@ -108,7 +108,7 @@ an `address` and its position (`lat`, `lng`):
 | `cost` | no | What the traveller pays there: the ticket, the meal, the ride; their share when it is split. A number, `0` for free. See [Costs](#costs). |
 | `currency` | no | The currency of `cost`, when it is not the trip's `currency`: `"EUR"` for a ticket bought from home. |
 | `closed` | no | When the place is closed: days of the week (`"mon"` … `"sun"`) and dates (`"2027-05-03"`). The stop shows a warning when its day is one of them, also after it is moved. |
-| `address` | no | Where it is, as you would search it in Google Maps: a street address, or name and town (`"Pantheon, Rome"`). Used by the Map and Directions links. |
+| `address` | no | Where it is, in full: street, number, postal code, town (`"Piazza della Rotonda, 00186 Rome"`); without a street, name and town. Used by the Map and Directions links, and by **Find**, which puts a stop without a position on the map. |
 | `lat`, `lng` | no | The position, both or neither. Gives the stop its pin on the map. |
 | `link` | no | A Google Maps link (`https://…`) to the exact place. The Map link opens it. |
 | `choice` | no | Options for one moment of the day, like three places for lunch: the stops of a day (or of a plan) with the same `choice` (`"Lunch"`) are one group, shown under that name. Two to four. All stay in the trip; the day goes to the chosen one. See [Alternatives](#alternatives). |
