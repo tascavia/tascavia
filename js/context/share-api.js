@@ -160,6 +160,27 @@ export const SHAPES = {
     since: text("When it signed in (ISO date)."),
     current: {type: "bool", req: true, doc: "The device asking."}
   },
+  room: {
+    used: num("How much is used."),
+    max: num("How much there may be. More than that already there stays.")
+  },
+  accountLimits: {
+    trips: {type: "room", req: true, doc: "The account's own trips on the service."},
+    bytes: {type: "room", req: true, doc: "What their versions weigh."},
+    invites: {type: "room", req: true, doc: "People invited to have an account: with an invite still good, or who used it."},
+    stops: num("The most stops a trip may have on the service.")
+  },
+  joinInvite: {
+    id: text("The invite's id (not its code)."),
+    made: text("When it was made (ISO date)."),
+    expires: text("Until when it can be used (ISO date)."),
+    used: {type: "text", req: true, null: true, doc: "When it made an account; null: not yet. Not whose."}
+  },
+  joinInviteMade: {
+    id: text("The invite's id."),
+    code: text("The sign-up code, for one person: said only now."),
+    expires: text("Until when it can be used (ISO date).")
+  },
   pendingInvite: {
     id: text("The invite's id (not its token: the token only its link has)."),
     role: text("What the person will be able to do.", {values: ["read", "edit"]}),
@@ -279,6 +300,10 @@ export const ROUTES = {
   publicTrip: {method: "GET", path: "/v1/public/:page", auth: false, answer: "publicTrip", doc: "A published trip, for anyone with its address: 404 if unknown, 410 if withdrawn."},
   lockTrip: {method: "PUT", path: "/v1/trips/:id/lock", auth: true, body: {locked: {type: "bool", req: true, doc: "true to lock, false to unlock."}}, answer: "tripSummary",
     doc: "The owner locks a trip at its version (no changes, from anyone, no deleting), or unlocks it."},
+  accountLimits: {method: "GET", path: "/v1/account/limits", auth: true, answer: "accountLimits", doc: "What the account has and may have. A request past a limit is refused with `limit` beside `error`: trips, stops, room, today, invites or service."},
+  joinInvites: {method: "GET", path: "/v1/account/invites", auth: true, answer: {invites: {type: "list", of: "joinInvite", req: true}}, doc: "The people invited to have an account, newest first: those that count."},
+  inviteToJoin: {method: "POST", path: "/v1/account/invites", auth: true, body: {}, answer: "joinInviteMade", doc: "Invites one person to have an account: a sign-up code."},
+  takeBackJoinInvite: {method: "DELETE", path: "/v1/account/invites/:invite", auth: true, answer: "ok", doc: "Takes back an invite not used yet: its code opens nothing, and it can be given again."},
   passkeys: {method: "GET", path: "/v1/account/passkeys", auth: true, answer: {passkeys: {type: "list", of: "passkey", req: true}}, doc: "The account's passkeys."},
   addPasskeyOptions: {method: "POST", path: "/v1/account/passkeys/options", auth: true, body: {}, answer: "ceremony",
     doc: "Step one of adding a passkey on this device. Only with a recent sign-in (403 \"sign in again\" otherwise): a session alone never adds a key."},

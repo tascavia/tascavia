@@ -13,7 +13,9 @@ import { whereOf } from "../trip/sync.js";
 import { withGroup } from "../program/marks.js";
 import { runAct } from "./acts.js";
 import { toast } from "../ui/message.js";
-import { LOCK, SIG_ICON } from "./icons.js";
+import { LOCK, PHONE, SIG_ICON } from "./icons.js";
+import { isFresh, isMine, onlyHere } from "../trip/cloud.js";
+import { freshLimits, noPlaceCard, whereBox } from "./cloud.js";
 import { render } from "./shell.js";
 import { isLocked, needsSaving, readOnly } from "./session.js";
 import { assistantRow, errorBox } from "./assistant.js";
@@ -67,9 +69,10 @@ const tripSigns = r => [
   S.syncErrors.has(r.id) && sig("err", SIG_ICON.warn, t("notSyncedBadge"), "sync-error"),
   needsSaving(r) && sig("warn", SIG_ICON.warn, t("unsavedBadge"), "unsaved"),
   r.share && !r.share.gone && r.share.role !== "owner" && sig("info", SIG_ICON.shared, t(r.share.role === "edit" ? "sharedEditBadge" : "sharedReadBadge"), "shared"),
-  r.share && !r.share.gone && r.share.publication && sig("ok", SIG_ICON.link, t("withLink"), "published"),
+  r.share && !r.share.gone && r.share.publication && sig("ok", SIG_ICON.link, t("published"), "published"),
   !r.public && isLocked(r) && sig("info", LOCK, t("locked"), "locked"),
-  r.share && r.share.gone && sig("info", SIG_ICON.warn, t("goneBadge"), "gone")
+  // The others are in the cloud: said only of what is not (CL2).
+  S.account && onlyHere(r) && !isFresh(r) && sig("info", PHONE, t("onlyHere"), "gone")
 ].filter(Boolean).join("");
 
 function tripCard(r, current, lang){
@@ -92,7 +95,7 @@ export function tripMenu(id){
   const r = S.records.find(x => x.id === id);
   if(!r) return;
   const lang = getLang(), sh = r.share, onAcc = sh && sh.id && !sh.gone, owner = !sh || sh.gone || sh.role === "owner";
-  const where = r.public ? t("publicWhere", {h: r.public.by}) : sh ? t(sh.gone ? "goneFromAccount" : sh.role === "owner" ? "onAccount" : sh.role === "edit" ? "sharedEdit" : "sharedRead") : t("onThisPhone");
+  const where = r.public ? t("publicWhere", {h: r.public.by}) : sh ? t(sh.gone ? "onThisPhone" : sh.role === "owner" ? "inCloud" : sh.role === "edit" ? "sharedEdit" : "sharedRead") : t("onThisPhone");
   const ver = t("versionLabel") + " " + shortId(r.trip.version.id) + (r.trip.version.date ? ", " + new Intl.DateTimeFormat(lang, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(r.trip.version.date)) : "");
   const n = 1 + r.trip.version.history.length;
   const row = (act, label, value = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-act="${act}" data-id="${esc(r.id)}">${esc(label)}${value ? `<span class="val">${esc(value)}</span>` : ""}</button>`;
@@ -102,8 +105,7 @@ export function tripMenu(id){
     onAcc && sh.role === "owner" && S.account && row("share-trip", t("share")),
     row("history", t("history"), n === 1 ? t("versionsOne") : t("versionsN", {n})),
     row("save", t("saveFile")),
-    !r.public && owner && row("lock", t(isLocked(r) ? "unlock" : "lock")),
-    sh && sh.gone && S.account && row("reup", t("putOnAccount"))
+    !r.public && owner && row("lock", t(isLocked(r) ? "unlock" : "lock"))
   ].filter(Boolean).join("");
   const notes = [S.syncErrors.has(r.id) && t("notSynced", {why: S.syncErrors.get(r.id)}), needsSaving(r) && t("unsaved")].filter(Boolean);
   // With the group (G1): two boxes, on a trip shared with someone, signed in.
@@ -114,6 +116,7 @@ export function tripMenu(id){
   const dlg = openSheet({title: r.trip.title, cls: "tripmenu", body: `
     <p class="sub"><span class="where">${esc(where)}</span> · <span data-version="${esc(r.trip.version.id)}">${esc(ver)}</span></p>
     ${r.trip.basedOn ? `<p class="sub" data-based-on>${esc(t("basedOnLine", {t: r.trip.basedOn.title, h: r.trip.basedOn.by}))} <a href="${esc(r.trip.basedOn.url)}" target="_blank" rel="noopener">↗</a></p>` : ""}
+    <div data-where>${whereBox(r)}</div>
     ${notes.map(x => `<p class="unsaved">${esc(x)}</p>`).join("")}
     <nav class="me-list" aria-label="${esc(r.trip.title)}">${rows}</nav>
     ${group}
@@ -123,6 +126,8 @@ export function tripMenu(id){
     // What it opens, dismissed, brings this sheet back (SH7).
     if(act){ dlg.close(); if(!["open", "remove-done"].includes(act.dataset.act)) cameFrom(() => tripMenu(r.id)); runAct(act); }
   });
+  // How many are up there now: known when it answers, without moving the sheet.
+  if(S.account && isMine(r) && !S.limits) freshLimits().then(l => { const now = S.records.find(x => x.id === id), $w = dlg.querySelector("[data-where]"); if(l && now && $w) $w.innerHTML = whereBox(now); });
   dlg.addEventListener("change", e => { if(e.target.matches("[data-group-box]")) setGroupBox(r.id, e.target); });
 }
 
@@ -184,6 +189,7 @@ export function renderTrips(){
   <h1 class="sr-only">${esc(t("yourTrips"))}</h1>
   ${movedCard()}
   ${errorBox()}
+  ${noPlaceCard()}
   ${cards}
   ${tripsOff()}
   <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>

@@ -3,7 +3,8 @@
 
 import { lookForUpdate, updateNow } from "./updates.js";
 import { $file, S, scrollToY, render } from "./shell.js";
-import { accountRecover, accountSignIn, howToMove, putBackOnAccount, signedInAs } from "./me.js";
+import { accountRecover, accountSignIn, howToMove, signedInAs } from "./me.js";
+import { cloudAct } from "./cloud.js";
 import { aiEditMessage, aiMessage, aiMessageFull, copyErrors, copyForAi, openAssistant, pasteAnything, pasteTrip, setDraft } from "./assistant.js";
 import { contentOf } from "../context/version.js";
 import { keepSynced, syncNow } from "./sync.js";
@@ -42,7 +43,7 @@ export function runAct(act){
   else if(a === "update-now") updateNow();
   else if(a === "update-look") lookForUpdate();
   else if(a === "unhide"){ S.hidden.clear(); store.delKV("share:hidden").catch(() => {}); render(); syncNow(); }
-  else if(a === "reup") putBackOnAccount(act.dataset.id);
+  else if(a.startsWith("cloud-")) cloudAct(a, act.dataset.id);
   else if(a === "lock") toggleLock(act.dataset.id);
   else if(a === "make-copy"){ document.querySelectorAll("dialog.tripmenu[open]").forEach(d => d.close()); makeCopy(act.dataset.id); }
   else if(a === "base-copy"){

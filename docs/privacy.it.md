@@ -1,6 +1,6 @@
 # Informativa sulla privacy
 
-Versione del 24 dicembre 2026: elencati i servizi pubblici di indirizzi a cui il telefono può chiedere. Tascavia si chiamava TIMP fino al 29 novembre 2026. [In English](privacy.md).
+Versione del 27 dicembre 2026: elencati gli inviti che dai e ciò che si annota di una chat collegata. Tascavia si chiamava TIMP fino al 29 novembre 2026. [In English](privacy.md).
 
 ## Chi è responsabile
 
@@ -45,7 +45,8 @@ europea.
 | Un viaggio che pubblichi | La pagina che hai scelto di pubblicare | Contratto | Finché non la ritiri |
 | Un telefono aggiunto con un codice: il nome che si danno il browser che chiede e quello che approva, il codice e un segreto come hash | Aggiungere un telefono al tuo account, e avvisarne gli altri telefoni | Contratto | 10 minuti mentre aspetta; dopo l'uso, 14 giorni |
 | Le chat che colleghi (quale app, cosa può fare, quando è stata usata) e le loro chiavi, come hash | Far lavorare la tua AI sui tuoi viaggi | Contratto | Finché non la scolleghi; chiavi 1 ora, rinnovabili per 60 giorni |
-| L'invito con cui ti sei registrato | Gli account sono su invito | Legittimo interesse (art. 6.1.f) | Finché non cancelli l'account |
+| Quali dei tuoi viaggi ha letto una chat collegata, e quando, mai che cosa | Chiederti conferma prima che copi qualcosa di tuo dove leggono altri | Legittimo interesse | 1 giorno |
+| L'invito con cui ti sei registrato e chi te l'ha dato; quelli che dai: quando sono stati creati e usati, come hash | Gli account sono su invito, e ognuno ne ha un certo numero | Legittimo interesse (art. 6.1.f) | Finché non cancelli l'account |
 | Un registro di sicurezza: accessi, uscite, chat collegate, viaggi cancellati… con un numero interno, mai il contenuto dei viaggi, indirizzi o IP | La sicurezza, prevenire abusi | Legittimo interesse | 180 giorni |
 | La versione dei termini d'uso e di questa informativa che hai accettato, e quando | La prova dell'accettazione | Legittimo interesse | Finché non cancelli l'account |
 

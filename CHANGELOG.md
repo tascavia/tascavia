@@ -4,6 +4,20 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **In the cloud, or only on this phone**: with an account, each trip has a switch in its ⋯. An account
+  holds a number of trips (five, on tascavia.com), of up to 1,000 stops each; a new one goes up by itself while
+  there is place, then stays on the phone and says so, with **Replace** to choose which one makes room.
+  Taking a trip off the cloud asks first only when somebody loses it, and can be undone. **Trips in the
+  cloud**, on You, has them all. Whoever has more than the number keeps them.
+- **Invite to Tascavia**, on You: a link for one person each, that opens the sign-up with its code
+  written; how many are left, those waiting, those used.
+- A trip kept with the account is said to be "in the cloud", no longer "on your account"; one with a
+  public page is "Published", no longer "With the link".
+- The contract gains the account's limits and the invites (`js/context/share-api.js`): a refusal says
+  which limit was reached. With a service that has none, the app works as before.
+
 ## 5.8.0
 
 Stops
