@@ -715,6 +715,8 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .places meter{flex:0 1 120px;height:var(--sp-3)}
 .found-row:has(:disabled){opacity:.55;cursor:default}
 [data-join]{display:grid;gap:var(--sp-4)}
+/* The rows that wait and those that come, one height, whatever the letters: nothing moves (SH2). */
+[data-join] .person{box-sizing:border-box;min-height:64px}
 .found-rows{display:grid;gap:8px}
 .found-row{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:10px 12px;cursor:pointer}
 .found-row input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
