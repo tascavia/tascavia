@@ -730,8 +730,8 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
 main.gutter{gap:var(--sp-4);align-content:start}
 /* A small sign, a finger's area: 44 points around it (A5). */
-:is(.tick,.nopos-sign,.stops button.nb,.sigact,a.sigrow,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at){position:relative}
-:is(.tick,.nopos-sign,.stops button.nb,.sigact,a.sigrow,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
+:is(.tick,.nopos-sign,.stops button.nb,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at){position:relative}
+:is(.tick,.nopos-sign,.stops button.nb,.sigact,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
 
 /* The heading: the day, its title, its city written as the name of a line. */
 .dayhead{display:grid;gap:var(--sp-2);padding:var(--sp-2) var(--sp-1) 0}
@@ -783,7 +783,7 @@ main.gutter{gap:var(--sp-4);align-content:start}
 .sigrow.ok{background:var(--ok-bg);color:var(--ok)}
 .sigrow.info{background:var(--card-off);color:var(--muted)}
 .sigrow .sigact{color:var(--ink)}
-a:is(.sigact,.sigrow){text-decoration:none}
+a.sigact{text-decoration:none}
 
 /* A stop: a card of its own on the line of the day (R13, M1). */
 ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}

@@ -117,7 +117,7 @@ A meal is the easiest thing to lose, so food stops get more help:
 Any stop can keep one web page: where the tickets are sold, your booking, the site of a place
 you liked. Paste it in the form, under **Link**, also once the trip is over; an AI assistant can
 add it with the stop. While the booking is still to make, the warning has **Book**, which opens
-it; otherwise the opened stop has a row with the site's name, which opens it. The people you
+it; otherwise the opened stop has a row with the site's name and **Open**. The people you
 share the trip with see it too. If you publish the trip, the links of what you booked are left
 out, unless you keep them.
 

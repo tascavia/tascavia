@@ -515,7 +515,7 @@ One web page of the stop's own, besides its place on Google Maps (`js/trip/links
 
 - **LN1** Opened, a row after its signals and made like them: where it goes (the site's name, or
   its address without "www."; never "Link") and "Open ↗", "Search ↗" when it is a site's search.
-  The whole row opens it. Not among Google Maps and Directions, which go to the place.
+  Only that opens it, as the action of every row. Not among Google Maps and Directions, which go to the place.
 - **LN2** One to write, in a row of the form after Booking: pasted, nothing to choose. What it is
   for comes from the booking.
 - **LN3** While a booking is to make, the page is where it is made: "Book ↗" in the warning and in

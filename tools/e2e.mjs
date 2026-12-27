@@ -1763,14 +1763,14 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("day 3", `${stop("Pastéis de Belém")}`);
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelectorAll(".sigrow.warn").length;`), 0, "Sunday: open, and booked");
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".sigrow.ok > span").textContent;`), "Booked");
-    // Booked: its link in a row after it, made alike (LN1): the whole row opens it, a finger's
-    // size; a long name goes on a second line, inside the row.
+    // Booked: its link in a row after it, made alike (LN1): its action at the right opens it, as
+    // Book does, a finger's size; the name is only read, and a long one goes on a second line.
     assert.deepEqual(await goes("Pastéis de Belém"), ["Google Maps ↗", "Directions ↗"]);
-    const page = await run(`const a = ${stop("Pastéis de Belém")}.querySelector("a.sigrow"), p = a.previousElementSibling, name = a.querySelector("span"), box = x => x.getBoundingClientRect();
-      const look = () => { const r = box(a), act = box(a.querySelector(".sigact")); return [r.width === box(p).width, act.right <= r.right, box(name).right <= act.left, a.scrollWidth <= a.clientWidth, parseFloat(getComputedStyle(a, "::after").height) >= 44]; };
-      const was = look(), high = box(a).height, like = box(p).height; name.textContent = "a-very-long-name-of-a-place-to-visit.of-the-old-square.example"; const long = look(), taller = box(a).height > high; name.textContent = "TheFork";
-      return {text: [name.textContent, a.querySelector(".sigact").textContent, a.href, a.getAttribute("aria-label"), a.target, a.rel], was, long, taller, high: Math.abs(high - like) < 5};`);
-    assert.deepEqual(page, {text: ["TheFork", "Open ↗", "https://www.thefork.com/restaurant/exemplo-r1", "The stop's page on TheFork", "_blank", "noopener"], was: Array(5).fill(true), long: Array(5).fill(true), taller: true, high: true});
+    const page = await run(`const a = ${stop("Pastéis de Belém")}.querySelector(".sigrow a.sigact"), row = a.closest(".sigrow"), p = row.previousElementSibling, name = row.querySelector("span"), box = x => x.getBoundingClientRect();
+      const look = () => { const r = box(row), act = box(a); return [r.width === box(p).width, act.right <= r.right, act.left > r.left + r.width / 2, box(name).right <= act.left, row.scrollWidth <= row.clientWidth, parseFloat(getComputedStyle(a, "::after").height) >= 44]; };
+      const was = look(), high = box(row).height, like = box(p).height; name.textContent = "a-very-long-name-of-a-place-to-visit.of-the-old-square.example"; const long = look(), taller = box(row).height > high; name.textContent = "TheFork";
+      return {text: [name.textContent, a.textContent, a.href, a.getAttribute("aria-label"), a.target, a.rel], only: !name.closest("a") && row.querySelectorAll("a").length === 1, was, long, taller, high: Math.abs(high - like) < 5};`);
+    assert.deepEqual(page, {text: ["TheFork", "Open ↗", "https://www.thefork.com/restaurant/exemplo-r1", "Open the stop's page on TheFork", "_blank", "noopener"], only: true, was: Array(6).fill(true), long: Array(6).fill(true), taller: true, high: true});
     const saved = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("demo-lisbon"); g.onsuccess = () => { const d = g.result.trip.days[2]; r((d.plans ? d.plans[0].stops : d.stops).find(s => s.id === "${ID("pasteis", "2027-05-15")}")); }; }; });`);
     assert.deepEqual([saved.local, saved.booking, saved.closed, saved.links], ["Antiga Confeitaria de Belém", "booked", ["sat"], [{url: "https://www.thefork.com/restaurant/exemplo-r1"}]]);
   });
