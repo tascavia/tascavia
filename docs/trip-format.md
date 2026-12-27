@@ -127,7 +127,7 @@ booking once made, its site.
 ```
 
 What it is for comes from `booking`: with `"required"` or `"advised"` the warning takes there
-(**Book**); otherwise the opened stop shows the site's name under Map and Directions. It is a
+(**Book**); otherwise the opened stop has a row with the site's name, which opens it. It is a
 list, and every page in it is kept and shown; the app's form writes one. Only a page that
 someone has seen, for that very place: a wrong one is worse than none. A trip that is
 published leaves out the page of a stop that is `"booked"`, unless the traveller keeps it.

@@ -489,19 +489,19 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const closedPart = open || compact ? "" :
       (s.text ? `<p class="desc clamp">${rich(s.text)}</p>` : "") +
       (sigs.length ? `<p class="sigline">${sigHTML(sigs[0])}${sigs.length > 1 ? `<span class="plus" role="img" aria-label="${esc(t("sigMore", {n: sigs.length - 1}))}">+${sigs.length - 1}</span>` : ""}</p>` : "");
-    // Opened: every signal first, the description, the cost; then going there, out of the
+    // Opened: every signal first, its page, the description, the cost; then going there, out of the
     // app (↗). Changing it is in its ⋯, under the circle (SM7).
     let more = "";
     if(open){
       const {pages} = pagesOf(s, {city: day.city, timezone: trip().timezone, ended: isDone || isSkipped});
       const go = [
         q || s.link ? `<a class="maplink" href="${esc(s.link || mapsUrl(mapQuery(s)))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : "",
-        q ? `<a class="maplink" href="${esc(dirUrl(q, comingFrom(dayIndex, list, i >= 0 ? i : opt.slot, skippedAt)))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>` : "",
-        // The stop's page, on a line of its own under them (LN1).
-        ...pages.map(p => `<a class="maplink page" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}"><span>${esc(p.name)}</span><span class="out"> ↗</span></a>`)
+        q ? `<a class="maplink" href="${esc(dirUrl(q, comingFrom(dayIndex, list, i >= 0 ? i : opt.slot, skippedAt)))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>` : ""
       ].filter(Boolean);
+      // Its pages after what it has to say, in rows alike (LN1).
+      const rows = [...sigs.map(x => `<p class="sigrow ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span>${x.act || ""}</p>`), ...pages.map(pageRow)];
       more = `<div class="xpand" id="${mid}">` +
-        (sigs.length ? `<div class="sigs">${sigs.map(x => `<p class="sigrow ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span>${x.act || ""}</p>`).join("")}</div>` : "") +
+        (rows.length ? `<div class="sigs">${rows.join("")}</div>` : "") +
         (s.text ? `<p class="desc">${rich(s.text)}</p>` : "") +
         (hasCost ? costRow(s, id, day.date, paid) : "") +
         (go.length ? `<div class="go" role="group" aria-label="${esc(t("goZone"))}">${go.join("")}</div>` : "") +
@@ -609,6 +609,8 @@ function signalsOf(s, day, ended){
   if(s.booking === "booked") out.push({level: "ok", kind: "ticket", text: t("booked")});
   return out;
 }
+// A page the stop leads to (LN1): called by its site, the whole row opens it.
+const pageRow = p => `<a class="sigrow info" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}">${SIG_ICON.link}<span>${esc(p.name)}</span><b class="sigact">${esc(t(p.search ? "sigSearch" : "sigOpen"))}</b></a>`;
 const sigHTML = x => `<span class="sig ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span></span>`;
 
 // What a group of options may cost, when every option says it in the same currency.

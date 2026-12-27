@@ -27,9 +27,8 @@ import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup, moveMarks } from "../program/marks.js";
 
-import { toast } from "../ui/message.js";
+import { forgetOffer, toast } from "../ui/message.js";
 import { googleKey, route, todayIndex, trip } from "./shell.js";
-import { offerSave } from "./files.js";
 import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
 
 export async function openRecord(rec){
@@ -63,9 +62,11 @@ export async function openRecord(rec){
 }
 
 // Saves a trip record and makes it the open one. `exported` is the version the
-// traveller already has as a file: anything newer is offered for saving.
+// traveller already has as a file: a newer one is said on the trip's card (needsSaving).
 export async function keepRecord(rec){
   await store.putTrip(rec);
+  const was = S.records.find(r => r.id === rec.id);
+  if(!was || was.trip.version.id !== rec.trip.version.id) forgetOffer();
   S.records = S.records.filter(r => r.id !== rec.id).concat(rec);
   if(S.rec && S.rec.id === rec.id){ S.rec = rec; document.title = rec.trip.title; }
   else await openRecord(rec);
@@ -118,7 +119,7 @@ async function importChanges(data){
   const next = {...S.rec, trip, priv, ...(privChanged ? {privUnsaved: true} : {})};
   await keepRecord(next);
   render();
-  offerSave(next, trip === rec.trip ? t("privSaved") : t("changesJoined", {...res.counts, f: shortId(data.from), v: shortId(trip.version.id)}));
+  toast(trip === rec.trip ? t("privSaved") : t("changesJoined", {...res.counts, f: shortId(data.from), v: shortId(trip.version.id)}));
 }
 
 // An assistant's changes that moved stops to other days (MV6): what to know there, said
@@ -173,7 +174,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
     let pv = demo && theirs ? {action: "mine"} : privateOnLoad(local ? local.priv || null : null, theirs, S.owner);
     const check = pv.action === "ask" ? {label: t("privCheck", {n: theirs.expenses.length}), checked: pv.yes} : null;
     // asked: the merge question had the box for the private expenses.
-    let rec, message, offer = false, asked = false, mine = local ? local.priv || null : null;
+    let rec, message, asked = false, mine = local ? local.priv || null : null;
     if(!local){
       await versions.put(incoming);
       rec = {id: incoming.id, trip: incoming, importedAt: Date.now(), fileName: name || "", exported: incoming.version.id};
@@ -209,8 +210,8 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
           toast(t("recvOlder", {v}), {label: t("backToFile"), run: () => backToFile(x)});
           return;
         }
-        else if(choice === "theirs"){ message = t("recvTheirs", {v}); offer = true; }
-        else { const c = counts(diffTrips(local.trip, trip)); message = t("recvMerged", {a: c.added, c: c.changed, r: c.removed, v}); offer = true; }
+        else if(choice === "theirs"){ message = t("recvTheirs", {v}); }
+        else { const c = counts(diffTrips(local.trip, trip)); message = t("recvMerged", {a: c.added, c: c.changed, r: c.removed, v}); }
       }
     }
     // The file's private expenses: taken when they are this phone's, or when the
@@ -225,7 +226,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
     if(location.hash) history.replaceState(null, "", location.pathname + location.search);
     render();
     scrollToY(0);
-    if(offer) offerSave(rec, message); else toast(message);
+    toast(message);
   }catch(e){
     S.importError = {title: t("importFailed"), items: [String(e && e.message || e)]};
     render();
@@ -273,7 +274,7 @@ export async function backToFile(x){
   const rec = {...S.records.find(r => r.id === trip.id), trip};
   await keepRecord(rec);
   render();
-  offerSave(rec, t("recvBack", {v: shortId(trip.version.id)}));
+  toast(t("recvBack", {v: shortId(trip.version.id)}));
 }
 
 // The history of the open trip, with a way back to any version this phone has.
@@ -293,7 +294,7 @@ export function showHistory(id){
     const next = {...rec, trip};
     await keepRecord(next);
     render();
-    offerSave(next, t("restored", {v: shortId(trip.version.id)}));
+    toast(t("restored", {v: shortId(trip.version.id)}));
   }}).catch(err => toast(String(err.message || err)));
 }
 
@@ -335,8 +336,8 @@ export async function toggleLock(id){
 
 /* ---------- editing stops ---------- */
 
-// Applies an edit to the open trip: a new version, kept on the phone, then offered
-// as a file. `change(trip)` returns {trip, marks?, priv?}: marks move ticks with a
+// Applies an edit to the open trip: a new version, kept on the phone, said in a
+// few words. `change(trip)` returns {trip, marks?, priv?}: marks move ticks with a
 // stop; priv, the private expenses after the edit (no version: privMessage says so).
 // A locked trip takes only what leaves its version alone (private expenses).
 // `form`: made with a form and Save, so not asked first: on a shared trip, saved for
@@ -354,9 +355,9 @@ export async function applyEdit(change, message, extra = {}, privMessage = "priv
   const rec = {...S.rec, trip: next, priv, ...(privChanged ? {privUnsaved: true} : {})};
   await keepRecord(rec);
   render();
-  // A change for the group made with one tap (T8): said with Undo, not with Save.
+  // A change for the group made with one tap (T8): said with Undo.
   if(undo && changed) toast(t(message, {v: shortId(next.version.id), ...extra}), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
-  else offerSave(rec, changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));
+  else toast(changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));
   if(form && changed) othersOnTrip().then(others => {
     if(others === null || S.rec.trip !== next) return;
     toast(others.length ? t("savedForAll", {who: others.join(", ")}) : t("savedForAllAnyone"), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
