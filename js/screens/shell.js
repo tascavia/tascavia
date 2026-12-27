@@ -31,6 +31,8 @@ export const S = {
   owner: "",              // this phone's code for its private expenses, made with the first one
   account: null,          // the sharing service's account on this phone ({id, handle, …}), or null
   sync: "",               // "", "busy", "ok", "partial", "offline", "error": the last sync with the service
+  limits: null,           // what the account has and may have, as the service last said (js/screens/cloud.js)
+  noPlace: null,          // a new trip that found no place in the cloud: {id, why}, until it is seen to
   syncErrors: new Map(),  // trip id → why it did not sync (the others did), until the next sync
   syncedAt: 0,            // when the trips last agreed with the account (kept: said as soon as the app opens)
   syncDir: null,          // while syncing: {up, down}, sending and receiving (SY5)

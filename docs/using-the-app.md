@@ -25,6 +25,19 @@ Good to know:
   already ticked stay ticked.
 - You can keep several trips on the same phone and switch between them from Trips.
 
+## In the cloud, or only on this phone
+
+With an account, a trip in the cloud is on all your phones, can be shared, and the chats you link can
+change it. The others live on this phone alone: they work the same, but keep their file somewhere. The
+switch is in the trip's **⋯**, on Trips; **You → Trips in the cloud** has them all.
+
+An account holds a number of trips (five, on tascavia.com). With no place left, a new trip stays on the
+phone: **Replace** says which one leaves the cloud for it. That one stays on the phone, with its history;
+your other phones keep a copy each, which no longer follows the others.
+
+An account is by invitation. **You → Invite to Tascavia** makes a link for one person, good for 30 days;
+one not used comes back to you.
+
 ## Changing the trip on the way
 
 **+ Add a stop** is the last row of every day. The form takes a name, an address or a
@@ -193,7 +206,7 @@ When someone loads a file of a trip they already have (same trip `id`):
   - **Cancel** loads nothing.
 
 **History** (on the Trips page) lists the versions with what each one changed, and who
-made it on a trip on your account. Any of them can come back: going back makes a new
+made it on a trip in the cloud. Any of them can come back: going back makes a new
 version with the old content, the way `git revert` does, so it can itself be undone.
 
 Ticked and skipped stops are never part of the file: they stay on each phone.

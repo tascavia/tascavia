@@ -1,6 +1,6 @@
 # Privacy policy
 
-Version of 24 December 2026: the public address services your phone may ask are listed. Tascavia was called TIMP until 29 November 2026. [In italiano](privacy.it.md).
+Version of 27 December 2026: the invitations you give, and what is noted of a linked chat, are listed. Tascavia was called TIMP until 29 November 2026. [In italiano](privacy.it.md).
 
 ## Who is responsible
 
@@ -41,7 +41,8 @@ trips are encrypted where they are kept, in the European Union.
 | A trip you publish | The page you chose to publish | Contract | Until you withdraw it |
 | A phone added with a code: the names the asking and the approving browsers give themselves, the code and a secret as hashes | Adding a phone to your account, and telling your other phones | Contract | 10 minutes while it waits; once used, 14 days |
 | The chats you link (which app, what it may do, when it was used) and their keys, as hashes | Letting your AI work on your trips | Contract | Until you unlink it; keys 1 hour, renewable for 60 days |
-| The invitation you signed up with | Accounts are by invitation | Legitimate interest (art. 6.1.f) | Until you delete the account |
+| Which of your trips a linked chat has read, and when, never what | Asking you before it copies something of yours where others read it | Legitimate interest | 1 day |
+| The invitation you signed up with and who gave it; those you give: when they were made and used, as hashes | Accounts are by invitation, and each has a number of them | Legitimate interest (art. 6.1.f) | Until you delete the account |
 | A security log: sign-ins, sign-outs, chats linked, trips deleted… by an internal number, never trip content, addresses or IPs | Security, preventing abuse | Legitimate interest | 180 days |
 | The version of the terms of use and of this policy you accepted, and when | Proof of acceptance | Legitimate interest | Until you delete the account |
 

@@ -454,6 +454,70 @@
     "req": true
    }
   },
+  "room": {
+   "used": {
+    "type": "number",
+    "req": true
+   },
+   "max": {
+    "type": "number",
+    "req": true
+   }
+  },
+  "accountLimits": {
+   "trips": {
+    "type": "room",
+    "req": true
+   },
+   "bytes": {
+    "type": "room",
+    "req": true
+   },
+   "invites": {
+    "type": "room",
+    "req": true
+   },
+   "stops": {
+    "type": "number",
+    "req": true
+   },
+   "toLighten": {
+    "type": "number"
+   }
+  },
+  "joinInvite": {
+   "id": {
+    "type": "text",
+    "req": true
+   },
+   "made": {
+    "type": "text",
+    "req": true
+   },
+   "expires": {
+    "type": "text",
+    "req": true
+   },
+   "used": {
+    "type": "text",
+    "req": true,
+    "null": true
+   }
+  },
+  "joinInviteMade": {
+   "id": {
+    "type": "text",
+    "req": true
+   },
+   "code": {
+    "type": "text",
+    "req": true
+   },
+   "expires": {
+    "type": "text",
+    "req": true
+   }
+  },
   "pendingInvite": {
    "id": {
     "type": "text",
@@ -1116,6 +1180,57 @@
     }
    },
    "answer": "tripSummary"
+  },
+  "accountLimits": {
+   "method": "GET",
+   "path": "/v1/account/limits",
+   "auth": true,
+   "answer": "accountLimits"
+  },
+  "lighten": {
+   "method": "POST",
+   "path": "/v1/account/lighten",
+   "auth": true,
+   "body": {},
+   "answer": {
+    "done": {
+     "type": "number",
+     "req": true
+    },
+    "left": {
+     "type": "number",
+     "req": true
+    },
+    "waiting": {
+     "type": "number",
+     "req": true
+    }
+   }
+  },
+  "joinInvites": {
+   "method": "GET",
+   "path": "/v1/account/invites",
+   "auth": true,
+   "answer": {
+    "invites": {
+     "type": "list",
+     "of": "joinInvite",
+     "req": true
+    }
+   }
+  },
+  "inviteToJoin": {
+   "method": "POST",
+   "path": "/v1/account/invites",
+   "auth": true,
+   "body": {},
+   "answer": "joinInviteMade"
+  },
+  "takeBackJoinInvite": {
+   "method": "DELETE",
+   "path": "/v1/account/invites/:invite",
+   "auth": true,
+   "answer": "ok"
   },
   "passkeys": {
    "method": "GET",

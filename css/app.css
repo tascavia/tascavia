@@ -705,6 +705,16 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 .btn svg{width:20px;height:20px;flex:none}
 .devices section{display:grid;gap:var(--gap-related)}
 .publish section,.pub{display:grid;gap:var(--gap-related)}
+/* Where a trip is (js/screens/cloud.js): the switch, what it means; how many of how many. */
+.whereis{display:grid;gap:var(--sp-4)}
+.whereis > .seg{justify-self:stretch}
+.whereis > .seg button{min-height:var(--touch);padding:var(--sp-2) var(--sp-4)}
+.whereis > .seg button:disabled{opacity:.45;cursor:default}
+[data-where]:empty{display:none}
+.places{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4)}
+.places meter{flex:0 1 120px;height:var(--sp-3)}
+.found-row:has(:disabled){opacity:.55;cursor:default}
+[data-join]{display:grid;gap:var(--sp-4)}
 .found-rows{display:grid;gap:8px}
 .found-row{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:10px 12px;cursor:pointer}
 .found-row input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--ink)}

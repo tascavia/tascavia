@@ -23,6 +23,8 @@ export function accountError(e){
   if(/^passkey: another account/.test(e.message)) return t("passkeyOther");
   if(/^recovery:/.test(e.message)) return t("recoverBad");
   if(/^link:/.test(e.message)) return t("linkEnded");
+  if(e.limit === "room") return t("cloudNoRoom");
+  if(e.limit === "today") return t("cloudToday");
   if(e.status === 429 || e.status === 503) return t("accountBusy");
   return t("accountFailed");
 }
@@ -30,6 +32,7 @@ export function accountError(e){
 /**
  * Opens the form.
  * @param {object} o
+ *   code           the sign-up code, when an invite brought it
  *   onDone(user)   the account was made and this phone is signed in
  *   onSignIn()     the person has an account already
  *   onRecover()    the person lost every passkey and has a recovery code
@@ -66,7 +69,7 @@ export function openSignUp(o){
     <p class="foot">${esc(t("accountHelp"))}</p>
     <div class="field">
       <label for="acct-code">${esc(t("fSignupCode"))}</label>
-      <input id="acct-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-…">
+      <input id="acct-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-…" value="${esc(o.code || "")}">
     </div>
     <div class="field">
       <label for="acct-handle">${esc(t("fHandle"))}</label>
@@ -103,7 +106,7 @@ export function openSignUp(o){
       fail(accountError(err), /^handle/.test(err && err.message) ? "#acct-handle" : /^code/.test(err && err.message) ? "#acct-code" : null);
     }finally{ go.disabled = false; }
   });
-  $("#acct-code").focus();
+  $(o.code ? "#acct-handle" : "#acct-code").focus();
 }
 
 /**

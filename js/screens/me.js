@@ -19,6 +19,8 @@ import { toast } from "../ui/message.js";
 import { saveFile, handOver } from "./files.js";
 import { PERSON } from "./strip.js";
 import { errorBox } from "./assistant.js";
+import { freshLimits, openCloudTrips } from "./cloud.js";
+import { openJoining } from "./joining.js";
 import { syncLine, tripsOff, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow } from "./sync.js";
 import { ask } from "../ui/ask.js";
 import { mapSettings } from "./info.js";
@@ -122,14 +124,16 @@ function accountSection(){
   const v = S.acctValues, val = x => x ? `<span class="val">${esc(x)}</span>` : "";
   if(v === undefined){
     S.acctValues = null;
-    Promise.all([linkedApps(), passkeys()]).then(([apps, keys]) => { S.acctValues = {ai: apps.map(a => a.client), keys: keys.length}; if(route().name === "me") render(); }, () => {});
+    Promise.all([linkedApps(), passkeys(), freshLimits()]).then(([apps, keys]) => { S.acctValues = {ai: apps.map(a => a.client), keys: keys.length}; if(route().name === "me") render(); }, () => {});
   }
   // Synced, and Sync, inside the account's box: where the trips are with it.
   return `<section class="acct me" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${esc(u.handle.slice(0, 1).toUpperCase())}</span>` +
     `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine() + tripsOff()}</section>` +
     `<nav class="me-list" aria-label="${esc(t("account"))}">
+      ${S.limits ? `<button type="button" data-me="cloud">${esc(t("cloudTitle"))}<span class="val">${esc(t("ofMax", {n: S.limits.trips.used, m: S.limits.trips.max}))}</span></button>` : ""}
       <button type="button" data-me="chats">${esc(t("chatsTitle"))}${val(v && v.ai.join(", "))}</button>
       <button type="button" data-me="devices">${esc(t("devicesTitle"))}${val(v && (v.keys === 1 ? t("passkeysOne") : t("passkeysMany", {n: v.keys})))}</button>
+      ${S.limits ? `<button type="button" data-me="join">${esc(t("joinTitle"))}<span class="val">${esc(t("joinLeftShort", {n: Math.max(0, S.limits.invites.max - S.limits.invites.used)}))}</span></button>` : ""}
       <button type="button" data-me="export">${esc(t("exportData"))}</button>
       <button type="button" data-me="signout">${esc(t("signOut"))}</button>
       <button type="button" class="danger" data-me="delete">${esc(t("deleteAccount"))}</button>
@@ -181,9 +185,11 @@ async function accountActions(what){
   if(!S.account) return;
   const again = dlg => dlg && dlg.addEventListener("close", () => { S.acctValues = undefined; if(route().name === "me") render(); });
   if(what === "devices") again(await openDevices({toast, save: handOver, handle: S.account.handle}));
+  else if(what === "cloud") again(openCloudTrips());
+  else if(what === "join") again(openJoining());
   else if(what === "chats") again(await openLinkedApps(toast));
   else if(what === "export") exportMyData();
-  else if(what === "signout"){ await signOut(); S.account = null; S.sync = ""; forgetSynced(); askTermsAgain(); render(); toast(t("signedOut")); }
+  else if(what === "signout"){ await signOut(); S.account = null; S.limits = null; S.noPlace = null; S.sync = ""; forgetSynced(); askTermsAgain(); render(); toast(t("signedOut")); }
   else if(what === "delete") removeAccount();
 }
 
@@ -211,18 +217,6 @@ async function removeAccount(){
   await store.delKV("share:hidden").catch(() => {});
   render();
   toast(t("accountDeleted"));
-}
-
-// A trip no longer on the account (deleted on another phone, no longer shared): on
-// request it goes on the account again, as the owner's, at the next sync.
-export async function putBackOnAccount(id){
-  const rec = S.records.find(r => r.id === id);
-  if(!rec || !rec.share || !rec.share.gone) return;
-  const {share, ...rest} = rec;
-  await keepSynced(rest);
-  render();
-  await syncNow();
-  toast(t(S.syncErrors.has(id) ? "syncPartial" : "putBack", {n: S.syncErrors.size}));
 }
 
 // Signed in on this phone, however: the account shown, said, and synced.

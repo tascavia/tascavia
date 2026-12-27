@@ -2268,6 +2268,7 @@ function fakeService(){
   const calls = [], refuse = new Set();         // what the phone asked; local ids the service fails on
   const deleted = [];                           // accounts deleted
   const invites = new Map(), members = new Map(); // token → {trip, role, usedBy, revoked}; trip → user → role
+  const limits = {trips: 5, invites: 5, stops: 1000}, joins = new Map(); // what an account may have; invites to have one: id → {code, made, expires, used}
   const flags = {stale: false};                 // the sign-in no longer recent (more than ten minutes ago)
   const recovery = new Map();                   // recovery code → {who, used}
   const terms = new Map();                      // handle → the terms accepted (null: made before they were asked)
@@ -2289,7 +2290,7 @@ function fakeService(){
     const session = handle => { const token = "tok-" + ++n; sessions.set(token, handle); return ok({token, user: user(handle)}); };
     if(method === "POST" && path === "/v1/auth/register/options"){
       if(body.terms !== TERMS) return no(400, "terms: accept the terms of use and the privacy policy");
-      if(!codes.has(body.code)) return no(403, "code: not valid, expired or used");
+      if(!codes.has(body.code) && ![...joins.values()].some(j => j.code === body.code && !j.used)) return no(403, "code: not valid, expired or used");
       return ok(creation(body.handle, {}));
     }
     if(method === "POST" && path === "/v1/auth/register"){
@@ -2437,6 +2438,7 @@ function fakeService(){
     if(m && m[1] && !m[2] && method === "DELETE"){ trips.delete(m[1]); return ok({ok: true}); }
     if(m && method === "POST" && !m[1]){
       const trip = body.trip, had = [...trips.values()].find(t => t.owner === who && t.localId === trip.id);
+      if(!had && [...trips.values()].filter(t => t.owner === who).length >= limits.trips) return {status: 429, body: {error: "limit: no place", limit: "trips"}};
       if(!had){
         const id = "t" + ++n;
         trips.set(id, {id, owner: who, localId: trip.id, head: trip.version.id, versions: new Map([[trip.version.id, clone(trip)]])});
@@ -2537,6 +2539,26 @@ function fakeService(){
       deleted.push(who);
       return ok({ok: true});
     }
+    if(path === "/v1/account/limits"){
+      if(!who) return no(401, "sign in first");
+      return ok({trips: {used: [...trips.values()].filter(t => t.owner === who).length, max: limits.trips}, bytes: {used: 2100000, max: 10000000}, invites: {used: joins.size, max: limits.invites}, stops: limits.stops, toLighten: limits.toLighten || 0});
+    }
+    if(method === "POST" && path === "/v1/account/lighten"){
+      if(!who) return no(401, "sign in first");
+      if(limits.stopLighten) return {status: 500, body: {error: "server: something went wrong"}};
+      const done = Math.min(12, limits.toLighten);
+      limits.toLighten -= done;
+      return ok({done, left: limits.toLighten, waiting: 0});
+    }
+    if(path === "/v1/account/invites"){
+      if(!who) return no(401, "sign in first");
+      if(method === "GET") return ok({invites: [...joins].map(([id, j]) => ({id, made: j.made, expires: j.expires, used: j.used})).reverse()});
+      if(joins.size >= limits.invites) return {status: 429, body: {error: "limit: invites given already", limit: "invites"}};
+      const id = "join-" + ++n, code = `JOIN-CODE-TEST-${String(1000 + n)}`, expires = "2099-01-31T00:00:00.000Z";
+      joins.set(id, {code, made: "2098-12-31T00:00:00.000Z", expires, used: null});
+      return ok({id, code, expires});
+    }
+    if(method === "DELETE" && path.startsWith("/v1/account/invites/")) return joins.delete(path.split("/").pop()) ? ok({ok: true}) : no(404, "invite: not found, or used already");
     // The chats linked: Claude once the person said yes, until unlinked.
     if(path === "/v1/oauth/apps" && method === "GET"){
       if(!who) return no(401, "sign in first");
@@ -2565,7 +2587,7 @@ function fakeService(){
     }
     return no(404, "not found");
   };
-  handler.state = {trips, privs, groups, chat, calls, refuse, deleted, invites, members, flags, sessions, recovery, pubs, terms, keys, links, linked, sites};
+  handler.state = {trips, privs, groups, chat, calls, refuse, deleted, invites, members, flags, sessions, recovery, pubs, terms, keys, links, linked, sites, limits, joins};
   return handler;
 }
 
@@ -2590,6 +2612,14 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await run(`location.hash = "#me";`);
     await until("the account section", `document.querySelector(".acct [data-act='signup']")`);
     assert.equal(await text(".acct .who b"), "Account");
+    await run(`document.querySelector(".acct [data-act='signup']").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #acct-code")`);
+    // From an invite's link the same form opens with the code written, out of the address (IN2).
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); location.hash = "#join=TEST-CODE-0000-0001";`);
+    await until("the form, the code in it", `document.querySelector("dialog.sheet[open] #acct-code") && document.querySelector("dialog.sheet[open] #acct-code").value === "TEST-CODE-0000-0001"`);
+    assert.deepEqual(await run(`return [location.hash, document.activeElement.id];`), ["", "acct-handle"]);
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); location.hash = "#me";`);
+    await until("the account section", `document.querySelector(".acct [data-act='signup']")`);
     await run(`document.querySelector(".acct [data-act='signup']").click();`);
     await until("the form", `document.querySelector("dialog.sheet[open] #acct-code")`);
     // The terms not accepted: said, nothing sent; the box links the two documents.
@@ -2653,7 +2683,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     if(process.env.E2E_SHOTS){ await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 400));`); await shot("trips"); }
     if(process.env.E2E_SHOTS){ const was = await run(`return location.hash;`); await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400));`); await shot("you"); await run(`location.hash = ${JSON.stringify(was)}; await new Promise(r => setTimeout(r, 300));`); }
     assert.equal(await run(`return getComputedStyle(document.getElementById("me-btn"), "::before").backgroundColor !== "rgba(0, 0, 0, 0)";`), true, "a sign on the circle");
-    assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
+    assert.equal(await run(sheetSays("demo-lisbon", ".where")), "In the cloud");
     // In step: the time once, at the top; a card says nothing of its own (SY7).
     assert.equal(await run(`return document.querySelector(".tripcard [data-seen]").hidden;`), true);
     // Back in the app: has anything arrived? The stamp moved, the trip comes, no Sync pressed (SY4).
@@ -2679,14 +2709,14 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     const remove = async choice => {
       await run(`${inSheet("demo-lisbon", "remove")}.click();`);
       await until("the question", `document.querySelector("dialog.ask[open]")`);
-      assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask [data-answer]")].map(b => b.textContent);`), ["Cancel", "This phone only", "From my account"]);
+      assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask [data-answer]")].map(b => b.textContent);`), ["Cancel", "This phone only", "From the cloud"]);
       await answer(choice);
     };
     const answer = id => run(`document.querySelector('dialog.ask [data-answer="${id}"]').click(); await new Promise(r => setTimeout(r, 600));`);
     await run(`location.hash = "#trips";`);
     await until("the trip", card);
     await remove("here");
-    assert.match(await text("#toast"), /Taken off this phone: it is still on your account\./);
+    assert.match(await text("#toast"), /Taken off this phone: it is still in the cloud\./);
     assert.equal(service.trips.size, 1, "still on the account");
     // A sync does not bring it back.
     await run(`location.hash = "#trips";`);
@@ -2712,7 +2742,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(service.trips.size, 1, "nothing deleted yet");
     await run(tick);
     await run(`${forever}.click(); await new Promise(r => setTimeout(r, 600));`);
-    assert.match(await text("#toast"), /Deleted from your account and every phone\./);
+    assert.match(await text("#toast"), /Deleted from the cloud and every phone\./);
     assert.equal(service.trips.size, 0);
     assert.equal(await run(`return !!${card};`), false);
   });
@@ -2749,9 +2779,9 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await run(`location.hash = "#me";`);
     await until("the account", `document.querySelector("#app [data-me='chats']")`);
     // Open at once and tall (SH2): the list arrives inside it.
-    // Your AI first among the account's rows, with the chat linked (AI1).
+    // Your AI among the account's rows, after the trips in the cloud, with the chat linked (AI1).
     await until("its value", `document.querySelector("#app [data-me='chats'] .val")`);
-    assert.equal(await run(`const b = document.querySelector("#app .me-list button"); return [b.dataset.me, b.querySelector(".val").textContent];`).then(x => x.join(":")), "chats:Claude");
+    assert.equal(await run(`const b = document.querySelectorAll("#app .me-list button")[1]; return [b.dataset.me, b.querySelector(".val").textContent];`).then(x => x.join(":")), "chats:Claude");
     await atOnce(run, `document.querySelector("#app [data-me='chats']").click()`, "your AI");
     await until("the list", `document.querySelector("dialog.sheet[open] [data-chat]") && !document.querySelector("dialog.sheet[open] [aria-busy]")`);
     assert.equal(await text("dialog.sheet[open] h2"), "Your AI");
@@ -2856,11 +2886,148 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     service.trips.delete(id);
     await run(`${SYNC}`);
     await until("marked", `${demoCard}.querySelector("[data-gone]")`, 15000);
-    assert.equal(await run(sheetSays("demo-lisbon", ".where")), "No longer on your account: on this phone only");
-    await run(`${inSheet("demo-lisbon", "reup")}.click();`);
-    await until("back", `/Back on your account\./.test(document.getElementById("toast").textContent)`, 15000);
-    assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On your account");
+    assert.equal(await run(sheetSays("demo-lisbon", ".where")), "On this phone");
+    await run(`${inSheet("demo-lisbon", "cloud-up")}.click();`);
+    await until("back", `/is in the cloud\./.test(document.getElementById("toast").textContent)`, 15000);
+    assert.equal(await run(sheetSays("demo-lisbon", ".where")), "In the cloud");
     assert.ok([...service.trips.values()].some(t => t.localId === "demo-lisbon"), "on the account again, as a new trip");
+    assert.deepEqual(blocked(), []);
+  });
+
+  await step("in the cloud or only here: the switch, with Undo; a trip that finds no place stays here and says so; one replaces another; all of them on You", async () => {
+    await run(`location.hash = "#trips";`);
+    const card = id => `[...document.querySelectorAll(".tripcard")].find(c => c.querySelector('[data-id="${id}"]'))`, said = `document.getElementById("toast").textContent`;
+    const switchOf = id => run(`const d = ${tripSheet(id)}; for(let i = 0; i < 40 && !/of \\d/.test(d.querySelector("[data-cloud-says]").textContent); i++) await new Promise(r => setTimeout(r, 50));
+      const v = [...d.querySelectorAll(".whereis [data-act]")].map(b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")), s = d.querySelector("[data-cloud-says]").textContent, sh = !!d.querySelector('[data-act="share-trip"]'); d.close(); return [v.join(" "), s, sh];`);
+    await until("the trip", card("demo-lisbon"));
+    assert.deepEqual(await switchOf("demo-lisbon"), ["In the cloud* Only on this phone", "Your phones stay in step, you can share it, and your AI chats can change it. In the cloud: 2 trips of 5.", true]);
+    if(process.env.E2E_SHOTS){ await run(`${tripSheet("demo-lisbon")}; await new Promise(r => setTimeout(r, 400));`); await shot("cloud-on"); await run(`document.querySelector("dialog.tripmenu[open]").close();`); }
+    // Nobody else has it: moved at once, said with Undo; its card says where it is, and nothing is sent of it.
+    await run(`${inSheet("demo-lisbon", "cloud-off")}.click();`);
+    await until("off the cloud", `/is only on this phone\./.test(${said}) && ${card("demo-lisbon")}.querySelector("[data-gone]")`, 15000);
+    assert.equal(service.trips.size, 1);
+    assert.equal(await run(`return ${card("demo-lisbon")}.querySelector("[data-gone]").textContent;`), "Only on this phone");
+    const off = await run(`const d = ${tripSheet("demo-lisbon")}, v = [d.querySelector('[data-act="cloud-off"]').getAttribute("aria-pressed"), !!d.querySelector('[data-act="share-trip"]')]; d.close(); return v;`);
+    assert.deepEqual(off, ["true", false], "nothing to share while it is only here");
+    await run(`${SYNC}`);
+    await until("synced", `document.querySelector('[data-sync="ok"]')`, 15000);
+    assert.equal(service.trips.size, 1, "a sync does not send it");
+    await run(`location.hash = "#trips"; ${inSheet("demo-lisbon", "cloud-off")}.click();`);
+    await run(`document.querySelectorAll("dialog.tripmenu[open]").forEach(d => d.close()); ${inSheet("demo-lisbon", "cloud-up")}.click();`);
+    await until("back in the cloud", `/is in the cloud\./.test(${said})`, 15000);
+    assert.equal(service.trips.size, 2);
+    // Full: a new trip stays here, said once on Trips; it works, and is not sent.
+    service.limits.trips = 2;
+    const third = {format: "travel-in-my-pocket/2", id: "third", title: "Ghent, a weekend", lang: "en", timezone: "Europe/Brussels", days: [{date: "2099-01-22", stops: [{title: "Belfry"}]}]};
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(third))}], "third.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change", {bubbles: true}));`);
+    await until("loaded", `document.querySelector(".stop") && /Belfry/.test(document.querySelector(".stop").textContent)`, 15000);
+    await run(`location.hash = "#trips";`);
+    await until("no place, said", `document.querySelector("[data-no-place]")`, 15000);
+    assert.equal(await text("[data-no-place] .says"), "In the cloud: 2 trips of 2.“Ghent, a weekend” stays on this phone.");
+    if(process.env.E2E_SHOTS) await shot("cloud-full");
+    assert.equal(service.trips.size, 2);
+    // Replace: which one leaves, those over first; a tap, and they change places.
+    await atOnce(run, `document.querySelector('[data-act="cloud-replace"]').click()`, "which one it replaces");
+    assert.equal(await text("dialog.sheet[open] h2"), "Replace a trip in the cloud");
+    const leaves = await run(`return [...document.querySelectorAll("dialog.sheet[open] .found-row")].map(l => l.querySelector("input").value + (l.querySelector("input").checked ? "*" : ""));`);
+    assert.equal(leaves.length, 2);
+    if(process.env.E2E_SHOTS) await shot("cloud-replace");
+    await run(`document.querySelector('dialog.sheet[open] input[value="demo-lisbon"]').click(); document.querySelector("dialog.sheet[open] form").requestSubmit();`);
+    await until("replaced", `/“Ghent, a weekend” is in the cloud\./.test(${said}) && !document.querySelector("dialog[open]")`, 15000);
+    assert.deepEqual([...service.trips.values()].map(t => t.localId).sort().includes("third"), true);
+    assert.equal(await run(`return !!document.querySelector("[data-no-place]") || !${card("demo-lisbon")}.querySelector("[data-gone]");`), false);
+    // On You: how many of how many; all of them, a tick each; full, the others wait.
+    await run(`location.hash = "#me";`);
+    await until("the row", `document.querySelector("#app [data-me='cloud'] .val") && document.querySelector("#app [data-me='cloud'] .val").textContent === "2 of 2"`, 15000);
+    await atOnce(run, `document.querySelector("#app [data-me='cloud']").click()`, "trips in the cloud");
+    const ticks = `[...document.querySelectorAll("dialog.sheet[open] [data-cloud-tick]")].map(i => i.dataset.cloudTick + (i.checked ? "*" : "") + (i.disabled ? "-" : "")).sort()`;
+    await until("counted", `/untick one/.test(document.querySelector("dialog.sheet[open] [data-cloud-says]").textContent)`);
+    assert.ok((await run(`return ${ticks};`)).includes("demo-lisbon-") && (await run(`return ${ticks};`)).includes("third*"));
+    if(process.env.E2E_SHOTS) await shot("cloud-all");
+    await run(`document.querySelector('[data-cloud-tick="third"]').click();`);
+    await until("place again", `!document.querySelector('[data-cloud-tick="demo-lisbon"]').disabled && document.querySelector('[data-cloud-tick="third"]').checked === false`, 15000);
+    await run(`document.querySelector('[data-cloud-tick="demo-lisbon"]').click();`);
+    await until("up again", `document.querySelector('[data-cloud-tick="demo-lisbon"]').checked && !document.querySelector('[data-cloud-tick="demo-lisbon"]').disabled`, 15000);
+    assert.ok([...service.trips.values()].some(t => t.localId === "demo-lisbon") && ![...service.trips.values()].some(t => t.localId === "third"));
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click();`);
+    // Too long for the cloud: the switch waits, and says why.
+    service.limits.stops = 3;
+    await run(`location.hash = "#trips";`);
+    await until("its card", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
+    await run(`${inSheet("demo-lisbon", "cloud-off")}.click();`);
+    await until("off, and counted", `${card("demo-lisbon")}.querySelector("[data-gone]")`, 15000);
+    assert.deepEqual(await run(`const d = ${tripSheet("demo-lisbon")}, v = [d.querySelector('[data-act="cloud-up"]').disabled, d.querySelector("[data-cloud-says]").textContent]; d.close(); return v;`),
+      [true, "Too long for the cloud: 31 stops, up to 3. Here it works as always."]);
+    Object.assign(service.limits, {trips: 5, stops: 1000});
+    await run(`${SYNC}`);
+    await run(`location.hash = "#me";`);
+    await until("the limits asked again", `document.querySelector("#app [data-me='cloud'] .val") && document.querySelector("#app [data-me='cloud'] .val").textContent === "1 of 5"`, 15000);
+    await run(`location.hash = "#trips";`);
+    await until("its card again", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
+    await run(`${inSheet("demo-lisbon", "cloud-up")}.click();`);
+    await until("up once more", `!${card("demo-lisbon")}.querySelector("[data-gone]")`, 15000);
+    // The third goes, for the steps after.
+    await run(`${inSheet("third", "remove")}.click();`);
+    await until("asked", `document.querySelector('dialog.ask[open] [data-answer="yes"]')`);
+    await run(`document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`);
+    await until("gone", `!${card("third")}`);
+    assert.deepEqual(blocked(), []);
+  });
+
+  await step("lighter trips: said on Trips when there is much to gain, done with a tap a step at a time; stopped, it goes on from there", async () => {
+    // Little to gain: nothing is said.
+    service.limits.toLighten = 19;
+    await run(`location.hash = "#me";`);
+    await until("the account", `document.querySelector("#app [data-me='cloud'] .val")`);
+    await run(`location.hash = "#trips";`);
+    await until("the trips", `document.querySelector(".tripcard")`);
+    assert.equal(await run(`return !!document.querySelector("[data-lighten]");`), false);
+    service.limits.toLighten = 30;
+    const asked = service.calls.filter(c => c === "GET /v1/account/limits").length;
+    await run(`location.hash = "#me";`);
+    for(let i = 0; i < 60 && service.calls.filter(c => c === "GET /v1/account/limits").length === asked; i++) await new Promise(r => setTimeout(r, 50));
+    await run(`await new Promise(r => setTimeout(r, 200)); location.hash = "#trips";`);
+    await until("said", `document.querySelector("[data-lighten]")`);
+    assert.equal(await text("[data-lighten] small"), "Nothing is lost, history included. It takes a few minutes, with the app open.");
+    if(process.env.E2E_SHOTS) await shot("lighten");
+    // The service fails half way: what is done is done, and the card is still there.
+    await run(`document.querySelector('[data-act="lighten"]').click();`);
+    await until("counted", `/^12 versions of 30/.test((document.querySelector("[data-lighten-says]") || {}).textContent || "")`);
+    service.limits.stopLighten = true;
+    await until("stopped", `document.querySelector('[data-act="lighten"]') && !document.querySelector('[data-act="lighten"]').disabled || !document.querySelector("[data-lighten]")`, 15000);
+    assert.equal(service.limits.toLighten, 18);
+    Object.assign(service.limits, {stopLighten: false, toLighten: 25});
+    await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 500)); location.hash = "#trips";`);
+    await until("still there", `document.querySelector('[data-act="lighten"]')`);
+    await run(`document.querySelector('[data-act="lighten"]').click();`);
+    await until("done, and how much", `/Done: from 2.1 to 2.1 MB/.test(document.getElementById("toast").textContent) && !document.querySelector("[data-lighten]")`, 20000);
+    assert.equal(service.limits.toLighten, 0);
+    assert.deepEqual(blocked(), []);
+  });
+
+  await step("inviting to Tascavia: how many are left, a link for one person, sent again or taken back", async () => {
+    await run(`location.hash = "#me"; window.sentLinks = []; navigator.share = async x => { window.sentLinks.push(x.url); };`);
+    await until("the row", `document.querySelector("#app [data-me='join'] .val") && document.querySelector("#app [data-me='join'] .val").textContent === "5 left"`, 15000);
+    await atOnce(run, `document.querySelector("#app [data-me='join']").click()`, "inviting");
+    await until("none yet", `document.querySelector("[data-join-make]") && !document.querySelector("[data-join-make]").disabled`);
+    await run(`document.querySelector("[data-join-make]").click();`);
+    await until("made and sent", `window.sentLinks.length === 1 && document.querySelector("[data-join-invite]")`);
+    const [link] = await run(`return window.sentLinks;`), [made] = [...service.joins.values()];
+    assert.equal(link.split("#")[1], "join=" + made.code);
+    assert.deepEqual(await run(`return [document.querySelector("[data-join] .places").textContent, document.querySelector("[data-join-invite] .who").textContent.replace(/until .*/, "until")];`), ["4 invites left", "Waitinguntil"]);
+    if(process.env.E2E_SHOTS) await shot("join");
+    await run(`document.querySelector("[data-join-send]").click();`);
+    await until("sent again, the same", `window.sentLinks.length === 2 && window.sentLinks[0] === window.sentLinks[1]`);
+    // Used by someone: said, not who; the others can be taken back.
+    made.used = "2098-12-31T10:00:00.000Z";
+    await run(`document.querySelector("[data-join-make]").click();`);
+    await until("two", `document.querySelectorAll("[data-join-invite]").length === 2`);
+    assert.equal(await run(`return [...document.querySelectorAll("[data-join-invite]")].filter(p => /Has an account/.test(p.textContent) && !p.querySelector("button")).length;`), 1);
+    await run(`document.querySelector("[data-join-back]").click();`);
+    await until("taken back", `document.querySelectorAll("[data-join-invite]").length === 1 && /4 invites left/.test(document.querySelector("[data-join] .places").textContent)`);
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); location.hash = "#join=JOIN-CODE-TEST-1234";`);
+    await until("an account already", `/You have an account already: @fra/.test(document.getElementById("toast").textContent)`);
+    service.joins.clear();
     assert.deepEqual(blocked(), []);
   });
 
@@ -3452,7 +3619,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
   await step("the account: a copy of its data; deleted for good with the handle and the passkey, the trips staying on the phone", async () => {
     await openMe();
     // Your AI first (AI1); a row's value comes after its name, once the service answers.
-    assert.deepEqual(await run(`return [...document.querySelectorAll("#app [data-me]")].map(b => b.firstChild.textContent);`), ["Your AI", "Passkeys and devices", "Export my data", "Sign out", "Delete account"]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("#app [data-me]")].map(b => b.firstChild.textContent);`), ["Trips in the cloud", "Your AI", "Passkeys and devices", "Invite to Tascavia", "Export my data", "Sign out", "Delete account"]);
     service.calls.length = 0;
     await run(`document.querySelector("#app [data-me='export']").click();`);
     await until("the copy made", `/Your data is in the file/.test(document.getElementById("toast").textContent)`, 15000);

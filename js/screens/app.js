@@ -15,11 +15,13 @@ import { followStops, followIds as followIdsPrivate } from "../trip/private.js";
 import { needsStopIds } from "../trip/ids.js";
 import { useGoogleLoader } from "../trip/places/geocode.js";
 import { canonical } from "../context/version.js";
-import { hasService, session as shareSession, chatRequestId, inviteToken, publicLink } from "../context/share.js";
+import { hasService, session as shareSession, chatRequestId, inviteToken, joinCode, publicLink } from "../context/share.js";
 import { closeSearch } from "./search-sheet.js";
 import { askRates, retryRates } from "./costs.js";
 import { renderInfo } from "./info.js";
 import { answerChatApp, openPublic, takeInvite, useAsBase } from "./arrive.js";
+import { takeJoin } from "./joining.js";
+import { limitsOnYou } from "./cloud.js";
 import { renderTrips } from "./trips.js";
 import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
 import { $next, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
@@ -216,12 +218,15 @@ window.addEventListener("hashchange", () => {
   if(chat){ answerChatApp(chat); return; }
   const invite = inviteToken(location.hash);
   if(invite){ takeInvite(invite); return; }
+  const join = joinCode(location.hash);
+  if(join){ takeJoin(join); return; }
   const pageLink = publicLink(location.hash);
   if(pageLink){ (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page); return; }
   closeSearch(false);
   S.importError = null;
   const to = route(), from = lastRoute;
   lastRoute = to;
+  if(to.name === "me") limitsOnYou();
   // What was looked at lasts while on its day (G3).
   if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
   // So does the stop chosen on the map (M3): its key begins with its date.
@@ -330,8 +335,8 @@ export async function start(){
   syncThemeColor();
   await openRecord(S.records.find(r => r.id === activeId) || S.records[S.records.length - 1] || null);
   await readVersion();
-  const chat = chatRequestId(location.hash), invite = inviteToken(location.hash), pageLink = publicLink(location.hash);
-  if(chat || invite || pageLink) history.replaceState(null, "", location.pathname + location.search);
+  const chat = chatRequestId(location.hash), invite = inviteToken(location.hash), join = joinCode(location.hash), pageLink = publicLink(location.hash);
+  if(chat || invite || join || pageLink) history.replaceState(null, "", location.pathname + location.search);
   render();
   lastRoute = route();
   goToNow();
@@ -339,6 +344,7 @@ export async function start(){
   takeSharedPlace();
   if(chat) answerChatApp(chat);
   if(invite) takeInvite(invite);
+  if(join) takeJoin(join);
   if(pageLink) (pageLink.kind === "base" ? useAsBase : openPublic)(pageLink.page);
   // Known stamps: only what changed for the open trip comes (SY8); a first time, everything.
   if(S.stamps.all === "-") syncNow(); else { S.sync = "busy"; showSync(); checkStamps().finally(() => { if(S.sync === "busy" && !syncing) { S.sync = "ok"; showSync(); } }); }

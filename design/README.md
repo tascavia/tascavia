@@ -712,6 +712,35 @@ they are, above all when the app opens.
   seen before: a sync cut short does not lose it. One taken off this phone stays away, and
   Trips says so, with "Bring back".
 
+## In the cloud, or only on this phone
+
+Signed in, a trip of mine is in the cloud (on the account) or only on this phone
+(`js/trip/cloud.js`, `js/screens/cloud.js`). The word is "in the cloud", of a trip; "account" is
+what one signs in to. Without an account nothing of this is said.
+
+- **CL1** A new trip goes up by itself while there is place for it, those not over first: nothing is
+  asked. Nothing is ever taken off by itself.
+- **CL2** Its card says it only when it is not there: "Only on this phone". Its sheet has the switch, the
+  two places side by side, and under it one sentence: what that means, and how many are up there of how many.
+- **CL3** Off the cloud: done at once, with Undo; asked first only when somebody loses it, by name, or its
+  page goes. Sharing is offered only of what is there.
+- **CL4** No place left: putting one up asks which one it replaces, those over first, then those nobody
+  else sees. The one that leaves stays on this phone.
+- **CL5** All of them together, from the first row of You: a box each, ticked in the cloud; full, the
+  others wait and the line above says why.
+- **CL6** A new trip that finds no place, or is too long, stays here and works as always: said once, in a
+  card on top of Trips, with the way to make place.
+- **CL7** Versions the account keeps the way of before, when they are many: a card on Trips says the trips can
+  take less room and that nothing is lost; a tap starts it, the same line counts, the end says from how much to
+  how much. It can stop at any moment. Below twenty versions nothing is said.
+
+## Inviting to Tascavia
+
+- **IN1** From You, a row with how many are left. A link for one person, sent by the phone's own sharing;
+  until it is used it can be sent again from the phone that made it, or taken back from any.
+- **IN2** The link opens the sign-up with its code written, and out of the address.
+- **IN3** Used: "Has an account", never whose.
+
 ## Costs, your AI, devices
 
 Info's costs (`costsSection`) and the account's sheets (`js/screens/account.js`).
@@ -725,7 +754,7 @@ Info's costs (`costsSection`) and the account's sheets (`js/screens/account.js`)
 - **CO4** A row by day or by kind opens in place on what its sum is made of: a line each, with
   its amount (by kind, its day too), to read: nothing there to tap, no jump to another page. The
   expenses are changed in their own list; a day is one tap away at the top.
-- **AI1** Your AI first among the account's rows, its value the chats linked.
+- **AI1** Your AI among the account's rows, after the trips in the cloud (CL5), its value the chats linked.
 - **AI2** Your AI's sheet: a row per chat (when it was used; opened, what it can do, since
   when, Unlink red and asked); none linked, how to link one, open: your app chosen (Claude,
   ChatGPT, Other), its two steps, the address with Copy, what to ask it.
@@ -786,7 +815,7 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
 - **SH7** A sheet opened from a row of another (a trip's sheet: Share, History, Lock,
   Delete…) and dismissed (×, Cancel, the backdrop, Escape) brings back the one it came
   from, drawn again with what changed; done (saved, made, sent), it does not.
-- **SH8** What cannot be undone for others too (a trip deleted from the account) asks twice:
+- **SH8** What cannot be undone for others too (a trip deleted from the cloud) asks twice:
   where from, then who loses it, with a box to tick before the red button works. Never its
   title written again: a symbol or an apostrophe could not be. The account asks for its
   handle, plain letters.
@@ -870,7 +899,7 @@ The list of trips (`#trips`): the open one first, larger; the others grouped by 
   ⋯ is its only other control: the trip's sheet.
 - **TR2** Its state in signals, one fact each, only when there is something to know: not
   synced, changes not in a file (a trip only on this phone), shared with you, published,
-  locked, only on this phone. The version and where it is kept are in its sheet.
+  locked, only on this phone (CL2). The version and where it is kept are in its sheet.
 - **TR3** The trip's sheet: where it is and its version under the title; what can be
   done, a row each with its value (History · 14 versions); Save the file asks, when there
   is something to choose, with a box each, nothing ticked at first: my private expenses,
