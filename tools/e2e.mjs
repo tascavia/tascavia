@@ -942,11 +942,39 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await fill("#stop-title", "https://maps.app.goo.gl/AbCdEfGh123456789?g_st=ac");
     assert.match(await run(`return document.querySelector("[data-src-note]").textContent;`), /Short Google Maps link/);
     await fill("#stop-title", "Tram 28");
-    // A part of the day instead of the clock (T1): seven, nothing in between.
-    await run(`document.querySelector('[data-time-mode="words"]').click();`);
-    assert.equal(await run(`return document.getElementById("stop-time").hidden && !document.getElementById("stop-time-words").hidden;`), true);
-    assert.equal(await run(`return [...document.querySelectorAll("#stop-time-words option")].map(o => o.value).join();`), "sunrise,morning,midday,afternoon,sunset,evening,night");
-    await fill("#stop-time-words", "evening");
+    // The button beside the name is level with the field; a name of two lines grows below, the button stays.
+    const level = () => run(`const f = document.getElementById("stop-title").getBoundingClientRect(), b = document.querySelector("[data-search]").getBoundingClientRect(); return [Math.abs(f.top - b.top) <= 1, Math.abs(f.bottom - b.bottom) <= 1];`);
+    const typed = v => run(`const f = document.getElementById("stop-title"); f.value = ${JSON.stringify(v)}; f.dispatchEvent(new Event("input", {bubbles: true}));`);
+    await typed("Tram 28");
+    assert.deepEqual(await level(), [true, true]);
+    await typed("A name so long that it goes on the line below the first");
+    assert.deepEqual(await level(), [true, false]);
+    await typed("Tram 28");
+    assert.deepEqual(await level(), [true, true]);
+    // A part of the day instead of the clock (T1), on the same line (TI6): seven, one tap; the line, wider than
+    // the sheet, fades where it goes on, as the days' (ST2).
+    const line = () => run(`const l = document.querySelector("[data-time-line]"), on = l.querySelector('[aria-pressed="true"]'), b = on.getBoundingClientRect(), r = l.getBoundingClientRect(), m = getComputedStyle(l);
+      return {on: on.textContent, one: new Set([...l.querySelectorAll("button")].map(x => x.offsetTop)).size, left: l.classList.contains("edge-l"), right: l.classList.contains("edge-r"), fades: (m.maskImage || m.webkitMaskImage) !== "none", whole: b.left >= r.left - 1 && b.right <= r.right + 1, clock: document.getElementById("stop-time").textContent, pressed: l.querySelectorAll('[aria-pressed="true"]').length};`);
+    const first = await line();
+    assert.match(first.on, /^\d\d:\d\d$/);
+    assert.deepEqual([first.one, first.left, first.right, first.fades, first.whole, first.pressed], [1, false, true, true, true, 1]);
+    assert.equal(await run(`return [...document.querySelectorAll("[data-part]")].map(b => b.dataset.part).join();`), "sunrise,morning,midday,afternoon,sunset,evening,night");
+    await run(`document.querySelector('[data-part="night"]').click(); await new Promise(r => requestAnimationFrame(r));`);
+    const night = await line();
+    assert.deepEqual([night.on, night.left, night.right, night.whole, night.clock, night.pressed], ["Night", true, false, true, "Time", 1], "at its end: it fades on the left only");
+    // The wheels opened and cancelled: the part stays; set, the time takes its place.
+    await touch("#stop-time");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await touch("dialog.clock [data-no]");
+    assert.equal((await line()).on, "Night");
+    await touch("#stop-time");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await touch("dialog.clock [data-yes]");
+    assert.match((await line()).on, /^\d\d:\d\d$/);
+    await run(`document.querySelector('[data-part="evening"]').click(); await new Promise(r => requestAnimationFrame(r));`);
+    if(process.env.E2E_SHOTS) await new Promise(r => setTimeout(r, 200));
+    const evening = await line();
+    assert.deepEqual([evening.on, evening.whole], ["Evening", true]);
     await submit();
     const tram = `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent === "Tram 28")`;
     assert.equal(await run(`return ${tram}.querySelector(".maplink").href;`), "https://maps.app.goo.gl/AbCdEfGh123456789?g_st=ac");
@@ -3813,7 +3841,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
       {date: "2027-06-02", city: "Lisboa", stops: [{time: "09:00", title: "Castelo Exemplo", type: "sight", ...at(38.712, -9.132)}, {time: "15:00", title: "Praia Exemplo", ...at(38.69, -9.2)}]},
       {date: "2027-06-03", city: "Sintra", plans: [{name: "Sunny", stops: [{time: "09:30", title: "Jardim Exemplo", ...at(38.78, -9.39)}]}, {name: "If it rains", stops: [{time: "evening", title: "Fado Exemplo", ...at(38.79, -9.38)}]}]}]};
     const kept = () => run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("copy-check"); g.onsuccess = () => { q.result.close(); r(g.result && g.result.trip); }; }; });`);
-    const form = () => run(`const d = document.querySelector("dialog.sheet[open]"), v = s => d.querySelector(s); return {title: v("h2").textContent, go: v("[data-go]").textContent, warns: [...d.querySelectorAll("[data-warns] p:not(.h)")].map(p => p.textContent), time: v("#stop-time").hidden ? v("#stop-time-words").value : v("#stop-time").value,
+    const form = () => run(`const d = document.querySelector("dialog.sheet[open]"), v = s => d.querySelector(s); return {title: v("h2").textContent, go: v("[data-go]").textContent, warns: [...d.querySelectorAll("[data-warns] p:not(.h)")].map(p => p.textContent), time: v('[data-part][aria-pressed="true"]') ? v('[data-part][aria-pressed="true"]').dataset.part : v("#stop-time").value,
       booking: v('[data-v="booking"]').textContent, beside: v("[data-beside-field]").hidden ? null : [...d.querySelectorAll("#stop-beside option")].map(o => o.textContent)};`);
     const copy = async title => {
       await run(`const b = [...document.querySelectorAll(".stop .tap")].find(x => x.textContent === ${JSON.stringify(title)}); if(b.getAttribute("aria-expanded") !== "true"){ b.click(); await new Promise(r => setTimeout(r, 300)); } [...document.querySelectorAll(".stop")].find(x => x.querySelector(".tt").textContent === ${JSON.stringify(title)}).querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="copy"]').click();`);

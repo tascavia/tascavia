@@ -314,11 +314,6 @@ span.costbtn{cursor:auto}
 /* lists drawn the same on every phone: same height as the fields, one arrow */
 .sheet select{-webkit-appearance:none;appearance:none;height:44px;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238a9199' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:14px;text-overflow:ellipsis}
 .sheet textarea{resize:vertical;min-height:72px;line-height:1.45}
-.sheet [data-time-mode]{justify-self:start;font-size:.82rem}
-/* the time: a button, which asks it in a window of its own (TI1) */
-.timebtn{justify-self:start;display:inline-flex;align-items:center;gap:var(--sp-3);min-height:var(--touch);padding:0 var(--sp-4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:600 var(--fs-xl)/1 var(--f-body);font-variant-numeric:tabular-nums;cursor:pointer}
-.timebtn[hidden]{display:none}
-.timebtn svg{width:16px;height:16px;color:var(--muted)}
 .sheet #stop-title{resize:none;min-height:44px;line-height:1.4;overflow-y:auto}
 /* the map in the stop form, to put the pin by hand */
 .pickwrap{display:grid;gap:8px;min-width:0}
@@ -331,7 +326,8 @@ html:has(dialog[open]){overflow:hidden}
 .sheet .row{display:flex;gap:8px;align-items:flex-start}
 .sheet .row input{flex:1 1 auto}
 /* one width for both its words: the field beside it stays as it is */
-.sheet .row .find{flex:none;min-width:6.9rem;justify-content:center}
+/* as tall as the field on one line: level with it, and with its first line when the name takes two (ST1) */
+.sheet .row .find{flex:none;min-width:6.9rem;min-height:var(--touch);justify-content:center}
 .sheet .row .find svg{width:16px;height:16px;flex:none}
 .sheet .seg.wrap{display:flex;flex-wrap:wrap;border-radius:12px}
 .sheet .seg.wrap button{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;border-radius:10px}
@@ -490,6 +486,11 @@ div.hbody{cursor:default}
 .daychips .new{border-style:dashed}
 .sheet .timeway{display:inline-flex;justify-self:start}
 .daychips button:disabled{opacity:.4;cursor:default}
+/* the time on the same line of chips, under the days (TI6) */
+.timechips button{display:inline-flex;align-items:center;gap:var(--sp-3);padding:0 var(--sp-4)}
+.timechips #stop-time{font-variant-numeric:tabular-nums}
+.timechips #stop-time svg{width:16px;height:16px;flex:none;opacity:.65}
+.timechips .sep{flex:none;width:1px;margin:var(--sp-3) var(--sp-1);background:var(--line)}
 .seg [aria-disabled="true"]{opacity:.45;cursor:default}
 /* moving a day (MV2): the two programmes and where they go */
 .swapsum{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--sp-2) var(--sp-3);align-items:center;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-m);background:var(--card)}

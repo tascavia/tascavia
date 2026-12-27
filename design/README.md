@@ -191,6 +191,10 @@ the system's clock, whose Set button falls off narrow screens, and a page cannot
   in words, between which stops it falls, or that one is at this time already.
 - **TI5** Each wheel has its name and value for a screen reader; arrows turn it, digits write it.
   With Reduce motion it jumps.
+- **TI6** In the form, one line: the time first, with its clock, then the seven parts of the day (T1). The dark
+  one is the answer; nothing says first "how". A tap on a part takes it; one on the time opens the
+  wheels, and only Set takes it. With a part chosen, the first chip says "Time". The chosen one comes in
+  sight by itself; the line fades at its edges as the days' (ST2).
 
 ## Alternatives: for everyone or only for me
 
@@ -485,9 +489,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 - **PL5** Around the traveller: sights and places to eat before the shop next door (the phone is
   some metres wrong), never what is no place to go (a fountain to drink, a car park, an empty
   shop). A name in letters they do not read comes in English, the one on the sign beside it.
-- **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
-  minutes (TI1) or a part of the day (a choice of two, T1); a day with plans, its plan. A row of
-  chips wider than the sheet fades at the edge it goes on past, never cut clean.
+- **ST2** When: the trip's days as chips, "+" last for a new day; under them, on a line of
+  chips too, the time (TI6); a day with plans, its plan. A row of chips wider than the sheet fades at
+  the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
   place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete

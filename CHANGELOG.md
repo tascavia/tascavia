@@ -20,6 +20,10 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - The contract gains the account's limits and the invites (`js/context/share-api.js`): a refusal says
   which limit was reached. With a service that has none, the app works as before.
 
+- **The time of a stop on one line**, as the days above it: the time first, that opens the wheels, then the parts of
+  the day, one tap each. No more choice of which of the two before.
+- In the same form, the button beside the name (Search, I'm here) is level with the field.
+
 ## 5.8.0
 
 Stops
