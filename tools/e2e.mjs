@@ -77,6 +77,8 @@ const inSheet = (id, act) => `${tripSheet(id)}.querySelector('[data-act="${act}"
 const saveAnswer = (...ticks) => `document.querySelectorAll("dialog.ask .ask-check").forEach(l => { l.querySelector("input").checked = ${JSON.stringify(ticks)}.some(x => l.textContent.startsWith(x)); });
   document.querySelector('dialog.ask [data-answer="save"]').click(); await new Promise(r => setTimeout(r, 600));`;
 // What a trip's sheet says (`sel`'s text, null without it), the sheet closed again.
+// Signing out asks first (YO7): the row, then yes.
+const LEAVE = `document.querySelector("#app [data-me='signout']").click(); await new Promise(r => setTimeout(r, 50)); document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`;
 const sheetSays = (id, sel) => `const d = ${tripSheet(id)}, e = d.querySelector('${sel}'), v = e ? e.textContent : null; d.close(); return v;`;
 
 let passed = 0;
@@ -2552,6 +2554,7 @@ function fakeService(){
     }
     if(path === "/v1/account/invites"){
       if(!who) return no(401, "sign in first");
+      if(method === "GET" && limits.slow) await new Promise(r => setTimeout(r, limits.slow));
       if(method === "GET") return ok({invites: [...joins].map(([id, j]) => ({id, made: j.made, expires: j.expires, used: j.used})).reverse()});
       if(joins.size >= limits.invites) return {status: 429, body: {error: "limit: invites given already", limit: "invites"}};
       const id = "join-" + ++n, code = `JOIN-CODE-TEST-${String(1000 + n)}`, expires = "2099-01-31T00:00:00.000Z";
@@ -2650,7 +2653,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await text("#me-btn span"), "F");
     assert.deepEqual(await run(`const b = document.getElementById("me-btn"); return [b.classList.contains("on"), b.getAttribute("href"), b.getAttribute("aria-label"), !!document.querySelector("#app .back")];`),
       [true, "#", "Back", false], "on You the circle is the way back; no Back link");
-    await run(`document.querySelector("#app [data-me='signout']").click();`);
+    await run(LEAVE);
     await until("signed out", `document.querySelector(".acct [data-act='signin']")`);
     await run(`document.querySelector(".acct [data-act='signin']").click();`);
     await until("signed in again", `document.querySelector(".acct .who b") && document.querySelector(".acct .who b").textContent === "@fra"`, 15000);
@@ -2941,6 +2944,12 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the row", `document.querySelector("#app [data-me='cloud'] .val") && document.querySelector("#app [data-me='cloud'] .val").textContent === "2 of 2"`, 15000);
     await atOnce(run, `document.querySelector("#app [data-me='cloud']").click()`, "trips in the cloud");
     const ticks = `[...document.querySelectorAll("dialog.sheet[open] [data-cloud-tick]")].map(i => i.dataset.cloudTick + (i.checked ? "*" : "") + (i.disabled ? "-" : "")).sort()`;
+    // Closed and opened again, nothing of You vanishes in between (YO6).
+    const seen = await run(`window.seen = []; const say = () => window.seen.push(["chats", "devices", "cloud", "join"].map(k => (document.querySelector("#app [data-me='" + k + "'] .val") || {textContent: "-"}).textContent).join("|"));
+      const o = new MutationObserver(say); o.observe(document.getElementById("app"), {childList: true, subtree: true, characterData: true}); say();
+      document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 900)); o.disconnect(); return [...new Set(window.seen)];`);
+    assert.equal(seen.length, 1, "the rows' values: " + seen.join(" → "));
+    await run(`document.querySelector("#app [data-me='cloud']").click();`);
     await until("counted", `/untick one/.test(document.querySelector("dialog.sheet[open] [data-cloud-says]").textContent)`);
     assert.ok((await run(`return ${ticks};`)).includes("demo-lisbon-") && (await run(`return ${ticks};`)).includes("third*"));
     if(process.env.E2E_SHOTS) await shot("cloud-all");
@@ -3018,6 +3027,16 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     if(process.env.E2E_SHOTS) await shot("join");
     await run(`document.querySelector("[data-join-send]").click();`);
     await until("sent again, the same", `window.sentLinks.length === 2 && window.sentLinks[0] === window.sentLinks[1]`);
+    // Opened again, with the service slow to answer: its final shape from the first frame, also the first time ever (SH2).
+    service.limits.slow = 400;
+    for(const first of [false, true]){
+      await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 300));`);
+      if(first){ await reload(); await openMe(); await until("the row, as it was", `document.querySelector("#app [data-me='join'] .val")`); await run(`window.sentLinks = []; navigator.share = async x => { window.sentLinks.push(x.url); }; await new Promise(r => setTimeout(r, 600));`); }
+      const tall = await run(`document.querySelector("#app [data-me='join']").click(); await new Promise(r => requestAnimationFrame(r)); const s = document.querySelector("dialog.sheet[open] .sheet-form"), a = s.offsetHeight;
+        for(let i = 0; i < 60 && !document.querySelector("[data-join-back]"); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 100)); return [a, s.offsetHeight, !!document.querySelector("[data-join-back]")];`);
+      assert.ok(tall[2] && Math.abs(tall[0] - tall[1]) <= 1, `${first ? "after a new start" : "again"}: ${tall[0]} px, then ${tall[1]}`);
+    }
+    service.limits.slow = 0;
     // Used by someone: said, not who; the others can be taken back.
     made.used = "2098-12-31T10:00:00.000Z";
     await run(`document.querySelector("[data-join-make]").click();`);
@@ -3529,7 +3548,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Signed out, and the phone's passkeys lost.
     service.sessions.set("tok-old-tablet", "fra");
     await openMe();
-    await run(`document.querySelector("#app [data-me='signout']").click();`);
+    await run(LEAVE);
     await until("signed out", `document.querySelector(".acct [data-act='signup']")`, 15000);
     await page("WebAuthn.clearCredentials", {authenticatorId});
     await run(`document.querySelector(".acct [data-act='signup']").click();`);
@@ -3572,7 +3591,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
 
     // This phone, signed out and without a passkey of the account: Sign in offers the other ways.
     await openMe();
-    await run(`document.querySelector("#app [data-me='signout']").click();`);
+    await run(LEAVE);
     await until("signed out", `document.querySelector(".acct [data-act='signin']")`, 15000);
     await page("WebAuthn.clearCredentials", {authenticatorId});
     await run(`document.querySelector(".acct [data-act='signin']").click();`);
@@ -3603,6 +3622,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     const joined = `document.querySelector("dialog.ask[open] #ask-title") && document.querySelector("dialog.ask[open] #ask-title").textContent === "A phone joined your account"`;
     for(let i = 0; i < 15 && !(await run(`return !!(${joined});`)); i++) await run(`document.dispatchEvent(new Event("visibilitychange")); await new Promise(r => setTimeout(r, 2000));`);
     await until("asked", joined, 5000);
+    // The app closed over the question, unanswered: asked again at the next opening, not taken as seen.
+    await reload();
+    for(let i = 0; i < 15 && !(await run(`return !!(${joined});`)); i++) await run(`document.dispatchEvent(new Event("visibilitychange")); await new Promise(r => setTimeout(r, 2000));`);
+    await until("asked again", joined, 5000);
     assert.match(await text("dialog.ask[open] p"), /^Android · Chrome, .+, approved from Windows · Chrome\. Was it you\?$/);
     await run(`document.querySelector('dialog.ask[open] [data-answer="remove"]').click();`);
     await until("removed", `/^Removed: that phone is signed out/.test(document.getElementById("toast").textContent)`);
@@ -3621,7 +3644,14 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Your AI first (AI1); a row's value comes after its name, once the service answers.
     assert.deepEqual(await run(`return [...document.querySelectorAll("#app [data-me]")].map(b => b.firstChild.textContent);`), ["Trips in the cloud", "Your AI", "Passkeys and devices", "Invite to Tascavia", "Export my data", "Sign out", "Delete account"]);
     service.calls.length = 0;
+    // Asked first: no is no.
     await run(`document.querySelector("#app [data-me='export']").click();`);
+    await until("asked", `document.querySelector("dialog.ask[open]")`);
+    assert.match(await text("dialog.ask[open]"), /^Export your data\?.*Whoever has the file can read it\./);
+    const before = service.calls.length;
+    await run(`document.querySelector('dialog.ask[open] [data-answer="no"]').click(); await new Promise(r => setTimeout(r, 200));`);
+    assert.ok(!service.calls.slice(before).includes("GET /v1/account/export"));
+    await run(`document.querySelector("#app [data-me='export']").click(); await new Promise(r => setTimeout(r, 50)); document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`);
     await until("the copy made", `/Your data is in the file/.test(document.getElementById("toast").textContent)`, 15000);
     assert.ok(service.calls.includes("GET /v1/account/export"));
     // Deleting: the handle first (nothing happens without it), then the passkey.

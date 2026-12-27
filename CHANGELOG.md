@@ -15,6 +15,10 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   Trips; nothing is lost, and it can stop half way.
 - **Invite to Tascavia**, on You: a link for one person each, that opens the sign-up with its code
   written; how many are left, those waiting, those used.
+- On You, signing out and exporting your data ask first; the values of the rows no longer vanish while they are
+  asked again.
+- "A phone joined your account" is asked until it is answered: closing the app over it no longer loses the
+  question.
 - A trip kept with the account is said to be "in the cloud", no longer "on your account"; one with a
   public page is "Published", no longer "With the link".
 - The contract gains the account's limits and the invites (`js/context/share-api.js`): a refusal says

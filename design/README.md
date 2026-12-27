@@ -613,6 +613,10 @@ phone's settings (`renderMe`). Tascavia's business: your travel agent is your AI
 - **YO5** Signing up asks to accept the terms: a box (16 or older, terms of use, privacy
   policy, both linked), required. When they change, or for an account made before them, a
   sheet asks once a session, not over another sheet: Accept, Not now.
+- **YO6** Nothing blinks: a row's value stays until the new one comes, also from one opening of the app to the
+  next, and only a change is drawn.
+- **YO7** Signing out and exporting the data ask first: what stays on the phone and what has not gone yet; what
+  the file holds, and that whoever has it can read it.
 
 ## Motion
 
@@ -778,7 +782,8 @@ A phone joins an account with a code it shows, approved on a device already sign
 - **LK3** A code works 10 minutes, once; the new phone follows it by itself and, approved,
   makes its passkey with one tap (iPhones allow a passkey prompt only on a tap).
 - **LK4** The account's other devices are asked once, "A phone joined your account", with
-  Remove it (red) and It was me; the passkey's row says "added with a code".
+  Remove it (red) and It was me; the passkey's row says "added with a code". Once means
+  answered: the app closed over the question asks it again.
 - **LK5** Sign in stays one tap; when this phone has no passkey of the account (the prompt
   closed or empty), a sheet offers the phone already signed in first, a recovery code last.
 - **MO1** The copy left at an old address (`MOVED_TO`, `tools/build.mjs --moved-to`) says so

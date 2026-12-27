@@ -16,6 +16,7 @@ import { keepSynced, syncNow } from "./sync.js";
 import { datesOf } from "./trips.js";
 import { othersOnTrip } from "./day-actions.js";
 import { toast } from "../ui/message.js";
+import * as store from "../context/store.js";
 
 const byId = id => S.records.find(r => r.id === id);
 const count = n => n.toLocaleString(getLang(), {useGrouping: "always"});
@@ -24,8 +25,18 @@ const mb = n => (n / 1e6).toLocaleString(getLang(), {maximumFractionDigits: 1});
 /** What the account has and may have, asked again: kept for the screens; null when it is not known (an older service, offline). */
 export async function freshLimits(){
   if(!hasService() || !S.account) return S.limits = null;
-  try{ S.limits = await accountLimits(); }catch(e){ if(e && e.status === 404) S.limits = null; }
+  try{ S.limits = await accountLimits(); keepShown(); }catch(e){ if(e && e.status === 404) S.limits = null; }
   return S.limits;
+}
+
+// What You last said of the account, kept on the phone: at the next opening its rows are there
+// at once, in their place, and only a change is drawn.
+const SHOWN = "share:shown";
+export const keepShown = () => { if(S.account) store.setKV(SHOWN, {handle: S.account.handle, limits: S.limits, values: S.acctValues}).catch(() => {}); };
+export const forgetShown = () => store.delKV(SHOWN).catch(() => {});
+export async function loadShown(){
+  const was = S.account && await store.getKV(SHOWN).catch(() => null);
+  if(was && was.handle === S.account.handle) Object.assign(S, {limits: was.limits || null, acctValues: was.values || undefined});
 }
 
 /** You opened: the numbers of its rows asked again (another phone may have changed them), drawn only if they moved. */

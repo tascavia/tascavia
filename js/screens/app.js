@@ -21,7 +21,7 @@ import { askRates, retryRates } from "./costs.js";
 import { renderInfo } from "./info.js";
 import { answerChatApp, openPublic, takeInvite, useAsBase } from "./arrive.js";
 import { takeJoin } from "./joining.js";
-import { limitsOnYou } from "./cloud.js";
+import { limitsOnYou, loadShown } from "./cloud.js";
 import { renderTrips } from "./trips.js";
 import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
 import { $next, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
@@ -288,6 +288,7 @@ export async function start(){
   if(typeof owner === "string") S.owner = owner;
   if(hasService()){
     S.account = ((await shareSession()) || {}).user || null;
+    await loadShown();
     const hidden = await store.getKV("share:hidden");
     if(Array.isArray(hidden)) S.hidden = new Set(hidden);
     const at = await store.getKV("share:syncedAt"), seen = await store.getKV("share:seen"), st = await store.getKV("share:stamps"), stale = await store.getKV("share:stale");
