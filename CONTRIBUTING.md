@@ -118,7 +118,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `vendor/` | Third-party code, unmodified (MapLibre, with its licence). |
 | `docs/trip-format.md` | The trip file format, for people who write trips. |
 | `docs/creating-a-trip.md` | How to write a good trip file, for people and AI assistants. |
-| `docs/using-the-app.md`, `docs/privacy.md`, `docs/google-maps.md` | The details the README leaves out: using the app, everything that leaves the phone, a Google Maps key. |
+| `docs/using-the-app.md`, `docs/your-ai.md`, `docs/your-own-copy.md`, `docs/privacy.md`, `docs/google-maps.md` | The details the README leaves out: using the app, linking an AI, publishing a copy, everything that leaves the phone, a Google Maps key. |
 | `AGENTS.md` | Instructions for AI coding agents. `CLAUDE.md` only points to it. |
 | `.claude/skills/create-trip-file/` | A short skill that sends the agent to the two documents above. |
 
@@ -277,7 +277,7 @@ much better than silence.
 - Against `develop`, one topic per pull request, with a description of what changes for
   the traveller.
 - Screenshots for visual changes, at phone width. If the change is visible in the
-  pictures of the README, retake them with `node tools/screenshots.mjs` (it needs
+  picture of the README, retake it with `node tools/screenshots.mjs` (it needs
   Chrome or Chromium, and only ever loads the example trip).
 - `npm run check`, `npm test` and `npm run e2e` pass.
 
