@@ -79,6 +79,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/screens/google.js` | Loads Google's script once per page, shared by the map and the address search. |
 | `js/screens/editor.js` | The form to add or change a stop. |
 | `js/ui/ask.js` | A question with buttons in a dialog: confirmations and choices. Use it instead of `confirm()`. |
+| `js/ui/clock.js` | A time of the day, asked in a dialog: two wheels and the day as a line. Use it instead of `<input type="time">`. |
 | `js/trip/edit.js` | Adds, changes, moves and removes stops, in time order. No DOM. |
 | `js/trip/changes.js` | Changes written by an AI assistant: an outline of the trip to send, the changes format it answers with (`travel-in-my-pocket/changes`), and applying it as one version. No DOM. |
 | `js/trip/places/gmaps.js` | Reads Google Maps links and shared text: name, address, position. No DOM. |

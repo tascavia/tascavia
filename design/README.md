@@ -175,6 +175,23 @@ order, error. The accent belongs to none of the palettes.
   sunset from the real sun, the others from fixed hours around them.
 - **T5** All day is no time: the stop goes at the top of the day, before the timed ones.
 
+### A time asked
+
+One window for it (`js/ui/clock.js`), the app's own: on Android the browser's time field opens
+the system's clock, whose Set button falls off narrow screens, and a page cannot change it.
+
+- **TI1** The form has one button, the time; it opens a small window, low on a phone, where the
+  thumb is: only the time, "Cancel" and "Set 14:30". Closed any other way (Escape, back, a tap
+  outside), nothing has changed.
+- **TI2** Two wheels, hours and minutes, going round for ever. They turn with the phone's own
+  scrolling, so their momentum is the system's, on Android and on an iPhone; at rest, always on a
+  number. One above or below, tapped, comes to the middle.
+- **TI3** Minutes by five, or by one ("5 min · 1 min"): by one at once for a time that needs it.
+- **TI4** Under them the day, a line with its stops as points and the time as a ring that moves;
+  in words, between which stops it falls, or that one is at this time already.
+- **TI5** Each wheel has its name and value for a screen reader; arrows turn it, digits write it.
+  With Reduce motion it jumps.
+
 ## Alternatives: for everyone or only for me
 
 A group of alternatives is one card: the option chosen, "+N" and the others' names;
@@ -445,9 +462,7 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   some metres wrong), never what is no place to go (a fountain to drink, a car park, an empty
   shop). A name in letters they do not read comes in English, the one on the sign beside it.
 - **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
-  minutes, two lists (Android's own clock dialog puts its Set button off narrow screens,
-  and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
-  part of the day (a choice of two, T1); a day with plans, its plan. A row of
+  minutes (TI1) or a part of the day (a choice of two, T1); a day with plans, its plan. A row of
   chips wider than the sheet fades at the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in

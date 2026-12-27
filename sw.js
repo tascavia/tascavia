@@ -119,6 +119,7 @@ const FILES = [
   "js/ui/about.js",
   "js/ui/ask.js",
   "js/ui/card.js",
+  "js/ui/clock.js",
   "js/ui/draw.js",
   "js/ui/menu.js",
   "js/ui/message.js",

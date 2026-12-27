@@ -12,23 +12,25 @@ import { placeResults } from "./place-results.js";
 import { icon } from "./icons.js";
 import { TRAVEL, TYPES } from "../trip/trip.js";
 import { dayAfter, moveWarnings } from "../trip/edit.js";
-import { PARTS, partOf, atTime, clockMinutes } from "../program/parts.js";
+import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts.js";
+import { groupOf, programOf } from "../program/choices.js";
+import { TYPE_COLORS } from "./mapsketch.js";
+import { cityVar } from "./shell.js";
+import { askTime } from "../ui/clock.js";
 import { ask } from "../ui/ask.js";
-import { EDIT, LOCATE } from "./icons.js";
+import { CLOCK, EDIT, LOCATE } from "./icons.js";
 import { around } from "../trip/places/around.js";
 import { whereAmI } from "../ui/where.js";
 import { PAGES, linksOf, pageName, readPage } from "../trip/links/links.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
-// "14:05" in the trip's time zone, for a stop added now.
+// "14:05" in the trip's time zone, for a stop added now: five minutes are precise enough.
 function timeNow(timezone){
-  try{
-    return new Intl.DateTimeFormat("en-GB", {timeZone: timezone || undefined, hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).format(new Date());
-  }catch(e){
-    const d = new Date();
-    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  }
+  const at = z => new Intl.DateTimeFormat("en-GB", {timeZone: z, hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).format(new Date());
+  let now;
+  try{ now = at(timezone || undefined); }catch(e){ now = at(undefined); }
+  return now.slice(0, 3) + String(Math.floor(+now.slice(3) / 5) * 5).padStart(2, "0");
 }
 
 // The days of the week on the buttons for closing days, Monday first.
@@ -100,21 +102,16 @@ export function openStopEditor(o){
     {kind: first, kindApart: true, big: true, label: t("fHowMuch"), onKind: k => { money2.setKind(other(k)); addCost(); }});
   const money2 = moneyField("stop-cost2", o.money, both ? mine.cost : undefined, both ? own(mine.currency, true) : "", t("tripCostHelp"),
     {kind: other(first), kindApart: true, big: true, label: t("fHowMuch"), hidden: !both, onKind: k => { money.setKind(other(k)); addCost(); }});
-  // The time: hour and minutes from two lists, or a part of the day from a list of seven
-  // (design/README.md, T1). A word of before is shown as its part; one that names none
-  // stays as it was, the first in the list. Not <input type="time">: Chrome on Android
-  // opens its own clock, whose Set button falls off narrow screens.
+  // The time: a clock time, asked in a window of its own (js/ui/clock.js, TI1), or a part of
+  // the day from a list of seven (design/README.md, T1). A word of before is shown as its
+  // part; one that names none stays as it was, the first in the list.
   const time0 = s0.time || timeNow(o.timezone);
   const clock0 = clockMinutes(time0);
   const part0 = clock0 === null ? partOf(time0) : null;
   const keep0 = clock0 === null && !part0 ? time0 : "";
   const partOpts = (keep0 ? `<option value="${esc(keep0)}" selected>${esc(keep0)}</option>` : "") +
     PARTS.map(p => `<option value="${p}"${p === part0 ? " selected" : ""}>${esc(t("part_" + p))}</option>`).join("");
-  const two = n => String(n).padStart(2, "0");
-  const h0 = clock0 !== null ? Math.floor(clock0 / 60) : 12, m0 = clock0 !== null ? clock0 % 60 : 0;
-  // Minutes in steps of five, plus the stop's own minute when it is not one of them.
-  const minutes = [...new Set([...Array(12).keys()].map(i => i * 5).concat(m0))].sort((a, b) => a - b);
-  const opts = (list, cur) => list.map(n => `<option value="${two(n)}"${n === cur ? " selected" : ""}>${two(n)}</option>`).join("");
+  const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   // The days of the trip, and one more after the last: a stop put there makes it (a
   // day cannot be empty). It is in the same city as the last day, until changed.
@@ -174,7 +171,7 @@ export function openStopEditor(o){
       }).join("")}</div>
       <p class="foot" data-new-day hidden></p>
       <div class="seg timeway" role="group" aria-label="${esc(t("fTime"))}"><button type="button" data-time-mode="clock" aria-pressed="${clock0 !== null}">${esc(t("timeClockShort"))}</button><button type="button" data-time-mode="words" aria-pressed="${clock0 === null}">${esc(t("timePart"))}</button></div>
-      <span id="stop-time" class="clock" role="group" aria-label="${esc(t("fTime"))}"${clock0 !== null ? "" : " hidden"}><select id="stop-hh" aria-label="${esc(t("fHour"))}">${opts([...Array(24).keys()], h0)}</select><span aria-hidden="true">:</span><select id="stop-mm" aria-label="${esc(t("fMinute"))}">${opts(minutes, m0)}</select></span>
+      <button type="button" id="stop-time" class="timebtn" aria-haspopup="dialog" value="${hhmm(clock0 !== null ? clock0 : 720)}"${clock0 !== null ? "" : " hidden"}></button>
       <select id="stop-time-words" aria-label="${esc(t("fTimePart"))}"${clock0 === null ? "" : " hidden"}>${partOpts}</select>
     </div>
     <div class="field" data-plan-field hidden>
@@ -368,7 +365,19 @@ export function openStopEditor(o){
   }
 
   // The time as written in the form: hours and minutes, or a part of the day.
-  const timeValue = () => $("#stop-time").hidden ? $("#stop-time-words").value.trim() : `${$("#stop-hh").value}:${$("#stop-mm").value}`;
+  const timeValue = () => $("#stop-time").hidden ? $("#stop-time-words").value.trim() : $("#stop-time").value;
+  // What the day has already, for the line under the clock (TI4): what the day goes through,
+  // without this stop nor its group's other options.
+  function pointsOf(day){
+    const list = day.plans ? (day.plans.find(p => p.id === $("#stop-plan").value) || day.plans[0]).stops : day.stops;
+    return programOf(list).filter(s => s.time && !(editing && s.id === o.stop.id) && !(named && groupOf(s) === named.group))
+      .map(s => ({at: minutesOf(s.time), name: s.title, when: atTime(s.time), exact: clockMinutes(s.time) !== null, color: TYPE_COLORS[s.type]})).filter(p => p.at !== null);
+  }
+  async function pickTime(){
+    const day = days[+$("#stop-day").value], time = await askTime({value: $("#stop-time").value, points: pointsOf(day), line: cityVar(day.city)});
+    if(time && dlg.open){ $("#stop-time").value = time; refresh(); }
+    $("#stop-time").focus({preventScroll: true});
+  }
   const closedNow = () => [...[...dlg.querySelectorAll('[data-closed][aria-pressed="true"]')].map(b => b.dataset.closed), ...closed0.filter(d => !WEEK.includes(d))];
   const stopsOf = d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops;
   const placed = () => stopsOf(days[+$("#stop-day").value]).filter(x => x.lat !== undefined);
@@ -474,6 +483,8 @@ export function openStopEditor(o){
     const nd = $("[data-new-day]");
     nd.hidden = !day.isNew;
     if(day.isNew) nd.textContent = t(day.city ? "newDayLine" : "newDayLineNoCity", {d: when, c: day.city || ""});
+    $("#stop-time").innerHTML = `<span>${esc($("#stop-time").value)}</span>${CLOCK}`;
+    $("#stop-time").setAttribute("aria-label", `${t("fTime")}: ${$("#stop-time").value}`);
     const plan = day.plans ? $("#stop-plan").value : null;
     const moved = !!fromRef && (fromRef.date !== day.date || (fromRef.plan || null) !== (plan || null));
     const ws = moveWarnings(o.trip, {title: $("#stop-title").value.trim(), time: timeValue(), closed: closedNow(), booking: st.booking, choice: s0.choice}, {date: day.date, plan}, fromRef);
@@ -504,6 +515,7 @@ export function openStopEditor(o){
       refresh();
       return;
     }
+    if(e.target.closest("#stop-time")){ pickTime(); return; }
     const chip = e.target.closest("[data-day-chip]");
     if(chip){ $("#stop-day").value = chip.dataset.dayChip; $("#stop-day").dispatchEvent(new Event("change")); return; }
     if(e.target.closest("[data-local-add], [data-local-show]")){
@@ -552,7 +564,7 @@ export function openStopEditor(o){
   });
   dlg.addEventListener("input", e => { if(e.target.closest(".dbody")) refresh(); });
   dlg.addEventListener("close", () => { closePicker(); results.close(); }, {once: true});
-  dlg.addEventListener("change", e => { if(e.target.matches("#stop-hh, #stop-mm, #stop-time-words, #stop-plan")) refresh(); });
+  dlg.addEventListener("change", e => { if(e.target.matches("#stop-time, #stop-time-words, #stop-plan")) refresh(); });
   $("#stop-day").addEventListener("change", () => { fillPlans(); refresh(); });
   const dateNow = () => days[+$("#stop-day").value].date;
   money.wire(dlg, dateNow);
