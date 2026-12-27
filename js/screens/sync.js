@@ -15,6 +15,8 @@ import { esc } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { keepReadOnlyChanges, sayReadOnlyCopies } from "./arrive.js";
 import { marksInto, mergePrivate } from "../trip/private.js";
+import { isFresh, whoGoes } from "../trip/cloud.js";
+import { freshLimits } from "./cloud.js";
 import { seenText } from "./trips.js";
 import * as store from "../context/store.js";
 import { arrivals, syncGroup, syncPrivate, syncTrip } from "../trip/sync.js";
@@ -25,7 +27,7 @@ import { saveState } from "./session.js";
 import { openRecord } from "./session.js";
 
 // Trips with something this phone has not sent yet: a version, ticks, private expenses.
-export const unsent = r => !r.public && !(r.share && r.share.gone) && (!r.share || !r.share.id
+export const unsent = r => !r.public && !r.here && !(r.share && r.share.gone) && (!r.share || !r.share.id
   || r.share.head !== r.trip.version.id
   // Read only, not looked at since 5.3: its changes or marks of before become a copy (RO4).
   || (r.share.role === "read" && !r.share.roKept)
@@ -179,6 +181,18 @@ export function followNewIds(){
   if(next !== S.state){ S.state = next; saveState(); }
 }
 
+// New trips go up while there is place for them (CL1); those that find none stay on this phone,
+// said once on Trips (CL6). The places are asked only when there is a new trip.
+const stayHere = async stay => {
+  for(const {rec} of stay) await keepSynced({...rec, here: true});
+  if(stay.length) S.noPlace = {id: stay.at(-1).rec.id, why: stay.at(-1).why};
+};
+async function placeFresh(){
+  const fresh = S.records.filter(isFresh), {go, stay} = whoGoes(fresh, fresh.length ? await freshLimits() : null);
+  await stayHere(stay);
+  return go.length > 0;
+}
+
 export function syncNow(scope = "all"){
   if(!hasService() || !S.account || !S.online) return Promise.resolve();
   if(syncing){ syncAgain = joinScope(syncAgain, scope); return syncing; }
@@ -211,7 +225,7 @@ export function syncNow(scope = "all"){
         const here = S.records.find(x => x.id === trip.id);
         // The same trip, on this phone already (from a file, or put on the account again after it
         // was deleted from it): linked, then joined below.
-        if(here && (!here.share || here.share.gone)){ await keepSynced({...here, share: {id: r.id, role: r.role}}); arrived.add(here.id); continue; }
+        if(here && (!here.share || here.share.gone)){ await keepSynced({...here, here: false, share: {id: r.id, role: r.role}}); arrived.add(here.id); continue; }
         if(here){ elsewhere.add(r.id); continue; }   // another trip with the same id: it stays on the service
         await versions.put(trip);
         const rec = {id: trip.id, trip, importedAt: Date.now(), fileName: "", exported: trip.version.id, share: {id: r.id, role: r.role, head: r.head}};
@@ -222,8 +236,9 @@ export function syncNow(scope = "all"){
       // One trip that does not go (refused, or the service failing on it) does not stop
       // the others: it says why on its card, and is tried again at the next sync.
       const errors = scope === "all" ? new Map() : new Map([...S.syncErrors].filter(([id]) => !S.records.some(r => r.id === id && inScope(r))));
+      const going = await placeFresh();
       // A trip that just came from the account goes through the rest too (its group, my set).
-      const todo = S.records.filter(rec => !(rec.share && rec.share.gone) && !rec.public && (inScope(rec) || arrived.has(rec.id)));
+      const todo = S.records.filter(rec => !rec.here && !(rec.share && rec.share.gone) && !rec.public && (inScope(rec) || arrived.has(rec.id)));
       if(todo.some(rec => { const x = remote.find(r => rec.share && r.id === rec.share.id); return x && x.head !== rec.share.head; })){ S.syncDir = {...S.syncDir, down: true}; showSync(); }
       const one = async rec => {
         const remoteOf = remote.find(r => rec.share && r.id === rec.share.id) || null;
@@ -254,7 +269,9 @@ export function syncNow(scope = "all"){
           if(!errors.has(rec.id)) S.seenAt.set(rec.id, Date.now());
         }catch(e){
           if(!e || e.status === 0 || e.status === 401) throw e;   // offline, or signed out: all of it waits
-          errors.set(rec.id, String(e.message || e).slice(0, 160));
+          // The last place taken by another phone a moment ago: it stays here, as said (CL6).
+          if((e.limit === "trips" || e.limit === "stops") && !rec.share){ await stayHere([{rec, why: e.limit}]); await freshLimits(); return; }
+          errors.set(rec.id, (e.limit ? accountError(e) : String(e.message || e)).slice(0, 160));
         }
       };
       // Four at a time: a sync of many trips no longer waits for each in turn.
@@ -267,6 +284,7 @@ export function syncNow(scope = "all"){
         for(const id of done) S.stale.delete(id);
         S.stamps = fresh;
       }catch(e){}
+      if(going) await freshLimits();   // one more up there: counted
       S.syncErrors = errors;
       // A new phone: nothing open yet, the trips just arrived: one is opened, so they show.
       if(!S.rec && S.records.length) await openRecord(S.records[S.records.length - 1]);
@@ -302,6 +320,8 @@ async function checkTerms(){
   try{
     const user = await whoAmI();
     S.account = user;
+    // Once a session, what the account may have: a card on Trips may come of it (CL7).
+    freshLimits().then(l => { if(l && l.toLighten && route().name === "trips") renderKeepingFocus(); });
     // Over a sheet, or a question already: asked at the next check instead (not at the
     // next start: a phone added would go unsaid for a day).
     if(document.querySelector("dialog[open]")){ termsAsked = false; return; }
@@ -315,12 +335,12 @@ async function checkTerms(){
 export const seenLink = linked => store.setKV("linkSeen", linked.at).catch(() => {});
 async function askLinked(linked){
   if(await store.getKV("linkSeen").catch(() => null) === linked.at) return;
-  await seenLink(linked);
-  if(linked.by === navigator.userAgent.slice(0, 200)) return;
+  if(linked.by === navigator.userAgent.slice(0, 200)) return seenLink(linked);
   const when = new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(linked.at));
   const answer = await ask({title: t("linkedQ"), text: t("linkedText", {d: deviceName(linked.device) || t("deviceUnknown"), w: when, b: deviceName(linked.by) || t("deviceUnknown")}),
     actions: [{id: "remove", label: t("linkedRemove"), kind: "danger"}, {id: "mine", label: t("linkedMine"), kind: "primary"}]});
-  if(answer !== "remove") return;
-  try{ if(await recently(() => removePasskey(linked.passkey))) toast(t("linkedRemoved")); }
+  // Seen once answered, not once shown: the app closed over the question asks it again (LK4).
+  if(answer !== "remove") return seenLink(linked);
+  try{ if(await recently(() => removePasskey(linked.passkey))){ await seenLink(linked); toast(t("linkedRemoved")); } }
   catch(e){ toast(accountError(e)); }
 }

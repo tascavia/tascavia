@@ -5,7 +5,8 @@
 import { updateState } from "./updates.js";
 import { LANGS, getLang, t } from "../context/i18n.js";
 import { MOVED_TO, REPO_URL } from "../context/config.js";
-import { S, $app, route, render, applyLang, refocus } from "./shell.js";
+import { S, $app, route, render, renderKeepingFocus, applyLang, refocus } from "./shell.js";
+import { canonical } from "../context/version.js";
 import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
 import { deleteAccount, hasService, linkedApps, passkeys, signIn, signOut, exportAccount } from "../context/share.js";
@@ -19,7 +20,9 @@ import { toast } from "../ui/message.js";
 import { saveFile, handOver } from "./files.js";
 import { PERSON } from "./strip.js";
 import { errorBox } from "./assistant.js";
-import { syncLine, tripsOff, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow } from "./sync.js";
+import { forgetShown, freshLimits, keepShown, openCloudTrips } from "./cloud.js";
+import { openJoining } from "./joining.js";
+import { syncLine, tripsOff, askTermsAgain, forgetSynced, keepSynced, seenLink, syncNow, unsent } from "./sync.js";
 import { ask } from "../ui/ask.js";
 import { mapSettings } from "./info.js";
 import { applyMapSettings } from "./google.js";
@@ -107,6 +110,28 @@ export function renderWelcome(){
   </section>`;
 }
 
+// The values of the account's rows (the chats linked, the passkeys): asked once, and again after
+// their sheets close. Those shown stay until the new ones come, and only a change is drawn:
+// nothing blinks (YO6).
+let valuesAsked = false;
+async function accountValues(){
+  valuesAsked = true;
+  const was = canonical([S.acctValues, S.limits]);
+  try{
+    const [apps, keys] = await Promise.all([linkedApps(), passkeys(), freshLimits()]);
+    S.acctValues = {ai: apps.map(a => a.client), keys: keys.length};
+    keepShown();
+  }catch(e){ return; }   // offline: what was known stays
+  if(canonical([S.acctValues, S.limits]) !== was && route().name === "me") renderKeepingFocus();
+}
+
+// Another account next, or none: nothing of this one is shown.
+function forgetAccount(){
+  valuesAsked = false;
+  Object.assign(S, {acctValues: undefined, limits: null, noPlace: null, joinInvites: null});
+  forgetShown();
+}
+
 // The account with the sharing service, on You (and on the welcome screen, for a new
 // phone, to sign in), only when this copy of the app has one (js/context/config.js). Without an
 // account the app is exactly as before.
@@ -120,16 +145,15 @@ function accountSection(){
   // Your AI first, with the chats linked; the passkeys counted (AI1): asked once, again
   // after their sheets close.
   const v = S.acctValues, val = x => x ? `<span class="val">${esc(x)}</span>` : "";
-  if(v === undefined){
-    S.acctValues = null;
-    Promise.all([linkedApps(), passkeys()]).then(([apps, keys]) => { S.acctValues = {ai: apps.map(a => a.client), keys: keys.length}; if(route().name === "me") render(); }, () => {});
-  }
+  if(!valuesAsked) accountValues();
   // Synced, and Sync, inside the account's box: where the trips are with it.
   return `<section class="acct me" aria-label="${esc(t("account"))}"><span class="av" aria-hidden="true">${esc(u.handle.slice(0, 1).toUpperCase())}</span>` +
     `<span class="who"><b>@${esc(u.handle)}</b><small>${esc(t("accountSince", {d: since}))}</small></span>${syncLine() + tripsOff()}</section>` +
     `<nav class="me-list" aria-label="${esc(t("account"))}">
+      ${S.limits ? `<button type="button" data-me="cloud">${esc(t("cloudTitle"))}<span class="val">${esc(t("ofMax", {n: S.limits.trips.used, m: S.limits.trips.max}))}</span></button>` : ""}
       <button type="button" data-me="chats">${esc(t("chatsTitle"))}${val(v && v.ai.join(", "))}</button>
       <button type="button" data-me="devices">${esc(t("devicesTitle"))}${val(v && (v.keys === 1 ? t("passkeysOne") : t("passkeysMany", {n: v.keys})))}</button>
+      ${S.limits ? `<button type="button" data-me="join">${esc(t("joinTitle"))}<span class="val">${esc(t("joinLeftShort", {n: Math.max(0, S.limits.invites.max - S.limits.invites.used)}))}</span></button>` : ""}
       <button type="button" data-me="export">${esc(t("exportData"))}</button>
       <button type="button" data-me="signout">${esc(t("signOut"))}</button>
       <button type="button" class="danger" data-me="delete">${esc(t("deleteAccount"))}</button>
@@ -179,16 +203,30 @@ function versionBox(){
 // What the account's buttons on You lead to.
 async function accountActions(what){
   if(!S.account) return;
-  const again = dlg => dlg && dlg.addEventListener("close", () => { S.acctValues = undefined; if(route().name === "me") render(); });
+  const again = dlg => dlg && dlg.addEventListener("close", accountValues);
+  // These two keep the numbers fresh themselves: drawn again only if they moved.
+  const counted = dlg => { const was = canonical(S.limits); dlg.addEventListener("close", () => { if(canonical(S.limits) !== was && route().name === "me") renderKeepingFocus(); }); };
   if(what === "devices") again(await openDevices({toast, save: handOver, handle: S.account.handle}));
+  else if(what === "cloud") counted(openCloudTrips());
+  else if(what === "join") counted(openJoining());
   else if(what === "chats") again(await openLinkedApps(toast));
   else if(what === "export") exportMyData();
-  else if(what === "signout"){ await signOut(); S.account = null; S.sync = ""; forgetSynced(); askTermsAgain(); render(); toast(t("signedOut")); }
+  else if(what === "signout"){
+    // Asked first (YO7): what stays here, and what has not gone yet.
+    const sure = await ask({title: t("signOutTitle"), text: [t("signOutText"), S.records.some(unsent) ? t("signOutWaiting") : ""],
+      actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("signOut"), kind: "primary"}]});
+    if(sure !== "yes" || !S.account) return;
+    await signOut();
+    forgetAccount();
+    S.account = null; S.sync = ""; forgetSynced(); askTermsAgain(); render(); toast(t("signedOut"));
+  }
   else if(what === "delete") removeAccount();
 }
 
 // A copy of everything the service keeps about the account, as a file to keep.
 async function exportMyData(){
+  const sure = await ask({title: t("exportTitle"), text: t("exportText"), actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("exportGo"), kind: "primary"}]});
+  if(sure !== "yes") return;
   try{
     const data = await exportAccount();
     const day = new Date().toISOString().slice(0, 10);
@@ -207,22 +245,11 @@ async function removeAccount(){
   try{ if(!(await deleteAccount(handle))) return; }
   catch(e){ toast(accountError(e)); return; }
   for(const rec of S.records.filter(r => r.share)){ const {share, ...rest} = rec; await keepSynced(rest); }
+  forgetAccount();
   S.account = null; S.sync = ""; S.syncErrors = new Map(); S.hidden.clear(); forgetSynced();
   await store.delKV("share:hidden").catch(() => {});
   render();
   toast(t("accountDeleted"));
-}
-
-// A trip no longer on the account (deleted on another phone, no longer shared): on
-// request it goes on the account again, as the owner's, at the next sync.
-export async function putBackOnAccount(id){
-  const rec = S.records.find(r => r.id === id);
-  if(!rec || !rec.share || !rec.share.gone) return;
-  const {share, ...rest} = rec;
-  await keepSynced(rest);
-  render();
-  await syncNow();
-  toast(t(S.syncErrors.has(id) ? "syncPartial" : "putBack", {n: S.syncErrors.size}));
 }
 
 // Signed in on this phone, however: the account shown, said, and synced.

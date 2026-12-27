@@ -4,6 +4,34 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.9.0
+
+Trips and the account
+- **In the cloud, or only on this phone**: with an account, each trip has a switch in its ⋯. An account
+  holds a number of trips (five, on tascavia.com), of up to 1,000 stops each; a new one goes up by itself
+  while there is place, then stays on the phone and says so, with **Replace** to choose which one makes
+  room. Taking a trip off the cloud asks first only when somebody loses it, and can be undone. **Trips in
+  the cloud**, on You, has them all. Whoever has more than the number keeps them.
+- **Invite to Tascavia**, on You: a link for one person each, that opens the sign-up with its code
+  written; how many are left, those waiting, those used.
+- **Lighter trips**: the versions the account kept as whole trips can be made to take less room, from a
+  card on Trips; nothing is lost, and it can stop half way.
+- A trip kept with the account is said to be "in the cloud", no longer "on your account"; one with a
+  public page is "Published", no longer "With the link".
+- Signing out and exporting your data ask first. The values on You no longer vanish while they are asked
+  again.
+- "A phone joined your account" is asked until it is answered: closing the app over it no longer loses
+  the question.
+
+Stops
+- **The time on one line**, as the days above it: the time first, that opens the wheels, then the parts of
+  the day, one tap each. No more choice of which of the two before.
+- The button beside the name (Search, I'm here) is level with the field.
+
+For who runs a service
+- The contract gains the account's limits, the invites and the lighter versions (`js/context/share-api.js`):
+  a refusal says which limit was reached. With a service that has none of it, the app works as before.
+
 ## 5.8.0
 
 Stops

@@ -20,10 +20,11 @@ export const connectorAddress = () => SHARE_URL + "/mcp";
 
 /** An error of the service: its status and its sentence (js/context/share-api.js, shape `error`). */
 export class ShareError extends Error {
-  constructor(status, message, current){
+  constructor(status, message, current, limit = ""){
     super(message);
     this.status = status;
     this.current = current;
+    this.limit = limit;   // a limit of the account reached: which
   }
 }
 
@@ -56,7 +57,7 @@ export async function call(name, {params = {}, body, token} = {}){
   if(!res.ok){
     // A session the service no longer knows is gone here too.
     if(res.status === 401 && r.auth && !token) await delKV(SESSION).catch(() => {});
-    throw new ShareError(res.status, data && typeof data.error === "string" ? data.error : `error ${res.status}`, data && data.current);
+    throw new ShareError(res.status, data && typeof data.error === "string" ? data.error : `error ${res.status}`, data && data.current, data && typeof data.limit === "string" ? data.limit : "");
   }
   const problems = checkAnswer(name, data);
   if(problems.length) throw new ShareError(502, "the service answered outside the contract: " + problems[0]);
@@ -176,6 +177,24 @@ export function serviceApi(){
 export const tripHistory = async id => (await call("history", {params: {id}})).versions;
 
 export const deleteFromAccount = id => call("deleteTrip", {params: {id}});
+
+/** What the account has and may have: trips, room, invites; stops of a trip. */
+export const accountLimits = () => call("accountLimits");
+/** Some of the versions of before made lighter: {done, left, waiting}. */
+export const lightenAccount = () => call("lighten");
+
+/* ---------- inviting someone to have an account ---------- */
+
+export const joinInvites = async () => (await call("joinInvites")).invites;
+export const inviteToJoin = () => call("inviteToJoin");
+export const takeBackJoinInvite = invite => call("takeBackJoinInvite", {params: {invite}});
+/** The link to send: the app, with the code in the part of the address no server sees. */
+export const joinLink = code => location.origin + location.pathname + "#join=" + code;
+/** The sign-up code in the app's address (#join=…), or "". */
+export function joinCode(hash){
+  const m = /^#join=([A-Za-z0-9]{4}(?:-[A-Za-z0-9]{4}){3})$/.exec(hash || "");
+  return m ? m[1].toUpperCase() : "";
+}
 
 /** The owner locks a trip on the account at its version, or unlocks it: its summary. */
 export const lockOnAccount = (id, locked) => call("lockTrip", {params: {id}, body: {locked}});
