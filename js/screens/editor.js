@@ -11,9 +11,9 @@ import { newMap } from "./livemap.js";
 import { placeResults } from "./place-results.js";
 import { icon } from "./icons.js";
 import { TRAVEL, TYPES } from "../trip/trip.js";
-import { dayAfter, moveWarnings } from "../trip/edit.js";
+import { copyOf, dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts.js";
-import { groupOf, programOf } from "../program/choices.js";
+import { groupOf, groupsIn, programOf } from "../program/choices.js";
 import { TYPE_COLORS } from "./mapsketch.js";
 import { cityVar } from "./shell.js";
 import { askTime } from "../ui/clock.js";
@@ -46,6 +46,9 @@ const formActions = go => `<div class="sheet-actions fixed"><span class="grow"><
  *   trip, dayIndex, planId     where the stop is, or goes by default
  *   newDay                      true: it goes by default on a new day after the last
  *   stop                        the stop to change (absent: a new stop)
+ *   copy                        the stop to copy (CP1–CP4): the form filled in with it, on
+ *                               the day after; onSave gets `beside` too: the id of the stop
+ *                               it is an alternative to there, or null
  *   prefill                     text to read as if pasted (a shared place)
  *   timezone, googleKey
  *   money                       for the costs: see moneyField
@@ -69,18 +72,18 @@ export function openStopEditor(o){
   let dlg;
   const editing = !!o.stop;
   const lang = getLang();
+  const s0 = o.stop || (o.copy && copyOf(o.copy)) || o.template || {};
   const st = {
-    lat: o.stop ? o.stop.lat : undefined,
-    lng: o.stop ? o.stop.lng : undefined,
-    source: o.stop && o.stop.lat !== undefined ? "kept" : "",
-    link: o.stop ? o.stop.link : undefined,
-    address: (o.stop && o.stop.address) || "",
-    travel: (o.stop && o.stop.travel) || "",
-    type: (o.stop && o.stop.type) || (o.template && o.template.type) || "",
-    booking: (o.stop && o.stop.booking) || "",
+    lat: s0.lat,
+    lng: s0.lng,
+    source: s0.lat !== undefined ? "kept" : "",
+    link: s0.link,
+    address: s0.address || "",
+    travel: s0.travel || "",
+    type: s0.type || "",
+    booking: s0.booking || "",
     searching: false
   };
-  const s0 = o.stop || o.template || {};
   const alt = !editing && o.alternative ? o.alternative : null;
   // An option of a group, changed: the group's name, for all its options.
   const grp = editing && o.group ? {group: o.group.name, fixed: false, of: s0.title, others: o.group.others} : null;
@@ -117,7 +120,8 @@ export function openStopEditor(o){
   // day cannot be empty). It is in the same city as the last day, until changed.
   const last = o.trip.days[o.trip.days.length - 1];
   const days = [...o.trip.days, {date: dayAfter(last.date), city: last.city, stops: [], isNew: true}];
-  const dayIndex = o.newDay ? days.length - 1 : o.dayIndex;
+  // A copy goes to the day after, or before the last one, until another is tapped.
+  const dayIndex = o.newDay ? days.length - 1 : !o.copy ? o.dayIndex : o.dayIndex + 1 < o.trip.days.length ? o.dayIndex + 1 : Math.max(0, o.dayIndex - 1);
   const dayOptions = days.map((d, i) => {
     const p = dateParts(d.date, lang), when = `${p.dow} ${p.long.split(" ").slice(1).join(" ")}`;
     const label = d.isNew ? t("newDayOption", {d: when})
@@ -137,7 +141,7 @@ export function openStopEditor(o){
   // The stop's page (LN2): a field for each it has, and up to PAGES to write.
   const pages0 = linksOf(s0);
 
-  dlg = openSheet({title: alt ? (alt.fixed ? t("altFormTitle", {g: alt.group}) : t("altFormTitleNew", {s: alt.of})) : t(editing ? "editStopTitle" : "newStopTitle"), form: true, cls: "stopform", body: `
+  dlg = openSheet({title: alt ? (alt.fixed ? t("altFormTitle", {g: alt.group}) : t("altFormTitleNew", {s: alt.of})) : t(editing ? "editStopTitle" : o.copy ? "copyStopTitle" : "newStopTitle"), form: true, cls: "stopform", body: `
     ${alt ? `<p class="foot">${esc(t("altFormHelp", {s: alt.of}))}</p>` : ""}
 
     <div class="field">
@@ -178,6 +182,11 @@ export function openStopEditor(o){
       <label for="stop-plan">${esc(t("fPlan"))}</label>
       <select id="stop-plan"></select>
     </div>
+    ${o.copy ? `<div class="field" data-beside-field hidden>
+      <span class="label" id="stop-beside-label">${esc(t("fBeside"))}</span>
+      <div class="seg timeway" role="group" aria-labelledby="stop-beside-label"><button type="button" data-beside="own" aria-pressed="true">${esc(t("besideOwn"))}</button><button type="button" data-beside="alt" aria-pressed="false">${esc(t("besideAlt"))}</button></div>
+      <select id="stop-beside" aria-label="${esc(t("besideAlt"))}" hidden></select>
+    </div>` : ""}
     <div class="warns" data-warns role="status" hidden></div>
 
     <div class="srows">
@@ -214,8 +223,38 @@ export function openStopEditor(o){
     const field = $("[data-plan-field]");
     if(!day.plans){ field.hidden = true; return; }
     field.hidden = false;
-    const want = +$("#stop-day").value === o.dayIndex ? o.planId : null;
+    const want = +$("#stop-day").value === o.dayIndex ? o.planId : (day.plans.find(p => p.chosen) || {}).id;
     $("#stop-plan").innerHTML = day.plans.map(p => `<option value="${esc(p.id)}"${p.id === want ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+  }
+
+  // The stops of the day and plan shown, there now.
+  const listNow = (day = days[+$("#stop-day").value]) => day.plans ? (day.plans.find(p => p.id === $("#stop-plan").value) || day.plans[0]).stops : day.stops;
+  // A copy as an alternative (CP3): one line per stop of that day, or per group it has.
+  const besideId = () => o.copy && !$("[data-beside-field]").hidden && !$("#stop-beside").hidden ? $("#stop-beside").value : null;
+  const besideStop = () => listNow().find(s => s.id === besideId()) || null;
+  function fillBeside(){
+    if(!o.copy) return;
+    const list = listNow(), groups = groupsIn(list), stops = programOf(list).filter(s => s.id), was = $("#stop-beside").value;
+    $("[data-beside-field]").hidden = !stops.length;
+    $("#stop-beside").innerHTML = stops.map(s => { const g = groupOf(s), others = g && groups.has(g);
+      return `<option value="${esc(s.id)}"${s.id === was ? " selected" : ""}>${esc([others ? g : s.time ? (partOf(s.time) ? t("part_" + partOf(s.time)) : s.time) : "", others ? groups.get(g).map(x => x.title).join(", ") : s.title].filter(Boolean).join(" · "))}</option>`; }).join("");
+  }
+  // Beside another, it takes its time; the clock can change it after.
+  function takeTime(){
+    const s = besideStop(), at = s && clockMinutes(s.time), part = s && partOf(s.time);
+    if(at === null && !part || !s) return;
+    if(part) $("#stop-time-words").value = part; else $("#stop-time").value = hhmm(at);
+    timeMode(!!part);
+  }
+  function timeMode(words){
+    $("#stop-time").hidden = words; $("#stop-time-words").hidden = !words;
+    dlg.querySelectorAll("[data-time-mode]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.timeMode === "words") === words)));
+  }
+  // A booking is for its own day (CP2): on another, a copy is still to book, unless said otherwise.
+  let bookingSaid = false;
+  function bookingOf(){
+    if(!o.copy || o.copy.booking !== "booked" || bookingSaid) return;
+    setChoice("booking", copyOf(o.copy, {sameDay: +$("#stop-day").value === o.dayIndex}).booking);
   }
 
   function showPos(){
@@ -369,8 +408,8 @@ export function openStopEditor(o){
   // What the day has already, for the line under the clock (TI4): what the day goes through,
   // without this stop nor its group's other options.
   function pointsOf(day){
-    const list = day.plans ? (day.plans.find(p => p.id === $("#stop-plan").value) || day.plans[0]).stops : day.stops;
-    return programOf(list).filter(s => s.time && !(editing && s.id === o.stop.id) && !(named && groupOf(s) === named.group))
+    const near = besideStop();
+    return programOf(listNow(day)).filter(s => s.time && s !== near && !(editing && s.id === o.stop.id) && !(named && groupOf(s) === named.group))
       .map(s => ({at: minutesOf(s.time), name: s.title, when: atTime(s.time), exact: clockMinutes(s.time) !== null, color: TYPE_COLORS[s.type]})).filter(p => p.at !== null);
   }
   async function pickTime(){
@@ -468,6 +507,7 @@ export function openStopEditor(o){
   function warnText(w){
     if(w.kind === "closed") return w.date ? t("warnClosedDate") : t("warnClosed", {d: weekdayName(w.weekday, lang)});
     if(w.kind === "booked") return t("warnBooked");
+    if(w.kind === "to-book") return t("warnToBook");
     if(w.kind === "time") return t("warnTime", {when: atTime(w.time), s: w.title});
     return t("warnGroup", {g: w.name});
   }
@@ -487,7 +527,9 @@ export function openStopEditor(o){
     $("#stop-time").setAttribute("aria-label", `${t("fTime")}: ${$("#stop-time").value}`);
     const plan = day.plans ? $("#stop-plan").value : null;
     const moved = !!fromRef && (fromRef.date !== day.date || (fromRef.plan || null) !== (plan || null));
-    const ws = moveWarnings(o.trip, {title: $("#stop-title").value.trim(), time: timeValue(), closed: closedNow(), booking: st.booking, choice: s0.choice}, {date: day.date, plan}, fromRef);
+    const ws = moveWarnings(o.trip, {title: $("#stop-title").value.trim(), time: timeValue(), closed: closedNow(), booking: st.booking, choice: s0.choice}, {date: day.date, plan}, fromRef)
+      .filter(w => !(w.kind === "time" && besideId()));   // beside it on purpose
+    if(o.copy && o.copy.booking === "booked" && st.booking === "required" && i !== o.dayIndex) ws.push({kind: "to-book"});
     const box = $("[data-warns]");
     box.hidden = !ws.length;
     box.innerHTML = !ws.length ? "" : `<p class="h">${esc(t(moved ? "warnMoving" : "warnOn", {d: when, n: i + 1}))}</p>` + ws.map(w => `<p>${esc(warnText(w))}</p>`).join("");
@@ -501,7 +543,7 @@ export function openStopEditor(o){
     const text = $("#stop-text").value.trim();
     v("text", text.length > 28 ? text.slice(0, 27) + "…" : text);
     v("pos", st.lat !== undefined ? (st.address || `${st.lat.toFixed(4)}, ${st.lng.toFixed(4)}`) : "");
-    $("[data-go]").textContent = !editing ? t(day.isNew ? "addToNewDay" : "addToDay", {n: i + 1}) : moved ? t("moveToDay", {n: i + 1}) : t("save");
+    $("[data-go]").textContent = o.copy ? t(day.isNew ? "copyToNewDay" : "copyToDay", {n: i + 1}) : !editing ? t(day.isNew ? "addToNewDay" : "addToDay", {n: i + 1}) : moved ? t("moveToDay", {n: i + 1}) : t("save");
   }
 
   dlg.onclick = async e => {
@@ -509,13 +551,18 @@ export function openStopEditor(o){
     if(e.target.closest("[data-close]")) return;
     const mode = e.target.closest("[data-time-mode]");
     if(mode){
-      const words = mode.dataset.timeMode === "words";
-      $("#stop-time").hidden = words; $("#stop-time-words").hidden = !words;
-      dlg.querySelectorAll("[data-time-mode]").forEach(b => b.setAttribute("aria-pressed", String(b === mode)));
+      timeMode(mode.dataset.timeMode === "words");
       refresh();
       return;
     }
     if(e.target.closest("#stop-time")){ pickTime(); return; }
+    const beside = e.target.closest("[data-beside]");
+    if(beside){
+      $("#stop-beside").hidden = beside.dataset.beside !== "alt";
+      dlg.querySelectorAll("[data-beside]").forEach(b => b.setAttribute("aria-pressed", String(b === beside)));
+      takeTime(); refresh();
+      return;
+    }
     const chip = e.target.closest("[data-day-chip]");
     if(chip){ $("#stop-day").value = chip.dataset.dayChip; $("#stop-day").dispatchEvent(new Event("change")); return; }
     if(e.target.closest("[data-local-add], [data-local-show]")){
@@ -538,7 +585,7 @@ export function openStopEditor(o){
     }
     for(const kind of ["type", "travel", "booking"]){
       const b = e.target.closest(`[data-${kind}]`);
-      if(b){ setChoice(kind, b.dataset[kind]); refresh(); return; }
+      if(b){ if(kind === "booking") bookingSaid = true; setChoice(kind, b.dataset[kind]); refresh(); return; }
     }
     if(e.target.closest("[data-find]")){ findPosition(); return; }
     if(e.target.closest("[data-pick]")){ openPicker(); return; }
@@ -564,8 +611,12 @@ export function openStopEditor(o){
   });
   dlg.addEventListener("input", e => { if(e.target.closest(".dbody")) refresh(); });
   dlg.addEventListener("close", () => { closePicker(); results.close(); }, {once: true});
-  dlg.addEventListener("change", e => { if(e.target.matches("#stop-time, #stop-time-words, #stop-plan")) refresh(); });
-  $("#stop-day").addEventListener("change", () => { fillPlans(); refresh(); });
+  dlg.addEventListener("change", e => {
+    if(e.target.matches("#stop-plan")) fillBeside();
+    if(e.target.matches("#stop-plan, #stop-beside")) takeTime();
+    if(e.target.matches("#stop-time, #stop-time-words, #stop-plan, #stop-beside")) refresh();
+  });
+  $("#stop-day").addEventListener("change", () => { fillPlans(); fillBeside(); takeTime(); bookingOf(); refresh(); });
   const dateNow = () => days[+$("#stop-day").value].date;
   money.wire(dlg, dateNow);
   money2.wire(dlg, dateNow);
@@ -628,20 +679,24 @@ export function openStopEditor(o){
     delete stop.id;
     if(!stop.closed.length) delete stop.closed;
     if(st.lat === undefined){ delete stop.lat; delete stop.lng; }
+    const beside = besideId();
     dlg.close();
     const newDay = day.isNew ? (day.city ? {date: day.date, city: day.city} : {date: day.date}) : null;
     o.onSave({stop, date: day.date, plan: day.plans ? $("#stop-plan").value : null, newDay,
       priv: priv ? {cost: priv.cost, currency: priv.currency !== tripCurrency ? priv.currency : undefined} : null,
+      ...(o.copy ? {beside} : {}),
       ...(named ? {group: $("#stop-group").value.trim() || named.group} : {})});
   });
 
   fillPlans();
+  fillBeside();
+  bookingOf();
   showPos();
   refresh();
   fitSource();
   // Something shared or pasted: read if it is a place, else searched as a name.
   if(o.prefill){ $("#stop-title").value = o.prefill; if(isSource(o.prefill)) readSource(o.prefill, {chosen: true}); else search(); }
-  else if(!editing) focusFirst($("#stop-title"));
+  else if(!editing && !o.copy) focusFirst($("#stop-title"));
 }
 
 /**

@@ -387,7 +387,13 @@ export function editorBase(){
 
 // The trip with the day a stop goes to, when the form chose a new one after the last.
 export const withDay = (tr, newDay) => newDay ? addDay(tr, {...newDay, stops: []}) : tr;
-const goToDay = date => { const k = trip().days.findIndex(d => d.date === date); if(route().name !== "day" || route().i !== k) location.hash = "#day-" + (k + 1); };
+// The day a stop went to, shown; `plan`: with that plan looked at, when the day goes with another (G3).
+export const goToDay = (date, plan = null) => {
+  const k = trip().days.findIndex(d => d.date === date), d = trip().days[k], look = !!(d && plan && d.plans && planShown(d).id !== plan);
+  if(look) S.look = {rec: S.rec.id, date, plan, opt: null};
+  if(route().name !== "day" || route().i !== k) location.hash = "#day-" + (k + 1);
+  else if(look) render();
+};
 
 // A new stop: on the day on screen, or today when the trip is under way; with
 // newDay, on a new day after the last.

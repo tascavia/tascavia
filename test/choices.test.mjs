@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/program/choices.js";
 import { oldStopId } from "../js/trip/ids.js";
-import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup } from "../js/trip/edit.js";
+import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, copyOf } from "../js/trip/edit.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 import { validateTrip } from "../js/trip/trip.js";
 import { diffTrips } from "../js/trip/diff.js";
@@ -134,4 +134,26 @@ test("only for me: my option chosen and marked, the group's marked; the trip nev
   assert.equal(JSON.stringify(stops), before);
   // My option deleted: its id names nothing, the group's shows.
   assert.equal(withMine(stops, new Set(["gone"])), stops);
+});
+
+test("a stop copied: all it says of the place, never its id nor its group; booked only for its own day (CP1–CP2)", () => {
+  const s = {id: ID("lunch"), title: "Museum Exemplo", time: "10:00", type: "museum", booking: "booked", cost: 18, closed: ["mon"], address: "Rua Exemplo 1, Lisboa", lat: 38.7, lng: -9.1,
+    links: [{url: "https://museum.example/tickets"}], text: "The globes.", choice: "Morning", chosen: true, local: "Museu"};
+  const {id, choice, chosen, booking, ...same} = s, was = structuredClone(s);
+  assert.deepEqual(copyOf(s), {...same, booking: "required"}, "on another day, still to book");
+  assert.deepEqual(copyOf(s, {sameDay: true}), {...same, booking: "booked"});
+  assert.equal(copyOf({...s, booking: "advised"}).booking, "advised");
+  assert.ok(!("booking" in copyOf({title: "A walk", time: "10:00"})));
+  copyOf(s).links[0].url = "changed";
+  assert.deepEqual(s, was, "the stop copied is not touched");
+  // Put on another day, on its own or beside one of its stops: two stops from then on.
+  const t = demo(), from = stopsOf(t, D1).find(x => x.id === ID("castelo"));
+  const alone = addStop(t, {date: D2, plan: null}, copyOf(from)), near = addAlternative(t, {date: D2, plan: null, id: ID("pasteis", D2)}, copyOf(from), "Alternatives");
+  for(const out of [alone, near]){
+    assert.deepEqual(validateTrip(out.trip).errors, []);
+    assert.notEqual(out.ref.id, from.id);
+    assert.deepEqual(stopsOf(out.trip, D1), stopsOf(t, D1), "the day it came from is as it was");
+    assert.equal(stopsOf(out.trip, D2).find(x => x.id === out.ref.id).title, from.title);
+  }
+  assert.deepEqual(stopsOf(near.trip, D2).filter(x => x.choice === "Alternatives").map(x => [x.title, !!x.chosen]).sort(), [[from.title, false], ["Pastéis de Belém", true]].sort(), "the day still goes where it went");
 });

@@ -89,6 +89,16 @@ export function addStop(trip, {date, plan}, stop, id = newStopId()){
   return {trip: out, ref: {date, plan: plan || null, id: s.id}};
 }
 
+/**
+ * What a copy of `stop` starts from (CP1–CP4): all it says of the place, never its id nor the
+ * group it was in. A booking is for its own day: on another (`sameDay` false) it is to make.
+ */
+export function copyOf(stop, {sameDay = false} = {}){
+  const {id, choice, chosen, ...rest} = clone(stop);
+  if(rest.booking === "booked" && !sameDay) rest.booking = "required";
+  return rest;
+}
+
 // Replaces a stop with `stop`, possibly on another day or plan (`to`). The id stays
 // (unless a trip from before has it where the stop goes: then a new one). Returns {trip, ref}.
 export function updateStop(trip, ref, stop, to = ref){

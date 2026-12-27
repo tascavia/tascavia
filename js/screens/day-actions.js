@@ -6,10 +6,11 @@
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
-import { applyEdit, currentPlace, editDay, editable, editorBase, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
+import { applyEdit, currentPlace, editDay, editable, editorBase, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
 import { canChange, dayCtx, lookOf, planOf, stopCtx } from "./day.js";
 import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
+import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
 import { esc, namesShort } from "../context/util.js";
@@ -84,7 +85,7 @@ export async function tickMenuAt(btn, id){
   }
 }
 
-// An opened stop's ⋯ (SM7, T9): Edit · Skip (only me · by the group) · Add an alternative · About.
+// An opened stop's ⋯ (SM7, T9): Edit · Skip (only me · by the group) · Add an alternative · Copy to… · About.
 export async function stopMenu(btn){
   const key = btn.dataset.stopMore, c = stopCtx.get(key);
   if(!c) return;
@@ -98,6 +99,7 @@ export async function stopMenu(btn){
   if(!editable()) return;
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
+  if(pick === "copy") return copyHere(c.s.id);
   if(pick === "skip" || pick === "skip-group"){ S.state = setSkipped(S.state, key, true); saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
   if(pick === "unskip"){ S.state = setSkipped(S.state, key, false); saveState(); }
   if(pick === "unskip-group"){
@@ -328,6 +330,23 @@ function addAlternativeHere(id){
       const out = same ? addAlternative(tr, {...ref, id}, stop, name) : addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
     }, "altAdded", {g: groupOf(s) || name || group, s: stop.title}, "privAdded", {form: true}).catch(err => toast(String(err.message || err)))});
+}
+
+// "Copy to…" (CP1–CP4): the form filled in with the stop, on another day; there on its own,
+// or as an alternative to one of that day's. Then the day it went to, with the plan it is in.
+function copyHere(id){
+  if(!editable()) return;
+  const {here, list} = hereList();
+  const s = list.find(x => x.id === id);
+  if(!s) return;
+  openStopEditor({...editorBase(), money: moneyOptions(), dayIndex: here.dayIndex, planId: here.planId, copy: s,
+    onSave: ({stop, date, plan, newDay, priv: paid, beside}) => applyEdit(tr => {
+      const there = beside && listsOf(tr).find(l => l.date === date && (l.plan || null) === (plan || null)).stops, near = there && there.find(x => x.id === beside);
+      const out = near ? addAlternative(tr, {date, plan, id: beside}, stop, groupName(near, {lunch: t("altLunch"), dinner: t("altDinner"), other: t("altOther")}, there))
+        : addStop(withDay(tr, newDay), {date, plan}, stop);
+      return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
+    }, "stopCopied", {n: newDay ? trip().days.length + 1 : trip().days.findIndex(d => d.date === date) + 1}, "privAdded", {form: true})
+      .then(() => goToDay(date, plan)).catch(err => toast(String(err.message || err)))});
 }
 
 export function editStop(stopId){

@@ -521,6 +521,20 @@ A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
 - **MV6** An assistant's changes that move stops: what to know, said once applied, with
   Undo.
 
+## Copying a stop
+
+To go back to a place, or to have it on two days and decide there (`copyOf`, `js/trip/edit.js`).
+
+- **CP1** "Copy to…" in the stop's menu (SM7) opens the stop form filled in with it, on the next
+  day; the button says where it goes ("Copy to day 3"). Saved, that day is shown, with the plan
+  it is in.
+- **CP2** Copied: all the stop says of the place, its link and its cost too. Not copied: ticks,
+  private expenses, the group it was in. A booking is for its own day: on another it is to make,
+  and the form says so.
+- **CP3** In that day on its own, or an alternative to one of its stops: then it takes that stop's
+  time, and the day still goes where it went.
+- **CP4** Two stops from then on: one changed, moved or done says nothing of the other.
+
 ## A day's form
 
 A day's own sheet (`openDayEditor`, `js/screens/editor.js`), on the stop form's parts (ST3, ST4).
@@ -773,7 +787,7 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
   apart); closed, nothing more. Its menu: Edit · Skip (on a trip shared with others that I
   may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
-  Not skipped by the group, with Undo) · Add an alternative · About this stop. Read only:
+  Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop. Read only:
   About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
   closes it: added and last changed (who, when, what), done or skipped (by me, or with

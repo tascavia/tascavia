@@ -42,7 +42,8 @@ export const STRINGS = {
     removeConfirm: "«{t}» is removed from this phone, with its ticks and its versions. Files you saved elsewhere are not touched.",
     imported: "«{t}» loaded.", removed: "Trip deleted.",
     addStop: "Add a stop", editStop: "Edit", moreActions: "More",
-    newStopTitle: "New stop", editStopTitle: "Edit stop",
+    newStopTitle: "New stop", editStopTitle: "Edit stop", copyStopTitle: "Copy stop", copyStop: "Copy to…", copyToDay: "Copy to day {n}", copyToNewDay: "Copy to a new day {n}", stopCopied: "Copied to day {n}",
+    fBeside: "In that day", besideOwn: "On its own", besideAlt: "An alternative to…", warnToBook: "The booking is for its own day: here it is still to make.",
     
     
     
@@ -466,7 +467,8 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     removeConfirm: "«{t}» viene tolto da questo telefono, con le spunte e le versioni. I file che hai salvato non vengono toccati.",
     imported: "«{t}» caricato.", removed: "Viaggio eliminato.",
     addStop: "Aggiungi una tappa", editStop: "Modifica", moreActions: "Altro",
-    newStopTitle: "Nuova tappa", editStopTitle: "Modifica tappa",
+    newStopTitle: "Nuova tappa", editStopTitle: "Modifica tappa", copyStopTitle: "Copia tappa", copyStop: "Copia in…", copyToDay: "Copia nel giorno {n}", copyToNewDay: "Copia nel nuovo giorno {n}", stopCopied: "Copiata nel giorno {n}",
+    fBeside: "In quel giorno", besideOwn: "Da sola", besideAlt: "In alternativa a…", warnToBook: "La prenotazione vale per il suo giorno: qui è ancora da fare.",
     
     
     
