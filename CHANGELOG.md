@@ -16,6 +16,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   stay where the stop has no link of its own.
 - **Map** opens the place, with its reviews and hours, by its name and address together, instead
   of its street number.
+- **Copy to…**, in the ⋯ of a stop: the same stop on another day too, or an alternative to one of
+  that day's stops, or in one of its plans. What was booked is still to book there.
 - **The time of a stop is chosen in a window of its own**: two wheels, minutes by five or by
   one, and the day as a line under them, which shows between which stops the time falls and says
   if one is there already. Cancel leaves it as it was. It takes the place of the two lists.

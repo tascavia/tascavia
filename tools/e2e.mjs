@@ -262,7 +262,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Changing it: its ⋯ under the circle, in the circle's column (SM7).
     assert.equal(await run(`const li = document.querySelector(".stop.open"), a = li.querySelector(".tick").getBoundingClientRect(), b = li.querySelector("[data-stop-more]").getBoundingClientRect();
       return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 1 && b.top >= a.bottom;`), true, "the ⋯ under the circle");
-    assert.deepEqual((await menuOf(".stop.open")).labels, ["Edit", "Skip", "Add an alternative", "About this stop"]);
+    assert.deepEqual((await menuOf(".stop.open")).labels, ["Edit", "Skip", "Add an alternative", "Copy to…", "About this stop"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.
     await run(`document.querySelector(".stop.open .when").click();`);
@@ -3133,7 +3133,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Skip, the same two ways, in the stop's ⋯ (T9): skipped by the group reaches the group;
     // not skipped by the group, said with Undo, mine stays skipped.
     const fourth = stops.filter(s => !s.choice)[3], skips = () => service.groups.get("t-ugo").marks.skipped;
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["edit", "skip", "skip-group", "alt", "about"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["edit", "skip", "skip-group", "alt", "copy", "about"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "skip-group");`);
     assert.equal(await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`), true);
     for(let i = 0; i < 6 && !skips()[key(fourth)]; i++) await syncHere();
@@ -3578,5 +3578,62 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     trip = await tripNow();
     assert.deepEqual(trip.days[2].plans.filter(p => p.chosen).map(p => p.id), [trip.days[2].plans[1].id]);
     assert.equal(await run(`return document.querySelector(".plan-note");`), null);
+  });
+
+  await step("a stop copied: on another day, still to book there; beside one of that day's stops, at its time; in a plan of it, then looked at; the same day keeps the booking (CP1–CP4)", async () => {
+    const at = (lat, lng) => ({lat, lng});
+    const made = {format: "travel-in-my-pocket/2", id: "copy-check", title: "Copies", lang: "en", timezone: "Europe/Lisbon", days: [
+      {date: "2027-06-01", city: "Lisboa", stops: [
+        {time: "10:00", title: "Museu Exemplo", type: "museum", booking: "booked", cost: 18, closed: ["thu"], address: "Rua Exemplo 1, Lisboa", links: [{url: "https://museum.example/tickets"}], text: "The globes.", ...at(38.71, -9.13)},
+        {time: "13:00", title: "Tasca Exemplo", type: "food", ...at(38.711, -9.131)}]},
+      {date: "2027-06-02", city: "Lisboa", stops: [{time: "09:00", title: "Castelo Exemplo", type: "sight", ...at(38.712, -9.132)}, {time: "15:00", title: "Praia Exemplo", ...at(38.69, -9.2)}]},
+      {date: "2027-06-03", city: "Sintra", plans: [{name: "Sunny", stops: [{time: "09:30", title: "Jardim Exemplo", ...at(38.78, -9.39)}]}, {name: "If it rains", stops: [{time: "evening", title: "Fado Exemplo", ...at(38.79, -9.38)}]}]}]};
+    const kept = () => run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("copy-check"); g.onsuccess = () => { q.result.close(); r(g.result && g.result.trip); }; }; });`);
+    const form = () => run(`const d = document.querySelector("dialog.sheet[open]"), v = s => d.querySelector(s); return {title: v("h2").textContent, go: v("[data-go]").textContent, warns: [...d.querySelectorAll("[data-warns] p:not(.h)")].map(p => p.textContent), time: v("#stop-time").hidden ? v("#stop-time-words").value : v("#stop-time").value,
+      booking: v('[data-v="booking"]').textContent, beside: v("[data-beside-field]").hidden ? null : [...d.querySelectorAll("#stop-beside option")].map(o => o.textContent)};`);
+    const copy = async title => {
+      await run(`const b = [...document.querySelectorAll(".stop .tap")].find(x => x.textContent === ${JSON.stringify(title)}); if(b.getAttribute("aria-expanded") !== "true"){ b.click(); await new Promise(r => setTimeout(r, 300)); } [...document.querySelectorAll(".stop")].find(x => x.querySelector(".tt").textContent === ${JSON.stringify(title)}).querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="copy"]').click();`);
+      await until("the form", `document.querySelector("dialog.sheet[open] [data-beside-field]")`);
+    };
+    const save = async (day, title) => { await run(`document.querySelector("dialog.sheet[open] form").requestSubmit();`); await until("there", `location.hash === "#day-${day}" && !document.querySelector("dialog[open]") && [...document.querySelectorAll("ol.stops")].some(o => o.textContent.includes(${JSON.stringify(title)}))`); };
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(made))}], "copies.json")); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
+    await until("the trip", `/Copies/.test(document.title)`);
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    const first = (await kept()).days[0].stops[0];
+
+    // On its own, on the next day: what was booked is still to book there, and it is said.
+    await copy("Museu Exemplo");
+    assert.deepEqual(await form(), {title: "Copy stop", go: "Copy to day 2", warns: ["The booking is for its own day: here it is still to make."], time: "10:00", booking: "Required", beside: ["09:00 · Castelo Exemplo", "15:00 · Praia Exemplo"]});
+    // The day it comes from keeps the booking; a day with plans asks which.
+    await run(`document.querySelector('[data-day-chip="0"]').click();`);
+    assert.deepEqual([(await form()).booking, (await form()).go, (await form()).warns], ["Done", "Copy to day 1", ["Museu Exemplo is already there at 10:00."]]);
+    await run(`document.querySelector('[data-day-chip="1"]').click();`);
+    await save(2, "Museu Exemplo");
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Copied to day 2$/);
+    let t = await kept();
+    const {id, booking, ...same} = first, there = t.days[1].stops.find(s => s.title === "Museu Exemplo");
+    assert.deepEqual(t.days[1].stops.map(s => s.title), ["Castelo Exemplo", "Museu Exemplo", "Praia Exemplo"], "in time order");
+    assert.deepEqual([there.id !== id, there.booking, Object.keys(same).every(k => JSON.stringify(there[k]) === JSON.stringify(same[k]))], [true, "required", true]);
+    assert.deepEqual(t.days[0].stops[0], first, "the one copied is as it was");
+
+    // Beside one of that day's stops: at its time, the day still going where it went.
+    await run(`location.hash = "#day-1";`); await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    await copy("Tasca Exemplo");
+    await run(`document.querySelector('[data-beside="alt"]').click(); const s = document.getElementById("stop-beside"); s.value = [...s.options].find(o => /Praia/.test(o.textContent)).value; s.dispatchEvent(new Event("change", {bubbles: true}));`);
+    assert.deepEqual([(await form()).time, (await form()).warns], ["15:00", []]);
+    await save(2, "Tasca Exemplo");
+    t = await kept();
+    assert.deepEqual(t.days[1].stops.filter(s => s.choice).map(s => [s.title, s.time, s.choice, !!s.chosen]).sort(), [["Praia Exemplo", "15:00", "Alternatives", true], ["Tasca Exemplo", "15:00", "Alternatives", false]]);
+
+    // In the plan the day does not go with: beside a stop with a part of the day; then that plan is looked at.
+    await run(`location.hash = "#day-1";`); await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    await copy("Tasca Exemplo");
+    await run(`document.querySelector('[data-day-chip="2"]').click(); const p = document.getElementById("stop-plan"); p.selectedIndex = 1; p.dispatchEvent(new Event("change", {bubbles: true})); document.querySelector('[data-beside="alt"]').click();`);
+    assert.deepEqual([(await form()).beside, (await form()).time], [["Evening · Fado Exemplo"], "evening"]);
+    await save(3, "Tasca Exemplo");
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-plan]")].map(b => [b.textContent, b.getAttribute("aria-pressed")]);`), [["Sunny", "false"], ["If it rains", "true"]], "looked at, not chosen");
+    t = await kept();
+    assert.deepEqual([t.days[2].plans.map(p => p.stops.length), t.days[2].plans.some(p => p.chosen)], [[1, 2], false]);
   });
 }

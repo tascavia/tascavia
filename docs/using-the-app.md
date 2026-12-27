@@ -57,6 +57,13 @@ untick it, and **Leave as it is** moves the line below the stops all the same; *
 now** leaves it where it is. Alternative plans for a day, like one for when it rains, are a job
 for an AI assistant: "add a plan for day 3 if it rains" is all it takes.
 
+### A stop on two days
+
+**Copy to…**, in the ⋯ of a stop opened, opens the form filled in with it on another day: to go
+back there, or to have it on two days and decide once you are there. In that day it can stand on
+its own or be an alternative to one of the stops. The two are apart from then on. A booking is
+for its own day, so the copy is still to book; your ticks and private expenses are not copied.
+
 ### Alternatives
 
 Options for one moment of the day, a meal at one of three places or one museum or
