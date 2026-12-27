@@ -2541,7 +2541,14 @@ function fakeService(){
     }
     if(path === "/v1/account/limits"){
       if(!who) return no(401, "sign in first");
-      return ok({trips: {used: [...trips.values()].filter(t => t.owner === who).length, max: limits.trips}, bytes: {used: 2100000, max: 10000000}, invites: {used: joins.size, max: limits.invites}, stops: limits.stops});
+      return ok({trips: {used: [...trips.values()].filter(t => t.owner === who).length, max: limits.trips}, bytes: {used: 2100000, max: 10000000}, invites: {used: joins.size, max: limits.invites}, stops: limits.stops, toLighten: limits.toLighten || 0});
+    }
+    if(method === "POST" && path === "/v1/account/lighten"){
+      if(!who) return no(401, "sign in first");
+      if(limits.stopLighten) return {status: 500, body: {error: "server: something went wrong"}};
+      const done = Math.min(12, limits.toLighten);
+      limits.toLighten -= done;
+      return ok({done, left: limits.toLighten, waiting: 0});
     }
     if(path === "/v1/account/invites"){
       if(!who) return no(401, "sign in first");
@@ -2964,6 +2971,37 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("asked", `document.querySelector('dialog.ask[open] [data-answer="yes"]')`);
     await run(`document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`);
     await until("gone", `!${card("third")}`);
+    assert.deepEqual(blocked(), []);
+  });
+
+  await step("lighter trips: said on Trips when there is much to gain, done with a tap a step at a time; stopped, it goes on from there", async () => {
+    // Little to gain: nothing is said.
+    service.limits.toLighten = 19;
+    await run(`location.hash = "#me";`);
+    await until("the account", `document.querySelector("#app [data-me='cloud'] .val")`);
+    await run(`location.hash = "#trips";`);
+    await until("the trips", `document.querySelector(".tripcard")`);
+    assert.equal(await run(`return !!document.querySelector("[data-lighten]");`), false);
+    service.limits.toLighten = 30;
+    const asked = service.calls.filter(c => c === "GET /v1/account/limits").length;
+    await run(`location.hash = "#me";`);
+    for(let i = 0; i < 60 && service.calls.filter(c => c === "GET /v1/account/limits").length === asked; i++) await new Promise(r => setTimeout(r, 50));
+    await run(`await new Promise(r => setTimeout(r, 200)); location.hash = "#trips";`);
+    await until("said", `document.querySelector("[data-lighten]")`);
+    assert.equal(await text("[data-lighten] small"), "Nothing is lost, history included. It takes a few minutes, with the app open.");
+    if(process.env.E2E_SHOTS) await shot("lighten");
+    // The service fails half way: what is done is done, and the card is still there.
+    await run(`document.querySelector('[data-act="lighten"]').click();`);
+    await until("counted", `/^12 versions of 30/.test((document.querySelector("[data-lighten-says]") || {}).textContent || "")`);
+    service.limits.stopLighten = true;
+    await until("stopped", `document.querySelector('[data-act="lighten"]') && !document.querySelector('[data-act="lighten"]').disabled || !document.querySelector("[data-lighten]")`, 15000);
+    assert.equal(service.limits.toLighten, 18);
+    Object.assign(service.limits, {stopLighten: false, toLighten: 25});
+    await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 500)); location.hash = "#trips";`);
+    await until("still there", `document.querySelector('[data-act="lighten"]')`);
+    await run(`document.querySelector('[data-act="lighten"]').click();`);
+    await until("done, and how much", `/Done: from 2.1 to 2.1 MB/.test(document.getElementById("toast").textContent) && !document.querySelector("[data-lighten]")`, 20000);
+    assert.equal(service.limits.toLighten, 0);
     assert.deepEqual(blocked(), []);
   });
 

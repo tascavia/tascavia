@@ -11,6 +11,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   there is place, then stays on the phone and says so, with **Replace** to choose which one makes room.
   Taking a trip off the cloud asks first only when somebody loses it, and can be undone. **Trips in the
   cloud**, on You, has them all. Whoever has more than the number keeps them.
+- **Lighter trips**: the versions the account kept as whole trips can be made to take less room, from a card on
+  Trips; nothing is lost, and it can stop half way.
 - **Invite to Tascavia**, on You: a link for one person each, that opens the sign-up with its code
   written; how many are left, those waiting, those used.
 - A trip kept with the account is said to be "in the cloud", no longer "on your account"; one with a

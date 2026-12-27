@@ -168,7 +168,8 @@ export const SHAPES = {
     trips: {type: "room", req: true, doc: "The account's own trips on the service."},
     bytes: {type: "room", req: true, doc: "What their versions weigh."},
     invites: {type: "room", req: true, doc: "People invited to have an account: with an invite still good, or who used it."},
-    stops: num("The most stops a trip may have on the service.")
+    stops: num("The most stops a trip may have on the service."),
+    toLighten: {type: "number", doc: "Versions of the account's trips kept the way of before, each a whole trip, that may take less room (lighten). 0 or left out: none."}
   },
   joinInvite: {
     id: text("The invite's id (not its code)."),
@@ -301,6 +302,9 @@ export const ROUTES = {
   lockTrip: {method: "PUT", path: "/v1/trips/:id/lock", auth: true, body: {locked: {type: "bool", req: true, doc: "true to lock, false to unlock."}}, answer: "tripSummary",
     doc: "The owner locks a trip at its version (no changes, from anyone, no deleting), or unlocks it."},
   accountLimits: {method: "GET", path: "/v1/account/limits", auth: true, answer: "accountLimits", doc: "What the account has and may have. A request past a limit is refused with `limit` beside `error`: trips, stops, room, today, invites or service."},
+  lighten: {method: "POST", path: "/v1/account/lighten", auth: true, body: {}, answer: {
+    done: num("Versions looked at by this request."), left: num("Still to do: ask again."), waiting: num("Of trips changed a moment ago: in a few minutes.")
+  }, doc: "Makes some of the versions of before lighter, a few at a time; what they hold does not change. Asked again until none is left."},
   joinInvites: {method: "GET", path: "/v1/account/invites", auth: true, answer: {invites: {type: "list", of: "joinInvite", req: true}}, doc: "The people invited to have an account, newest first: those that count."},
   inviteToJoin: {method: "POST", path: "/v1/account/invites", auth: true, body: {}, answer: "joinInviteMade", doc: "Invites one person to have an account: a sign-up code."},
   takeBackJoinInvite: {method: "DELETE", path: "/v1/account/invites/:invite", auth: true, answer: "ok", doc: "Takes back an invite not used yet: its code opens nothing, and it can be given again."},

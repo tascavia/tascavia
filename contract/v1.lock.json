@@ -480,6 +480,9 @@
    "stops": {
     "type": "number",
     "req": true
+   },
+   "toLighten": {
+    "type": "number"
    }
   },
   "joinInvite": {
@@ -1183,6 +1186,26 @@
    "path": "/v1/account/limits",
    "auth": true,
    "answer": "accountLimits"
+  },
+  "lighten": {
+   "method": "POST",
+   "path": "/v1/account/lighten",
+   "auth": true,
+   "body": {},
+   "answer": {
+    "done": {
+     "type": "number",
+     "req": true
+    },
+    "left": {
+     "type": "number",
+     "req": true
+    },
+    "waiting": {
+     "type": "number",
+     "req": true
+    }
+   }
   },
   "joinInvites": {
    "method": "GET",

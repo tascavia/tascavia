@@ -730,6 +730,9 @@ what one signs in to. Without an account nothing of this is said.
   others wait and the line above says why.
 - **CL6** A new trip that finds no place, or is too long, stays here and works as always: said once, in a
   card on top of Trips, with the way to make place.
+- **CL7** Versions the account keeps the way of before, when they are many: a card on Trips says the trips can
+  take less room and that nothing is lost; a tap starts it, the same line counts, the end says from how much to
+  how much. It can stop at any moment. Below twenty versions nothing is said.
 
 ## Inviting to Tascavia
 

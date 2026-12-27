@@ -180,6 +180,8 @@ export const deleteFromAccount = id => call("deleteTrip", {params: {id}});
 
 /** What the account has and may have: trips, room, invites; stops of a trip. */
 export const accountLimits = () => call("accountLimits");
+/** Some of the versions of before made lighter: {done, left, waiting}. */
+export const lightenAccount = () => call("lighten");
 
 /* ---------- inviting someone to have an account ---------- */
 

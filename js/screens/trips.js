@@ -16,6 +16,7 @@ import { toast } from "../ui/message.js";
 import { LOCK, PHONE, SIG_ICON } from "./icons.js";
 import { isFresh, isMine, onlyHere } from "../trip/cloud.js";
 import { freshLimits, noPlaceCard, whereBox } from "./cloud.js";
+import { lightenCard } from "./lighten.js";
 import { render } from "./shell.js";
 import { isLocked, needsSaving, readOnly } from "./session.js";
 import { assistantRow, errorBox } from "./assistant.js";
@@ -190,6 +191,7 @@ export function renderTrips(){
   ${movedCard()}
   ${errorBox()}
   ${noPlaceCard()}
+  ${lightenCard()}
   ${cards}
   ${tripsOff()}
   <section class="sec add-trip"><h2>${esc(t("addTrip"))}</h2>

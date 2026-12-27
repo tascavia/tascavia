@@ -320,6 +320,8 @@ async function checkTerms(){
   try{
     const user = await whoAmI();
     S.account = user;
+    // Once a session, what the account may have: a card on Trips may come of it (CL7).
+    freshLimits().then(l => { if(l && l.toLighten && route().name === "trips") renderKeepingFocus(); });
     // Over a sheet, or a question already: asked at the next check instead (not at the
     // next start: a phone added would go unsaid for a day).
     if(document.querySelector("dialog[open]")){ termsAsked = false; return; }
