@@ -147,6 +147,59 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
         inside: r(svg).left >= r(two).left && r(svg).right <= r(two).right && r(svg).top >= r(two).top && r(svg).bottom <= r(two).bottom,
         touch: ts.every(e => parseFloat(getComputedStyle(e, "::after").height) >= 44), dots: mid(dots) === mid(tick), apart: (r(dots).top + r(dots).bottom) / 2 - (r(tick).top + r(tick).bottom) / 2 >= 44};`);
     assert.deepEqual(cards, {mids: 1, sizes: ["24x24"], inside: true, touch: true, dots: true, apart: true}, JSON.stringify(cards));
+  });
+
+  await step("a time asked (TI1–TI5, the gallery): inside the screen; its wheels turn under a finger, rest on a number, go round for ever; a number tapped, minutes by one; Escape and a tap outside answer nothing", async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const open = async v => { await run(`gallery.clock("${v}");`); await until("the clock", `document.querySelector("dialog.clock[open]")`); await wait(300); };
+    const now = () => run(`return document.querySelector("dialog.clock [data-yes]").textContent.slice(4);`);
+    const box = sel => run(`const r = document.querySelector(${JSON.stringify("dialog.clock " + sel)}).getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2};`);
+    // A finger: down, its moves, up while it still moves (the browser gives the momentum).
+    const swipe = async (p, dy, ms) => {
+      const n = Math.max(4, Math.round(ms / 16)), at = y => [{x: p.x, y}];
+      await page("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(p.y)});
+      for(let i = 1; i <= n; i++){ await page("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(p.y + dy * i / n)}); await wait(ms / n); }
+      await page("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    };
+    const still = async () => { let was = null; for(let i = 0; i < 60; i++){ const y = await run(`return [...document.querySelectorAll("dialog.clock .wheel")].map(w => w.scrollTop).join();`); if(y === was) break; was = y; await wait(250); } };
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 1});
+    await open("14:30");
+    const look = await run(`const d = document.querySelector("dialog.clock"), r = d.getBoundingClientRect(), w = d.querySelector(".wheel");
+      return {inside: r.left >= 8 && r.right <= innerWidth - 8 && r.bottom <= innerHeight - 8, low: r.bottom > innerHeight * .8, all: d.scrollHeight <= d.clientHeight, five: w.clientHeight / 44, name: w.getAttribute("role") + " " + w.getAttribute("aria-label") + " " + w.getAttribute("aria-valuetext"),
+        buttons: [...d.querySelectorAll(".ask-actions button")].map(b => b.textContent + (b.getBoundingClientRect().height >= 40)), step: d.querySelector('[aria-pressed="true"]').textContent, says: d.querySelector(".clock-day p").textContent, points: d.querySelectorAll(".clock-line b").length};`);
+    assert.deepEqual(look, {inside: true, low: true, all: true, five: 5, name: "spinbutton Hour 14", buttons: ["Canceltrue", "Set 14:30true"], step: "5 min", says: "Between Tasca Exemplo, with a name… at 13:00 and Miradouro Exemplo in the evening", points: 3});
+    const hh = await box('[data-wheel="hh"]'), mm = await box('[data-wheel="mm"]');
+    await swipe(hh, -110, 500); await still();
+    const slow = await now(), rests = () => run(`return [...document.querySelectorAll("dialog.clock .wheel")].map(w => w.scrollTop % 44);`);
+    assert.ok(+slow.slice(0, 2) > 14 && slow.endsWith(":30"), "the hours went on, the minutes stayed: " + slow);
+    assert.deepEqual(await rests(), [0, 0], "at rest on a number");
+    // Round and round, both ways: always a number, back to the middle of the list.
+    for(let i = 0; i < 4; i++) await swipe(hh, -150, 40);
+    for(let i = 0; i < 4; i++) await swipe(mm, 150, 40);
+    await still(); await wait(300);
+    assert.deepEqual(await rests(), [0, 0]);
+    assert.match(await now(), /^([01]\d|2[0-3]):[0-5][05]$/);
+    assert.ok(await run(`return [...document.querySelectorAll("dialog.clock .wheel")].every(w => Math.abs(w.scrollTop / 44 - w.children.length / 2) <= 24);`), "back in the middle: there is always more, above and below");
+    await run(`document.querySelector('dialog.clock [data-wheel="hh"]').focus();`);
+    for(const k of "09") await page("Input.dispatchKeyEvent", {type: "keyDown", key: k, text: k});
+    await still();
+    await page("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: hh.x, y: hh.y + 44}]}); await page("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await still();
+    assert.equal((await now()).slice(0, 2), "10", "the number below, tapped");
+    assert.deepEqual(await rests(), [0, 0], "in the middle, to the pixel");
+    await page("Input.dispatchKeyEvent", {type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27}); await wait(100);
+    assert.deepEqual(await run(`return [!!document.querySelector("dialog.clock"), gallery.picked.at(-1)];`), [false, null], "Escape: nothing");
+    // A time to the minute opens by one; by five again, the nearest.
+    await open("10:47");
+    assert.deepEqual([await now(), await run(`return document.querySelector('dialog.clock .seg [aria-pressed="true"]').textContent;`)], ["10:47", "1 min"]);
+    await touch('dialog.clock [data-step="5"]'); await still();
+    assert.equal(await now(), "10:45");
+    await touch("dialog.clock [data-yes]"); await wait(100);
+    assert.equal(await run(`return gallery.picked.at(-1);`), "10:45");
+    await open("10:00");
+    assert.equal(await run(`const p = document.querySelector("dialog.clock .clock-day p"); return p.textContent + p.classList.contains("warn");`), "Museu Exemplo is at this time tootrue");
+    await run(`const d = document.querySelector("dialog.clock"); d.dispatchEvent(new MouseEvent("click", {bubbles: true}));`); await wait(100);
+    assert.deepEqual(await run(`return [!!document.querySelector("dialog.clock"), gallery.picked.at(-1)];`), [false, null], "a tap outside: nothing");
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false});
     await run(`location.href = "/";`);
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
   });
@@ -805,11 +858,25 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
-    // The time from two lists, hour and minutes: Android's own clock dialog puts its Set
-    // button off narrow screens, and a page cannot change a dialog of the system.
+    // The time in a window of its own (TI1), never the browser's field: cancelled, as it was;
+    // written with the keyboard; what the day has there said before Set (TI4).
     assert.equal(await run(`return document.querySelector('input[type="time"]');`), null);
-    await fill("#stop-hh", "12");
-    await fill("#stop-mm", "15");
+    const clock = () => run(`const d = document.querySelector("dialog.clock[open]"); return d && [d.querySelector("[data-yes]").textContent, d.querySelector(".clock-day p").textContent, d.querySelectorAll(".clock-line b").length];`);
+    const write = async (wheel, digits) => { await run(`document.querySelector('dialog.clock [data-wheel="${wheel}"]').focus();`); for(const k of digits) await page("Input.dispatchKeyEvent", {type: "keyDown", key: k, text: k}); await new Promise(r => setTimeout(r, 250)); };
+    const was = await run(`return document.getElementById("stop-time").value;`);
+    assert.match(was, /^\d\d:\d[05]$/, "now, to five minutes");
+    await touch("#stop-time");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await write("hh", "11"); await write("mm", "45");
+    assert.deepEqual(await clock(), ["Set 11:45", "Miradouro de Santa Luzia is at this time too", 6]);
+    await touch("dialog.clock [data-no]");
+    assert.deepEqual(await run(`return [document.getElementById("stop-time").value, !!document.querySelector("dialog.clock"), !!document.querySelector("dialog.sheet[open]")];`), [was, false, true], "cancelled: as it was");
+    await touch("#stop-time");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await write("hh", "12"); await write("mm", "15");
+    assert.deepEqual(await clock(), ["Set 12:15", "Between Miradouro de Santa Luzia at 11:45 and Castelo de São Jorge at 12:30", 6]);
+    await touch("dialog.clock [data-yes]");
+    assert.deepEqual(await run(`return [document.getElementById("stop-time").value, document.getElementById("stop-time").textContent, document.activeElement.id];`), ["12:15", "12:15", "stop-time"]);
     await run(`document.querySelector('[data-travel="metro"]').click();`);
     await submit();
     assert.deepEqual((await stopTitles()).slice(2, 5), ["Miradouro de Santa Luzia", "Pastelaria Exemplo", "Castelo de São Jorge"]);
@@ -3434,7 +3501,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-group")`);
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] h2").textContent;`), "An alternative to Lunch in Alfama");
     assert.equal(await run(`return document.getElementById("stop-group").value;`), "Lunch", "a place to eat at 14:00: Lunch");
-    assert.deepEqual(await run(`return [document.getElementById("stop-hh").value, document.getElementById("stop-mm").value];`), ["14", "00"], "its time");
+    assert.equal(await run(`return document.getElementById("stop-time").value;`), "14:00", "its time");
     // From a Google Maps link (an invented place): with its position, it has a number when in the day.
     await run(`const el = document.getElementById("stop-title"); el.value = "https://www.google.com/maps/place/Casa+Exemplo,+Lisboa/@38.7121,-9.1305,18z/data=!4m6!3m5!1s0x0:0x0!8m2!3d38.7121!4d-9.1305"; el.dispatchEvent(new Event("change", {bubbles: true})); await new Promise(r => setTimeout(r, 300)); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
     await until("added", `/^Lunch: Casa Exemplo added$/.test(document.getElementById("toast").textContent)`);

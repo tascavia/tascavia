@@ -48,7 +48,7 @@ export const STRINGS = {
     
     paste: "Paste",
     pasteAnyHelp: "Paste what you copied: a place from Google Maps, a trip, or the changes an assistant wrote.",
-    fTitle: "Name", fDay: "Day", fTime: "Time", fHour: "Hour", fMinute: "Minutes", fPlan: "Plan",     sunTimes: "Sunrise {r} · sunset {s}", afterDark: "After sunset",
+    fTitle: "Name", fDay: "Day", fTime: "Time", fHour: "Hour", fMinute: "Minutes", timeSet: "Set {t}", timeStep: "Minutes by", timeBetween: "Between {a} {at} and {b} {bt}", timeAfter: "After {s} {when}", timeBefore: "Before {s} {when}", timeTaken: "{s} is at this time too", fPlan: "Plan",     sunTimes: "Sunrise {r} · sunset {s}", afterDark: "After sunset",
     fTimePart: "Part of the day",
     atClock: "at {t}", at_sunrise: "at sunrise", at_morning: "in the morning", at_midday: "at midday", at_afternoon: "in the afternoon", at_sunset: "at sunset", at_evening: "in the evening", at_night: "at night",
     part_sunrise: "Sunrise", part_morning: "Morning", part_midday: "Midday", part_afternoon: "Afternoon", part_sunset: "Sunset", part_evening: "Evening", part_night: "Night",
@@ -472,7 +472,7 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     
     paste: "Incolla",
     pasteAnyHelp: "Incolla quello che hai copiato: un luogo da Google Maps, un viaggio, o le modifiche scritte da un assistente.",
-    fTitle: "Nome", fDay: "Giorno", fTime: "Orario", fHour: "Ora", fMinute: "Minuti", fPlan: "Piano",     sunTimes: "Alba {r} · tramonto {s}", afterDark: "Dopo il tramonto",
+    fTitle: "Nome", fDay: "Giorno", fTime: "Orario", fHour: "Ora", fMinute: "Minuti", timeSet: "Imposta {t}", timeStep: "Minuti di", timeBetween: "Tra {a} {at} e {b} {bt}", timeAfter: "Dopo {s} {when}", timeBefore: "Prima di {s} {when}", timeTaken: "Anche {s} è a quest'ora", fPlan: "Piano",     sunTimes: "Alba {r} · tramonto {s}", afterDark: "Dopo il tramonto",
     fTimePart: "Fascia del giorno",
     atClock: "alle {t}", at_sunrise: "all'alba", at_morning: "al mattino", at_midday: "a mezzogiorno", at_afternoon: "nel pomeriggio", at_sunset: "al tramonto", at_evening: "di sera", at_night: "di notte",
     part_sunrise: "Alba", part_morning: "Mattina", part_midday: "Mezzogiorno", part_afternoon: "Pomeriggio", part_sunset: "Tramonto", part_evening: "Sera", part_night: "Notte",
