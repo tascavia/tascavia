@@ -115,15 +115,15 @@ export function openStopEditor(o){
     {kind: first, kindApart: true, big: true, label: t("fHowMuch"), onKind: k => { money2.setKind(other(k)); addCost(); }});
   const money2 = moneyField("stop-cost2", o.money, both ? mine.cost : undefined, both ? own(mine.currency, true) : "", t("tripCostHelp"),
     {kind: other(first), kindApart: true, big: true, label: t("fHowMuch"), hidden: !both, onKind: k => { money.setKind(other(k)); addCost(); }});
-  // The time: a clock time, asked in a window of its own (js/ui/clock.js, TI1), or a part of
-  // the day from a list of seven (design/README.md, T1). A word of before is shown as its
-  // part; one that names none stays as it was, the first in the list.
+  // The time, on one line as the days above it (TI6): first the clock time, asked in a window
+  // of its own (js/ui/clock.js, TI1), then the seven parts of the day (T1), one tap each. A
+  // word of before is shown as its part; one that names none stays as it was, the first of them.
   const time0 = s0.time || timeNow(o.timezone);
   const clock0 = clockMinutes(time0);
   const part0 = clock0 === null ? partOf(time0) : null;
   const keep0 = clock0 === null && !part0 ? time0 : "";
-  const partOpts = (keep0 ? `<option value="${esc(keep0)}" selected>${esc(keep0)}</option>` : "") +
-    PARTS.map(p => `<option value="${p}"${p === part0 ? " selected" : ""}>${esc(t("part_" + p))}</option>`).join("");
+  const parts = [...(keep0 ? [[keep0, keep0]] : []), ...PARTS.map(p => [p, t("part_" + p)])];
+  let timePart = part0 || keep0 || null;   // null: the clock time
   const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   // The days of the trip, and one more after the last: a stop put there makes it (a
@@ -181,9 +181,8 @@ export function openStopEditor(o){
       <select id="stop-day" hidden>${dayOptions}</select>
       <div class="daychips" role="group" aria-labelledby="stop-day-label"${o.forPlan ? " hidden" : ""}>${dayChips(days.map(d => d.date), lang, (date, i, p) => `data-day-chip="${i}" class="${days[i].isNew ? "new" : ""}" aria-pressed="${i === dayIndex}" aria-label="${esc(days[i].isNew ? t("newDayOption", {d: p.long}) : `${t("day")} ${i + 1}, ${p.long}`)}"`, i => days[i].isNew ? "+" : null)}</div>
       <p class="foot" data-new-day hidden></p>
-      <div class="seg timeway" role="group" aria-label="${esc(t("fTime"))}"><button type="button" data-time-mode="clock" aria-pressed="${clock0 !== null}">${esc(t("timeClockShort"))}</button><button type="button" data-time-mode="words" aria-pressed="${clock0 === null}">${esc(t("timePart"))}</button></div>
-      <button type="button" id="stop-time" class="timebtn" aria-haspopup="dialog" value="${hhmm(clock0 !== null ? clock0 : 720)}"${clock0 !== null ? "" : " hidden"}></button>
-      <select id="stop-time-words" aria-label="${esc(t("fTimePart"))}"${clock0 === null ? "" : " hidden"}>${partOpts}</select>
+      <div class="daychips timechips" role="group" aria-label="${esc(t("fTime"))}" data-time-line><button type="button" id="stop-time" aria-haspopup="dialog" value="${hhmm(clock0 !== null ? clock0 : 720)}"></button><span class="sep" aria-hidden="true"></span>${
+        parts.map(([id, name]) => `<button type="button" data-part="${esc(id)}">${esc(name)}</button>`).join("")}</div>
     </div>
     <div class="field" data-plan-field hidden>
       <label for="stop-plan">${esc(t("fPlan"))}</label>
@@ -250,12 +249,21 @@ export function openStopEditor(o){
   function takeTime(){
     const s = besideStop(), at = s && clockMinutes(s.time), part = s && partOf(s.time);
     if(at === null && !part || !s) return;
-    if(part) $("#stop-time-words").value = part; else $("#stop-time").value = hhmm(at);
-    timeMode(!!part);
+    if(!part) $("#stop-time").value = hhmm(at);
+    setPart(part || null);
   }
-  function timeMode(words){
-    $("#stop-time").hidden = words; $("#stop-time-words").hidden = !words;
-    dlg.querySelectorAll("[data-time-mode]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.timeMode === "words") === words)));
+  // The one that is dark is the answer. Until a clock time is given, its chip only says "Time".
+  function setPart(part){
+    timePart = part;
+    const $line = $("[data-time-line]"), $clock = $("#stop-time");
+    $clock.innerHTML = `${CLOCK}<span>${esc(part ? t("timeClockShort") : $clock.value)}</span>`;
+    $clock.setAttribute("aria-label", part ? t("timeClockShort") : `${t("fTime")}: ${$clock.value}`);
+    $clock.setAttribute("aria-pressed", String(!part));
+    $line.querySelectorAll("[data-part]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.part === part)));
+    // In sight, whole and away from the fading edge.
+    const on = $line.querySelector('[aria-pressed="true"]');
+    if(on) $line.scrollLeft = on.offsetLeft - $line.offsetLeft - ($line.clientWidth - on.offsetWidth) / 2;
+    $line.dispatchEvent(new Event("scroll"));   // the edges, as they are now (js/ui/sheet.js)
   }
   // A booking is for its own day (CP2): on another, a copy is still to book, unless said otherwise.
   let bookingSaid = false;
@@ -411,7 +419,7 @@ export function openStopEditor(o){
   }
 
   // The time as written in the form: hours and minutes, or a part of the day.
-  const timeValue = () => $("#stop-time").hidden ? $("#stop-time-words").value.trim() : $("#stop-time").value;
+  const timeValue = () => timePart || $("#stop-time").value;
   // What the day has already, for the line under the clock (TI4): what the day goes through,
   // without this stop nor its group's other options.
   function pointsOf(day){
@@ -421,7 +429,7 @@ export function openStopEditor(o){
   }
   async function pickTime(){
     const day = days[+$("#stop-day").value], time = await askTime({value: $("#stop-time").value, points: pointsOf(day), line: cityVar(day.city)});
-    if(time && dlg.open){ $("#stop-time").value = time; refresh(); }
+    if(time && dlg.open){ $("#stop-time").value = time; setPart(null); refresh(); }
     $("#stop-time").focus({preventScroll: true});
   }
   const closedNow = () => [...[...dlg.querySelectorAll('[data-closed][aria-pressed="true"]')].map(b => b.dataset.closed), ...closed0.filter(d => !WEEK.includes(d))];
@@ -530,8 +538,6 @@ export function openStopEditor(o){
     const nd = $("[data-new-day]");
     nd.hidden = !day.isNew;
     if(day.isNew) nd.textContent = t(day.city ? "newDayLine" : "newDayLineNoCity", {d: when, c: day.city || ""});
-    $("#stop-time").innerHTML = `<span>${esc($("#stop-time").value)}</span>${CLOCK}`;
-    $("#stop-time").setAttribute("aria-label", `${t("fTime")}: ${$("#stop-time").value}`);
     const plan = o.forPlan || (day.plans ? $("#stop-plan").value : null);
     const moved = !!fromRef && (fromRef.date !== day.date || (fromRef.plan || null) !== (plan || null));
     const ws = moveWarnings(o.trip, {title: $("#stop-title").value.trim(), time: timeValue(), closed: closedNow(), booking: st.booking, choice: s0.choice}, {date: day.date, plan}, fromRef)
@@ -556,12 +562,8 @@ export function openStopEditor(o){
   dlg.onclick = async e => {
     if(e.target === dlg) return;
     if(e.target.closest("[data-close]")) return;
-    const mode = e.target.closest("[data-time-mode]");
-    if(mode){
-      timeMode(mode.dataset.timeMode === "words");
-      refresh();
-      return;
-    }
+    const part = e.target.closest("[data-part]");
+    if(part){ setPart(part.dataset.part); refresh(); return; }
     if(e.target.closest("#stop-time")){ pickTime(); return; }
     const beside = e.target.closest("[data-beside]");
     if(beside){
@@ -621,7 +623,8 @@ export function openStopEditor(o){
   dlg.addEventListener("change", e => {
     if(e.target.matches("#stop-plan")) fillBeside();
     if(e.target.matches("#stop-plan, #stop-beside")) takeTime();
-    if(e.target.matches("#stop-time, #stop-time-words, #stop-plan, #stop-beside")) refresh();
+    if(e.target.matches("#stop-time")) setPart(null);
+    if(e.target.matches("#stop-time, #stop-plan, #stop-beside")) refresh();
   });
   $("#stop-day").addEventListener("change", () => { fillPlans(); fillBeside(); takeTime(); bookingOf(); refresh(); });
   const dateNow = () => days[+$("#stop-day").value].date;
@@ -699,6 +702,7 @@ export function openStopEditor(o){
   fillBeside();
   bookingOf();
   showPos();
+  setPart(timePart);
   refresh();
   fitSource();
   // Something shared or pasted: read if it is a place, else searched as a name.
