@@ -74,10 +74,6 @@ export async function saveFile(rec, {history: always = false} = {}){
   toast(t("fileSaved", {f: file.name}));
 }
 
-export function offerSave(rec, message){
-  toast(message, {label: t("saveFile"), run: () => saveFile(S.records.find(r => r.id === rec.id) || rec)});
-}
-
 export async function loadDemo(){
   try{
     const r = await fetch("examples/demo-trip.json");

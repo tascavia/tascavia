@@ -1,28 +1,44 @@
 // When a stop or a day came into the trip, and when it last changed (js/context/story.js, on
-// js/trip/diff.js). For About this stop and About this day (design/README.md SM8, SM10).
+// js/trip/diff.js). For About this stop and About this day (design/README.md SM8, SM10, SM12).
 // No DOM, no network.
 
+import { canonical } from "../context/version.js";
 import { partStory } from "../context/story.js";
 import { placedStops } from "../program/days.js";
 import { diffTrips } from "./diff.js";
+import { needsStopIds, uniqueStopIds } from "./ids.js";
 
 /**
  * @param {object} trip   the trip as it is now
- * @param {(id: string) => Promise<object|null>} version
+ * @param {{version, parents}} past  as partStory asks for them
  * @param {{stop?: string, date?: string}} what  a stop's id, or a day's date
- * @param {number} max    how many versions back at most
- * @returns what partStory answers: {added, changed, before}
+ * @returns what partStory answers: {added, changed, before}; `changed` says besides: of a stop,
+ *   `was`, where and how it was ({date, plan, stop}); of a day, `stops`, the names of its stops
+ *   that came, went or changed
  */
-export const storyOf = (trip, version, what, max = 60) => partStory(trip, version, {
-  has: v => what.stop ? placedStops(v).some(x => x.stop.id === what.stop) : v.days.some(d => d.date === what.date),
-  touched: (parent, v) => touched(diffTrips(parent, v), what)
-}, max);
+export async function storyOf(trip, past, what){
+  const seen = new WeakMap();   // a version from before stops had ids of their own, with those they became
+  const now = v => { if(!seen.has(v)) seen.set(v, needsStopIds(v) ? uniqueStopIds(v).trip : v); return seen.get(v); };
+  const byId = v => placedStops(v).find(x => x.stop.id === what.stop);
+  const find = v => what.stop ? byId(v) || byId(now(v)) : now(v).days.find(d => d.date === what.date);
+  const out = await partStory(trip, past, {
+    // In another plan of the same day a stop is the same: a plan added or taken away changes none.
+    of: v => { const x = find(v); return x ? canonical(what.stop ? [x.date, x.stop] : x) : null; },
+    fields: (from, to) => touched(diffTrips(from, to), what)
+  });
+  if(!out.changed) return out;
+  const {from, ...changed} = out.changed;
+  if(what.stop) return {...out, changed: {...changed, was: find(from)}};
+  const d = diffTrips(from, (await past.version(changed.id)) || trip), here = x => x.date === what.date || (x.from && x.from.date === what.date);
+  return {...out, changed: {...changed, stops: [...new Set([...d.added, ...d.moved, ...d.changed, ...d.removed].filter(here).map(x => x.stop.title))]}};
+}
 
 // What of it a comparison changed: its fields' groups, or null when it did not touch it.
 function touched(d, what){
   if(what.stop){
-    const xs = [...d.changed, ...d.moved].filter(x => x.stop.id === what.stop);
-    return xs.length ? [...new Set(xs.flatMap(x => x.fields.length ? x.fields : ["moved"]))] : null;
+    const has = x => x.stop.id === what.stop, moved = d.moved.filter(has), fields = [...d.changed.filter(has), ...moved].flatMap(x => x.fields);
+    const all = [...new Set([...(moved.some(x => x.from.date !== x.date) ? ["moved"] : []), ...fields])];
+    return all.length ? all : null;
   }
   const date = what.date, fields = new Set();
   for(const x of d.days || []) if(x.date === date) x.fields.forEach(f => fields.add(f));

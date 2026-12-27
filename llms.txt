@@ -6,7 +6,7 @@
 > invent no fields. This page is complete: do not look for other files. The same format
 > as a JSON Schema: https://tascavia.com/trip.schema.json
 
-**Version 5.7.0.** Remember it: when a message from Tascavia names a newer version,
+**Version 5.8.0.** Remember it: when a message from Tascavia names a newer version,
 open this page again.
 
 **Linked to Tascavia?** If you have Tascavia's tools (`list_trips`, `get_trip`, `create_trip`,
@@ -75,12 +75,15 @@ stop:
   cost: number, 0 or more. What the traveller pays. 0: free.
   currency: a currency code like "JPY". The currency of `cost`, if not the trip's.
   closed: list of "mon" to "sun", or a date as "YYYY-MM-DD". Days of the week and dates the place is closed: the app warns on them.
-  address: text. As you would search it in Google Maps: a street address, or name and town.
+  address: text. In full: street, number, postal code, town. Without a street: name and town.
   lat: number from -90 to 90. Latitude, with `lng`: the pin on the map.
   lng: number from -180 to 180. Longitude, with `lat`.
   link: an https:// address. A Google Maps link to the exact place.
+  links: list of link. One web page of the stop, not Google Maps: where to book it, else its own site. Only a page you opened or found by search, for that very place (same address); never a guessed one, nor a site's search.
   choice: text. Options for one moment: stops of a day with the same choice ("Lunch"), 2 to 4.
   chosen: true. On the option the day goes to. None: to choose.
+link:
+  url (required): an https:// address. The page.
 expense:
   title (required): text. What it was: "Flights", "Hotel, 3 nights".
   cost (required): number, 0 or more. What the traveller pays.
@@ -99,10 +102,10 @@ item:
   label (required): text. What the line is about.
   text (required): text. The line itself. Phone numbers become a link to call.
 
-Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Give lat/lng only for places you are sure about; otherwise an address.
+Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Every place has its full address: the app can find it on the map from that. lat/lng only when looked up or sure of, never guessed.
 
 Example:
-{"format":"travel-in-my-pocket/2","title":"Rome in three days","lang":"en","days":[{"date":"2027-04-10","city":"Rome","title":"The ancient city","stay":{"name":"Hotel Example","address":"Via Cavour 1, Rome"},"notes":["Colosseum tickets booked for 9:00"],"stops":[{"time":"09:00","title":"Colosseum","type":"sight","text":"Enter from the Via Sacra side.","address":"Piazza del Colosseo, Rome","lat":41.8902,"lng":12.4922},{"time":"midday","title":"Lunch in Monti","type":"food","travel":"metro"}]}],"info":[{"title":"In case of need","items":[{"label":"Emergency","text":"112"}]}]}
+{"format":"travel-in-my-pocket/2","title":"Rome in three days","lang":"en","days":[{"date":"2027-04-10","city":"Rome","title":"The ancient city","stay":{"name":"Hotel Example","address":"Via Cavour 1, Rome"},"notes":["Colosseum tickets booked for 9:00"],"stops":[{"time":"09:00","title":"Colosseum","type":"sight","text":"Enter from the Via Sacra side.","address":"Piazza del Colosseo 1, 00184 Rome","lat":41.8902,"lng":12.4922},{"time":"midday","title":"Lunch in Monti","type":"food","travel":"metro"}]}],"info":[{"title":"In case of need","items":[{"label":"Emergency","text":"112"}]}]}
 ```
 
 ## Days
@@ -131,12 +134,18 @@ Example:
 - `travel` whenever the way there is by metro, bus, train, plane or boat. A journey that
   is a stop of its own ("Train to Kyoto") has `travel` and no position.
 - `booking: "booked"` only when the traveller says it is done.
+- `links`, one page (`[{"url": "https://…"}]`): where to book what needs it, else the
+  place's own site. Only a page you opened or found by search, for that very place (compare
+  the address: names repeat); never one composed from the name, nor a site's search page.
 - `local` wherever the sign is not in the Latin alphabet: staff and taxi drivers read
   it, and the app searches the reviews with it.
+- `address` on every place, in full: street, number, postal code, town, as the place
+  itself writes it. Google Maps and Directions work with it, and the app can find the position
+  from it.
 - Positions with four decimals, looked up whenever you can; from memory only for places
-  you are sure of (major landmarks, main stations). Otherwise a good `address`, as typed
-  into Google Maps: Map and Directions still work. No position for what is not a place
-  ("free afternoon").
+  you are sure of (major landmarks, main stations), never guessed: a missing pin is found
+  from the address, a wrong one misleads. No position for what is not a place ("free
+  afternoon").
 
 ### Places to eat
 
@@ -146,7 +155,8 @@ Example:
   `text`. `booking` where a place takes only bookings.
 - For a meal that matters (a famous place, a long queue), a second stop nearby tagged
   "Alternative".
-- No links to review sites: the app links each place to the ones used in its country.
+- Its page, when you found it: the one that takes the booking (TheFork and the like), else
+  its own site. Not its reviews' search: in Japan, Korea and North America the app adds it.
 
 ### Costs
 
@@ -190,7 +200,7 @@ To change an existing trip, answer with ONE JSON object in one code block, minif
 "from" lets the app apply the changes to the trip as you saw it, and join them with what changed on the phone since.
 
 Each change is one of:
-  {"add": {"day": "YYYY-MM-DD", "stop": {…}}}             a new stop (fields: title, local, time, type, travel, text, tag, booking, cost, currency, closed, address, lat, lng, link, choice, chosen); it goes in time order
+  {"add": {"day": "YYYY-MM-DD", "stop": {…}}}             a new stop (fields: title, local, time, type, travel, text, tag, booking, cost, currency, closed, address, lat, lng, link, links, choice, chosen); it goes in time order
   {"update": {"day": "YYYY-MM-DD", "stop": "<id>", "set": {…}}}  changed fields of a stop; null removes a field
   {"update": {"day": …, "stop": "<id>", "to": {"day": "YYYY-MM-DD"}}}  moves the stop to another day (set may go with it)
   {"remove": {"day": "YYYY-MM-DD", "stop": "<id>"}}
@@ -207,7 +217,7 @@ Each change is one of:
 
 Options for one moment (a meal): stops with the same "choice" ("Lunch"), 2 to 4; "chosen": true on the one the day goes to (the others lose it). Plans only when the whole day changes.
 
-On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. Give lat and lng for new places when you know them. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.
+On days with plans, add "plan": "<plan id>" next to "day". Use the ids in square brackets from the outline, copied exactly; new stops have none. A new place always has its full address (street, number, postal code, town): the app can find it on the map from that. lat and lng only when looked up or sure of, never guessed. "links": [{"url": "https://…"}] is one web page of the stop, not Google Maps: where to book it, else its own site; only one you found for that very place, never guessed. A cost is what the traveller pays (their share of what is split), in the trip's currency unless the stop says another; write only prices you know.
 ```
 
 ## A Google Maps key
@@ -222,7 +232,7 @@ Optional: without it the map is OpenStreetMap's. Only a key the traveller gives 
 - Colours, icons, map settings: the app chooses them.
 - Long paragraphs, or HTML: only `**bold**` is formatting.
 - Guessed prices, or the total for everyone in `cost`.
-- Links to review or booking pages you did not get from the traveller.
+- Links to pages nobody has seen: a guessed address, another place of the same name.
 - Comments or trailing commas in the JSON.
 
 ## A complete example

@@ -4,6 +4,7 @@
 import { openMenu } from "../../js/ui/menu.js";
 import { tickHTML } from "../../js/ui/tick.js";
 import { cardHTML, sideHTML } from "../../js/ui/card.js";
+import { askTime } from "../../js/ui/clock.js";
 
 const SIX = "ugo, ana +3";
 const MENUS = {
@@ -14,7 +15,12 @@ const MENUS = {
 };
 window.gallery = {
   picked: [],
-  menu: name => openMenu({anchor: document.querySelector(`[data-demo="${name}"]`), ...MENUS[name]}).then(id => { window.gallery.picked.push(id); return id; })
+  menu: name => openMenu({anchor: document.querySelector(`[data-demo="${name}"]`), ...MENUS[name]}).then(id => { window.gallery.picked.push(id); return id; }),
+  // A time asked, on a day with three stops, one of them without a clock time (TI1–TI5).
+  clock: (value = "14:30") => askTime({value, points: [
+    {at: 600, name: "Museu Exemplo", when: "at 10:00", exact: true, color: "#7a55c7"},
+    {at: 780, name: "Tasca Exemplo, with a name long enough to be cut in the line", when: "at 13:00", exact: true, color: "#c74b29"},
+    {at: 1215, name: "Miradouro Exemplo", when: "in the evening", color: "#157d9e"}]}).then(v => { window.gallery.picked.push(v); return v; })
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if(b) window.gallery.menu(b.dataset.demo); });
 

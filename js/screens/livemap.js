@@ -132,14 +132,14 @@ whenGoogleRefuses(() => [...active].forEach(m => m.onGoogleRefused()));
 
 // Google shows the title in the popup's own header (`withTitle` false), MapLibre inside it.
 // The app may add to a pin: `local` (the name as on the sign, with its `lang`), `dir`
-// (directions from the stop before) and `review` ({site, url}, for a place to eat).
+// (directions from the stop before) and `pages` ([{name, url}], js/trip/links/links.js).
 function popupNode(pt, withTitle = true){
   const el = document.createElement("div");
   el.className = "pop";
   const rows = pt.items.map(it => `<span class="when">${it.n}${it.time ? " · " + esc(it.time) : ""}${it.title !== pt.name ? " · " + esc(it.title) : ""}</span>`).join("");
   const local = pt.local ? `<span class="local"${pt.lang ? ` lang="${esc(pt.lang)}"` : ""}>${esc(pt.local)}</span>` : "";
-  const review = pt.review ? `<a href="${esc(pt.review.url)}" target="_blank" rel="noopener" aria-label="${esc(t("reviewsOn", {s: pt.review.site}))}">${esc(pt.review.site)}</a>` : "";
-  el.innerHTML = `${withTitle ? `<b>${esc(pt.name)}</b>` : ""}${local}${rows}<span class="links"><a href="${esc(mapsUrl(pt.q))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a><a href="${esc(pt.dir || dirUrl(pt.q))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>${review}</span>`;
+  const pages = (pt.pages || []).map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}">${esc(p.name)}</a>`).join("");
+  el.innerHTML = `${withTitle ? `<b>${esc(pt.name)}</b>` : ""}${local}${rows}<span class="links"><a href="${esc(mapsUrl(pt.map || pt.q))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a><a href="${esc(pt.dir || dirUrl(pt.q))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a>${pages}</span>`;
   return el;
 }
 
@@ -235,7 +235,7 @@ async function drawOsm(canvas, onPick){
     pins = zones.flatMap(z => z.pts.map(pt => {
       const el = pinNode(pt, color, paint);
       const m = new ml.Marker({element: at(el)}).setLngLat(lngLat(pt.ll));
-      if(onPick) pick(el, () => { select(pt); onPick(pt.items[0].idx); });
+      if(onPick) pick(el, () => { select(pt.items[0].idx); onPick(pt.items[0].idx); });
       else m.setPopup(new ml.Popup({offset: 14, maxWidth: "250px"}).setDOMContent(popupNode(pt)));
       m.addTo(map);
       return {pt, el, m};
@@ -244,7 +244,7 @@ async function drawOsm(canvas, onPick){
     if(src) src.setData(lines());
     say();
   };
-  const select = pt => pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt));
+  const select = idx => pins.forEach(p => p.el.classList.toggle("sel", p.pt.items.some(it => it.idx === idx)));
   let me = null;
   const locate = async () => {
     // The dot at once, then where the phone says better.
@@ -294,7 +294,7 @@ async function drawOsm(canvas, onPick){
     const p = pins.find(x => x.pt.items.some(it => it.idx === idx));
     if(!p) return;
     map.jumpTo({center: lngLat(p.pt.ll), zoom: Math.max(map.getZoom(), 16)});
-    if(onPick) select(p.pt);
+    if(onPick) select(idx);
     else if(!p.m.getPopup().isOpen()) p.m.togglePopup();
   };
   // The canvas `dh` taller below (TM11): resized keeping its centre, then moved so that its
@@ -304,7 +304,7 @@ async function drawOsm(canvas, onPick){
   // frame otherwise, black on an iPhone).
   // `dh` null: the same height, the map only put back on the page (drawn again, the same).
   const stretch = dh => { if(dh !== null) map.resize(); if(dh) map.panBy([0, dh / 2], {animate: false}); map.redraw(); };
-  return {draw, fit, mark, showRoute, focus, locate, stretch, destroy: () => map.remove()};
+  return {draw, fit, mark, showRoute, focus, select, locate, stretch, destroy: () => map.remove()};
 }
 
 // Google's map is made once too (M11): each one made is a map load, billed; moving it,
@@ -347,6 +347,7 @@ async function drawGoogle(canvas, key, onPick, at){
   map.addListener("click", () => info.close());
   let zones = [], routeOn = true;
   const drawn = [], legs = [], pins = [], marks = [];
+  const select = idx => pins.forEach(p => p.el.classList.toggle("sel", p.pt.items.some(it => it.idx === idx)));
   // Google has no dashed lines: a dashed leg is an invisible line that repeats a short stroke.
   const solid = leg => ({strokeOpacity: leg.bridge ? 0.55 : 0.75, strokeWeight: leg.bridge ? 3 : 4, icons: []});
   const dashed = leg => ({strokeOpacity: 0, strokeWeight: leg.bridge ? 3 : 4, icons: [{icon: {path: "M 0,-1 0,1", strokeOpacity: 0.55, strokeWeight: leg.bridge ? 3 : 4, scale: 1.5}, offset: "0", repeat: "13px"}]});
@@ -375,7 +376,7 @@ async function drawGoogle(canvas, key, onPick, at){
       z.pts.forEach(pt => {
         const pos = new LatLng(pt.ll[0], pt.ll[1]);
         const el = pinNode(pt, color, paint);
-        if(onPick) pick(el, e => { e.stopPropagation(); pins.forEach(p => p.el.classList.toggle("sel", p.pt === pt)); onPick(pt.items[0].idx); });
+        if(onPick) pick(el, e => { e.stopPropagation(); select(pt.items[0].idx); onPick(pt.items[0].idx); });
         else el.addEventListener("click", e => {
           e.stopPropagation();
           const head = document.createElement("b");
@@ -422,7 +423,7 @@ async function drawGoogle(canvas, key, onPick, at){
     if(!p) return;
     map.setCenter(p.pos);
     if(map.getZoom() < 16) map.setZoom(16);
-    if(onPick) pins.forEach(x => x.el.classList.toggle("sel", x === p)); else p.el.click();
+    if(onPick) select(idx); else p.el.click();
   };
   let me = null;
   const locate = async () => {
@@ -437,7 +438,7 @@ async function drawGoogle(canvas, key, onPick, at){
   };
   // Google resizes by itself, keeping the centre: moved the same way.
   const stretch = dh => { if(dh) map.panBy(0, dh / 2); };   // its tiles are elements: nothing to draw again
-  return {draw, fit, mark, showRoute, focus, locate, stretch, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); if(me) me.setMap(null); }};
+  return {draw, fit, mark, showRoute, focus, select, locate, stretch, destroy: () => { info.close(); drawn.forEach(d => d.setMap(null)); if(me) me.setMap(null); }};
 }
 
 /**
@@ -475,8 +476,8 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
   };
   // What was drawn, as text: the same day again (a version that changed something else, a
   // sync) is not drawn again; with Google, its pins and lines stay as they are.
-  let shape = "";
-  const draw = d => { shape = JSON.stringify([d.zones, d.color]); counted.draws++; impl.draw(d); };
+  let shape = "", chosen = null;   // chosen: the stop whose pin is marked, by its place in the list
+  const draw = d => { shape = JSON.stringify([d.zones, d.color]); counted.draws++; impl.draw(d); impl.select(chosen); };
   const mark = () => { if(impl.mark(gone)) counted.marks++; };
   let gone = () => false;   // which stops are done or skipped; kept so a map that loads late still shows them
   let routeOn = true, pending = null;   // the same for the lines, and a pin to show once drawn
@@ -529,7 +530,9 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
     setMarks: fn => { gone = fn; if(impl) mark(); },
     setRoute: on => { if(on !== routeOn){ routeOn = on; if(impl) impl.showRoute(on); } },
     // Shows the pin of the stop at `idx` in the day's list, now or once the map is drawn.
-    focus: idx => { if(impl) impl.focus(idx); else pending = idx; },
+    focus: idx => { chosen = idx; if(impl) impl.focus(idx); else pending = idx; },
+    // The pin marked, or none (null): kept when the day is drawn again.
+    choose: idx => { if(idx === chosen) return; chosen = idx; if(impl) impl.select(idx); },
     // You on the map (M5): asked of the phone now; refused, said.
     locate: () => impl ? impl.locate().catch(() => onNotice("mapNoPosition")) : Promise.resolve(),
     onGoogleRefused: () => { if(!dead){ onNotice("googleKeyBad"); start(false); } },

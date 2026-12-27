@@ -29,9 +29,11 @@ Good to know:
 
 **+ Add a stop** is the last row of every day. The form takes a name, an address or a
 link (a name is searched around the day), the day as a chip ("+" for a new day after the
-last) and the time; the rest is a row each, opened in place. A stop opened shows **Edit**
+last) and the time, chosen on two wheels in a small window that shows where it falls in the day;
+the rest is a row each, opened in place. A stop opened shows **Edit**
 (change it, move it to another day, delete it), **Skip** (a stop you leave out) and
-**+ Alternative**. On the map a skipped stop keeps its pin, greyed, and the route goes
+**+ Alternative**. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
+brings its stop; **Google Maps** and **Directions**, in a stop opened, leave the app. On the map a skipped stop keeps its pin, greyed, and the route goes
 from the stop before it straight to the one after. Moving a stop says first what to know
 there: closed that day, already booked, a time already taken.
 
@@ -56,6 +58,13 @@ untick it, and **Leave as it is** moves the line below the stops all the same; *
 now** leaves it where it is. Alternative plans for a day, like one for when it rains, are a job
 for an AI assistant: "add a plan for day 3 if it rains" is all it takes.
 
+### A stop on two days
+
+**Copy to…**, in the ⋯ of a stop opened, opens the form filled in with it on another day: to go
+back there, or to have it on two days and decide once you are there. In that day it can stand on
+its own or be an alternative to one of the stops. The two are apart from then on. A booking is
+for its own day, so the copy is still to book; your ticks and private expenses are not copied.
+
 ### Alternatives
 
 Options for one moment of the day, a meal at one of three places or one museum or
@@ -74,6 +83,11 @@ went there: yes makes it the choice. Moving an option to another day asks whethe
 alone (out of its group) or with the whole group. Deleting the chosen one leaves the
 group to choose; one option left is a plain stop again. Options not chosen are never
 deleted for you: they stay for whoever uses the trip as a base.
+
+A whole day can have an alternative too: **Add an alternative day**, in the day's ⋯ (or "+" beside
+the plans it has). Give it a name ("If it rains") and choose where it starts from: a copy of the
+day, the stops of another day, or nothing, its first stop asked next. The day's form renames its
+plans and takes them away.
 
 On a day with plans, the day goes with one of them for everyone (the first, until
 another is chosen). Looking at another, a line says which one the day goes with, and
@@ -94,9 +108,18 @@ A meal is the easiest thing to lose, so food stops get more help:
   (Booking: Done); then it shows Booked.
 - **Closing days**: a stop on a day its place is closed shows a warning, also after you
   move it to another day.
-- A link to the reviews people use there, searched by the local name or the title:
-  **Tabelog** in Japan, **Naver** in Korea, **Yelp** in the United States and Canada,
-  **TheFork** in Europe. Nothing is fetched: the link opens only when you tap it.
+- Without a page of its own (below), a search on the site people use there, by the local
+  name or the title: **Tabelog** in Japan, **Naver** in Korea, **Yelp** in the United States
+  and Canada. Nothing is fetched: it opens only when you tap it.
+
+### A stop's link
+
+Any stop can keep one web page: where the tickets are sold, your booking, the site of a place
+you liked. Paste it in the form, under **Link**, also once the trip is over; an AI assistant can
+add it with the stop. While the booking is still to make, the warning has **Book**, which opens
+it; otherwise the opened stop has a row with the site's name and **Open**. The people you
+share the trip with see it too. If you publish the trip, the links of what you booked are left
+out, unless you keep them.
 
 ### Pasting a place
 
@@ -134,7 +157,7 @@ service of that country, where one is open, then OpenStreetMap
 without its town. When only the street or the block is known, it says "About here".
 If the pin lands in the wrong place, or nothing is found, tap **On the
 map** and put it where it belongs. A stop without a position is saved without a pin: its
-Map and Directions links work all the same. When the place is known, its kind (museum,
+The Google Maps and Directions links work all the same. When the place is known, its kind (museum,
 restaurant, park…) is filled in too.
 
 **The link resolver.** A browser is not allowed to follow a short link to the place

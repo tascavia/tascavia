@@ -108,12 +108,29 @@ an `address` and its position (`lat`, `lng`):
 | `cost` | no | What the traveller pays there: the ticket, the meal, the ride; their share when it is split. A number, `0` for free. See [Costs](#costs). |
 | `currency` | no | The currency of `cost`, when it is not the trip's `currency`: `"EUR"` for a ticket bought from home. |
 | `closed` | no | When the place is closed: days of the week (`"mon"` … `"sun"`) and dates (`"2027-05-03"`). The stop shows a warning when its day is one of them, also after it is moved. |
-| `address` | no | Where it is, as you would search it in Google Maps: a street address, or name and town (`"Pantheon, Rome"`). Used by the Map and Directions links. |
+| `address` | no | Where it is, in full: street, number, postal code, town (`"Piazza della Rotonda, 00186 Rome"`); without a street, name and town. Used by the Google Maps and Directions links, and by **Find**, which puts a stop without a position on the map. |
 | `lat`, `lng` | no | The position, both or neither. Gives the stop its pin on the map. |
-| `link` | no | A Google Maps link (`https://…`) to the exact place. The Map link opens it. |
+| `link` | no | A Google Maps link (`https://…`) to the exact place. The Google Maps link opens it. |
+| `links` | no | One web page of the stop, not Google Maps: `[{"url": "https://…"}]`. See [A web page](#a-web-page). |
 | `choice` | no | Options for one moment of the day, like three places for lunch: the stops of a day (or of a plan) with the same `choice` (`"Lunch"`) are one group, shown under that name. Two to four. All stay in the trip; the day goes to the chosen one. See [Alternatives](#alternatives). |
 | `chosen` | no | `true` on the option of its group the day goes to. None: the group is still to choose. |
 | `id` | written by the app | Lets ticks, edits and merges follow the stop. Twelve characters, `0-9` and `a-z`, unique in the trip; a new stop has none (the app gives it one). An id made from a title by an older app (`"lunch"`) becomes one of these by a fixed rule, the same on every device. A stop copied with its id gets its own. |
+
+### A web page
+
+A stop can carry a page of its own, besides its place on Google Maps: where to book it, the
+booking once made, its site.
+
+```json
+{"time": "10:00", "title": "Museo Esempio", "type": "museum", "booking": "required",
+ "links": [{"url": "https://museum.example/tickets"}]}
+```
+
+What it is for comes from `booking`: with `"required"` or `"advised"` the warning takes there
+(**Book**); otherwise the opened stop has a row with the site's name and **Open**. It is a
+list, and every page in it is kept and shown; the app's form writes one. Only a page that
+someone has seen, for that very place: a wrong one is worse than none. A trip that is
+published leaves out the page of a stop that is `"booked"`, unless the traveller keeps it.
 
 ### Alternatives
 
@@ -140,9 +157,9 @@ pin before it to the pin after it.
 A `type`, `travel` or `booking` the app does not know yet is accepted with a warning and
 drawn as a plain stop: files written for a newer app still load.
 
-A stop of `type` `food` also gets a link to the reviews people read in that part of the
-world, searched by its `local` name or its title: Tabelog in Japan, Naver Map in Korea,
-Yelp in the United States and Canada, TheFork in Europe. The app picks the site from
+A stop of `type` `food` without a page of its own gets the search of the site people use in
+that part of the world, by its `local` name or its title: Tabelog in Japan, Naver Map in
+Korea, Yelp in the United States and Canada; none elsewhere. The app picks the site from
 the position, or from the trip's `timezone`; nothing about it goes in the file.
 
 ## Costs

@@ -272,7 +272,7 @@ export const ROUTES = {
   publishTrip: {method: "PUT", path: "/v1/trips/:id/publication", auth: true, body: {
     version: {type: "text", doc: "The version to publish; the latest if not said."},
     dates: text("\"hidden\" or \"real\".", {values: ["hidden", "real"]}),
-    remove: {type: "any", req: true, doc: "What found in it is taken out: {codes, phones, emails, stays}, each true or false (true if not said)."}
+    remove: {type: "any", req: true, doc: "What found in it is taken out: {codes, phones, emails, links, stays}, each true or false (true if not said)."}
   }, answer: "publication", doc: "Owner only. The service makes the copy (js/trip/publish.js) from the version it holds, and the page: the same page if published before. Readable by anyone with its address."},
   unpublishTrip: {method: "DELETE", path: "/v1/trips/:id/publication", auth: true, answer: "ok", doc: "Owner only. The page answers 410 from now on; copies already made by others stay theirs."},
   weather: {method: "GET", path: "/v1/weather/:lat/:lng", auth: false, answer: "weather", doc: "The forecast of a place (decimal degrees, rounded by the service to two decimals), for anyone: nothing about who asks or why is sent or kept. 503 when the source does not answer."},

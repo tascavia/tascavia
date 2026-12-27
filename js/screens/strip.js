@@ -11,7 +11,7 @@ import { hasService } from "../context/share.js";
 import { searching } from "./search-sheet.js";
 import { showSync } from "./sync.js";
 import { INFO, PILE, SEARCH } from "./icons.js";
-import { cityVar, dateParts, todayIndex, trip } from "./shell.js";
+import { byCalendar, cityVar, dateParts, todayIndex, trip } from "./shell.js";
 
 export function renderStrip(r){
   drawMeButton(r);
@@ -40,11 +40,10 @@ export function renderStrip(r){
   // The days as a calendar (TM10): the weekday and the calendar's day, the month written
   // where it changes; the day of the trip is in the day's row. A published page with its
   // dates hidden: the day of the trip, as before.
-  const cal = !(S.rec && S.rec.public && S.rec.public.dates === "hidden");
-  const month = iso => new Intl.DateTimeFormat(lang, {month: "short", timeZone: "UTC"}).format(new Date(iso + "T12:00:00Z")).replace(".", "");
+  const cal = byCalendar();
   $days.innerHTML = `<a class="dchip info" href="#info"${r.name === "info" ? ' aria-current="page"' : ""}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
     const dp = dateParts(d.date, lang), cur = r.name === "day" && r.i === i;
-    const m = cal && (i === 0 || d.date.slice(0, 7) !== tr.days[i - 1].date.slice(0, 7)) ? `<span class="dmonth" aria-hidden="true">${esc(month(d.date))}</span>` : "";
+    const m = cal && (i === 0 || d.date.slice(0, 7) !== tr.days[i - 1].date.slice(0, 7)) ? `<span class="dmonth" aria-hidden="true">${esc(dp.month)}</span>` : "";
     return m + `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? +d.date.slice(8, 10) : i + 1}</span></a>`;
   }).join("");
   const active = $days.querySelector('[aria-current="page"]');

@@ -1,5 +1,6 @@
 // Moving days (js/trip/edit.js, design/README.md MV1–MV6): two days swapped, a day's stops
 // joined to another; what follows them; what to know first.
+import { dayName } from "../js/context/util.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { swapDays, moveDayStops, moveWarnings } from "../js/trip/edit.js";
@@ -45,4 +46,11 @@ test("before moving, what to know for each stop (MV4): closed, booked, the time 
   assert.deepEqual(moveWarnings(t, t.days[1].stops[0], {date: "2027-05-17", plan: null}, {date: "2027-05-15", plan: null, id: "d"}), [{kind: "closed", weekday: "mon"}]);
   // The castle, booked, to the 15th at 12:30: booked, and Pastéis there at 12:30.
   assert.deepEqual(moveWarnings(t, t.days[0].stops[0], {date: "2027-05-15", plan: null}, {date: "2027-05-14", plan: null, id: "a"}).map(w => w.kind), ["booked", "time"]);
+});
+
+test("a day called as the row of days shows it (TM10): the weekday and the date, the month when there are two", () => {
+  const may = ["2027-05-14", "2027-05-15"], two = ["2027-05-31", "2027-06-01"];
+  assert.deepEqual([dayName("2027-05-14", may, "en"), dayName("2027-05-15", may, "it")], ["Fri 14", "sab 15"]);
+  assert.deepEqual([dayName("2027-05-31", two, "en"), dayName("2027-06-01", two, "it")], ["Mon May 31", "mar 1 giu"]);
+  assert.equal(dayName("2027-06-01", ["2027-05-31"], "en"), "Tue Jun 1", "a new day in another month");
 });

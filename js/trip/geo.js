@@ -3,7 +3,7 @@
 // sketch drawn from them is the screens' (js/screens/mapsketch.js).
 
 import { mapsUrl } from "../context/util.js";
-import { TRAVEL, TYPES, placeQuery } from "./trip.js";
+import { TRAVEL, TYPES, placeQuery, mapQuery } from "./trip.js";
 
 // Stops further apart than this are drawn on separate maps (a city, then the next one).
 const SPLIT_KM = 12;
@@ -49,7 +49,7 @@ export function zonesOf(list, skipped = () => false){
     }
     prev = ll;
     let pt = cur.pts.find(p => distKm(p.ll, ll) < 0.03);
-    if(!pt){ pt = {nums: [], name: s.title, ll, q: placeQuery(s), type: known(s.type, TYPES), items: []}; cur.pts.push(pt); }
+    if(!pt){ pt = {nums: [], name: s.title, ll, q: placeQuery(s), map: mapQuery(s), type: known(s.type, TYPES), items: []}; cur.pts.push(pt); }
     pt.nums.push(i + 1);
     pt.items.push({n: i + 1, idx: i, time: s.time, title: s.title});
     if(off) return;
@@ -68,8 +68,8 @@ export function zonesOf(list, skipped = () => false){
 // A Google Maps link with the whole zone as a route.
 export function routeUrl(z){
   const seq = z.path.filter((p, i, a) => i === 0 || p !== a[i - 1]);
-  if(!seq.length) return mapsUrl(z.pts[0].q);   // every stop of the zone skipped
-  if(seq.length < 2) return mapsUrl(seq[0].q);
+  if(!seq.length) return mapsUrl(z.pts[0].map);   // every stop of the zone skipped
+  if(seq.length < 2) return mapsUrl(seq[0].map);
   let mid = seq.slice(1, -1);
   if(mid.length > 8){ const step = mid.length / 8; mid = Array.from({length: 8}, (_, i) => mid[Math.floor(i * step)]); }
   let far = 0;

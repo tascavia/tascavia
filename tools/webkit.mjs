@@ -119,6 +119,18 @@ try{
       return [[...new Set(ts.map(mid))].length, [...new Set(ts.map(e => Math.round(r(e).width) + "x" + Math.round(r(e).height)))].join(), r(svg).left >= r(two).left && r(svg).right <= r(two).right];`);
     ok(cards[0] === 1 && cards[1] === "24x24" && cards[2] === true, "the ticks in one column, 24 px, ✓✓ inside: " + JSON.stringify(cards));
   });
+  await check("a time asked in Safari's engine: inside the screen, its wheels rest on a number, go round for ever, a number tapped comes to the middle (TI1–TI5)", async () => {
+    const o = await run(`const wait = ms => new Promise(r => setTimeout(r, ms));
+      gallery.clock("14:30"); await wait(400);
+      const d = document.querySelector("dialog.clock"), r = d.getBoundingClientRect(), hh = d.querySelector('[data-wheel="hh"]'), now = () => d.querySelector("[data-yes]").textContent, rest = () => Math.round(hh.scrollTop) % 44;
+      const v = {inside: r.left >= 8 && r.right <= innerWidth - 8 && r.bottom <= innerHeight - 8, all: d.scrollHeight <= d.clientHeight + 1, opens: now()};
+      hh.scrollTop += 95; await wait(900); v.turned = now() + rest();
+      hh.scrollTop += 44 * 24 * 2; await wait(900); v.round = now() + rest(); v.middle = Math.abs(hh.scrollTop / 44 - hh.children.length / 2) <= 24;
+      { const b = hh.getBoundingClientRect(); hh.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: b.left + 20, clientY: b.top + b.height / 2 + 44})); } await wait(1200); v.tapped = now() + rest();
+      d.querySelector("[data-yes]").click(); await wait(100); v.answer = gallery.picked.at(-1); return v;`);
+    const want = {inside: true, all: true, opens: "Set 14:30", turned: "Set 16:300", round: "Set 16:300", middle: true, tapped: "Set 17:300", answer: "17:30"};
+    ok(Object.keys(want).every(k => o[k] === want[k]), JSON.stringify(o));
+  });
   await wd("POST", `/session/${sid}/url`, {url: app});
 
   // Pasted, as from a chat: WebKitGTK cannot be handed a file the way Chrome is.

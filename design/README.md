@@ -22,7 +22,7 @@ needs a reason in its pull request.
 
 **R1. One element, one action.** Everything that can be tapped does one thing, and it
 is clear which. A closed stop: tapping it opens it; its circle marks it done. Going
-there (Map, Directions, TheFork) lives in the opened stop; changing it (Edit, Skip,
+there (Map, Directions, its page) lives in the opened stop; changing it (Edit, Skip,
 Alternative) and what is known of it, in its ⋯ (SM7).
 
 **R2. Little on screen; actions grow only by opening.** A closed stop shows its time,
@@ -175,6 +175,23 @@ order, error. The accent belongs to none of the palettes.
   sunset from the real sun, the others from fixed hours around them.
 - **T5** All day is no time: the stop goes at the top of the day, before the timed ones.
 
+### A time asked
+
+One window for it (`js/ui/clock.js`), the app's own: on Android the browser's time field opens
+the system's clock, whose Set button falls off narrow screens, and a page cannot change it.
+
+- **TI1** The form has one button, the time; it opens a small window, low on a phone, where the
+  thumb is: only the time, "Cancel" and "Set 14:30". Closed any other way (Escape, back, a tap
+  outside), nothing has changed.
+- **TI2** Two wheels, hours and minutes, going round for ever. They turn with the phone's own
+  scrolling, so their momentum is the system's, on Android and on an iPhone; at rest, always on a
+  number. One above or below, tapped, comes to the middle.
+- **TI3** Minutes by five, or by one ("5 min · 1 min"): by one at once for a time that needs it.
+- **TI4** Under them the day, a line with its stops as points and the time as a ring that moves;
+  in words, between which stops it falls, or that one is at this time already.
+- **TI5** Each wheel has its name and value for a screen reader; arrows turn it, digits write it.
+  With Reduce motion it jumps.
+
 ## Alternatives: for everyone or only for me
 
 A group of alternatives is one card: the option chosen, "+N" and the others' names;
@@ -189,7 +206,7 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   nothing else beside it), and the one chosen checked ("Chosen"), a tap on which
   goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
   everyone, the safe answer first. A tap on the option's name opens it like any stop
-  (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
+  (R1): its signals, description, cost, Google Maps and Directions, Edit; never Skip, it is not in
   the day. Who goes there under its name, in words ("ugo is going", G2): who chose it,
   or who follows the group to the group's option; never the one looked at here.
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
@@ -211,7 +228,21 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   group's, when I joined Ticks for everyone), nothing else of the group.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
-- **P8** A day's plans are renamed in the day's form ("Plans": a field each).
+- **P8** A day's plans are renamed in the day's form ("Plans": a field each), or taken away (PA4).
+
+### An alternative day, by hand
+
+One more plan for a day (`js/screens/plan-editor.js`): the format has had them from the start.
+
+- **PA1** "Add an alternative day" in the day's menu (SM9), and a "+" after the plans a day has.
+- **PA2** One sheet: its name (three ready), the name of the day as it is now, only the first time,
+  and where it starts from: a copy of what is on screen, another day's stops, nothing. Two plans
+  of a day never have the same name.
+- **PA3** Made, it is looked at, not chosen (G3): the day goes where it went until "Choose", and a
+  message says so. From nothing, its first stop is asked at once, and the plan is made with it.
+  Copied stops follow CP2; the groups they are in stay.
+- **PA4** Taken away in the day's form, a ✕ each, asked with how many stops go; done with Save. One
+  left: a plain day again, its ticks kept.
 
 ## What the group sees
 
@@ -285,8 +316,10 @@ moment (a message that passes, with Undo when there is one).
 - **W5** Several signals on one stop: closed, it shows the first (closed, booking
   needed, weather, choice, booking advised, label, booked) and "+N"; opened, all of
   them first, one per row, each with its action.
-- **W6** A passing message (at the bottom) goes by itself: four seconds; with an action
-  (Undo, Save the file) ten, with a ✕. A finger or the focus on it keeps it. What it
+- **W6** A passing message (at the bottom) goes by itself: four seconds, or the time to read
+  it, and at the first thing done elsewhere on the screen (a touch, a key, a scroll), once it
+  could be seen; with an action (Undo) ten, with a ✕, whatever is done meanwhile. A finger or the
+  focus on it keeps it. What it
   offered is never only there: the history undoes, the trip's card says what is not
   saved.
 - **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
@@ -344,8 +377,14 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   row, which pushes the heading and the list down and stays there, still, while they
   scroll under it. The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
-  map. A stop's number in the list shows its pin; held, the number or the stop's name
-  opens the map on it.
+  map. A stop's number in the list is its pin: a tap shows it on the map, opened if it is shut;
+  so does "Show on the map", first in the stop's menu; the name held, a shortcut. From the list,
+  the stop stays where it is on the screen: the map opens at the size that lets it (half the
+  screen, else a third), and it moves only if the map would still cover it, to just under it. The
+  one chosen stays marked, its card and its pin, whatever is drawn again (its description opened, a
+  tick, a sync), until another is, the map is shut or the day changes.
+- **M12** "Map" is the app's own; what leaves for Google Maps says so ("Google Maps ↗", with
+  Directions beside it).
 - **M4** The lines are always there: full ahead, dots where you have been.
 - **M5** Two controls on the map: top left, the whole day framed again; top right, my
   position (asked of the phone only then; it stays on the phone). Its size is the row's and the lip's (TM3): it pushes the list, the stop
@@ -378,7 +417,9 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   steady height (Safari's bars coming and going do not change them), the largest leaving a
   stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
 - **TM10** The days are a calendar: the weekday and the calendar's day, the month written
-  where it changes (a published page with its dates hidden: the day of the trip). Under
+  where it changes (a published page with its dates hidden: the day of the trip). Everywhere else
+  a day is called the same (`dayName`, `js/context/util.js`): the chips of the forms, a button
+  ("Copy to Sat 15"), a message, the costs; with its month on a trip in two of them. Under
   them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
   dash under it while the map is shut and "List" while it is open, what is done of the
   program shown ("✓ 2/6"). One dash for the drawer: the row's, moved down by the drawer's
@@ -445,16 +486,14 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   some metres wrong), never what is no place to go (a fountain to drink, a car park, an empty
   shop). A name in letters they do not read comes in English, the one on the sign beside it.
 - **ST2** When: the trip's days as chips, "+" last for a new day; the time as hours and
-  minutes, two lists (Android's own clock dialog puts its Set button off narrow screens,
-  and a page cannot change a dialog of the system; tried again on 27 November 2026) or a
-  part of the day (a choice of two, T1); a day with plans, its plan. A row of
+  minutes (TI1) or a part of the day (a choice of two, T1); a day with plans, its plan. A row of
   chips wider than the sheet fades at the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
-  place, one at a time: kind, how you get there, booking, cost, closed on, description, position; Delete
+  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
   last, red, asking.
-- **ST4** The actions always at the bottom; the main one says what it does: "Add to day
-  2", "Add to a new day 5", "Save", "Move to day 3".
+- **ST4** The actions always at the bottom; the main one says what it does: "Add to
+  Sat 15", "Add to a new day, Tue 18", "Save", "Move to Sun 16".
 - **ST5** Before a stop goes to a day, what to know, once, under When: closed that day,
   booked (for the day it leaves), the time taken there, a choice of the same name there
   (`moveWarnings`, `js/trip/edit.js`). Nothing blocks.
@@ -470,6 +509,22 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   waited for (ten seconds at most), and what may still be off is said on the row, with "On
   the map" to put it right.
 
+## A stop's link
+
+One web page of the stop's own, besides its place on Google Maps (`js/trip/links/`).
+
+- **LN1** Opened, a row after its signals and made like them: where it goes (the site's name, or
+  its address without "www."; never "Link") and "Open ↗", "Search ↗" when it is a site's search.
+  Only that opens it, as the action of every row. Not among Google Maps and Directions, which go to the place.
+- **LN2** One to write, in a row of the form after Booking: pasted, nothing to choose. What it is
+  for comes from the booking.
+- **LN3** While a booking is to make, the page is where it is made: "Book ↗" in the warning and in
+  the day's line, and only there (W2).
+- **LN4** Only a page someone has seen: pasted, or found by an assistant. The app adds none by
+  guess; a place to eat without one gets the search of Tabelog, Naver or Yelp, where they are used.
+- **LN5** Closed, a stop does not change for having one.
+- **LN6** Google Maps opens the place by its name and address; Directions go to the address.
+
 ## Moving days
 
 A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
@@ -484,11 +539,25 @@ A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
   the other way is off, with why.
 - **MV4** Before, what to know, a line per stop that has something (`moveWarnings`):
   closed on its new day, booked for the day it leaves; joining, a time taken there.
-- **MV5** One version; the button says what it does ("Swap days 2 and 4", "Move 6 stops
-  to day 2"); ticks, skips, private expenses and the plan looked at follow; on a shared
+- **MV5** One version; the button says what it does ("Swap Sat 15 and Mon 17", "Move
+  6 stops to Sat 15"); ticks, skips, private expenses and the plan looked at follow; on a shared
   trip, asked first (A9).
 - **MV6** An assistant's changes that move stops: what to know, said once applied, with
   Undo.
+
+## Copying a stop
+
+To go back to a place, or to have it on two days and decide there (`copyOf`, `js/trip/edit.js`).
+
+- **CP1** "Copy to…" in the stop's menu (SM7) opens the stop form filled in with it, on the next
+  day; the button says where it goes ("Copy to Sun 16"). Saved, that day is shown, with the plan
+  it is in.
+- **CP2** Copied: all the stop says of the place, its link and its cost too. Not copied: ticks,
+  private expenses, the group it was in. A booking is for its own day: on another it is to make,
+  and the form says so.
+- **CP3** In that day on its own, or an alternative to one of its stops: then it takes that stop's
+  time, and the day still goes where it went.
+- **CP4** Two stops from then on: one changed, moved or done says nothing of the other.
 
 ## A day's form
 
@@ -653,6 +722,9 @@ Info's costs (`costsSection`) and the account's sheets (`js/screens/account.js`)
   each with a line between, its amount at the right, one line of title.
 - **CO3** One list of expenses, the trip's and mine together by date, a lock and "Only mine"
   on mine; "+ Add an expense" its last row (R3).
+- **CO4** A row by day or by kind opens in place on what its sum is made of: a line each, with
+  its amount (by kind, its day too), to read: nothing there to tap, no jump to another page. The
+  expenses are changed in their own list; a day is one tap away at the top.
 - **AI1** Your AI first among the account's rows, its value the chats linked.
 - **AI2** Your AI's sheet: a row per chat (when it was used; opened, what it can do, since
   when, Unlink red and asked); none linked, how to link one, open: your app chosen (Claude,
@@ -740,22 +812,23 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM5′** The tap that closes it does only that: on what opened it, it does not open it
   again; on the page, it presses nothing under the finger.
 - **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
-  apart); closed, nothing more. Its menu: Edit · Skip (on a trip shared with others that I
+  apart); closed, nothing more. Its menu: Show on the map (a stop with a position) · Edit · Skip (on a trip shared with others that I
   may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
-  Not skipped by the group, with Undo) · Add an alternative · About this stop. Read only:
-  About only.
+  Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop. Read only:
+  Show on the map and About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
-  closes it: added and last changed (who, when, what), done or skipped (by me, or with
+  closes it: added and last changed (who, when, what, and how it was: "time, was 10:00", "moved
+  from Fri 14"), done or skipped (by me, or with
   the group: who, when), where its position came from, its cost, and on a shared trip who
   it is shared with: a list that opens, scrolling inside itself when long. A line with
   nothing known is not there.
-- **SM9** The day's ⋯ at the right of its title: Edit the day · Move the day · Descriptions
+- **SM9** The day's ⋯ at the right of its title: Edit the day · Add an alternative day · Move the day · Descriptions
   in full (short) · About this day. The row of these at the end of the day went; its room
   stays, empty.
 - **SM10** About this day, the same dialog: its stops, done and skipped; done together;
   the alternatives and the option each goes to; who goes elsewhere; the weather (who made
   the forecast and when, when it reached the phone, the full forecast on yr.no) and the
-  daylight; created and last changed. Nothing about who the trip is with: it says it
+  daylight; created and last changed (of its stops, which). Nothing about who the trip is with: it says it
   elsewhere.
 - **T8** "Choose" on an alternative or a plan of a trip shared with others that I may
   change: the small menu at its side, its name on top ("Lunch: Tasca B"), Only for me · For
@@ -764,6 +837,12 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   only for me at once.
 - **SM11** About has its own sign, a card with lines; ⓘ stays the trip's info and the
   signals'. One sign, one meaning.
+- **SM12** Light on the phone and on the service (`js/screens/past.js`, `js/context/story.js`): the
+  versions are not read one by one but closed in on (a dozen at most, of hundreds); who made them is
+  asked once per change of the trip, its people every five minutes; what was found is kept while the
+  app is open. A change undone since is no change; of two versions joined, who changed the stop is
+  said, not who joined them. What the phone knows shows at once, the rest as it comes; offline,
+  what it can.
 
 ## Cards and ticks
 

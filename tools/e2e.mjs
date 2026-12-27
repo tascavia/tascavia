@@ -147,6 +147,59 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
         inside: r(svg).left >= r(two).left && r(svg).right <= r(two).right && r(svg).top >= r(two).top && r(svg).bottom <= r(two).bottom,
         touch: ts.every(e => parseFloat(getComputedStyle(e, "::after").height) >= 44), dots: mid(dots) === mid(tick), apart: (r(dots).top + r(dots).bottom) / 2 - (r(tick).top + r(tick).bottom) / 2 >= 44};`);
     assert.deepEqual(cards, {mids: 1, sizes: ["24x24"], inside: true, touch: true, dots: true, apart: true}, JSON.stringify(cards));
+  });
+
+  await step("a time asked (TI1–TI5, the gallery): inside the screen; its wheels turn under a finger, rest on a number, go round for ever; a number tapped, minutes by one; Escape and a tap outside answer nothing", async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const open = async v => { await run(`gallery.clock("${v}");`); await until("the clock", `document.querySelector("dialog.clock[open]")`); await wait(300); };
+    const now = () => run(`return document.querySelector("dialog.clock [data-yes]").textContent.slice(4);`);
+    const box = sel => run(`const r = document.querySelector(${JSON.stringify("dialog.clock " + sel)}).getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2};`);
+    // A finger: down, its moves, up while it still moves (the browser gives the momentum).
+    const swipe = async (p, dy, ms) => {
+      const n = Math.max(4, Math.round(ms / 16)), at = y => [{x: p.x, y}];
+      await page("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(p.y)});
+      for(let i = 1; i <= n; i++){ await page("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(p.y + dy * i / n)}); await wait(ms / n); }
+      await page("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    };
+    const still = async () => { let was = null; for(let i = 0; i < 60; i++){ const y = await run(`return [...document.querySelectorAll("dialog.clock .wheel")].map(w => w.scrollTop).join();`); if(y === was) break; was = y; await wait(250); } };
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 1});
+    await open("14:30");
+    const look = await run(`const d = document.querySelector("dialog.clock"), r = d.getBoundingClientRect(), w = d.querySelector(".wheel");
+      return {inside: r.left >= 8 && r.right <= innerWidth - 8 && r.bottom <= innerHeight - 8, low: r.bottom > innerHeight * .8, all: d.scrollHeight <= d.clientHeight, five: w.clientHeight / 44, name: w.getAttribute("role") + " " + w.getAttribute("aria-label") + " " + w.getAttribute("aria-valuetext"),
+        buttons: [...d.querySelectorAll(".ask-actions button")].map(b => b.textContent + (b.getBoundingClientRect().height >= 40)), step: d.querySelector('[aria-pressed="true"]').textContent, says: d.querySelector(".clock-day p").textContent, points: d.querySelectorAll(".clock-line b").length};`);
+    assert.deepEqual(look, {inside: true, low: true, all: true, five: 5, name: "spinbutton Hour 14", buttons: ["Canceltrue", "Set 14:30true"], step: "5 min", says: "Between Tasca Exemplo, with a name… at 13:00 and Miradouro Exemplo in the evening", points: 3});
+    const hh = await box('[data-wheel="hh"]'), mm = await box('[data-wheel="mm"]');
+    await swipe(hh, -110, 500); await still();
+    const slow = await now(), rests = () => run(`return [...document.querySelectorAll("dialog.clock .wheel")].map(w => w.scrollTop % 44);`);
+    assert.ok(+slow.slice(0, 2) > 14 && slow.endsWith(":30"), "the hours went on, the minutes stayed: " + slow);
+    assert.deepEqual(await rests(), [0, 0], "at rest on a number");
+    // Round and round, both ways: always a number, back to the middle of the list.
+    for(let i = 0; i < 4; i++) await swipe(hh, -150, 40);
+    for(let i = 0; i < 4; i++) await swipe(mm, 150, 40);
+    await still(); await wait(300);
+    assert.deepEqual(await rests(), [0, 0]);
+    assert.match(await now(), /^([01]\d|2[0-3]):[0-5][05]$/);
+    assert.ok(await run(`return [...document.querySelectorAll("dialog.clock .wheel")].every(w => Math.abs(w.scrollTop / 44 - w.children.length / 2) <= 24);`), "back in the middle: there is always more, above and below");
+    await run(`document.querySelector('dialog.clock [data-wheel="hh"]').focus();`);
+    for(const k of "09") await page("Input.dispatchKeyEvent", {type: "keyDown", key: k, text: k});
+    await still();
+    await page("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: hh.x, y: hh.y + 44}]}); await page("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await still();
+    assert.equal((await now()).slice(0, 2), "10", "the number below, tapped");
+    assert.deepEqual(await rests(), [0, 0], "in the middle, to the pixel");
+    await page("Input.dispatchKeyEvent", {type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27}); await wait(100);
+    assert.deepEqual(await run(`return [!!document.querySelector("dialog.clock"), gallery.picked.at(-1)];`), [false, null], "Escape: nothing");
+    // A time to the minute opens by one; by five again, the nearest.
+    await open("10:47");
+    assert.deepEqual([await now(), await run(`return document.querySelector('dialog.clock .seg [aria-pressed="true"]').textContent;`)], ["10:47", "1 min"]);
+    await touch('dialog.clock [data-step="5"]'); await still();
+    assert.equal(await now(), "10:45");
+    await touch("dialog.clock [data-yes]"); await wait(100);
+    assert.equal(await run(`return gallery.picked.at(-1);`), "10:45");
+    await open("10:00");
+    assert.equal(await run(`const p = document.querySelector("dialog.clock .clock-day p"); return p.textContent + p.classList.contains("warn");`), "Museu Exemplo is at this time tootrue");
+    await run(`const d = document.querySelector("dialog.clock"); d.dispatchEvent(new MouseEvent("click", {bubbles: true}));`); await wait(100);
+    assert.deepEqual(await run(`return [!!document.querySelector("dialog.clock"), gallery.picked.at(-1)];`), [false, null], "a tap outside: nothing");
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false});
     await run(`location.href = "/";`);
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
   });
@@ -205,11 +258,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await click("[data-open]", 0);
     assert.equal(await run(`return document.querySelector("[data-open]").getAttribute("aria-expanded");`), "true");
     assert.equal(await run(`const b = document.querySelector("[data-open]"); return !!document.getElementById(b.getAttribute("aria-controls"));`), true, "the name controls what it opens");
-    assert.deepEqual(await run(`return [...document.querySelector(".stop.open .go").children].map(a => a.textContent);`), ["Map ↗", "Directions ↗"]);
+    assert.deepEqual(await run(`return [...document.querySelector(".stop.open .go").children].map(a => a.textContent);`), ["Google Maps ↗", "Directions ↗"]);
     // Changing it: its ⋯ under the circle, in the circle's column (SM7).
     assert.equal(await run(`const li = document.querySelector(".stop.open"), a = li.querySelector(".tick").getBoundingClientRect(), b = li.querySelector("[data-stop-more]").getBoundingClientRect();
       return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 1 && b.top >= a.bottom;`), true, "the ⋯ under the circle");
-    assert.deepEqual((await menuOf(".stop.open")).labels, ["Edit", "Skip", "Add an alternative", "About this stop"]);
+    assert.deepEqual((await menuOf(".stop.open")).labels, ["Show on the map", "Edit", "Skip", "Add an alternative", "Copy to…", "About this stop"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.
     await run(`document.querySelector(".stop.open .when").click();`);
@@ -291,7 +344,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // On another day, with Enter.
     await click("#search-btn");
     await type("jeronimos");
-    assert.match(await text(".search-panel .res small"), /^Day 2 · /);
+    assert.match(await text(".search-panel .res small"), /^Sat 15/);
     await run(`document.getElementById("search-q").dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}));`);
     await until("day 2, the stop", `location.hash === "#day-2" && document.activeElement && document.activeElement.textContent.includes("Jerónimos")`);
     assert.ok(await run(`const r = document.activeElement.getBoundingClientRect(); return r.top > document.querySelector(".strip").getBoundingClientRect().bottom - 1 && r.bottom < innerHeight;`), "in view, under the bar");
@@ -535,7 +588,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   await step("each kind of place has its colour and its name, in the list and on the map's pins (M1)", async () => {
     // Day 1: two sights, a view, a sight, food, a view. A screen reader hears the kind
     // with the number; the eye sees it in the number's colour.
-    assert.deepEqual(await run(`return [...document.querySelectorAll(".stop .rail [aria-label]")].map(e => e.getAttribute("aria-label").split(", ").pop());`), ["Sight", "Sight", "View", "Sight", "Food", "View"]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".stop .rail [aria-label]")].map(e => e.getAttribute("aria-label").split(", ").pop().split(":")[0]);`), ["Sight", "Sight", "View", "Sight", "Food", "View"]);
     assert.equal(await run(`const n = [...document.querySelectorAll(".stop .nb")]; return n[0].style.getPropertyValue("--pf") !== n[2].style.getPropertyValue("--pf");`), true, "a sight and a view have different colours");
     // Sunrise and sunset worked out for Lisbon; the stop in the evening has the part's sign, not the moon too (T3).
     assert.match(await text(".dayhead .sun"), /^\d\d:\d\d–2\d:\d\d$/);
@@ -686,6 +739,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.querySelector(".live .pin.sel").getAttribute("aria-label");`), "Miradouro de Santa Luzia");
     assert.equal(await run(`return document.querySelector(".stops .picked .tt").textContent;`), "Miradouro de Santa Luzia");
     assert.ok(await run(`const r = document.querySelector(".stops .picked").getBoundingClientRect(), m = document.querySelector(".mapstage").getBoundingClientRect(); return r.top >= m.bottom - 2 && r.top < innerHeight;`), "just under the map");
+    // Chosen, it stays so whatever is drawn again: its description opened, a tick, on the card and
+    // on its pin (M3).
+    const chosen = () => run(`return [(document.querySelector(".stops .picked .tt") || {}).textContent, (document.querySelector(".live .pin.sel") || {getAttribute(){}}).getAttribute("aria-label")];`), santa = ["Miradouro de Santa Luzia", "Miradouro de Santa Luzia"];
+    for(const what of [".tap", "[data-tick]", "[data-tick]", ".tap"]){
+      await run(`document.querySelector(".stops .picked ${what}").click(); await new Promise(r => setTimeout(r, 350));`);
+      assert.deepEqual(await chosen(), santa, "still chosen after " + what);
+    }
     // A stop's number, in the list under the map: its pin.
     await run(`document.querySelector('.stops .nb[data-pin="0"]').click(); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".live .pin.sel").getAttribute("aria-label");`), "Praça do Comércio");
@@ -702,7 +762,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await mapTo(0);
   });
 
-  await step("holding a stop's number shows it on the map; a tap does nothing", async () => {
+  await step("a stop's number shows it on the map: a tap opens it, the stop staying where it is; held, the number or the name too; from its menu (M3)", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 200));`);
     await until("day 1", `document.querySelector('.nb[data-pin="2"]')`);
     await mapTo(0);
@@ -712,8 +772,22 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`const nb = document.querySelector('.nb[data-pin="2"]'); const r = nb.getBoundingClientRect(); nb.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerType: "touch"}));
       const on = document.documentElement.classList.contains("holding"); document.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, pointerType: "touch"})); await new Promise(res => setTimeout(res, 50));
       return on && !document.documentElement.classList.contains("holding");`), true);
-    await press(100);
-    assert.equal(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed");`), "false", "a tap leaves the map closed");
+    // From wherever it is on the screen: it stays there, or, if the map would cover it, comes to
+    // just under it, never further down; the map, half the screen or a third.
+    const places = [];
+    for(const [y, n] of [[0, 0], [0, 1], [0, 3], [300, 2]]){
+      await mapTo(0);
+      places.push(await run(`window.scrollTo(0, ${y}); await new Promise(r => setTimeout(r, 200)); const card = () => document.querySelectorAll(".stops .stop")[${n}].getBoundingClientRect().top, from = card(); let most = 0, go = true; const f = () => { most = Math.max(most, card()); if(go) requestAnimationFrame(f); }; requestAnimationFrame(f);
+        document.querySelectorAll(".stops .stop")[${n}].querySelector(".nb[data-pin]").click(); await new Promise(r => setTimeout(r, 900)); go = false;
+        const map = document.querySelector(".mapstage").getBoundingClientRect().bottom, to = card(); return {stays: from >= map ? Math.abs(to - from) < 2 : to >= map && to - map < 12, never: most <= Math.max(from, map + 12), size: document.querySelector("[data-map]").dataset.size, chosen: document.querySelectorAll(".stops .stop")[${n}].classList.contains("picked")};`));
+    }
+    assert.deepEqual(places.map(p => [p.stays, p.never, p.chosen]), Array(4).fill([true, true, true]), JSON.stringify(places));
+    assert.deepEqual(places.map(p => p.size), ["1", "1", "2", "1"], "half the screen only where the stop stays clear of it");
+    await mapTo(0);
+    assert.equal(await run(`return document.querySelectorAll(".stops .picked").length;`), 0, "shut: none chosen");
+    await run(`window.scrollTo(0, 0); ${A} await __acts.stop(document.querySelectorAll(".stops .stop")[1], "map"); await new Promise(r => setTimeout(r, 900));`);
+    assert.deepEqual(await run(`return [document.querySelector("[data-map]").getAttribute("aria-pressed"), document.querySelector(".stops .picked .tt").textContent];`), ["true", "Lisbon Cathedral"], "from its menu");
+    await mapTo(0);
     await press(700);
     assert.equal(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed");`), "true", "a hold opens it");
     // Held, the stop's name does it too; the tap that ends the hold does not open the stop.
@@ -805,18 +879,32 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Pastelaria Exemplo");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71012, -9\.13751/);
-    // The time from two lists, hour and minutes: Android's own clock dialog puts its Set
-    // button off narrow screens, and a page cannot change a dialog of the system.
+    // The time in a window of its own (TI1), never the browser's field: cancelled, as it was;
+    // written with the keyboard; what the day has there said before Set (TI4).
     assert.equal(await run(`return document.querySelector('input[type="time"]');`), null);
-    await fill("#stop-hh", "12");
-    await fill("#stop-mm", "15");
+    const clock = () => run(`const d = document.querySelector("dialog.clock[open]"); return d && [d.querySelector("[data-yes]").textContent, d.querySelector(".clock-day p").textContent, d.querySelectorAll(".clock-line b").length];`);
+    const write = async (wheel, digits) => { await run(`document.querySelector('dialog.clock [data-wheel="${wheel}"]').focus();`); for(const k of digits) await page("Input.dispatchKeyEvent", {type: "keyDown", key: k, text: k}); await new Promise(r => setTimeout(r, 250)); };
+    const was = await run(`return document.getElementById("stop-time").value;`);
+    assert.match(was, /^\d\d:\d[05]$/, "now, to five minutes");
+    await touch("#stop-time");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await write("hh", "11"); await write("mm", "45");
+    assert.deepEqual(await clock(), ["Set 11:45", "Miradouro de Santa Luzia is at this time too", 6]);
+    await touch("dialog.clock [data-no]");
+    assert.deepEqual(await run(`return [document.getElementById("stop-time").value, !!document.querySelector("dialog.clock"), !!document.querySelector("dialog.sheet[open]")];`), [was, false, true], "cancelled: as it was");
+    await touch("#stop-time");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await write("hh", "12"); await write("mm", "15");
+    assert.deepEqual(await clock(), ["Set 12:15", "Between Miradouro de Santa Luzia at 11:45 and Castelo de São Jorge at 12:30", 6]);
+    await touch("dialog.clock [data-yes]");
+    assert.deepEqual(await run(`return [document.getElementById("stop-time").value, document.getElementById("stop-time").textContent, document.activeElement.id];`), ["12:15", "12:15", "stop-time"]);
     await run(`document.querySelector('[data-travel="metro"]').click();`);
     await submit();
     assert.deepEqual((await stopTitles()).slice(2, 5), ["Miradouro de Santa Luzia", "Pastelaria Exemplo", "Castelo de São Jorge"]);
     const after = await versionOnPhone();
     assert.notEqual(after.id, before.id);
     assert.deepEqual(after.parents, [before.id]);
-    assert.match(await run(`return document.getElementById("toast").textContent;`), /Stop added · version [0-9a-f]{7}/);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Stop added$/);
     assert.equal(await run(`return document.querySelectorAll(".stop .tvchip").length;`), 1);
   });
 
@@ -898,9 +986,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Nothing in the sheet wider than the screen once the place is in its rows (Android, 25 November).
     assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [...d.querySelectorAll(".sheet-form > *, .srow, .dhead, .hit, .daychips")].filter(e => e.getBoundingClientRect().right > d.getBoundingClientRect().right + 1).map(e => e.className);`), []);
     // The day as chips; the button says where it goes; a new day says so (ST2, ST4, ST6).
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to day 1");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to Fri 14");
+    // Its days called as in the row at the top (TM10).
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-day-chip]")].map(b => b.innerText.replace(/\\s+/g, " ").toUpperCase());`), [...await run(`return [...document.querySelectorAll("#days .dchip:not(.info)")].map(b => b.innerText.replace(/\\s+/g, " ").toUpperCase());`), "TUE +"]);
     await run(`document.querySelector('[data-day-chip="4"]').click();`);
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to a new day 5");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to a new day, Tue 18");
     assert.match(await run(`return document.querySelector("[data-new-day]").textContent;`), /a new day after the last/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
     // Moving a stop closed on Sundays and booked, to Sunday: said before, nothing blocks (ST5).
@@ -909,8 +999,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-warns]").hidden;`), true, "nothing to know where it is");
     await run(`document.querySelector('[data-closed="sun"]').click(); document.querySelector('[data-booking="booked"]').click(); document.querySelector('[data-day-chip="2"]').click();`);
     assert.deepEqual(await run(`return [...document.querySelectorAll("[data-warns] p")].map(p => p.textContent);`),
-      ["Moving to Sunday, May 16, day 3", "Closed on Sunday.", "Booked: check the booking is for this day."]);
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Move to day 3");
+      ["Moving to Sunday, May 16", "Closed on Sunday.", "Booked: check the booking is for this day."]);
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Move to Sun 16");
     assert.equal(await run(`return document.querySelector('[data-v="booking"]').textContent;`), "Done", "the row says its value");
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
@@ -966,6 +1056,18 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await new Promise(r => setTimeout(r, 400));
     await touch("#toast .act");
     assert.deepEqual(await run(`return [window.__done, document.getElementById("toast").hidden, !!document.querySelector("dialog.sheet[open]")];`), [1, true, true], "its button works, the sheet stays");
+    // A message with nothing to tap goes at the first thing done elsewhere, once it could be
+    // seen; one with a button stays (W6).
+    const said = () => run(`return document.getElementById("toast").hidden;`), say = o => run(`(await import(new URL("js/ui/message.js", location.href))).toast("Stop saved"${o});`);
+    await say(""); await touch("dialog.sheet[open] h2");
+    assert.equal(await said(), false, "a touch as it comes: still there, to be seen");
+    await new Promise(r => setTimeout(r, 800));
+    assert.equal(await said(), true, "then gone, long before its four seconds");
+    await say(""); await new Promise(r => setTimeout(r, 700)); assert.equal(await said(), false);
+    await touch("dialog.sheet[open] h2"); assert.equal(await said(), true, "at once");
+    await say(`, {label: "Undo", run: () => {}}`); await new Promise(r => setTimeout(r, 700)); await touch("dialog.sheet[open] h2");
+    assert.equal(await said(), false, "an Undo stays");
+    await touch("#toast .x");
     // The app published again meanwhile: downloaded, not offered over the form.
     newerApp("9.9.9+test");
     await run(`await (await navigator.serviceWorker.getRegistration()).update();`);
@@ -1137,15 +1239,18 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     const before = await versionOnPhone();
     await run(`document.querySelector("#toast .act").click(); await new Promise(r => setTimeout(r, 500));`);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Back to the file's version/);
+    assert.equal(await run(`return !!document.querySelector("#toast .act");`), false, "saved: nothing offered (W6)");
+    const after = await versionOnPhone();
+    assert.deepEqual(after.parents, [before.id]);
+    assert.ok(!(await stopTitles()).includes("Sunset on the river"));
     // A message with an action goes by itself after ten seconds; a finger on it keeps it (W6).
+    await sendFile(otherPhone.root);
     assert.ok(await run(`return !!document.querySelector("#toast:not([hidden]) .act");`), "a message with an action");
     await run(`document.getElementById("toast").dispatchEvent(new PointerEvent("pointerenter")); await new Promise(r => setTimeout(r, 10500));`);
     assert.equal(await run(`return document.getElementById("toast").hidden;`), false, "kept while a finger is on it");
     await run(`document.getElementById("toast").dispatchEvent(new PointerEvent("pointerleave")); await new Promise(r => setTimeout(r, 10500));`);
     assert.equal(await run(`return document.getElementById("toast").hidden;`), true, "gone ten seconds after");
-    const after = await versionOnPhone();
-    assert.deepEqual(after.parents, [before.id]);
-    assert.ok(!(await stopTitles()).includes("Sunset on the river"));
+    assert.equal((await versionOnPhone()).id, after.id, "an older file changes nothing by itself");
   });
 
   await step("the history lists the versions with what changed, and restores one", async () => {
@@ -1522,7 +1627,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.getElementById("day-title").value = "Belém slowly"; for(const n of ["Pastéis before ten", "Tram 15 from Praça da Figueira"]){ document.querySelector("[data-note-add]").click(); document.querySelector("#day-notes li:last-child textarea").value = n; } document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
     assert.equal(await text(".dayhead h1"), "Belém slowly");
     assert.deepEqual(await run(`const h = document.querySelector(".dayline [data-notes]"); if(h && h.getAttribute("aria-expanded") === "false") h.click(); await new Promise(r => setTimeout(r, 100)); return [...document.querySelectorAll(".dayline li .tx")].map(d => d.textContent).slice(-2);`), ["Pastéis before ten", "Tram 15 from Praça da Figueira"]);
-    assert.match(await run(`return document.getElementById("toast").textContent;`), /Day saved · version [0-9a-f]{7}/);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Day saved$/);
     // One of them taken away with its ✕: the other stays.
     await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelectorAll("dialog.sheet[open] #day-notes textarea").length === 2`);
@@ -1537,13 +1642,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the plans' names", `document.querySelectorAll("dialog.sheet[open] [data-plan-name]").length === 2`);
     await run(`document.querySelector('[data-plan-name="cascais"]').value = "Cascais by the sea"; document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
     assert.equal(await text('[data-plan="cascais"]'), "Cascais by the sea");
-    assert.match(await run(`return document.getElementById("toast").textContent;`), /Day saved · version/);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Day saved$/);
     // Day 4 slept elsewhere than day 3: its night in one tap (DY3), not saved here.
     await run(`location.hash = "#day-4";`);
     await until("day 4", `document.querySelector(".dayhead h1") && document.querySelector(".dayhead h1").textContent === "Porto in a day"`);
     await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
-    assert.equal(await text("[data-same-night]"), "Same as day 3: Casa do Exemplo (invented)");
+    assert.equal(await text("[data-same-night]"), "Same as Sun 16: Casa do Exemplo (invented)");
     await run(`document.querySelector("[data-same-night]").click();`);
     assert.equal(await run(`return document.getElementById("day-stay").value;`), "Casa do Exemplo (invented)");
     assert.equal(await run(`return document.querySelector("[data-same-night]").hidden;`), true);
@@ -1560,13 +1665,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await stopTitles(), ["Pastelaria Exemplo"]);
     assert.equal(await run(`const m = await import(new URL("js/screens/shell.js", location.href)); return m.trip().days[4].stops[0].link;`), PLACE, "saved without touching its box: its name and its link");
     assert.equal(await count(".dchip:not(.info)"), 5);
-    assert.match(await run(`return document.getElementById("toast").textContent;`), /Day 5 added · version/);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^New day added: Tue 18$/);
     // Delete it: asked first, then gone with its stop.
     await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] [data-delete]")`);
     await run(`document.querySelector("[data-delete]").click();`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
-    assert.match(await run(`return document.querySelector("dialog.ask p").textContent;`), /Day 5, .* goes with 1 stop\. The days after it keep their dates/);
+    assert.match(await run(`return document.querySelector("dialog.ask p").textContent;`), /^Tuesday, May 18 goes with 1 stop\. The days after it keep their dates/);
     await run(`document.querySelector('dialog.ask [data-answer="yes"]').click(); await new Promise(r => setTimeout(r, 500));`);
     assert.equal(await count(".dchip:not(.info)"), 4);
     assert.equal(await run(`return location.hash;`), "#day-4");
@@ -1584,10 +1689,10 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Swap with day 4: what changes where, what to know, the button saying it.
     await run(`document.querySelector('[data-to="3"]').click();`);
     assert.match(await run(`return document.querySelector("[data-sum]").textContent;`), /The nights stay with their dates/);
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Swap days 2 and 4");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Swap Sat 15 and Mon 17");
     assert.equal(await run(`return document.querySelector('[data-to="1"]').disabled;`), true, "not with itself");
     await run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 500));`);
-    await until("swapped", `/Days 2 and 4 swapped · version/.test(document.getElementById("toast").textContent)`);
+    await until("swapped", `/^Sat 15 and Mon 17 swapped$/.test(document.getElementById("toast").textContent)`);
     const after = await days();
     assert.deepEqual([after[1][0], after[1][1], after[3][0], after[3][1]], [before[1][0], before[3][1], before[3][0], before[1][1]], "programmes swapped, dates kept");
     assert.equal(await run(`return location.hash;`), "#day-4", "shown where it went");
@@ -1599,8 +1704,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector('[data-how="join"]').click();`);
     assert.equal(await run(`return document.querySelector('[data-to="2"]').disabled;`), true, "day 3 has plans: not joined");
     await run(`document.querySelector('[data-to="1"]').click();`);
-    assert.match(await run(`return document.querySelector("[data-why]").textContent;`), /go to day 2, in time order\. Day 1 goes/);
-    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), /^Move \d+ stops to day 2$/);
+    assert.match(await run(`return document.querySelector("[data-why]").textContent;`), /go to Sat 15, in time order\. Fri 14 goes/);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), /^Move \d+ stops to Sat 15$/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
     // Day 3 has plans: it moves whole, said why.
     await run(`location.hash = "#day-3"; await new Promise(r => setTimeout(r, 300)); ${A} await __acts.day("move-day");`);
@@ -1609,30 +1714,44 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
 
-  await step("places to eat: review link, local name, booking and closing-day warnings that follow the stop", async () => {
+  await step("a stop's link, the local name, booking and closing-day warnings that follow the stop", async () => {
     await run(`location.hash = "#day-2";`);
     await until("day 2", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent.includes("Pastéis de Belém"))`);
     const stop = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent.includes(${JSON.stringify(title)}))`;
-    // Lisbon is in Europe: TheFork, searched by name and city; a museum gets none.
-    assert.equal(await run(`return ${stop("Dinner in Cacilhas")}.querySelector('a[aria-label="Reviews on TheFork"]').href;`), "https://www.google.com/search?q=site%3Athefork.com%20Dinner%20in%20Cacilhas%20Lisboa");
+    // Lisbon is in Europe: no search added by itself (LN4). Map by name and address (LN6).
+    const goes = title => run(`return [...${stop(title)}.querySelectorAll(".go a")].map(a => a.textContent);`);
+    assert.deepEqual(await goes("Dinner in Cacilhas"), ["Google Maps ↗", "Directions ↗"]);
+    assert.equal(await run(`return new URL(${stop("Dinner in Cacilhas")}.querySelector(".go a").href).searchParams.get("query");`), "Dinner in Cacilhas, Cacilhas ferry terminal");
     assert.equal(await run(`return ${stop("Dinner in Cacilhas")}.querySelector(".sigrow > span").textContent;`), "Better booked");
-    assert.equal(await run(`return ${stop("Mosteiro")}.querySelector('a[aria-label^="Reviews"]');`), null);
     // Booking required, closed on Saturdays (this day): two warnings, and the name on the sign.
     await run(`${A} await __acts.stop(__acts.sid("${ID("pasteis", "2027-05-15")}"), "edit");`);
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-local")`);
     await run(`document.getElementById("stop-local").value = "Antiga Confeitaria de Belém"; document.querySelector('[data-booking="required"]').click(); document.querySelector('[data-closed="sat"]').click();`);
+    // Its link (LN2): a row of its own; what is no page is said, with the row opened on it;
+    // what an app shares around it is left out.
+    const write = v => run(`const x = document.querySelector("[data-page]"); x.value = ${JSON.stringify(v)}; x.dispatchEvent(new Event("input", {bubbles: true})); return document.querySelector('[data-v="page"]').textContent;`);
+    assert.equal(await write("the usual place"), "");
+    await run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 100));`);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-error]").textContent;`), /not the address of a web page/);
+    assert.equal(await run(`return document.activeElement.matches("[data-page]") && document.activeElement.getBoundingClientRect().height > 40;`), true, "the field, in view");
+    assert.equal(await write("A table here? https://www.thefork.com/restaurant/exemplo-r1."), "TheFork");
     assert.equal(await run(`return document.querySelector('[data-closed="sat"]').getAttribute("aria-pressed");`), "true");
     await submit();
     // Most important first (W5): the closed door, then the booking.
     assert.deepEqual(await run(`return [...${stop("Pastéis de Belém")}.querySelectorAll(".sigrow > span")].map(n => n.textContent);`), ["Closed on Saturday", "Booking required: not done yet"]);
+    // To book: Book in the warning and in the day's line, and only there (LN3).
+    const book = await run(`const a = ${stop("Pastéis de Belém")}.querySelector(".sigrow a.sigact"); return [a.textContent, a.href, a.getAttribute("aria-label"), a.target, a.rel];`);
+    assert.deepEqual(book, ["Book ↗", "https://www.thefork.com/restaurant/exemplo-r1", "Book on TheFork", "_blank", "noopener"]);
+    assert.deepEqual(await goes("Pastéis de Belém"), ["Google Maps ↗", "Directions ↗"]);
+    assert.equal(await run(`return document.querySelector(".dayline a.sigact").href;`), "https://www.thefork.com/restaurant/exemplo-r1");
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".local").textContent;`), "Antiga Confeitaria de Belém");
-    // On the map, its pin brings the stop itself: the name on the sign, the review link,
+    // On the map, its pin brings the stop itself: the name on the sign, its link,
     // Directions from the stop before.
     await mapOn();
     await until("the pins", `document.querySelector('.live .pin[aria-label="Pastéis de Belém"]')`);
     await run(`document.querySelector('.live .pin[aria-label="Pastéis de Belém"]').click(); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".stops .picked .local").textContent;`), "Antiga Confeitaria de Belém");
-    assert.ok(await run(`return !!document.querySelector('.stops .picked a[aria-label="Reviews on TheFork"]');`));
+    assert.ok(await run(`return !!document.querySelector('.stops .picked a[aria-label="Book on TheFork"]');`));
     assert.equal(await run(`return new URL([...document.querySelectorAll(".stops .picked .maplink")].find(a => a.textContent.startsWith("Directions")).href).searchParams.get("origin");`), "Mosteiro dos Jerónimos");
     await mapTo(0);
     // Booked: the warning goes, Booked shows; the closing day stays until the stop moves.
@@ -1644,8 +1763,16 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("day 3", `${stop("Pastéis de Belém")}`);
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelectorAll(".sigrow.warn").length;`), 0, "Sunday: open, and booked");
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".sigrow.ok > span").textContent;`), "Booked");
+    // Booked: its link in a row after it, made alike (LN1): its action at the right opens it, as
+    // Book does, a finger's size; the name is only read, and a long one goes on a second line.
+    assert.deepEqual(await goes("Pastéis de Belém"), ["Google Maps ↗", "Directions ↗"]);
+    const page = await run(`const a = ${stop("Pastéis de Belém")}.querySelector(".sigrow a.sigact"), row = a.closest(".sigrow"), p = row.previousElementSibling, name = row.querySelector("span"), box = x => x.getBoundingClientRect();
+      const look = () => { const r = box(row), act = box(a); return [r.width === box(p).width, act.right <= r.right, act.left > r.left + r.width / 2, box(name).right <= act.left, row.scrollWidth <= row.clientWidth, parseFloat(getComputedStyle(a, "::after").height) >= 44]; };
+      const was = look(), high = box(row).height, like = box(p).height; name.textContent = "a-very-long-name-of-a-place-to-visit.of-the-old-square.example"; const long = look(), taller = box(row).height > high; name.textContent = "TheFork";
+      return {text: [name.textContent, a.textContent, a.href, a.getAttribute("aria-label"), a.target, a.rel], only: !name.closest("a") && row.querySelectorAll("a").length === 1, was, long, taller, high: Math.abs(high - like) < 5};`);
+    assert.deepEqual(page, {text: ["TheFork", "Open ↗", "https://www.thefork.com/restaurant/exemplo-r1", "Open the stop's page on TheFork", "_blank", "noopener"], only: true, was: Array(6).fill(true), long: Array(6).fill(true), taller: true, high: true});
     const saved = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("demo-lisbon"); g.onsuccess = () => { const d = g.result.trip.days[2]; r((d.plans ? d.plans[0].stops : d.stops).find(s => s.id === "${ID("pasteis", "2027-05-15")}")); }; }; });`);
-    assert.deepEqual([saved.local, saved.booking, saved.closed], ["Antiga Confeitaria de Belém", "booked", ["sat"]]);
+    assert.deepEqual([saved.local, saved.booking, saved.closed, saved.links], ["Antiga Confeitaria de Belém", "booked", ["sat"], [{url: "https://www.thefork.com/restaurant/exemplo-r1"}]]);
   });
 
   await step("costs: small by the stop, in full when it is opened, at home with one more tap; the trip's at the end of Info", async () => {
@@ -1712,7 +1839,19 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the summary", `document.querySelector(".chero")`);
     await run(`document.querySelector('[data-cost-cur="EUR"]').click();`);
     assert.deepEqual(await run(`return [...document.querySelectorAll('[data-expense]')].map(b => b.querySelector(".a").textContent);`), ["€280", "€390"]);
-    assert.ok(await run(`return document.querySelectorAll(".clist a.crow").length;`) >= 4, "a row for each day with costs");
+    assert.ok(await run(`return document.querySelectorAll('[data-cost-row^="day|"]').length;`) >= 4, "a row for each day with costs");
+    // A row opens on what its sum is made of (CO4), in one motion; by kind, with each one's day.
+    const costRow = key => `document.querySelector('[data-cost-row="${key}"]')`, items = key => run(`return [...${costRow(key)}.closest(".cgroup").querySelectorAll(".citem")].map(x => [x.querySelector("b").textContent, x.querySelector(".w small") ? x.querySelector(".w small").textContent : "", x.querySelector(".a").textContent]);`);
+    assert.deepEqual(await run(`const r = ${costRow("day|2027-05-14")}; const was = r.getAttribute("aria-expanded"); r.click(); const g = ${costRow("day|2027-05-14")}.closest(".cgroup"); return [was, ${costRow("day|2027-05-14")}.getAttribute("aria-expanded"), g.getAnimations().length, r.querySelector(".n").textContent];`), ["false", "true", 1, "14"]);
+    const firstDay = await items("day|2027-05-14");
+    assert.ok(firstDay.some(x => x[0] === "Castelo de São Jorge" && x[2] === "≈ €32$40") && firstDay.some(x => x[0] === "Lunch in Alfama" && x[2] === "€38"), JSON.stringify(firstDay));
+    await run(`${costRow("kind|food")}.click();`);
+    assert.ok((await items("kind|food")).some(x => x[0] === "Lunch in Alfama" && x[1] === "Fri 14" && x[2] === "€38"));
+    // The sum is that of its lines, which are only to read.
+    assert.equal(await run(`const g = ${costRow("kind|food")}.closest(".cgroup"), n = x => +x.textContent.replace(/[^\\d.]/g, ""); return Math.abs(n(g.querySelector(".crow .a").firstChild) - [...g.querySelectorAll(".citem .a")].reduce((a, x) => a + n(x.firstChild), 0)) <= 2;`), true);
+    assert.equal(await run(`return document.querySelectorAll(".citems :is(button, a)").length;`), 0);
+    await run(`${costRow("kind|food")}.click(); ${costRow("day|2027-05-14")}.click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await run(`return document.querySelectorAll(".citem").length;`), 0, "closed again");
     await run(`document.querySelector('[data-cost-view="receipt"]').click();`);
     assert.match(await run(`return document.querySelector(".receipt .tot").textContent;`), /^Total≈ €\d/);
     // An expense outside the stops: added, then deleted after the question.
@@ -1786,7 +1925,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.querySelector('[data-money-kind="stop-cost2"] [data-kind="private"]').getAttribute("aria-checked");`), "true");
     await run(`const a = document.getElementById("stop-cost2-amount"); a.value = "12"; a.dispatchEvent(new Event("input"));`);
     await submit();
-    assert.match(await toastText(), /^Private expense saved\.Save the file/, "no version: nothing about one");
+    assert.match(await toastText(), /^Private expense saved\.$/, "said, nothing offered (W6)");
     const after = await rec("demo-lisbon");
     assert.equal(after.trip.version.id, before.trip.version.id, "no new version");
     assert.deepEqual(after.priv.expenses.filter(x => x.stop === ID("castelo")).map(x => [x.cost, x.date, x.currency]), [[12, "2027-05-14", undefined]]);
@@ -2316,6 +2455,8 @@ function fakeService(){
       t.head = merged.version.id;
       return ok({trip: t.id, kind, head: t.head, merged});
     }
+    const past = path.match(/^\/v1\/trips\/([^/]+)\/history$/);
+    if(past && method === "GET"){ const t = trips.get(past[1]); return ok({versions: [...t.versions.values()].reverse().map(v => ({id: v.version.id, parents: v.version.parents, date: v.version.date || null, by: t.owner}))}); }
     if(m && m[1] && m[2] === "versions"){ const v = trips.get(m[1]).versions.get(m[3]); return v ? ok(clone(v)) : {status: 404, body: {error: "version: not on the service"}}; }
     // What the people of a shared trip show each other (G1–G7), as the service keeps it.
     if(m && m[1] && m[2] === "group"){
@@ -2760,7 +2901,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("Ugo's day", `document.title === "Ugo's trip" && document.querySelector(".stop")`);
     assert.deepEqual(await run(`return [document.querySelectorAll("[data-tick]").length, !!document.querySelector("[data-add-stop]")];`), [0, false], "no tick, no add");
     assert.deepEqual((await run(`${A} return await __acts.menu(null);`)).ids.filter(x => x !== "expand"), ["about-day"], "the day's menu: only About");
-    assert.deepEqual((await run(`${A} return await __acts.menu(".stop");`)).ids, ["about"], "a stop's menu: only About");
+    assert.deepEqual((await run(`${A} return await __acts.menu(".stop");`)).ids, ["map", "about"], "a stop's menu: the map and About");
     assert.match(await run(`return document.querySelector(".dayline").textContent;`), /Shared with you read only: to look at/);
     // A copy of my own (RO2, RO3), from its sheet: named, then open, mine to change.
     await run(`location.hash = "#trips";`);
@@ -2813,7 +2954,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.match(await text("dialog.publish[open] .foot:last-of-type"), /./);
     await run(`document.querySelector('dialog.sheet[open] [data-take="stays"]').click(); document.querySelector("dialog.sheet[open] #publish-title").closest("form").requestSubmit();`);
     await until("published", `/Published: send the link/.test(document.getElementById("toast").textContent)`, 15000);
-    assert.deepEqual(service.lastPublish, {dates: "hidden", remove: {codes: true, phones: true, emails: true, stays: false}}, "the stays kept, as unticked");
+    assert.deepEqual(service.lastPublish, {dates: "hidden", remove: {codes: true, phones: true, emails: true, links: true, stays: false}}, "the stays kept, as unticked");
     await until("its address", `document.querySelector("dialog.sheet[open] [data-pub-link]")`);
     assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-pub-link]").value;`), /\/t\/pagefortest\d{3}$/);
     assert.match(await text("dialog.sheet[open] [data-pub] .foot"), /^Version \w+ published on .+\. Dates shown as days of the week\.$/);
@@ -2873,8 +3014,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(await run(still), [at0, true], "chosen: in its place, the focus on it");
     assert.deepEqual(await run(`return [...document.querySelectorAll('.opts > .stop')].map(o => [o.querySelector(".tt").textContent + [...o.querySelectorAll(".when .you, .when .gtag")].map(m => m.textContent).join(""), o.querySelector('[role="radio"]').getAttribute("aria-checked")]).sort();`),
       [["Casa ExemploFOnly you", "true"], ["Lunch in AlfamaThe group's", "false"]]);
-    // Closed: the group's top where it was on the screen (TM12).
-    const groupTop = `return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
+    // Closed: the group's top where it was on the screen (TM12), once the motions end.
+    const groupTop = `await new Promise(r => setTimeout(r, 400)); return Math.round(document.querySelector(".stops > li.group").getBoundingClientRect().top);`, g0 = await run(groupTop);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(groupTop), g0, "closed: the group where it was");
     assert.equal(await text(".group .gh"), "LunchFOnly you");
@@ -2931,7 +3072,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await look("Casa"); await choose();
     await until("asked", `document.querySelector('.smenu [data-id="all"]')`);
     await run(`document.querySelector('.smenu [data-id="all"]').click();`);
-    await until("for everyone", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
+    await until("for everyone", `/^Lunch: Casa Exemplo chosen/.test(document.getElementById("toast").textContent)`);
     assert.equal(await text("#toast .act"), "Undo", "for the group: said with Undo");
     assert.equal(await run(`return document.querySelector(".you");`), null);
     // What ugo may do, changed by me in the Share sheet at once, with Undo (RO5).
@@ -3041,12 +3182,12 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Skip, the same two ways, in the stop's ⋯ (T9): skipped by the group reaches the group;
     // not skipped by the group, said with Undo, mine stays skipped.
     const fourth = stops.filter(s => !s.choice)[3], skips = () => service.groups.get("t-ugo").marks.skipped;
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["edit", "skip", "skip-group", "alt", "about"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["map", "edit", "skip", "skip-group", "alt", "copy", "about"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "skip-group");`);
     assert.equal(await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`), true);
     for(let i = 0; i < 6 && !skips()[key(fourth)]; i++) await syncHere();
     assert.equal(skips()[key(fourth)].by, "fra", "skipped by the group, sent");
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).labels.slice(1, 3), ["Not skipped by me", "Not skipped by the group"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).labels.slice(2, 4), ["Not skipped by me", "Not skipped by the group"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "unskip-group");`);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /not skipped by the group/);
     for(let i = 0; i < 6 && skips()[key(fourth)]; i++) await syncHere();
@@ -3066,6 +3207,14 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(about.position, "On the map");
     assert.ok(about.people.includes("ugo") && about.people.some(p => /\(you\)$/.test(p)), about.people.join());
     assert.equal(about.scrolls, true, "a long list scrolls inside, the dialog never grows past the screen");
+    // Asked of the service once (SM12): opened again, this one and another, nothing more but the
+    // versions not on the phone yet.
+    const asked = () => service.calls.filter(c => /\/(history|members)$/.test(c)).length, once = asked();
+    for(const s of [third, fourth]){
+      await run(`document.querySelector("dialog.about [data-close]").click(); await new Promise(r => setTimeout(r, 60)); ${A} await __acts.stop(__acts.sid("${s.id}"), "about");`);
+      await until("its story", `document.querySelector('dialog.about[open]') && !document.querySelector("dialog.about[open] .wait")`, 8000);
+    }
+    assert.equal(asked(), once, service.calls.slice(-8).join());
     // A tap outside closes it, and only that.
     await run(`const d = document.querySelector("dialog.about[open]"); d.dispatchEvent(new MouseEvent("click", {bubbles: true})); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return document.querySelectorAll("dialog.about").length;`), 0);
@@ -3390,7 +3539,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return document.querySelector("[data-found]").checked;`), true, "near: ticked");
     assert.match(await run(`return window.__geo[0];`), /q=Lunch\+in\+Alfama%2C\+Lisboa/, "its name and the day's city");
     await run(`document.querySelector("dialog.sheet[open] [data-save]").click();`);
-    await until("saved", `/1 position saved · version/.test(document.getElementById("toast").textContent)`);
+    await until("saved", `/^1 position saved$/.test(document.getElementById("toast").textContent)`);
     const now = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip); }; });`);
     const lunch = now.days[0].stops.find(s => s.title === "Lunch in Alfama");
     assert.deepEqual([lunch.lat, lunch.lng], [38.7115, -9.1305]);
@@ -3409,10 +3558,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the form", `document.querySelector("dialog.sheet[open] #stop-group")`);
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] h2").textContent;`), "An alternative to Lunch in Alfama");
     assert.equal(await run(`return document.getElementById("stop-group").value;`), "Lunch", "a place to eat at 14:00: Lunch");
-    assert.deepEqual(await run(`return [document.getElementById("stop-hh").value, document.getElementById("stop-mm").value];`), ["14", "00"], "its time");
+    assert.equal(await run(`return document.getElementById("stop-time").value;`), "14:00", "its time");
     // From a Google Maps link (an invented place): with its position, it has a number when in the day.
     await run(`const el = document.getElementById("stop-title"); el.value = "https://www.google.com/maps/place/Casa+Exemplo,+Lisboa/@38.7121,-9.1305,18z/data=!4m6!3m5!1s0x0:0x0!8m2!3d38.7121!4d-9.1305"; el.dispatchEvent(new Event("change", {bubbles: true})); await new Promise(r => setTimeout(r, 300)); document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
-    await until("added", `/Lunch: Casa Exemplo added · version/.test(document.getElementById("toast").textContent)`);
+    await until("added", `/^Lunch: Casa Exemplo added$/.test(document.getElementById("toast").textContent)`);
     let trip = await tripNow();
     assert.deepEqual(lunchOf(trip).filter(s => s.choice === "Lunch").map(s => [s.title, !!s.chosen]), [["Lunch in Alfama", true], ["Casa Exemplo", false]]);
     // Closed: the chosen one, "+1" and the others' names; the day goes through one lunch.
@@ -3445,7 +3594,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await run(`document.querySelector('[data-choose="${lunch}"]').click(); document.querySelector('[data-choose="${casa}"]').click();`);
     assert.equal(await run(`return document.querySelector('[data-choose="${casa}"]').getAttribute("aria-checked");`), "true");
     await run(`document.querySelector('[data-look-choose="${casa}"]').click();`);
-    await until("chosen", `/Lunch: Casa Exemplo chosen · version/.test(document.getElementById("toast").textContent)`);
+    await until("chosen", `/^Lunch: Casa Exemplo chosen/.test(document.getElementById("toast").textContent)`);
     trip = await tripNow();
     assert.deepEqual(lunchOf(trip).filter(s => s.chosen).map(s => s.title), ["Casa Exemplo"]);
     assert.equal(await run(`return document.querySelectorAll("[data-look-choose]").length;`), 0, "chosen: the look ends");
@@ -3455,6 +3604,10 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("looked at", `document.querySelector('[data-look-choose="${lunch}"]')`);
     await run(`document.querySelector('[data-look-choose="${lunch}"]').click();`);
     await until("chosen again", `/Lunch: Lunch in Alfama chosen/.test(document.getElementById("toast").textContent)`);
+    // Another change saved meanwhile: said, gone in four seconds, and the Undo of before does not come back (W6).
+    assert.deepEqual(await run(`const s = await import(new URL("js/screens/session.js", location.href)), x = document.getElementById("toast"), had = !!x.querySelector(".act");
+      await s.applyEdit(tr => ({trip: {...tr, title: tr.title + "."}}), "daySaved"); const said = x.textContent;
+      await new Promise(r => setTimeout(r, 4300)); const gone = x.hidden; await s.applyEdit(tr => ({trip: {...tr, title: tr.title.slice(0, -1)}}), "daySaved"); return [had, said, gone];`), [true, "Day saved", true]);
     trip = await tripNow();
     assert.deepEqual(lunchOf(trip).filter(s => s.chosen).map(s => s.title), ["Lunch in Alfama"]);
     await run(`document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 100));`);
@@ -3482,5 +3635,166 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     trip = await tripNow();
     assert.deepEqual(trip.days[2].plans.filter(p => p.chosen).map(p => p.id), [trip.days[2].plans[1].id]);
     assert.equal(await run(`return document.querySelector(".plan-note");`), null);
+  });
+
+  await step("a stop copied: on another day, still to book there; beside one of that day's stops, at its time; in a plan of it, then looked at; the same day keeps the booking (CP1–CP4)", async () => {
+    const at = (lat, lng) => ({lat, lng});
+    const made = {format: "travel-in-my-pocket/2", id: "copy-check", title: "Copies", lang: "en", timezone: "Europe/Lisbon", days: [
+      {date: "2027-06-01", city: "Lisboa", stops: [
+        {time: "10:00", title: "Museu Exemplo", type: "museum", booking: "booked", cost: 18, closed: ["thu"], address: "Rua Exemplo 1, Lisboa", links: [{url: "https://museum.example/tickets"}], text: "The globes.", ...at(38.71, -9.13)},
+        {time: "13:00", title: "Tasca Exemplo", type: "food", ...at(38.711, -9.131)}]},
+      {date: "2027-06-02", city: "Lisboa", stops: [{time: "09:00", title: "Castelo Exemplo", type: "sight", ...at(38.712, -9.132)}, {time: "15:00", title: "Praia Exemplo", ...at(38.69, -9.2)}]},
+      {date: "2027-06-03", city: "Sintra", plans: [{name: "Sunny", stops: [{time: "09:30", title: "Jardim Exemplo", ...at(38.78, -9.39)}]}, {name: "If it rains", stops: [{time: "evening", title: "Fado Exemplo", ...at(38.79, -9.38)}]}]}]};
+    const kept = () => run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("copy-check"); g.onsuccess = () => { q.result.close(); r(g.result && g.result.trip); }; }; });`);
+    const form = () => run(`const d = document.querySelector("dialog.sheet[open]"), v = s => d.querySelector(s); return {title: v("h2").textContent, go: v("[data-go]").textContent, warns: [...d.querySelectorAll("[data-warns] p:not(.h)")].map(p => p.textContent), time: v("#stop-time").hidden ? v("#stop-time-words").value : v("#stop-time").value,
+      booking: v('[data-v="booking"]').textContent, beside: v("[data-beside-field]").hidden ? null : [...d.querySelectorAll("#stop-beside option")].map(o => o.textContent)};`);
+    const copy = async title => {
+      await run(`const b = [...document.querySelectorAll(".stop .tap")].find(x => x.textContent === ${JSON.stringify(title)}); if(b.getAttribute("aria-expanded") !== "true"){ b.click(); await new Promise(r => setTimeout(r, 300)); } [...document.querySelectorAll(".stop")].find(x => x.querySelector(".tt").textContent === ${JSON.stringify(title)}).querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="copy"]').click();`);
+      await until("the form", `document.querySelector("dialog.sheet[open] [data-beside-field]")`);
+    };
+    const save = async (day, title) => { await run(`document.querySelector("dialog.sheet[open] form").requestSubmit();`); await until("there", `location.hash === "#day-${day}" && !document.querySelector("dialog[open]") && [...document.querySelectorAll("ol.stops")].some(o => o.textContent.includes(${JSON.stringify(title)}))`); };
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(made))}], "copies.json")); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
+    await until("the trip", `/Copies/.test(document.title)`);
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    const first = (await kept()).days[0].stops[0];
+
+    // On its own, on the next day: what was booked is still to book there, and it is said.
+    await copy("Museu Exemplo");
+    assert.deepEqual(await form(), {title: "Copy stop", go: "Copy to Wed 2", warns: ["The booking is for its own day: here it is still to make."], time: "10:00", booking: "Required", beside: ["09:00 · Castelo Exemplo", "15:00 · Praia Exemplo"]});
+    // The day it comes from keeps the booking; a day with plans asks which.
+    await run(`document.querySelector('[data-day-chip="0"]').click();`);
+    assert.deepEqual([(await form()).booking, (await form()).go, (await form()).warns], ["Done", "Copy to Tue 1", ["Museu Exemplo is already there at 10:00."]]);
+    await run(`document.querySelector('[data-day-chip="1"]').click();`);
+    await save(2, "Museu Exemplo");
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Copied to Wed 2$/);
+    let t = await kept();
+    const {id, booking, ...same} = first, there = t.days[1].stops.find(s => s.title === "Museu Exemplo");
+    assert.deepEqual(t.days[1].stops.map(s => s.title), ["Castelo Exemplo", "Museu Exemplo", "Praia Exemplo"], "in time order");
+    assert.deepEqual([there.id !== id, there.booking, Object.keys(same).every(k => JSON.stringify(there[k]) === JSON.stringify(same[k]))], [true, "required", true]);
+    assert.deepEqual(t.days[0].stops[0], first, "the one copied is as it was");
+
+    // Beside one of that day's stops: at its time, the day still going where it went.
+    await run(`location.hash = "#day-1";`); await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    await copy("Tasca Exemplo");
+    await run(`document.querySelector('[data-beside="alt"]').click(); const s = document.getElementById("stop-beside"); s.value = [...s.options].find(o => /Praia/.test(o.textContent)).value; s.dispatchEvent(new Event("change", {bubbles: true}));`);
+    assert.deepEqual([(await form()).time, (await form()).warns], ["15:00", []]);
+    await save(2, "Tasca Exemplo");
+    t = await kept();
+    assert.deepEqual(t.days[1].stops.filter(s => s.choice).map(s => [s.title, s.time, s.choice, !!s.chosen]).sort(), [["Praia Exemplo", "15:00", "Alternatives", true], ["Tasca Exemplo", "15:00", "Alternatives", false]]);
+
+    // In the plan the day does not go with: beside a stop with a part of the day; then that plan is looked at.
+    await run(`location.hash = "#day-1";`); await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    await copy("Tasca Exemplo");
+    await run(`document.querySelector('[data-day-chip="2"]').click(); const p = document.getElementById("stop-plan"); p.selectedIndex = 1; p.dispatchEvent(new Event("change", {bubbles: true})); document.querySelector('[data-beside="alt"]').click();`);
+    assert.deepEqual([(await form()).beside, (await form()).time], [["Evening · Fado Exemplo"], "evening"]);
+    await save(3, "Tasca Exemplo");
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-plan]")].map(b => [b.textContent, b.getAttribute("aria-pressed")]);`), [["Sunny", "false"], ["If it rains", "true"]], "looked at, not chosen");
+    t = await kept();
+    assert.deepEqual([t.days[2].plans.map(p => p.stops.length), t.days[2].plans.some(p => p.chosen)], [[1, 2], false]);
+  });
+
+  await step("an alternative day by hand: from the day's menu, a copy looked at and not chosen, ticks kept; from another day; from nothing, its first stop asked; two names never the same; taken away in the day's form (PA1–PA4)", async () => {
+    const at = (lat, lng) => ({lat, lng});
+    const made = {format: "travel-in-my-pocket/2", id: "plan-check", title: "Plans by hand", lang: "en", timezone: "Europe/Lisbon", days: [
+      {date: "2027-07-01", city: "Lisboa", stops: [{time: "10:00", title: "Museu Exemplo", booking: "booked", ...at(38.71, -9.13)}, {time: "13:00", title: "Tasca Exemplo", type: "food", ...at(38.711, -9.131)}]},
+      {date: "2027-07-02", city: "Sintra", title: "Gardens", stops: [{time: "09:00", title: "Jardim Exemplo", booking: "booked", ...at(38.78, -9.39)}]}]};
+    const kept = () => run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("plan-check"); g.onsuccess = () => { q.result.close(); r(g.result && g.result.trip); }; }; });`);
+    const plans = () => run(`return [...document.querySelectorAll("[data-plan]")].map(b => b.textContent + (b.querySelector(".ck") ? " ✓" : "") + (b.classList.contains("looked") ? " looked" : ""));`);
+    const sheet = async from => {
+      if(from === "menu") await run(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="add-plan"]').click();`);
+      else await run(`document.querySelector("[data-add-plan]").click();`);
+      await until("the sheet", `document.querySelector("dialog.sheet[open] #plan-name")`);
+    };
+    const send = () => run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(made))}], "plans.json")); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
+    await until("the trip", `/Plans by hand/.test(document.title)`);
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    const was = (await kept()).days[0].stops;
+    await run(`document.querySelector("[data-tick]").click(); await new Promise(r => setTimeout(r, 200));`);
+
+    // A copy of the day: two names, the day as it is now and the new one; looked at, not chosen.
+    await sheet("menu");
+    assert.deepEqual(await run(`return [document.querySelector("dialog.sheet[open] h2").textContent, document.getElementById("plan-name").value, document.getElementById("plan-first").value, [...document.querySelectorAll(".found-row b, .found-row small")].map(x => x.textContent), document.getElementById("plan-other").hidden];`),
+      ["An alternative for Thu 1", "If it rains", "As planned", ["A copy of this day", "Its 2 stops, to change or take away", "Another day's stops", "Copied here; that day stays as it is", "Nothing", "You add its first stop next"], true]);
+    await run(`document.getElementById("plan-name").value = "as planned";`); await send();
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-error]").textContent;`), /already has “as planned”/);
+    await run(`document.querySelector('[data-plan-ready="If it rains"]').click();`); await send();
+    await until("made", `document.querySelectorAll("[data-plan]").length === 2`);
+    assert.deepEqual(await plans(), ["As planned ✓", "If it rains looked"]);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^“If it rains” added: the day goes with “As planned” until you choose it$/);
+    let d = (await kept()).days[0];
+    assert.deepEqual([d.plans[0].stops, d.plans[1].stops.map(s => [s.title, s.time, s.booking || ""]), d.plans.some(p => p.chosen)], [was, [["Museu Exemplo", "10:00", "booked"], ["Tasca Exemplo", "13:00", ""]], false], "the first is the day as it was; the copy the same day, still booked");
+    assert.equal(new Set(d.plans.flatMap(p => p.stops).map(s => s.id)).size, 4);
+    await run(`document.querySelector("[data-plan]").click();`);
+    await until("the first again", `!document.querySelector("[data-plan].looked")`);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-tick]")].map(b => b.getAttribute("aria-pressed"));`), ["true", "false"], "its ticks stay");
+
+    // From another day's stops: what was booked there is still to book here.
+    await sheet("plus");
+    assert.deepEqual(await run(`return [document.getElementById("plan-name").value, !!document.getElementById("plan-first"), document.querySelector(".found-row b").textContent];`), ["An easy day", false, "A copy of “As planned”"]);
+    await run(`document.querySelector('[name="plan-from"][value="other"]').click();`);
+    assert.deepEqual(await run(`const s = document.getElementById("plan-other"); return [s.hidden, [...s.options].map(o => o.textContent)];`), [false, ["Fri 2 · Gardens"]]);
+    await send();
+    await until("three", `document.querySelectorAll("[data-plan]").length === 3`);
+    d = (await kept()).days;
+    assert.deepEqual([d[0].plans[2].stops.map(s => [s.title, s.booking]), d[1].stops.map(s => s.booking)], [[["Jardim Exemplo", "required"]], ["booked"]]);
+
+    // From nothing: cancelled at its first stop, nothing is made; written, the plan is made with it.
+    for(const write of [false, true]){
+      await sheet("plus");
+      await run(`document.querySelector('[name="plan-from"][value="none"]').click();`);
+      assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Go on: its first stop");
+      await send();
+      await until("its first stop", `document.querySelector("dialog.sheet[open] #stop-title")`);
+      assert.deepEqual(await run(`return [document.querySelector("dialog.sheet[open] [data-go]").textContent, document.querySelector("dialog.sheet[open] [data-day-chip]").getClientRects().length, document.querySelector("dialog.sheet[open] [data-warns]").hidden];`), ["Add to “With energy”", 0, true]);
+      if(!write){ await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`); assert.equal((await kept()).days[0].plans.length, 3, "cancelled: no plan"); continue; }
+      await run(`document.getElementById("stop-title").value = "Aquário Exemplo";`); await send();
+      await until("four", `document.querySelectorAll("[data-plan]").length === 4`);
+    }
+    assert.deepEqual([(await plans()).at(-1), await run(`return [...document.querySelectorAll(".stop .tt")].map(x => x.textContent);`)], ["With energy looked", ["Aquário Exemplo"]]);
+
+    // Taken away in the day's form, asked first; one left, a plain day again with its ticks.
+    await run(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="edit-day"]').click(); await new Promise(r => setTimeout(r, 200)); document.querySelector('[aria-controls="row-plans"]').click(); await new Promise(r => setTimeout(r, 200));`);
+    for(let i = 0; i < 3; i++){
+      await run(`document.querySelectorAll("[data-plan-remove]")[1].click(); await new Promise(r => setTimeout(r, 100));`);
+      if(!i) assert.deepEqual(await run(`return [document.querySelector("dialog.ask[open] h2").textContent, document.querySelector("dialog.ask[open] p").textContent];`), ["Delete “If it rains”?", "It goes with 2 stops, once you save the day. The history keeps it."]);
+      await run(`document.querySelector('dialog.ask[open] [data-answer="yes"]').click(); await new Promise(r => setTimeout(r, 100));`);
+    }
+    assert.deepEqual(await run(`return [document.querySelectorAll("[data-plan-row]").length, document.querySelector("[data-plan-remove]").hidden, document.querySelector("[data-plan-last]").hidden];`), [1, true, false]);
+    assert.equal((await kept()).days[0].plans.length, 4, "nothing goes before Save");
+    await send();
+    await until("a plain day", `!document.querySelector(".plans") && document.querySelectorAll(".stop").length === 2`);
+    d = (await kept()).days[0];
+    assert.deepEqual([d.plans, d.stops], [undefined, was]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-tick]")].map(b => b.getAttribute("aria-pressed"));`), ["true", "false"]);
+  });
+
+  await step("the map opened from a stop of a short day: the stop stays put, its description opened too, no card stretched; shut, all as before (M3)", async () => {
+    const at = (lat, lng) => ({lat, lng});
+    const made = {format: "travel-in-my-pocket/2", id: "short-day", title: "A short day", lang: "en", timezone: "Europe/Lisbon", days: [{date: "2027-08-01", city: "Lisboa", title: "Museums", stops: [
+      {time: "10:00", title: "Museu Exemplo", text: "The globes are on the first floor.", ...at(38.7101, -9.1375)}, {time: "13:00", title: "Tasca Exemplo", type: "food", ...at(38.7089, -9.1362)}, {time: "16:00", title: "Praia Exemplo", ...at(38.7062, -9.1405)}]}]};
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(made))}], "short.json")); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
+    await until("the trip", `/A short day/.test(document.title)`);
+    await run(`location.hash = "#day-1";`);
+    await until("the day", `document.querySelectorAll(".stop").length === 3`);
+    if(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed") === "true";`)) await run(`document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 900));`);
+    await run(`scrollTo(0, 0); await new Promise(r => setTimeout(r, 600));`);
+    const see = () => run(`const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll(".stops .stop")], m = document.querySelector(".mapstage"); return {tops: s.map(x => Math.round(r(x).top)), heights: s.map(x => Math.round(r(x).height)), map: m ? Math.round(r(m).bottom) : 0, picked: s.findIndex(x => x.classList.contains("picked")), row: Math.round(r(document.querySelector(".dayrow")).top)};`);
+    const before = await see(), near = (a, b) => Math.abs(a - b) <= 1;
+    for(const i of [1, 2, 0]){
+      await run(`document.querySelector('.stops .nb[data-pin="${i}"]').click(); await new Promise(r => setTimeout(r, 900));`);
+      const open = await see();
+      assert.deepEqual([open.heights, open.picked, open.row], [before.heights, i, before.row], "as tall as they were");
+      assert.ok(near(open.tops[i], Math.max(before.tops[i], open.map + 8 - 1)) || near(open.tops[i], Math.max(before.tops[i], open.map + 8)), `stop ${i + 1}: ${before.tops[i]} → ${open.tops[i]}, the map to ${open.map}`);
+      for(const what of ["opened", "shut"]){
+        await run(`document.querySelector(".stops .picked .tap").click(); await new Promise(r => setTimeout(r, 450));`);
+        const now = await see();
+        assert.ok(near(now.tops[i], open.tops[i]) && now.picked === i, `its description ${what}: ${open.tops[i]} → ${now.tops[i]}`);
+      }
+      await run(`document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 900));`);
+      assert.deepEqual(await see(), before, "shut: as before");
+    }
   });
 }

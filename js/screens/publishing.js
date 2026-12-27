@@ -7,11 +7,9 @@
 import { t } from "../context/i18n.js";
 import { esc } from "../context/util.js";
 import { openSheet } from "../ui/sheet.js";
-import { publishable } from "../trip/publish.js";
+import { publishable, FOUND } from "../trip/publish.js";
 import { publishTrip } from "../context/share.js";
 import { accountError } from "./account.js";
-
-const KINDS = ["codes", "phones", "emails", "stays"];
 
 // Whether the trip is over: its dates are then no longer a sign of an empty home.
 function over(trip){
@@ -33,7 +31,7 @@ export function openPublishSheet({rec, toast, onDone}){
   // Unsynced changes stay out: the service publishes the version it has.
   const behind = rec.share.head && rec.share.head !== rec.trip.version.id;
   const examples = list => [...new Set(list.map(x => x.label ? `${x.label}${x.match ? ": " + x.match : ""}` : x.match))].slice(0, 3);
-  const rows = KINDS.filter(k => found[k].length).map(k => `
+  const rows = FOUND.filter(k => found[k].length).map(k => `
     <label class="found-row"><input type="checkbox" data-take="${k}" checked>
       <span><b>${esc(t("found_" + k, {n: found[k].length}))}</b>${examples(found[k]).map(e => `<small>${esc(e)}</small>`).join("")}</span></label>`).join("");
   const dlg = openSheet({id: "publish-title", title: t(before ? "republishTitle" : "publishTitle", {t: rec.trip.title}), form: true, cls: "publish", body: `
@@ -67,7 +65,7 @@ export function openPublishSheet({rec, toast, onDone}){
   });
   $("form").addEventListener("submit", async e => {
     e.preventDefault();
-    const remove = Object.fromEntries(KINDS.map(k => { const box = dlg.querySelector(`[data-take="${k}"]`); return [k, box ? box.checked : true]; }));
+    const remove = Object.fromEntries(FOUND.map(k => { const box = dlg.querySelector(`[data-take="${k}"]`); return [k, box ? box.checked : true]; }));
     const go = $("[type=submit]");
     go.disabled = true;
     try{

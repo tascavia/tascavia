@@ -6,22 +6,25 @@
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
-import { applyEdit, currentPlace, editDay, editable, editorBase, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
+import { addPlanHere, applyEdit, currentPlace, editDay, editable, editorBase, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
 import { canChange, dayCtx, lookOf, planOf, stopCtx } from "./day.js";
 import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
+import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
 import { esc, namesShort } from "../context/util.js";
-import { isIntact } from "../context/version.js";
 import { keepPlace } from "../ui/motion.js";
-import { moneyOptions, shortDay, tripToday } from "./costs.js";
+import { costCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
-import { serviceApi, tripHistory, tripMembers } from "../context/share.js";
+import { peopleOf, storyIn, versionList } from "./past.js";
+import { tripMembers } from "../context/share.js";
 import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js";
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
+import { nameOf } from "./shell.js";
+import { showOnMap } from "./day-taps.js";
 import { t } from "../context/i18n.js";
 
 import { toast } from "../ui/message.js";
@@ -84,7 +87,7 @@ export async function tickMenuAt(btn, id){
   }
 }
 
-// An opened stop's ⋯ (SM7, T9): Edit · Skip (only me · by the group) · Add an alternative · About.
+// An opened stop's ⋯ (SM7, T9): Show on the map · Edit · Skip (only me · by the group) · Add an alternative · Copy to… · About.
 export async function stopMenu(btn){
   const key = btn.dataset.stopMore, c = stopCtx.get(key);
   if(!c) return;
@@ -95,9 +98,11 @@ export async function stopMenu(btn){
   if(!pick) return;
   const sel = `[data-stop-more="${CSS.escape(key)}"]`;
   if(pick === "about") return aboutStop(key);
+  if(pick === "map") return showOnMap(c.pin);
   if(!editable()) return;
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
+  if(pick === "copy") return copyHere(c.s.id);
   if(pick === "skip" || pick === "skip-group"){ S.state = setSkipped(S.state, key, true); saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
   if(pick === "unskip"){ S.state = setSkipped(S.state, key, false); saveState(); }
   if(pick === "unskip-group"){
@@ -109,13 +114,14 @@ export async function stopMenu(btn){
   refocus(sel);
 }
 
-// The day's ⋯ (SM9): Edit the day · Move the day · All descriptions in full · About this day.
+// The day's ⋯ (SM9): Edit the day · Add an alternative day · Move the day · All descriptions in full · About this day.
 export async function dayMenu(btn){
   const c = dayCtx;
   if(!c) return;
   const pick = await openMenu({anchor: btn, title: c.title, label: t("dayActions"),
     items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText}, expanded: !!S.ui.expandAll})});
   if(pick === "edit-day") return editDay();
+  if(pick === "add-plan") return addPlanHere();
   if(pick === "move-day") return moveDay();
   if(pick === "about-day") return aboutDay();
   if(pick === "expand"){
@@ -127,39 +133,24 @@ export async function dayMenu(btn){
   }
 }
 
-// The versions of a trip, as History gets them: this phone's, else the account's, checked
-// and kept here too; and who made each, when the trip is on the account.
-const onAccountOf = rec => !!(S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public);
-const authorsOf = rec => onAccountOf(rec) ? async () => new Map((await tripHistory(rec.share.id)).map(v => [v.id, v])) : null;
-export function versionOf(rec){
-  let here = null;
-  return async id => {
-    here = here || new Set(await versions.ids(rec.trip.id));
-    if(here.has(id)) return versions.get(rec.trip.id, id);
-    if(!onAccountOf(rec)) return null;
-    const v = await serviceApi().version(rec.share.id, id).catch(() => null);
-    if(!v || v.id !== rec.trip.id || !v.version || v.version.id !== id || !(await isIntact(v))) return null;
-    await versions.put(v);
-    here.add(id);
-    return v;
-  };
-}
-// The trip's people, for About this stop: only on a trip shared with others.
-const membersOf = rec => onAccountOf(rec) && rec.share.shared ? () => tripMembers(rec.share.id) : null;
+// A field of a stop as it was before its last change, in words; "" when there is nothing to say.
+const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
+  : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop)) : t("free") : ""
+  : field === "booking" ? stop.booking ? t("booking_" + stop.booking).toLowerCase() : "" : "";
 
 export function aboutStop(key){
   const c = stopCtx.get(key), rec = S.rec, me = S.account && S.account.handle;
   if(!c) return;
   showStopAbout({title: c.s.title, sub: [shortDay(c.day.date), c.s.time ? timeText(c.s.time) : ""].filter(Boolean).join(" · "),
     facts: stopFacts({key, stop: c.s, state: S.state, group: rec.group, me}), cost: c.cost,
-    trip: rec.trip, version: versionOf(rec), stopId: c.s.id, authors: authorsOf(rec), me, members: membersOf(rec)});
+    story: storyIn(rec, {stop: c.s.id}), authors: versionList(rec), was: wasIn, me, people: peopleOf(rec)});
 }
 
 export function aboutDay(){
   const c = dayCtx, rec = S.rec, me = S.account && S.account.handle;
   if(!c) return;
   showDayAbout({title: c.title, sub: c.sub, facts: dayFacts({items: c.items, state: S.state, group: rec.group, me}), weather: c.weather, light: c.light,
-    shared: !!(rec.share && rec.share.shared), trip: rec.trip, version: versionOf(rec), date: c.d.date, authors: authorsOf(rec), me});
+    shared: !!(rec.share && rec.share.shared), story: storyIn(rec, {date: c.d.date}), authors: versionList(rec), me});
 }
 
 // A stop's name by its key in the ticks (the day's date, the plan, the stop).
@@ -294,7 +285,15 @@ export const PAGE = {top: () => scrollTop(), to: y => {
   const max = scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
   if(y > max + 0.5){ $app.style.minHeight = Math.ceil($app.offsetHeight + y - max) + "px"; roomHeld = location.hash; }
   scrollToY(y);
+}, free: () => {
+  // The room no longer needed goes, nothing on the screen moving.
+  if(!$app.style.minHeight) return;
+  const y = scrollTop();
+  $app.style.minHeight = "";
+  roomHeld = null;
+  if(scrollTop() !== y) PAGE.to(y);
 }};
+export const roomIsHeld = () => roomHeld !== null && roomHeld === location.hash;
 // On another page or day, the height held for a place is let go.
 export function releaseRoom(){ if(roomHeld !== null && roomHeld !== location.hash){ $app.style.minHeight = ""; roomHeld = null; } }
 // The card of what `sel` finds on the page: the stop, or the day's item it is in.
@@ -328,6 +327,23 @@ function addAlternativeHere(id){
       const out = same ? addAlternative(tr, {...ref, id}, stop, name) : addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
     }, "altAdded", {g: groupOf(s) || name || group, s: stop.title}, "privAdded", {form: true}).catch(err => toast(String(err.message || err)))});
+}
+
+// "Copy to…" (CP1–CP4): the form filled in with the stop, on another day; there on its own,
+// or as an alternative to one of that day's. Then the day it went to, with the plan it is in.
+function copyHere(id){
+  if(!editable()) return;
+  const {here, list} = hereList();
+  const s = list.find(x => x.id === id);
+  if(!s) return;
+  openStopEditor({...editorBase(), money: moneyOptions(), dayIndex: here.dayIndex, planId: here.planId, copy: s,
+    onSave: ({stop, date, plan, newDay, priv: paid, beside}) => applyEdit(tr => {
+      const there = beside && listsOf(tr).find(l => l.date === date && (l.plan || null) === (plan || null)).stops, near = there && there.find(x => x.id === beside);
+      const out = near ? addAlternative(tr, {date, plan, id: beside}, stop, groupName(near, {lunch: t("altLunch"), dinner: t("altDinner"), other: t("altOther")}, there))
+        : addStop(withDay(tr, newDay), {date, plan}, stop);
+      return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
+    }, "stopCopied", {d: nameOf(date)}, "privAdded", {form: true})
+      .then(() => goToDay(date, plan)).catch(err => toast(String(err.message || err)))});
 }
 
 export function editStop(stopId){

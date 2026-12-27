@@ -4,7 +4,7 @@
 
 import { S, scrollToY, applyLang, render, versions } from "./shell.js";
 import { accountError } from "./account.js";
-import { addDay, addStop, ensureIds, moveDayStops, moveWarnings, removeDay, renamePlan, swapDays, updateDay, updateStop } from "../trip/edit.js";
+import { addDay, addPlan, addStop, copyStops, ensureIds, moveDayStops, moveWarnings, removeDay, removePlan, renamePlan, swapDays, updateDay, updateStop } from "../trip/edit.js";
 import { apply, inspect, isHistory, joinChanges, keepHistory, prepare, restore, saveEdit, separate } from "../trip/trips.js";
 import { applyChanges, isChanges } from "../trip/changes.js";
 import { areaAround } from "../trip/places/geocode.js";
@@ -18,18 +18,22 @@ import { emptySet, followIds as followIdsPrivate, followStops, join as joinPriva
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
 import { getLang, t } from "../context/i18n.js";
 import { loadRates, moneyOptions, shortDay } from "./costs.js";
-import { lockOnAccount, serviceApi, tripHistory } from "../context/share.js";
+import { lockOnAccount, serviceApi } from "../context/share.js";
+import { versionList } from "./past.js";
 import { makeCopy } from "./arrive.js";
 import { openDayEditor, openMoveDay, openStopEditor } from "./editor.js";
 import { openFindPositions } from "./positions.js";
+import { openPlanEditor } from "./plan-editor.js";
 import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup, moveMarks } from "../program/marks.js";
+import { listsOf } from "../program/days.js";
+import { chosenPlan } from "../program/choices.js";
+import { newStopId } from "../trip/ids.js";
 
-import { toast } from "../ui/message.js";
-import { googleKey, route, todayIndex, trip } from "./shell.js";
-import { offerSave } from "./files.js";
+import { forgetOffer, toast } from "../ui/message.js";
+import { googleKey, nameOf, route, todayIndex, trip } from "./shell.js";
 import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
 
 export async function openRecord(rec){
@@ -57,15 +61,19 @@ export async function openRecord(rec){
   }
   S.openStops.clear();
   S.openCosts.clear();
+  S.openCostRows.clear();
+  S.picked = "";
   applyLang();
   document.title = rec ? rec.trip.title : "Tascavia";
   await loadRates();
 }
 
 // Saves a trip record and makes it the open one. `exported` is the version the
-// traveller already has as a file: anything newer is offered for saving.
+// traveller already has as a file: a newer one is said on the trip's card (needsSaving).
 export async function keepRecord(rec){
   await store.putTrip(rec);
+  const was = S.records.find(r => r.id === rec.id);
+  if(!was || was.trip.version.id !== rec.trip.version.id) forgetOffer();
   S.records = S.records.filter(r => r.id !== rec.id).concat(rec);
   if(S.rec && S.rec.id === rec.id){ S.rec = rec; document.title = rec.trip.title; }
   else await openRecord(rec);
@@ -118,7 +126,7 @@ async function importChanges(data){
   const next = {...S.rec, trip, priv, ...(privChanged ? {privUnsaved: true} : {})};
   await keepRecord(next);
   render();
-  offerSave(next, trip === rec.trip ? t("privSaved") : t("changesJoined", {...res.counts, f: shortId(data.from), v: shortId(trip.version.id)}));
+  toast(trip === rec.trip ? t("privSaved") : t("changesJoined", {...res.counts, f: shortId(data.from), v: shortId(trip.version.id)}));
 }
 
 // An assistant's changes that moved stops to other days (MV6): what to know there, said
@@ -173,7 +181,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
     let pv = demo && theirs ? {action: "mine"} : privateOnLoad(local ? local.priv || null : null, theirs, S.owner);
     const check = pv.action === "ask" ? {label: t("privCheck", {n: theirs.expenses.length}), checked: pv.yes} : null;
     // asked: the merge question had the box for the private expenses.
-    let rec, message, offer = false, asked = false, mine = local ? local.priv || null : null;
+    let rec, message, asked = false, mine = local ? local.priv || null : null;
     if(!local){
       await versions.put(incoming);
       rec = {id: incoming.id, trip: incoming, importedAt: Date.now(), fileName: name || "", exported: incoming.version.id};
@@ -209,8 +217,8 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
           toast(t("recvOlder", {v}), {label: t("backToFile"), run: () => backToFile(x)});
           return;
         }
-        else if(choice === "theirs"){ message = t("recvTheirs", {v}); offer = true; }
-        else { const c = counts(diffTrips(local.trip, trip)); message = t("recvMerged", {a: c.added, c: c.changed, r: c.removed, v}); offer = true; }
+        else if(choice === "theirs"){ message = t("recvTheirs", {v}); }
+        else { const c = counts(diffTrips(local.trip, trip)); message = t("recvMerged", {a: c.added, c: c.changed, r: c.removed, v}); }
       }
     }
     // The file's private expenses: taken when they are this phone's, or when the
@@ -225,7 +233,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
     if(location.hash) history.replaceState(null, "", location.pathname + location.search);
     render();
     scrollToY(0);
-    if(offer) offerSave(rec, message); else toast(message);
+    toast(message);
   }catch(e){
     S.importError = {title: t("importFailed"), items: [String(e && e.message || e)]};
     render();
@@ -273,7 +281,7 @@ export async function backToFile(x){
   const rec = {...S.records.find(r => r.id === trip.id), trip};
   await keepRecord(rec);
   render();
-  offerSave(rec, t("recvBack", {v: shortId(trip.version.id)}));
+  toast(t("recvBack", {v: shortId(trip.version.id)}));
 }
 
 // The history of the open trip, with a way back to any version this phone has.
@@ -282,7 +290,7 @@ export function showHistory(id){
   if(!rec) return;
   // On the account, the service says who made each version, and whether a chat did.
   const onAccount = S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public;
-  const who = onAccount ? async () => ({me: S.account.handle, versions: new Map((await tripHistory(rec.share.id)).map(v => [v.id, v]))}) : null;
+  const who = onAccount ? async () => ({me: S.account.handle, versions: await versionList(rec)}) : null;
   // Restoring a shared trip changes it for everyone: the question says who will see it.
   const forAll = async () => { const o = await othersOnTrip(rec); return o === null ? "" : o.length ? t("restoreShared", {who: o.join(", ")}) : t("restoreSharedAnyone"); };
   // The versions this phone has not got come from the account, which keeps them all.
@@ -293,7 +301,7 @@ export function showHistory(id){
     const next = {...rec, trip};
     await keepRecord(next);
     render();
-    offerSave(next, t("restored", {v: shortId(trip.version.id)}));
+    toast(t("restored", {v: shortId(trip.version.id)}));
   }}).catch(err => toast(String(err.message || err)));
 }
 
@@ -335,8 +343,8 @@ export async function toggleLock(id){
 
 /* ---------- editing stops ---------- */
 
-// Applies an edit to the open trip: a new version, kept on the phone, then offered
-// as a file. `change(trip)` returns {trip, marks?, priv?}: marks move ticks with a
+// Applies an edit to the open trip: a new version, kept on the phone, said in a
+// few words. `change(trip)` returns {trip, marks?, priv?}: marks move ticks with a
 // stop; priv, the private expenses after the edit (no version: privMessage says so).
 // A locked trip takes only what leaves its version alone (private expenses).
 // `form`: made with a form and Save, so not asked first: on a shared trip, saved for
@@ -354,9 +362,9 @@ export async function applyEdit(change, message, extra = {}, privMessage = "priv
   const rec = {...S.rec, trip: next, priv, ...(privChanged ? {privUnsaved: true} : {})};
   await keepRecord(rec);
   render();
-  // A change for the group made with one tap (T8): said with Undo, not with Save.
+  // A change for the group made with one tap (T8): said with Undo.
   if(undo && changed) toast(t(message, {v: shortId(next.version.id), ...extra}), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
-  else offerSave(rec, changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));
+  else toast(changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));
   if(form && changed) othersOnTrip().then(others => {
     if(others === null || S.rec.trip !== next) return;
     toast(others.length ? t("savedForAll", {who: others.join(", ")}) : t("savedForAllAnyone"), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
@@ -386,7 +394,13 @@ export function editorBase(){
 
 // The trip with the day a stop goes to, when the form chose a new one after the last.
 export const withDay = (tr, newDay) => newDay ? addDay(tr, {...newDay, stops: []}) : tr;
-const goToDay = date => { const k = trip().days.findIndex(d => d.date === date); if(route().name !== "day" || route().i !== k) location.hash = "#day-" + (k + 1); };
+// The day a stop went to, shown; `plan`: with that plan looked at, when the day goes with another (G3).
+export const goToDay = (date, plan = null) => {
+  const k = trip().days.findIndex(d => d.date === date), d = trip().days[k], look = !!(d && plan && d.plans && planShown(d).id !== plan);
+  if(look) S.look = {rec: S.rec.id, date, plan, opt: null};
+  if(route().name !== "day" || route().i !== k) location.hash = "#day-" + (k + 1);
+  else if(look) render();
+};
 
 // A new stop: on the day on screen, or today when the trip is under way; with
 // newDay, on a new day after the last.
@@ -398,7 +412,7 @@ export function newStop(prefill, newDay = false){
     onSave: ({stop, date, plan, newDay, priv: paid}) => applyEdit(tr => {
       const out = addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
-    }, newDay ? "dayAdded" : "stopAdded", newDay ? {n: trip().days.length + 1} : {}, "privAdded", {form: true})
+    }, newDay ? "dayAdded" : "stopAdded", newDay ? {d: nameOf(date)} : {}, "privAdded", {form: true})
       .then(() => goToDay(date))
       .catch(err => toast(String(err.message || err)))});
 }
@@ -412,9 +426,20 @@ export function editDay(){
   const ids = stopsOfDay(d).map(s => s.id), priv = privOf();
   const goes = {stops: ids.length, done: Object.keys(S.state.done || {}).filter(k => k.startsWith(d.date + "|")).length,
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
-  openDayEditor({day: d, number: i + 1, canDelete: tr.days.length > 1, goes,
+  openDayEditor({day: d, number: i + 1, total: tr.days.length, beforeName: i ? nameOf(tr.days[i - 1].date) : "", canDelete: tr.days.length > 1, goes,
     cities: [...new Set(tr.days.map(x => x.city).filter(Boolean))], before: i ? tr.days[i - 1].stay : undefined,
-    onSave: (set, plans = {}) => applyEdit(tr => ({trip: Object.entries(plans).reduce((t1, [id, name]) => renamePlan(t1, d.date, id, name), updateDay(tr, d.date, set))}), "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
+    onAddPlan: addPlanHere,
+    // Its plans renamed, or taken away with their stops (PA4); what was paid there stays.
+    onSave: (set, plans = {}, gone = []) => applyEdit(tr => {
+      const out = {trip: Object.entries(plans).reduce((t1, [id, name]) => renamePlan(t1, d.date, id, name), updateDay(tr, d.date, set)), marks: [], priv: privOf()};
+      for(const id of gone){
+        for(const s of d.plans.find(p => p.id === id).stops) out.priv = unlinkStop(out.priv, d.date, s.id);
+        const res = removePlan(out.trip, d.date, id);
+        out.trip = res.trip;
+        out.marks.push(...res.marks);
+      }
+      return out;
+    }, "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
     onDelete: () => applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
       .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
       .catch(err => toast(String(err.message || err)))});
@@ -423,12 +448,40 @@ export function editDay(){
 // The day on screen moved (MV1–MV5): swapped with another, or its stops joined to another.
 // One version; ticks, skips, private expenses and the plan looked at follow; on a shared
 // trip, asked first, saying who will see it (A9).
+// "Add an alternative day" (PA1–PA4): one more plan, from this day's stops, another's, or a
+// first stop; then looked at, the day going where it went (G3).
+export function addPlanHere(){
+  if(!editable()) return;
+  const tr = trip(), i = currentPlace().dayIndex, d = tr.days[i], plan = planShown(d), here = plan ? plan.stops : d.stops, key = l => `${l.date}|${l.plan || ""}`;
+  const lists = listsOf(tr).filter(l => l.date !== d.date && l.stops.length);
+  const label = l => { const n = tr.days.findIndex(x => x.date === l.date), x = tr.days[n], p = x.plans && x.plans.find(y => y.id === l.plan); return [nameOf(l.date), x.title || x.city, p && p.name].filter(Boolean).join(" · "); };
+  openPlanEditor({day: nameOf(d.date), names: d.plans ? d.plans.map(p => p.name) : [], shown: plan ? plan.name : "", stops: here.length, others: lists.map(l => ({id: key(l), label: label(l)})),
+    onSave: ({name, first, from}) => {
+      const save = (stops, priv) => {
+        let id = null;
+        return applyEdit(cur => {
+          const out = addPlan(cur, d.date, {name, stops}, first);
+          id = out.id;
+          return {trip: out.trip, marks: out.marks, priv: priv ? priv(out.trip) : undefined};
+        }, "planAdded", {p: name, g: first || chosenPlan(d).name}, "privAdded", {form: true}).then(() => goToDay(d.date, id));
+      };
+      const fail = err => toast(String(err.message || err));
+      if(from !== "none") return save(copyStops(from === "this" ? here : lists.find(l => key(l) === from).stops, {sameDay: from === "this"})).catch(fail);
+      // Nothing to start from: its first stop, asked now (a plan has at least one).
+      openStopEditor({...editorBase(), money: moneyOptions(), dayIndex: i, planId: null, forPlan: name,
+        onSave: ({stop, priv: paid}) => {
+          const s = {id: newStopId(), ...stop};
+          return save([s], paid ? made => setAtStop(privOf(), made, ownerNow(), {date: d.date, stop: s.id, title: s.title}, paid, null) : null).catch(fail);
+        }});
+    }});
+}
+
 export function moveDay(){
   if(!mayChange()) return;
   const i = currentPlace().dayIndex;
   openMoveDay({trip: trip(), dayIndex: i, onSave: async ({how, to}) => {
     const from = trip().days[i].date, j = trip().days.findIndex(d => d.date === to);
-    const swap = how === "swap", n = {a: Math.min(i, j) + 1, b: Math.max(i, j) + 1, m: i + 1, k: j + 1};
+    const swap = how === "swap", name = k => nameOf(trip().days[k].date), n = {a: name(Math.min(i, j)), b: name(Math.max(i, j)), m: name(i), k: name(j)};
     if(!(await sureForAll(t(swap ? "swapAsk" : "joinAsk", n), t("moveDayChange")))) return;
     await applyEdit(tr => {
       const out = swap ? swapDays(tr, from, to) : moveDayStops(tr, from, to);
