@@ -335,12 +335,12 @@ async function checkTerms(){
 export const seenLink = linked => store.setKV("linkSeen", linked.at).catch(() => {});
 async function askLinked(linked){
   if(await store.getKV("linkSeen").catch(() => null) === linked.at) return;
-  await seenLink(linked);
-  if(linked.by === navigator.userAgent.slice(0, 200)) return;
+  if(linked.by === navigator.userAgent.slice(0, 200)) return seenLink(linked);
   const when = new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(linked.at));
   const answer = await ask({title: t("linkedQ"), text: t("linkedText", {d: deviceName(linked.device) || t("deviceUnknown"), w: when, b: deviceName(linked.by) || t("deviceUnknown")}),
     actions: [{id: "remove", label: t("linkedRemove"), kind: "danger"}, {id: "mine", label: t("linkedMine"), kind: "primary"}]});
-  if(answer !== "remove") return;
-  try{ if(await recently(() => removePasskey(linked.passkey))) toast(t("linkedRemoved")); }
+  // Seen once answered, not once shown: the app closed over the question asks it again (LK4).
+  if(answer !== "remove") return seenLink(linked);
+  try{ if(await recently(() => removePasskey(linked.passkey))){ await seenLink(linked); toast(t("linkedRemoved")); } }
   catch(e){ toast(accountError(e)); }
 }

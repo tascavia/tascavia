@@ -16,21 +16,28 @@ import * as store from "../context/store.js";
 const KEPT = "joinLinks";
 
 export function openJoining(){
-  let kept = {}, invites = null;
-  const day = d => new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "long"}).format(new Date(d));
-  // Open at once (SH2); what is on this phone and on the service arrives inside it.
-  const dlg = openSheet({title: t("joinTitle"), body: `<p class="foot">${esc(t("joinHelp"))}</p><div data-join aria-busy="true"><p class="foot">…</p></div>`}), $box = dlg.querySelector("[data-join]");
+  let kept = {}, invites = S.joinInvites || null;
+  const day = d => new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short"}).format(new Date(d));
+  // Open at once and in its final shape (SH2): how many are left is known already, and so is how
+  // many rows will come; what they say arrives in them, without moving anything.
+  const dlg = openSheet({title: t("joinTitle"), body: `<p class="foot">${esc(t("joinHelp"))}</p><div data-join></div>`}), $box = dlg.querySelector("[data-join]");
   const draw = () => {
     const l = S.limits && S.limits.invites, left = l ? Math.max(0, l.max - l.used) : 0;
-    $box.removeAttribute("aria-busy");
+    $box.toggleAttribute("aria-busy", !invites);
+    const rows = invites || Array.from({length: l ? Math.min(l.used, l.max) : 0}, () => null);
     $box.innerHTML = `<div class="places"><b>${esc(t(left === 1 ? "joinLeftOne" : "joinLeft", {n: left}))}</b></div>
-      ${invites.length ? `<div class="found-rows">${invites.map(i => `<div class="person" data-join-invite="${esc(i.id)}"><span class="who"><b>${esc(t(i.used ? "joinUsed" : "joinWaiting"))}</b><small>${esc(i.used ? day(i.used) : t("inviteUntil", {d: day(i.expires)}))}</small></span>${i.used ? "" :
-        `${kept[i.id] ? `<button type="button" class="btn small" data-join-send="${esc(i.id)}">${esc(t("shareLink"))}</button>` : ""}<button type="button" class="btn small" data-join-back="${esc(i.id)}">${esc(t("revoke"))}</button>`}</div>`).join("")}</div>` : ""}
+      ${rows.length ? `<div class="found-rows">${rows.map(i => !i ? `<div class="person skel" aria-hidden="true"><span class="who"><b></b><small></small></span></div>` : `<div class="person" data-join-invite="${esc(i.id)}"><span class="who"><b>${esc(t(i.used ? "joinUsed" : "joinWaiting"))}</b><small>${esc(i.used ? day(i.used) : t("inviteUntil", {d: day(i.expires)}))}</small></span>${i.used ? "" :
+        `${kept[i.id] ? `<button type="button" class="btn small" data-join-send="${esc(i.id)}">${esc(t("joinSend"))}</button>` : ""}<button type="button" class="btn small" data-join-back="${esc(i.id)}">${esc(t("revoke"))}</button>`}</div>`).join("")}</div>` : ""}
       <button type="button" class="btn primary" data-join-make${left ? "" : " disabled"}>${esc(t("joinMake"))}</button>`;
   };
+  // Asked again while an answer is on its way (an invite made at once): only the last one counts,
+  // or an older list would take away the invite just made, and its link.
+  let turn = 0;
   const load = async () => {
+    const mine = ++turn;
     const [got, had] = await Promise.all([joinInvites(), store.getKV(KEPT).catch(() => null), freshLimits()]);
-    invites = got;
+    if(mine !== turn) return;
+    invites = S.joinInvites = got;
     kept = {...had, ...kept};
     // Links of invites used or over: forgotten here too.
     for(const id of Object.keys(kept)) if(!invites.some(i => i.id === id && !i.used)) delete kept[id];
@@ -56,7 +63,8 @@ export function openJoining(){
       await send(made.code);
     }catch(err){ b.disabled = false; toast(err && err.limit === "service" ? t("joinFull") : accountError(err)); }
   });
-  load().catch(e => { $box.removeAttribute("aria-busy"); $box.innerHTML = `<p class="errbox" role="alert">${esc(accountError(e))}</p>`; });
+  draw();
+  load().catch(e => { if(invites) return; $box.removeAttribute("aria-busy"); $box.innerHTML = `<p class="errbox" role="alert">${esc(accountError(e))}</p>`; });
   return dlg;
 }
 
