@@ -101,12 +101,14 @@ test("another kind of document: when a part came, and when it last changed", asy
   const {doc: v2} = await docs.saveEdit(phone, v1, edit(v1, d => { d.bags[1].things.push({id: "lamp", name: "Lamp"}); }));
   const {doc: v3} = await docs.saveEdit(phone, v2, edit(v2, d => { d.bags[1].things[1].name = "Torch"; }));
   const {doc: v4} = await docs.saveEdit(phone, v3, edit(v3, d => { d.title = "July"; }));
-  const story = await partStory(v4, id => phone.get("summer", id), {
-    has: v => [...things(v).values()].some(t => t.thing.id === "lamp"),
-    touched: (p, v) => (diff(p, v).changed.find(t => t.thing.id === "lamp") || {}).fields || null
+  const links = await phone.links("summer"), lamp = v => [...things(v).values()].find(t => t.thing.id === "lamp");
+  assert.deepEqual([...links.keys()].sort(), [v1, v2, v3, v4].map(v => v.version.id).sort());
+  const story = await partStory(v4, {version: id => phone.get("summer", id), parents: async id => links.get(id) || null}, {
+    of: v => lamp(v) ? JSON.stringify(lamp(v).thing) : null,
+    fields: (p, v) => (diff(p, v).changed.find(t => t.thing.id === "lamp") || {}).fields || null
   });
   assert.equal(story.added.id, v2.version.id);
-  assert.deepEqual([story.changed.id, story.changed.fields], [v3.version.id, ["name"]]);
+  assert.deepEqual([story.changed.id, story.changed.fields, lamp(story.changed.from).thing.name], [v3.version.id, ["name"], "Lamp"]);
 });
 
 test("another kind of document: an assistant's changes, through its own operations", async () => {

@@ -18,7 +18,8 @@ import { emptySet, followIds as followIdsPrivate, followStops, join as joinPriva
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
 import { getLang, t } from "../context/i18n.js";
 import { loadRates, moneyOptions, shortDay } from "./costs.js";
-import { lockOnAccount, serviceApi, tripHistory } from "../context/share.js";
+import { lockOnAccount, serviceApi } from "../context/share.js";
+import { versionList } from "./past.js";
 import { makeCopy } from "./arrive.js";
 import { openDayEditor, openMoveDay, openStopEditor } from "./editor.js";
 import { openFindPositions } from "./positions.js";
@@ -288,7 +289,7 @@ export function showHistory(id){
   if(!rec) return;
   // On the account, the service says who made each version, and whether a chat did.
   const onAccount = S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public;
-  const who = onAccount ? async () => ({me: S.account.handle, versions: new Map((await tripHistory(rec.share.id)).map(v => [v.id, v]))}) : null;
+  const who = onAccount ? async () => ({me: S.account.handle, versions: await versionList(rec)}) : null;
   // Restoring a shared trip changes it for everyone: the question says who will see it.
   const forAll = async () => { const o = await othersOnTrip(rec); return o === null ? "" : o.length ? t("restoreShared", {who: o.join(", ")}) : t("restoreSharedAnyone"); };
   // The versions this phone has not got come from the account, which keeps them all.

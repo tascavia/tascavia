@@ -3,6 +3,7 @@
 // set), and how it is said (the sync line, the dot on the account's button). A screen
 // module (js/screens/app.js).
 
+import { forgetPast } from "./past.js";
 import { S, render, renderKeepingFocus, versions } from "./shell.js";
 import { TERMS } from "../context/share-api.js";
 import { acceptTerms, hasService, removePasskey, serviceApi, whoAmI } from "../context/share.js";
@@ -75,7 +76,7 @@ export function showSync(){
 }
 
 export function forgetSynced(){
-  elsewhere.clear(); notNow.clear();
+  elsewhere.clear(); notNow.clear(); forgetPast();
   S.syncedAt = 0; S.seenAt = new Map(); S.stamps = {all: "-", trips: {}}; S.stale = new Set();
   for(const k of ["syncedAt", "seen", "stamps", "stale"]) store.delKV("share:" + k).catch(() => {});
 }

@@ -2434,6 +2434,8 @@ function fakeService(){
       t.head = merged.version.id;
       return ok({trip: t.id, kind, head: t.head, merged});
     }
+    const past = path.match(/^\/v1\/trips\/([^/]+)\/history$/);
+    if(past && method === "GET"){ const t = trips.get(past[1]); return ok({versions: [...t.versions.values()].reverse().map(v => ({id: v.version.id, parents: v.version.parents, date: v.version.date || null, by: t.owner}))}); }
     if(m && m[1] && m[2] === "versions"){ const v = trips.get(m[1]).versions.get(m[3]); return v ? ok(clone(v)) : {status: 404, body: {error: "version: not on the service"}}; }
     // What the people of a shared trip show each other (G1–G7), as the service keeps it.
     if(m && m[1] && m[2] === "group"){
@@ -3184,6 +3186,14 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(about.position, "On the map");
     assert.ok(about.people.includes("ugo") && about.people.some(p => /\(you\)$/.test(p)), about.people.join());
     assert.equal(about.scrolls, true, "a long list scrolls inside, the dialog never grows past the screen");
+    // Asked of the service once (SM12): opened again, this one and another, nothing more but the
+    // versions not on the phone yet.
+    const asked = () => service.calls.filter(c => /\/(history|members)$/.test(c)).length, once = asked();
+    for(const s of [third, fourth]){
+      await run(`document.querySelector("dialog.about [data-close]").click(); await new Promise(r => setTimeout(r, 60)); ${A} await __acts.stop(__acts.sid("${s.id}"), "about");`);
+      await until("its story", `document.querySelector('dialog.about[open]') && !document.querySelector("dialog.about[open] .wait")`, 8000);
+    }
+    assert.equal(asked(), once, service.calls.slice(-8).join());
     // A tap outside closes it, and only that.
     await run(`const d = document.querySelector("dialog.about[open]"); d.dispatchEvent(new MouseEvent("click", {bubbles: true})); await new Promise(r => setTimeout(r, 100));`);
     assert.equal(await run(`return document.querySelectorAll("dialog.about").length;`), 0);

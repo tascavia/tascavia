@@ -7,7 +7,6 @@
 import { t, getLang } from "../context/i18n.js";
 import { namesShort } from "../context/util.js";
 import { openAbout } from "../ui/about.js";
-import { storyOf } from "../trip/story.js";
 import { COPY, EDIT, SKIP, PLUS, SWAP, UNFOLD, FOLD, ABOUT } from "./icons.js";
 
 /**
@@ -70,15 +69,17 @@ function byOf(info, me){
 // A field's name, as the history says it; a day's "stops" and a stop "moved" have their own.
 const fieldName = (f, day) => f === "stops" ? t("aboutFieldStops") : f === "moved" ? t("aboutFieldMoved") : t((day ? "dayField_" : "field_") + f);
 
-// Added and last changed, once the walk through the versions and their authors are known.
-async function storyRows({trip, version, what, authors, me, day}){
-  const [story, by] = await Promise.all([storyOf(trip, version, what).catch(() => null), authors ? authors().catch(() => null) : null]);
+// Added and last changed, once the walk through the versions and their authors are known. What
+// changed says how it was, when `was` can (a stop's time, name, cost, day, booking).
+async function storyRows({story: walk, authors, was, me, day}){
+  const [story, by] = await Promise.all([walk.catch(() => null), authors.catch(() => new Map())]);
   if(!story) return [];
-  const at = x => join(byOf(by && by.get(x.id), me), whenOf(x.date));
+  const at = x => join(byOf(by.get(x.id), me), whenOf(x.date));
+  const field = f => { const old = story.changed.was && was ? was(f, story.changed.was) : ""; return old ? t(f === "moved" ? "aboutMovedFrom" : "aboutWas", {f: fieldName(f, day), v: old}) : f === "stops" && (story.changed.stops || []).length ? `${fieldName(f, day)}: ${namesShort(story.changed.stops)}` : fieldName(f, day); };
   return [
     // Nothing known of who or when (a trip from a file, its first version): no row.
     (story.added ? at(story.added) : story.before) && {key: "added", label: t(day ? "aboutCreated" : "aboutAdded"), value: story.added ? at(story.added) : t("aboutOlder")},
-    story.changed && {key: "changed", label: t("aboutChanged"), value: `${at(story.changed)} (${story.changed.fields.map(f => fieldName(f, day)).join(", ")})`}
+    story.changed && {key: "changed", label: t("aboutChanged"), value: `${at(story.changed)} (${story.changed.fields.map(field).join("; ")})`}
   ].filter(Boolean);
 }
 
@@ -90,10 +91,11 @@ function markText(m, kind){
 }
 
 /**
- * About this stop (SM8). `facts`: js/trip/facts.js stopFacts; `cost`: in words or ""; `members`:
- * () => the trip's people ({handle, role}), null on a trip nobody else has.
+ * About this stop (SM8). `facts`: js/trip/facts.js stopFacts; `cost`: in words or ""; `story`,
+ * `authors`, `people`: what js/screens/past.js answers, on its way (`people` null on a trip nobody
+ * else has); `was(field, before)`: a field as it was, in words or "".
  */
-export function showStopAbout({title, sub, facts, cost, trip, version, stopId, authors, me, members}){
+export function showStopAbout({title, sub, facts, cost, story: walk, authors, was, me, people: members}){
   const now = [
     facts.done && {key: "done", label: t("aboutDone"), value: markText(facts.done, "done")},
     facts.skipped && {key: "skipped", label: t("aboutSkipped"), value: markText(facts.skipped, "skipped")},
@@ -105,8 +107,8 @@ export function showStopAbout({title, sub, facts, cost, trip, version, stopId, a
   const about = openAbout({title, sub, rows: [...wait, ...now, ...people]});
   let story = wait, crowd = people;
   const draw = () => about.set([...story, ...now, ...crowd]);
-  storyRows({trip, version, what: {stop: stopId}, authors, me}).then(rows => { story = rows; draw(); });
-  if(members) members().then(list => {
+  storyRows({story: walk, authors, was, me}).then(rows => { story = rows; draw(); });
+  if(members) members.then(list => {
     const others = (list || []).filter(m => m.handle);
     crowd = others.length ? [{key: "people", label: t("aboutShared"), list: {
       summary: namesShort(others.map(m => m.handle === me ? t("you") : m.handle)),
@@ -121,7 +123,7 @@ export function showStopAbout({title, sub, facts, cost, trip, version, stopId, a
  * was?: {kind, max}, made, asked, source, link} or null; `light`: {sunrise, sunset} as
  * minutes, or null; `shared`: the trip is with others.
  */
-export function showDayAbout({title, sub, facts, weather, light, shared, trip, version, date, authors, me}){
+export function showDayAbout({title, sub, facts, weather, light, shared, story, authors, me}){
   const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const now = [
     {key: "stops", label: t("aboutStops"), value: join(String(facts.stops), facts.done ? t("aboutDoneN", {n: facts.done}) : "", facts.skipped ? t("aboutSkippedN", {n: facts.skipped}) : "")},
@@ -136,6 +138,6 @@ export function showDayAbout({title, sub, facts, weather, light, shared, trip, v
   ].filter(Boolean);
   const wait = [{key: "added", label: t("aboutCreated"), wait: true}];
   const about = openAbout({title, sub, rows: [...now, ...wait]});
-  storyRows({trip, version, what: {date}, authors, me, day: true}).then(rows => about.set([...now, ...rows]));
+  storyRows({story, authors, me, day: true}).then(rows => about.set([...now, ...rows]));
   return about;
 }
