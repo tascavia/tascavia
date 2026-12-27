@@ -8,7 +8,7 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 - **A link for each stop**: one web page, pasted in the form or added by an AI assistant: where
   to book, the booking, a page to keep. While the booking is to make, the warning and "To know
-  today" have **Book**; otherwise the opened stop has a row with the site's name.
+  today" have **Book**; otherwise the opened stop has a row with the site's name and **Open**.
   A published trip leaves out the links of what is booked, unless you keep them.
 - In the trip file: `links`, a list of `{"url"}` on a stop (docs/trip-format.md). Apps before
   this one keep it and do not show it.

@@ -640,8 +640,9 @@ function signalsOf(s, day, ended){
   if(s.booking === "booked") out.push({level: "ok", kind: "ticket", text: t("booked")});
   return out;
 }
-// A page the stop leads to (LN1): called by its site, the whole row opens it.
-const pageRow = p => `<a class="sigrow info" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}">${SIG_ICON.link}<span>${esc(p.name)}</span><b class="sigact">${esc(t(p.search ? "sigSearch" : "sigOpen"))}</b></a>`;
+// A page the stop leads to (LN1): called by its site; its action, at the right as in every row,
+// opens it.
+const pageRow = p => `<p class="sigrow info">${SIG_ICON.link}<span>${esc(p.name)}</span><a class="sigact" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}">${esc(t(p.search ? "sigSearch" : "sigOpen"))}</a></p>`;
 const sigHTML = x => `<span class="sig ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span></span>`;
 
 // What a group of options may cost, when every option says it in the same currency.
