@@ -4,43 +4,54 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.8.0
 
-- **A link for each stop**: one web page, pasted in the form or added by an AI assistant: where
-  to book, the booking, a page to keep. While the booking is to make, the warning and "To know
-  today" have **Book**; otherwise the opened stop has a row with the site's name and **Open**.
-  A published trip leaves out the links of what is booked, unless you keep them.
-- In the trip file: `links`, a list of `{"url"}` on a stop (docs/trip-format.md). Apps before
-  this one keep it and do not show it.
-- TheFork's search is no longer added to every place to eat in Europe. Tabelog, Naver and Yelp
-  stay where the stop has no link of its own.
-- **The map and its stops**: a tap on a stop's number shows it on the day's map, and so does **Show
-  on the map** in its ⋯. The stop stays where it is on the screen while the map opens; it was pushed
-  down. The one chosen stays marked when its description is opened.
-- A stop's **Map** button is now called **Google Maps**, where it goes: "Map" is the app's own. It
-  opens the place, with its reviews and hours, by its name and address together, instead
-  of its street number.
-- **An alternative for a whole day**, by hand: from the day's ⋯, or "+" beside the plans it has.
-  It starts from a copy of the day, from another day's stops or from nothing; the day goes on as it
-  was until you choose it. The day's form takes a plan away.
-- **Copy to…**, in the ⋯ of a stop: the same stop on another day too, or an alternative to one of
-  that day's stops, or in one of its plans. What was booked is still to book there.
-- **The time of a stop is chosen in a window of its own**: two wheels, minutes by five or by
-  one, and the day as a line under them, which shows between which stops the time falls and says
-  if one is there already. Cancel leaves it as it was. It takes the place of the two lists.
-- **About this stop** and **About this day** answer sooner and ask the service far less: a dozen
-  versions at most instead of up to sixty, and nothing twice. They say how a stop was before its
-  last change ("time, was 10:00", "moved from Fri 14"), which stops of the day changed, and, where
-  two versions were joined, who made the change.
-- **The costs open**: in Info, a day or a kind of place shows what its sum is made of.
-- **Days are called as in the row at the top**, by weekday and date, wherever one is chosen or
-  said: "Copy to Sat 15", no longer "day 2".
-- After a save, a short message says what was done and goes at the first touch, or by itself: it no longer offers to
-  save the file each time, nor shows the version's code (it is in History). The trip's card in
-  Trips still says when its changes are neither in a file nor on your account.
-- An AI assistant is asked for the full address of every place (street, number, postal code,
-  town), and for a position only when it looked it up or is sure of it: the app finds the
-  position from the address.
+Stops
+- **A link for each stop**: one web page, pasted in the form or added by an AI assistant: where to
+  book, the booking, a page to keep. While the booking is to make, the warning and "To know today"
+  have **Book**; otherwise the opened stop has a row with the site's name and **Open**. A published
+  trip leaves out the links of what is booked, unless you keep them.
+- **Copy to…**, in the ⋯ of a stop: the same stop on another day too, on its own or as an
+  alternative to one of that day's stops, or in one of its plans. What was booked is still to book
+  there.
+- **The time is chosen in a window of its own**: two wheels, minutes by five or by one, and the day
+  as a line that shows between which stops the time falls, or that one is there already. Cancel
+  leaves it as it was. It takes the place of the two lists.
+- TheFork's search is no longer added to every place to eat in Europe. Tabelog, Naver and Yelp stay
+  where the stop has no link of its own.
+
+Days
+- **An alternative for a whole day**, by hand: from the day's ⋯, or "+" beside the plans it has. It
+  starts from a copy of the day, from another day's stops or from nothing; the day goes on as it was
+  until you choose it. The day's form takes a plan away.
+- Days are called as in the row at the top, by weekday and date, wherever one is chosen or said:
+  "Copy to Sat 15", no longer "day 2".
+
+The map
+- A tap on a stop's number shows it on the day's map, and so does **Show on the map** in its ⋯. The
+  stop stays where it is on the screen while the map opens. The one chosen stays marked when its
+  description is opened.
+- A stop's **Map** button is now called **Google Maps**, where it goes. It opens the place, with its
+  reviews and hours, by its name and address together, instead of its street number.
+
+The app
+- The costs open: in Info, a day or a kind of place shows what its sum is made of.
+- **About this stop** and **About this day** read a dozen versions at most instead of up to sixty,
+  and ask the service for nothing twice. They say how a stop was before its last change, which stops
+  of the day changed and, where two versions were joined, who made the change.
+- After a save, a short message says what was done and goes at the first touch, or by itself. It no
+  longer offers to save the file; the trip's card in Trips still says when its changes are neither in
+  a file nor on your account.
+
+The README is shorter, with one picture; linking an AI and publishing a copy have pages of their own
+(`docs/your-ai.md`, `docs/your-own-copy.md`).
+
+AI assistants and the trip file
+- An assistant is asked for the full address of every place (street, number, postal code, town), and
+  for a position only when it looked it up or is sure of it: the app finds the position from the
+  address.
+- In the trip file: `links`, a list of `{"url"}` on a stop (docs/trip-format.md). Apps before this
+  one keep it and do not show it.
 
 ## 5.7.0
 

@@ -51,7 +51,7 @@ npm test                         # unit and property tests (node:test, no depend
 npm run e2e                      # the app in headless Chrome, with the example trip
 npm run webkit                   # the layout in WebKit: Safari on a Mac, WebKitGTK on Linux (the CI runs it)
 node tools/check-precache.mjs --fix   # after adding or removing a file of the app
-npm run screenshots              # retake the README pictures
+npm run screenshots              # retake the README picture
 ```
 
 Node 22+ runs the checks; `e2e` and `screenshots` also need Chrome or Chromium
@@ -94,6 +94,6 @@ The rules, in one line each:
   sees or taps, `tools/e2e.mjs` checks it.
 - You looked at the change at phone width, in the light and the dark theme, and with
   the server stopped if it touches storage or the service worker.
-- If the pictures in the README no longer match the app, retake them.
+- If the picture in the README no longer matches the app, retake it.
 - You say plainly what you could not test: real iPhones and Android phones behave
   differently from a desktop browser.
