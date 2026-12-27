@@ -128,7 +128,8 @@ try{
       hh.scrollTop += 44 * 24 * 2; await wait(900); v.round = now() + rest(); v.middle = Math.abs(hh.scrollTop / 44 - hh.children.length / 2) <= 24;
       { const b = hh.getBoundingClientRect(); hh.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: b.left + 20, clientY: b.top + b.height / 2 + 44})); } await wait(1200); v.tapped = now() + rest();
       d.querySelector("[data-yes]").click(); await wait(100); v.answer = gallery.picked.at(-1); return v;`);
-    ok(JSON.stringify(o) === JSON.stringify({inside: true, all: true, opens: "Set 14:30", turned: "Set 16:300", round: "Set 16:300", middle: true, tapped: "Set 17:300", answer: "17:30"}), JSON.stringify(o));
+    const want = {inside: true, all: true, opens: "Set 14:30", turned: "Set 16:300", round: "Set 16:300", middle: true, tapped: "Set 17:300", answer: "17:30"};
+    ok(Object.keys(want).every(k => o[k] === want[k]), JSON.stringify(o));
   });
   await wd("POST", `/session/${sid}/url`, {url: app});
 
