@@ -13,7 +13,8 @@ import { icon, CHEVRON, LOCK } from "./icons.js";
 import { programOf } from "../program/choices.js";
 import { regionOf } from "../trip/places/places.js";
 
-import { cityVar, dateParts, trip, S, saveUi, renderKeepingFocus, refocus, render } from "./shell.js";
+import { $app, byCalendar, cityVar, dateParts, nameOf, trip, S, saveUi, renderKeepingFocus, refocus, render } from "./shell.js";
+import { fold } from "../ui/motion.js";
 import { privOf, readOnly } from "./session.js";
 import { mineIn, planShown, stopKey } from "./day.js";
 import { editExpense } from "./day-actions.js";
@@ -51,6 +52,22 @@ export function costsSection(){
 // Approximate when any rate is an estimate.
 const approxMoney = (r, to, o) => (r.estimate ? "≈ " : "") + money(r.value, to, o);
 
+// A row of the summary that opens (CO4): what its sum is made of, a line each, to read: nothing
+// there to tap. `dated`: each says its day.
+function costGroup(key, list, to, dated, attrs, inside){
+  const open = S.openCostRows.has(key), id = "cost-" + key.replace(/[^\w-]/g, "-");
+  const line = x => {
+    const c = conv(x.amount, x.currency, to, x.date), mine = x.kind === "private";
+    const own = x.currency !== to && x.amount ? money(x.amount, x.currency) : "";
+    const sub = [dated ? byCalendar() ? nameOf(x.date) : dateParts(x.date, getLang()).short : "", mine ? t("kindPrivate") : ""].filter(Boolean).join(" · ");
+    return `<li class="citem">` +
+      `<span class="w">${mine ? LOCK : ""}<b>${esc(mine ? privateTitle(x.expense) : x.stop.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>` +
+      `<span class="a">${esc(!x.amount ? t("free") : c ? approxMoney(c, to, {round: true}) : own)}${own && c ? `<small>${esc(own)}</small>` : ""}</span></li>`;
+  };
+  return `<div class="cgroup" ${attrs}><button type="button" class="crow opens" data-cost-row="${esc(key)}" aria-expanded="${open}" aria-controls="${esc(id)}">${inside}<span class="chev">${CHEVRON}</span></button>` +
+    `<ul class="citems" id="${esc(id)}"${open ? "" : " hidden"}>${open ? list.map(line).join("") : ""}</ul></div>`;
+}
+
 // The summary: the total, done and still to do, then day by day, by kind of place, the
 // expenses outside the stops and the private ones (a tap changes one).
 export function costSummary(items, to, all){
@@ -64,12 +81,12 @@ export function costSummary(items, to, all){
     if(!list.length) return null;
     const sum = sumIn(list, to), curs = [...new Set(list.map(x => x.currency))];
     const own = curs.length === 1 && curs[0] !== to ? money(list.reduce((a, x) => a + x.amount, 0), curs[0]) : "";
-    return {d, i, sum, own};
+    return {d, i, list, sum, own};
   }).filter(x => x && x.sum.value > 0);
   const max = Math.max(1, ...byDay.map(x => x.sum.value));
-  const days = byDay.map(x => `<a class="crow" href="#day-${x.i + 1}" style="--c:${cityVar(x.d.city)}"><span class="n">${x.i + 1}</span>` +
+  const days = byDay.map(x => costGroup("day|" + x.d.date, x.list, to, false, `style="--c:${cityVar(x.d.city)}"`, `<span class="n">${byCalendar() ? +x.d.date.slice(8, 10) : x.i + 1}</span>` +
     `<span class="w"><b>${esc(x.d.city || dateParts(x.d.date, lang).long)}<small>${esc(dateParts(x.d.date, lang).short)}</small></b><span class="bar"><i style="width:${(x.sum.value / max * 100).toFixed(1)}%"></i></span></span>` +
-    `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}${x.own ? `<small>${esc(x.own)}</small>` : ""}</span></a>`).join("");
+    `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}${x.own ? `<small>${esc(x.own)}</small>` : ""}</span>`)).join("");
   // By kind of place: a stop without one that is a journey counts as getting around.
   const kinds = new Map();
   for(const x of stops){
@@ -80,9 +97,9 @@ export function costSummary(items, to, all){
   const kindRows = [...kinds].map(([k, list]) => ({k, list, sum: sumIn(list, to)})).filter(x => x.sum.value > 0).sort((a, b) => b.sum.value - a.sum.value);
   const kindName = k => k === "travel" ? t("costTravel") : k && TYPES.includes(k) ? t("type_" + k) : t("type_none");
   const kindIcon = x => x.k === "travel" ? icon(x.list[0].stop.travel, 16) : x.k && TYPES.includes(x.k) ? icon(x.k, 16) : "";
-  const kindsHTML = kindRows.map(x => `<div class="crow" style="--c:${x.k && TYPE_COLORS[x.k] ? TYPE_COLORS[x.k] : "var(--muted)"}"><span class="n ic">${kindIcon(x)}</span>` +
+  const kindsHTML = kindRows.map(x => costGroup("kind|" + x.k, x.list, to, true, `style="--c:${x.k && TYPE_COLORS[x.k] ? TYPE_COLORS[x.k] : "var(--muted)"}"`, `<span class="n ic">${kindIcon(x)}</span>` +
     `<span class="w"><b>${esc(kindName(x.k))}<small>${esc(x.list.length === 1 ? t("stopsOne") : t("stopsCount", {n: x.list.length}))}</small></b></span>` +
-    `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}<small>${inStops.value ? Math.round(x.sum.value / inStops.value * 100) : 0}%</small></span></div>`).join("");
+    `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}<small>${inStops.value ? Math.round(x.sum.value / inStops.value * 100) : 0}%</small></span>`)).join("");
   // The expenses outside the stops, the trip's and mine in one list by date, a lock on
   // mine (CO3); a tap changes one; adding is the last row (R3).
   const expenseRows = [...outside, ...privs].sort((a, b) => (a.expense.date || "9999").localeCompare(b.expense.date || "9999")).map(x => {
@@ -121,7 +138,7 @@ export function costReceipt(items, to, all){
     const list = items.filter(x => (x.kind === "stop" || x.kind === "private") && x.day === i);
     if(!list.length) return;
     const p = dateParts(d.date, lang);
-    html += `<div class="dy" style="--c:${cityVar(d.city)}"><b>${i + 1}</b> · ${esc(p.short)}${d.city ? " · " + esc(d.city) : ""}</div>`;
+    html += `<div class="dy" style="--c:${cityVar(d.city)}"><b>${esc(byCalendar() ? nameOf(d.date) : p.short)}</b>${d.city ? " · " + esc(d.city) : ""}</div>`;
     html += list.map(item).join("");
     const curs = [...new Set(list.map(x => x.currency))];
     const sum = sumIn(list, to);
@@ -324,6 +341,16 @@ export function costsTap(e){
     saveUi();
     render();
     refocus(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`);
+    return true;
+  }
+  const row = e.target.closest("[data-cost-row]");
+  if(row){
+    // Opened and closed in place, in one motion (TM6).
+    const key = row.dataset.costRow, sel = `[data-cost-row="${CSS.escape(key)}"]`, group = () => $app.querySelector(sel).closest(".cgroup"), h0 = group().offsetHeight;
+    if(S.openCostRows.has(key)) S.openCostRows.delete(key); else S.openCostRows.add(key);
+    render();
+    refocus(sel);
+    fold(group(), h0);
     return true;
   }
   if(e.target.closest("[data-expense-add]")){ editExpense(null); return true; }

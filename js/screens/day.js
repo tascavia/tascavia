@@ -28,7 +28,7 @@ import { searchTrip } from "../trip/search.js";
 
 import { toast } from "../ui/message.js";
 import { CLIP, CLOSE, FRAME, INFO, LISTICON, LOCATE, MAPICON, NO_POS, ROUTE, SEARCH, SIG_ICON, WX_ICON } from "./icons.js";
-import { cityColor, cityVar, dateParts, googleKey, mapColor, route, saveUi, todayIndex, trip } from "./shell.js";
+import { byCalendar, cityColor, cityVar, dateParts, googleKey, mapColor, nameOf, route, saveUi, todayIndex, trip } from "./shell.js";
 import { saveState } from "./session.js";
 import { goersIn, groupMarks, optionLabel, whoCircles, youMark } from "./day-actions.js";
 import { isLocked, privOf, readOnly } from "./session.js";
@@ -878,7 +878,7 @@ function openSearchHere(){
       shown = searchTrip(tr, q);
       return shown.map(r => {
         const d = tr.days[r.dayIndex], dp = dateParts(d.date, lang);
-        const day = `${t("day")} ${r.dayIndex + 1} · ${dp.dow} ${dp.short}`;
+        const day = byCalendar() ? nameOf(d.date) : `${t("day")} ${r.dayIndex + 1} · ${dp.dow}`;
         if(r.kind === "note") return {sign: `<span class="nb blank">${INFO}</span>`, meta: day, name: t("searchNote"), nameMark: null, where: r.where, label: `${t("searchNote")}, ${day}`};
         // The stop's sign: its number in the day the day goes through, in its kind's colour.
         const plan = r.planId ? (d.plans || []).find(p => p.id === r.planId) : null;

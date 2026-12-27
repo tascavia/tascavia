@@ -344,7 +344,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // On another day, with Enter.
     await click("#search-btn");
     await type("jeronimos");
-    assert.match(await text(".search-panel .res small"), /^Day 2 · /);
+    assert.match(await text(".search-panel .res small"), /^Sat 15/);
     await run(`document.getElementById("search-q").dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}));`);
     await until("day 2, the stop", `location.hash === "#day-2" && document.activeElement && document.activeElement.textContent.includes("Jerónimos")`);
     assert.ok(await run(`const r = document.activeElement.getBoundingClientRect(); return r.top > document.querySelector(".strip").getBoundingClientRect().bottom - 1 && r.bottom < innerHeight;`), "in view, under the bar");
@@ -965,9 +965,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Nothing in the sheet wider than the screen once the place is in its rows (Android, 25 November).
     assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [...d.querySelectorAll(".sheet-form > *, .srow, .dhead, .hit, .daychips")].filter(e => e.getBoundingClientRect().right > d.getBoundingClientRect().right + 1).map(e => e.className);`), []);
     // The day as chips; the button says where it goes; a new day says so (ST2, ST4, ST6).
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to day 1");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to Fri 14");
+    // Its days called as in the row at the top (TM10).
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-day-chip]")].map(b => b.innerText.replace(/\\s+/g, " ").toUpperCase());`), [...await run(`return [...document.querySelectorAll("#days .dchip:not(.info)")].map(b => b.innerText.replace(/\\s+/g, " ").toUpperCase());`), "TUE +"]);
     await run(`document.querySelector('[data-day-chip="4"]').click();`);
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to a new day 5");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Add to a new day, Tue 18");
     assert.match(await run(`return document.querySelector("[data-new-day]").textContent;`), /a new day after the last/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
     // Moving a stop closed on Sundays and booked, to Sunday: said before, nothing blocks (ST5).
@@ -976,8 +978,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-warns]").hidden;`), true, "nothing to know where it is");
     await run(`document.querySelector('[data-closed="sun"]').click(); document.querySelector('[data-booking="booked"]').click(); document.querySelector('[data-day-chip="2"]').click();`);
     assert.deepEqual(await run(`return [...document.querySelectorAll("[data-warns] p")].map(p => p.textContent);`),
-      ["Moving to Sunday, May 16, day 3", "Closed on Sunday.", "Booked: check the booking is for this day."]);
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Move to day 3");
+      ["Moving to Sunday, May 16", "Closed on Sunday.", "Booked: check the booking is for this day."]);
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Move to Sun 16");
     assert.equal(await run(`return document.querySelector('[data-v="booking"]').textContent;`), "Done", "the row says its value");
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
@@ -1033,6 +1035,18 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await new Promise(r => setTimeout(r, 400));
     await touch("#toast .act");
     assert.deepEqual(await run(`return [window.__done, document.getElementById("toast").hidden, !!document.querySelector("dialog.sheet[open]")];`), [1, true, true], "its button works, the sheet stays");
+    // A message with nothing to tap goes at the first thing done elsewhere, once it could be
+    // seen; one with a button stays (W6).
+    const said = () => run(`return document.getElementById("toast").hidden;`), say = o => run(`(await import(new URL("js/ui/message.js", location.href))).toast("Stop saved"${o});`);
+    await say(""); await touch("dialog.sheet[open] h2");
+    assert.equal(await said(), false, "a touch as it comes: still there, to be seen");
+    await new Promise(r => setTimeout(r, 800));
+    assert.equal(await said(), true, "then gone, long before its four seconds");
+    await say(""); await new Promise(r => setTimeout(r, 700)); assert.equal(await said(), false);
+    await touch("dialog.sheet[open] h2"); assert.equal(await said(), true, "at once");
+    await say(`, {label: "Undo", run: () => {}}`); await new Promise(r => setTimeout(r, 700)); await touch("dialog.sheet[open] h2");
+    assert.equal(await said(), false, "an Undo stays");
+    await touch("#toast .x");
     // The app published again meanwhile: downloaded, not offered over the form.
     newerApp("9.9.9+test");
     await run(`await (await navigator.serviceWorker.getRegistration()).update();`);
@@ -1613,7 +1627,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("day 4", `document.querySelector(".dayhead h1") && document.querySelector(".dayhead h1").textContent === "Porto in a day"`);
     await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
-    assert.equal(await text("[data-same-night]"), "Same as day 3: Casa do Exemplo (invented)");
+    assert.equal(await text("[data-same-night]"), "Same as Sun 16: Casa do Exemplo (invented)");
     await run(`document.querySelector("[data-same-night]").click();`);
     assert.equal(await run(`return document.getElementById("day-stay").value;`), "Casa do Exemplo (invented)");
     assert.equal(await run(`return document.querySelector("[data-same-night]").hidden;`), true);
@@ -1630,13 +1644,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await stopTitles(), ["Pastelaria Exemplo"]);
     assert.equal(await run(`const m = await import(new URL("js/screens/shell.js", location.href)); return m.trip().days[4].stops[0].link;`), PLACE, "saved without touching its box: its name and its link");
     assert.equal(await count(".dchip:not(.info)"), 5);
-    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Day 5 added$/);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^New day added: Tue 18$/);
     // Delete it: asked first, then gone with its stop.
     await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] [data-delete]")`);
     await run(`document.querySelector("[data-delete]").click();`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
-    assert.match(await run(`return document.querySelector("dialog.ask p").textContent;`), /Day 5, .* goes with 1 stop\. The days after it keep their dates/);
+    assert.match(await run(`return document.querySelector("dialog.ask p").textContent;`), /^Tuesday, May 18 goes with 1 stop\. The days after it keep their dates/);
     await run(`document.querySelector('dialog.ask [data-answer="yes"]').click(); await new Promise(r => setTimeout(r, 500));`);
     assert.equal(await count(".dchip:not(.info)"), 4);
     assert.equal(await run(`return location.hash;`), "#day-4");
@@ -1654,10 +1668,10 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Swap with day 4: what changes where, what to know, the button saying it.
     await run(`document.querySelector('[data-to="3"]').click();`);
     assert.match(await run(`return document.querySelector("[data-sum]").textContent;`), /The nights stay with their dates/);
-    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Swap days 2 and 4");
+    assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Swap Sat 15 and Mon 17");
     assert.equal(await run(`return document.querySelector('[data-to="1"]').disabled;`), true, "not with itself");
     await run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 500));`);
-    await until("swapped", `/^Days 2 and 4 swapped$/.test(document.getElementById("toast").textContent)`);
+    await until("swapped", `/^Sat 15 and Mon 17 swapped$/.test(document.getElementById("toast").textContent)`);
     const after = await days();
     assert.deepEqual([after[1][0], after[1][1], after[3][0], after[3][1]], [before[1][0], before[3][1], before[3][0], before[1][1]], "programmes swapped, dates kept");
     assert.equal(await run(`return location.hash;`), "#day-4", "shown where it went");
@@ -1669,8 +1683,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector('[data-how="join"]').click();`);
     assert.equal(await run(`return document.querySelector('[data-to="2"]').disabled;`), true, "day 3 has plans: not joined");
     await run(`document.querySelector('[data-to="1"]').click();`);
-    assert.match(await run(`return document.querySelector("[data-why]").textContent;`), /go to day 2, in time order\. Day 1 goes/);
-    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), /^Move \d+ stops to day 2$/);
+    assert.match(await run(`return document.querySelector("[data-why]").textContent;`), /go to Sat 15, in time order\. Fri 14 goes/);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), /^Move \d+ stops to Sat 15$/);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
     // Day 3 has plans: it moves whole, said why.
     await run(`location.hash = "#day-3"; await new Promise(r => setTimeout(r, 300)); ${A} await __acts.day("move-day");`);
@@ -1804,7 +1818,19 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the summary", `document.querySelector(".chero")`);
     await run(`document.querySelector('[data-cost-cur="EUR"]').click();`);
     assert.deepEqual(await run(`return [...document.querySelectorAll('[data-expense]')].map(b => b.querySelector(".a").textContent);`), ["€280", "€390"]);
-    assert.ok(await run(`return document.querySelectorAll(".clist a.crow").length;`) >= 4, "a row for each day with costs");
+    assert.ok(await run(`return document.querySelectorAll('[data-cost-row^="day|"]').length;`) >= 4, "a row for each day with costs");
+    // A row opens on what its sum is made of (CO4), in one motion; by kind, with each one's day.
+    const costRow = key => `document.querySelector('[data-cost-row="${key}"]')`, items = key => run(`return [...${costRow(key)}.closest(".cgroup").querySelectorAll(".citem")].map(x => [x.querySelector("b").textContent, x.querySelector(".w small") ? x.querySelector(".w small").textContent : "", x.querySelector(".a").textContent]);`);
+    assert.deepEqual(await run(`const r = ${costRow("day|2027-05-14")}; const was = r.getAttribute("aria-expanded"); r.click(); const g = ${costRow("day|2027-05-14")}.closest(".cgroup"); return [was, ${costRow("day|2027-05-14")}.getAttribute("aria-expanded"), g.getAnimations().length, r.querySelector(".n").textContent];`), ["false", "true", 1, "14"]);
+    const firstDay = await items("day|2027-05-14");
+    assert.ok(firstDay.some(x => x[0] === "Castelo de São Jorge" && x[2] === "≈ €32$40") && firstDay.some(x => x[0] === "Lunch in Alfama" && x[2] === "€38"), JSON.stringify(firstDay));
+    await run(`${costRow("kind|food")}.click();`);
+    assert.ok((await items("kind|food")).some(x => x[0] === "Lunch in Alfama" && x[1] === "Fri 14" && x[2] === "€38"));
+    // The sum is that of its lines, which are only to read.
+    assert.equal(await run(`const g = ${costRow("kind|food")}.closest(".cgroup"), n = x => +x.textContent.replace(/[^\\d.]/g, ""); return Math.abs(n(g.querySelector(".crow .a").firstChild) - [...g.querySelectorAll(".citem .a")].reduce((a, x) => a + n(x.firstChild), 0)) <= 2;`), true);
+    assert.equal(await run(`return document.querySelectorAll(".citems :is(button, a)").length;`), 0);
+    await run(`${costRow("kind|food")}.click(); ${costRow("day|2027-05-14")}.click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await run(`return document.querySelectorAll(".citem").length;`), 0, "closed again");
     await run(`document.querySelector('[data-cost-view="receipt"]').click();`);
     assert.match(await run(`return document.querySelector(".receipt .tot").textContent;`), /^Total≈ €\d/);
     // An expense outside the stops: added, then deleted after the question.
@@ -3604,13 +3630,13 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
 
     // On its own, on the next day: what was booked is still to book there, and it is said.
     await copy("Museu Exemplo");
-    assert.deepEqual(await form(), {title: "Copy stop", go: "Copy to day 2", warns: ["The booking is for its own day: here it is still to make."], time: "10:00", booking: "Required", beside: ["09:00 · Castelo Exemplo", "15:00 · Praia Exemplo"]});
+    assert.deepEqual(await form(), {title: "Copy stop", go: "Copy to Wed 2", warns: ["The booking is for its own day: here it is still to make."], time: "10:00", booking: "Required", beside: ["09:00 · Castelo Exemplo", "15:00 · Praia Exemplo"]});
     // The day it comes from keeps the booking; a day with plans asks which.
     await run(`document.querySelector('[data-day-chip="0"]').click();`);
-    assert.deepEqual([(await form()).booking, (await form()).go, (await form()).warns], ["Done", "Copy to day 1", ["Museu Exemplo is already there at 10:00."]]);
+    assert.deepEqual([(await form()).booking, (await form()).go, (await form()).warns], ["Done", "Copy to Tue 1", ["Museu Exemplo is already there at 10:00."]]);
     await run(`document.querySelector('[data-day-chip="1"]').click();`);
     await save(2, "Museu Exemplo");
-    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Copied to day 2$/);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^Copied to Wed 2$/);
     let t = await kept();
     const {id, booking, ...same} = first, there = t.days[1].stops.find(s => s.title === "Museu Exemplo");
     assert.deepEqual(t.days[1].stops.map(s => s.title), ["Castelo Exemplo", "Museu Exemplo", "Praia Exemplo"], "in time order");
@@ -3660,7 +3686,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // A copy of the day: two names, the day as it is now and the new one; looked at, not chosen.
     await sheet("menu");
     assert.deepEqual(await run(`return [document.querySelector("dialog.sheet[open] h2").textContent, document.getElementById("plan-name").value, document.getElementById("plan-first").value, [...document.querySelectorAll(".found-row b, .found-row small")].map(x => x.textContent), document.getElementById("plan-other").hidden];`),
-      ["An alternative for day 1", "If it rains", "As planned", ["A copy of this day", "Its 2 stops, to change or take away", "Another day's stops", "Copied here; that day stays as it is", "Nothing", "You add its first stop next"], true]);
+      ["An alternative for Thu 1", "If it rains", "As planned", ["A copy of this day", "Its 2 stops, to change or take away", "Another day's stops", "Copied here; that day stays as it is", "Nothing", "You add its first stop next"], true]);
     await run(`document.getElementById("plan-name").value = "as planned";`); await send();
     assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-error]").textContent;`), /already has “as planned”/);
     await run(`document.querySelector('[data-plan-ready="If it rains"]').click();`); await send();
@@ -3678,7 +3704,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await sheet("plus");
     assert.deepEqual(await run(`return [document.getElementById("plan-name").value, !!document.getElementById("plan-first"), document.querySelector(".found-row b").textContent];`), ["An easy day", false, "A copy of “As planned”"]);
     await run(`document.querySelector('[name="plan-from"][value="other"]').click();`);
-    assert.deepEqual(await run(`const s = document.getElementById("plan-other"); return [s.hidden, [...s.options].map(o => o.textContent)];`), [false, ["Day 2 · Gardens"]]);
+    assert.deepEqual(await run(`const s = document.getElementById("plan-other"); return [s.hidden, [...s.options].map(o => o.textContent)];`), [false, ["Fri 2 · Gardens"]]);
     await send();
     await until("three", `document.querySelectorAll("[data-plan]").length === 3`);
     d = (await kept()).days;

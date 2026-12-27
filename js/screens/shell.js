@@ -3,10 +3,10 @@
 // use it at once, as it loads.
 
 import { homeOf } from "../context/money.js";
-import { dateParts as calendarParts, todayIn } from "../context/util.js";
+import { dateParts as calendarParts, dayName, todayIn } from "../context/util.js";
 import { citiesOf } from "../trip/trip.js";
 import * as store from "../context/store.js";
-import { t, setLang, deviceLang } from "../context/i18n.js";
+import { t, getLang, setLang, deviceLang } from "../context/i18n.js";
 
 export const S = {
   records: [],            // [{id, trip, importedAt, fileName, exported, priv, privUnsaved}]
@@ -40,6 +40,7 @@ export const S = {
   hidden: new Set(),      // trips of the account taken off this phone only: not downloaded again
   drafts: {},             // what the traveller wrote for an assistant: {new: "…", "edit:<trip id>": "…"}
   openDetails: new Set(), // folded sections opened (data-keep), kept open when the page is drawn again
+  openCostRows: new Set(),  // the rows opened in the summary of the costs ("day|2027-05-14", "kind|food")
   openCosts: new Set()    // stops whose cost shows what it makes at home, until the page is closed
 };
 export const $app = document.getElementById("app");
@@ -97,6 +98,12 @@ export function dateParts(iso, lang){
   const weekday = new Intl.DateTimeFormat(lang, {weekday: "long", timeZone: "UTC"}).format(new Date(iso + "T12:00:00Z"));
   return {...p, long: weekday.charAt(0).toUpperCase() + weekday.slice(1), short: i >= 0 ? `${t("day")} ${i + 1}` : p.dow};
 }
+
+/** A day of the open trip, called as the row of days shows it (TM10): "Fri 14". */
+export const nameOf = date => dayName(date, trip().days.map(d => d.date), getLang());
+
+/** Whether days are called by the calendar: not on a published page with its dates hidden (TM10). */
+export const byCalendar = () => !(S.rec && S.rec.public && S.rec.public.dates === "hidden");
 
 /* ---------- theme ---------- */
 

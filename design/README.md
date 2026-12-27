@@ -317,7 +317,9 @@ moment (a message that passes, with Undo when there is one).
   needed, weather, choice, booking advised, label, booked) and "+N"; opened, all of
   them first, one per row, each with its action.
 - **W6** A passing message (at the bottom) goes by itself: four seconds, or the time to read
-  it; with an action (Undo) ten, with a ✕. A finger or the focus on it keeps it. What it
+  it, and at the first thing done elsewhere on the screen (a touch, a key, a scroll), once it
+  could be seen; with an action (Undo) ten, with a ✕, whatever is done meanwhile. A finger or the
+  focus on it keeps it. What it
   offered is never only there: the history undoes, the trip's card says what is not
   saved.
 - **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
@@ -409,7 +411,9 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   steady height (Safari's bars coming and going do not change them), the largest leaving a
   stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
 - **TM10** The days are a calendar: the weekday and the calendar's day, the month written
-  where it changes (a published page with its dates hidden: the day of the trip). Under
+  where it changes (a published page with its dates hidden: the day of the trip). Everywhere else
+  a day is called the same (`dayName`, `js/context/util.js`): the chips of the forms, a button
+  ("Copy to Sat 15"), a message, the costs; with its month on a trip in two of them. Under
   them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
   dash under it while the map is shut and "List" while it is open, what is done of the
   program shown ("✓ 2/6"). One dash for the drawer: the row's, moved down by the drawer's
@@ -482,8 +486,8 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
   place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
   last, red, asking.
-- **ST4** The actions always at the bottom; the main one says what it does: "Add to day
-  2", "Add to a new day 5", "Save", "Move to day 3".
+- **ST4** The actions always at the bottom; the main one says what it does: "Add to
+  Sat 15", "Add to a new day, Tue 18", "Save", "Move to Sun 16".
 - **ST5** Before a stop goes to a day, what to know, once, under When: closed that day,
   booked (for the day it leaves), the time taken there, a choice of the same name there
   (`moveWarnings`, `js/trip/edit.js`). Nothing blocks.
@@ -529,8 +533,8 @@ A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
   the other way is off, with why.
 - **MV4** Before, what to know, a line per stop that has something (`moveWarnings`):
   closed on its new day, booked for the day it leaves; joining, a time taken there.
-- **MV5** One version; the button says what it does ("Swap days 2 and 4", "Move 6 stops
-  to day 2"); ticks, skips, private expenses and the plan looked at follow; on a shared
+- **MV5** One version; the button says what it does ("Swap Sat 15 and Mon 17", "Move
+  6 stops to Sat 15"); ticks, skips, private expenses and the plan looked at follow; on a shared
   trip, asked first (A9).
 - **MV6** An assistant's changes that move stops: what to know, said once applied, with
   Undo.
@@ -540,7 +544,7 @@ A day's programme moves whole (`js/trip/edit.js`, `swapDays`, `moveDayStops`).
 To go back to a place, or to have it on two days and decide there (`copyOf`, `js/trip/edit.js`).
 
 - **CP1** "Copy to…" in the stop's menu (SM7) opens the stop form filled in with it, on the next
-  day; the button says where it goes ("Copy to day 3"). Saved, that day is shown, with the plan
+  day; the button says where it goes ("Copy to Sun 16"). Saved, that day is shown, with the plan
   it is in.
 - **CP2** Copied: all the stop says of the place, its link and its cost too. Not copied: ticks,
   private expenses, the group it was in. A booking is for its own day: on another it is to make,
@@ -712,6 +716,9 @@ Info's costs (`costsSection`) and the account's sheets (`js/screens/account.js`)
   each with a line between, its amount at the right, one line of title.
 - **CO3** One list of expenses, the trip's and mine together by date, a lock and "Only mine"
   on mine; "+ Add an expense" its last row (R3).
+- **CO4** A row by day or by kind opens in place on what its sum is made of: a line each, with
+  its amount (by kind, its day too), to read: nothing there to tap, no jump to another page. The
+  expenses are changed in their own list; a day is one tap away at the top.
 - **AI1** Your AI first among the account's rows, its value the chats linked.
 - **AI2** Your AI's sheet: a row per chat (when it was used; opened, what it can do, since
   when, Unlink red and asked); none linked, how to link one, open: your app chosen (Claude,

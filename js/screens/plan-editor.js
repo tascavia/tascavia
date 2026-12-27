@@ -8,7 +8,7 @@ import { openSheet, focusFirst } from "../ui/sheet.js";
 
 /**
  * @param {object} o
- *   number        the day's, from 1
+ *   day           what the day is called ("Fri 14")
  *   names         the names its plans have; none: the day has plain stops
  *   shown         the plan on screen, by name (what "a copy" copies), or ""
  *   stops         how many stops a copy of it has
@@ -19,7 +19,7 @@ import { openSheet, focusFirst } from "../ui/sheet.js";
 export function openPlanEditor(o){
   const taken = o.names.map(n => n.trim().toLowerCase()), ready = [t("planRain"), t("planEasy"), t("planFull")].filter(n => !taken.includes(n.toLowerCase()));
   const option = (value, title, text, checked) => `<label class="found-row words"><input type="radio" name="plan-from" value="${value}"${checked ? " checked" : ""}><span><b>${esc(title)}</b><small>${esc(text)}</small></span></label>`;
-  const dlg = openSheet({title: t("planFormTitle", {n: o.number}), form: true, body: `
+  const dlg = openSheet({title: t("planFormTitle", {d: o.day}), form: true, body: `
     <section>
       <div class="field">
         <label for="plan-name">${esc(t("planName"))}</label>
