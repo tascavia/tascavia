@@ -8,7 +8,7 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 - **A link for each stop**: one web page, pasted in the form or added by an AI assistant: where
   to book, the booking, a page to keep. While the booking is to make, the warning and "To know
-  today" have **Book**; otherwise the opened stop shows the site's name under Map and Directions.
+  today" have **Book**; otherwise the opened stop has a row with the site's name.
   A published trip leaves out the links of what is booked, unless you keep them.
 - In the trip file: `links`, a list of `{"url"}` on a stop (docs/trip-format.md). Apps before
   this one keep it and do not show it.
@@ -16,6 +16,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   stay where the stop has no link of its own.
 - **Map** opens the place, with its reviews and hours, by its name and address together, instead
   of its street number.
+- After a save, a short message says what was done and goes by itself: it no longer offers to
+  save the file each time, nor shows the version's code (it is in History). The trip's card in
+  Trips still says when its changes are neither in a file nor on your account.
 - An AI assistant is asked for the full address of every place (street, number, postal code,
   town), and for a position only when it looked it up or is sure of it: the app finds the
   position from the address.

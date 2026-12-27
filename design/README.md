@@ -285,8 +285,8 @@ moment (a message that passes, with Undo when there is one).
 - **W5** Several signals on one stop: closed, it shows the first (closed, booking
   needed, weather, choice, booking advised, label, booked) and "+N"; opened, all of
   them first, one per row, each with its action.
-- **W6** A passing message (at the bottom) goes by itself: four seconds; with an action
-  (Undo, Save the file) ten, with a ✕. A finger or the focus on it keeps it. What it
+- **W6** A passing message (at the bottom) goes by itself: four seconds, or the time to read
+  it; with an action (Undo) ten, with a ✕. A finger or the focus on it keeps it. What it
   offered is never only there: the history undoes, the trip's card says what is not
   saved.
 - **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
@@ -474,8 +474,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 
 One web page of the stop's own, besides its place on Google Maps (`js/trip/links/`).
 
-- **LN1** On a line of its own under Map and Directions, where a long name fits. It says where it
-  goes: the site's name, or its address without "www."; never "Link".
+- **LN1** Opened, a row after its signals and made like them: where it goes (the site's name, or
+  its address without "www."; never "Link") and "Open ↗", "Search ↗" when it is a site's search.
+  The whole row opens it. Not among Map and Directions, which go to the place.
 - **LN2** One to write, in a row of the form after Booking: pasted, nothing to choose. What it is
   for comes from the booking.
 - **LN3** While a booking is to make, the page is where it is made: "Book ↗" in the warning and in
