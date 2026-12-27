@@ -375,7 +375,19 @@ html:has(dialog[open]){overflow:hidden}
 .crow{background:var(--card);border-radius:6px;padding:11px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;color:var(--ink);text-decoration:none;border:0;font:inherit;text-align:left;width:100%;min-height:52px}
 button.crow{cursor:pointer}
 .clist .crow{border-radius:0}
-.clist .crow + .crow{border-top:1px solid var(--line)}
+.clist > * + *{border-top:1px solid var(--line)}
+/* A row that opens (CO4): what its sum is made of under it, on the same card. */
+.crow.opens{grid-template-columns:auto 1fr auto auto}
+.crow.opens .chev{display:block;margin:0}
+.crow.opens[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.citems{list-style:none;display:grid;gap:var(--sp-3);margin:0;padding:var(--sp-2) calc(var(--sp-6) + var(--sp-5)) var(--sp-5) calc(var(--sp-7) + var(--sp-6))}
+.citems[hidden]{display:none}
+.citem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-4);align-items:baseline;font:400 var(--fs-m)/1.35 var(--f-body)}
+.citem .w{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-3)}
+.citem .w b{font-weight:500;overflow-wrap:anywhere}
+.citem .w .lock{width:12px;height:12px;align-self:center;color:var(--muted)}
+.citem small{color:var(--muted);font-size:var(--fs-s)}
+.citem .a{display:grid;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .crow.add{grid-template-columns:1fr;font-weight:600;font-size:var(--fs-m)}
 .crow .n{font:600 .8rem var(--f-mono);width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--c)}
 .crow .n svg{display:block}

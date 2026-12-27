@@ -27,8 +27,21 @@ export function dateParts(iso, lang){
   return {
     dow: fmt({weekday: "short"}).replace(".", ""),
     short: fmt({day: "numeric", month: "short"}).replace(".", ""),
+    month: fmt({month: "short"}).replace(".", ""),
     long: long.charAt(0).toUpperCase() + long.slice(1)
   };
+}
+
+/** Whether these dates are in more than one month. */
+export const manyMonths = dates => new Set(dates.map(d => d.slice(0, 7))).size > 1;
+
+/**
+ * A day called as the row of days shows it (TM10): "Fri 14"; among `dates` in more than one
+ * month, with its month ("Fri May 14", "ven 14 mag").
+ */
+export function dayName(iso, dates, lang){
+  const p = dateParts(iso, lang);
+  return `${p.dow} ${manyMonths([...dates, iso]) ? p.short : +iso.slice(8, 10)}`;
 }
 
 // The name of a day of the week ("mon") in a language: "Monday", "lunedì"; "short"

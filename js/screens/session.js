@@ -32,7 +32,7 @@ import { chosenPlan } from "../program/choices.js";
 import { newStopId } from "../trip/ids.js";
 
 import { forgetOffer, toast } from "../ui/message.js";
-import { googleKey, route, todayIndex, trip } from "./shell.js";
+import { googleKey, nameOf, route, todayIndex, trip } from "./shell.js";
 import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
 
 export async function openRecord(rec){
@@ -60,6 +60,7 @@ export async function openRecord(rec){
   }
   S.openStops.clear();
   S.openCosts.clear();
+  S.openCostRows.clear();
   applyLang();
   document.title = rec ? rec.trip.title : "Tascavia";
   await loadRates();
@@ -409,7 +410,7 @@ export function newStop(prefill, newDay = false){
     onSave: ({stop, date, plan, newDay, priv: paid}) => applyEdit(tr => {
       const out = addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
-    }, newDay ? "dayAdded" : "stopAdded", newDay ? {n: trip().days.length + 1} : {}, "privAdded", {form: true})
+    }, newDay ? "dayAdded" : "stopAdded", newDay ? {d: nameOf(date)} : {}, "privAdded", {form: true})
       .then(() => goToDay(date))
       .catch(err => toast(String(err.message || err)))});
 }
@@ -423,7 +424,7 @@ export function editDay(){
   const ids = stopsOfDay(d).map(s => s.id), priv = privOf();
   const goes = {stops: ids.length, done: Object.keys(S.state.done || {}).filter(k => k.startsWith(d.date + "|")).length,
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
-  openDayEditor({day: d, number: i + 1, canDelete: tr.days.length > 1, goes,
+  openDayEditor({day: d, number: i + 1, total: tr.days.length, beforeName: i ? nameOf(tr.days[i - 1].date) : "", canDelete: tr.days.length > 1, goes,
     cities: [...new Set(tr.days.map(x => x.city).filter(Boolean))], before: i ? tr.days[i - 1].stay : undefined,
     onAddPlan: addPlanHere,
     // Its plans renamed, or taken away with their stops (PA4); what was paid there stays.
@@ -451,8 +452,8 @@ export function addPlanHere(){
   if(!editable()) return;
   const tr = trip(), i = currentPlace().dayIndex, d = tr.days[i], plan = planShown(d), here = plan ? plan.stops : d.stops, key = l => `${l.date}|${l.plan || ""}`;
   const lists = listsOf(tr).filter(l => l.date !== d.date && l.stops.length);
-  const label = l => { const n = tr.days.findIndex(x => x.date === l.date), x = tr.days[n], p = x.plans && x.plans.find(y => y.id === l.plan); return [`${t("day")} ${n + 1}`, x.title || x.city, p && p.name].filter(Boolean).join(" · "); };
-  openPlanEditor({number: i + 1, names: d.plans ? d.plans.map(p => p.name) : [], shown: plan ? plan.name : "", stops: here.length, others: lists.map(l => ({id: key(l), label: label(l)})),
+  const label = l => { const n = tr.days.findIndex(x => x.date === l.date), x = tr.days[n], p = x.plans && x.plans.find(y => y.id === l.plan); return [nameOf(l.date), x.title || x.city, p && p.name].filter(Boolean).join(" · "); };
+  openPlanEditor({day: nameOf(d.date), names: d.plans ? d.plans.map(p => p.name) : [], shown: plan ? plan.name : "", stops: here.length, others: lists.map(l => ({id: key(l), label: label(l)})),
     onSave: ({name, first, from}) => {
       const save = (stops, priv) => {
         let id = null;
@@ -478,7 +479,7 @@ export function moveDay(){
   const i = currentPlace().dayIndex;
   openMoveDay({trip: trip(), dayIndex: i, onSave: async ({how, to}) => {
     const from = trip().days[i].date, j = trip().days.findIndex(d => d.date === to);
-    const swap = how === "swap", n = {a: Math.min(i, j) + 1, b: Math.max(i, j) + 1, m: i + 1, k: j + 1};
+    const swap = how === "swap", name = k => nameOf(trip().days[k].date), n = {a: name(Math.min(i, j)), b: name(Math.max(i, j)), m: name(i), k: name(j)};
     if(!(await sureForAll(t(swap ? "swapAsk" : "joinAsk", n), t("moveDayChange")))) return;
     await applyEdit(tr => {
       const out = swap ? swapDays(tr, from, to) : moveDayStops(tr, from, to);

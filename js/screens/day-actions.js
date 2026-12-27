@@ -23,6 +23,7 @@ import { serviceApi, tripHistory, tripMembers } from "../context/share.js";
 import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js";
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
+import { nameOf } from "./shell.js";
 import { t } from "../context/i18n.js";
 
 import { toast } from "../ui/message.js";
@@ -346,7 +347,7 @@ function copyHere(id){
       const out = near ? addAlternative(tr, {date, plan, id: beside}, stop, groupName(near, {lunch: t("altLunch"), dinner: t("altDinner"), other: t("altOther")}, there))
         : addStop(withDay(tr, newDay), {date, plan}, stop);
       return {trip: out.trip, priv: paid ? setAtStop(privOf(), out.trip, ownerNow(), {date, stop: out.ref.id, title: stop.title}, paid, null) : undefined};
-    }, "stopCopied", {n: newDay ? trip().days.length + 1 : trip().days.findIndex(d => d.date === date) + 1}, "privAdded", {form: true})
+    }, "stopCopied", {d: nameOf(date)}, "privAdded", {form: true})
       .then(() => goToDay(date, plan)).catch(err => toast(String(err.message || err)))});
 }
 

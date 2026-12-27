@@ -24,7 +24,10 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **The time of a stop is chosen in a window of its own**: two wheels, minutes by five or by
   one, and the day as a line under them, which shows between which stops the time falls and says
   if one is there already. Cancel leaves it as it was. It takes the place of the two lists.
-- After a save, a short message says what was done and goes by itself: it no longer offers to
+- **The costs open**: in Info, a day or a kind of place shows what its sum is made of.
+- **Days are called as in the row at the top**, by weekday and date, wherever one is chosen or
+  said: "Copy to Sat 15", no longer "day 2".
+- After a save, a short message says what was done and goes at the first touch, or by itself: it no longer offers to
   save the file each time, nor shows the version's code (it is in History). The trip's card in
   Trips still says when its changes are neither in a file nor on your account.
 - An AI assistant is asked for the full address of every place (street, number, postal code,

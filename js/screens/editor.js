@@ -4,7 +4,7 @@
 // the + button, the Edit link, and a place shared from Google Maps.
 
 import { t, getLang } from "../context/i18n.js";
-import { esc, dateParts, weekdayName } from "../context/util.js";
+import { esc, dateParts, dayName, manyMonths, weekdayName } from "../context/util.js";
 import { parseMapsInput } from "../trip/places/gmaps.js";
 import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/geocode.js";
 import { newMap } from "./livemap.js";
@@ -35,6 +35,14 @@ function timeNow(timezone){
 
 // The days of the week on the buttons for closing days, Monday first.
 const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+// A row of days to tap (ST2): called as the row at the top calls them (TM10), the weekday and
+// the calendar's day; on a trip in two months, the month where it changes. `button` gives a
+// day's attributes: (date, index) → text.
+const dayChips = (dates, lang, button, sign = () => null) => dates.map((date, i) => {
+  const p = dateParts(date, lang), month = manyMonths(dates) && (!i || date.slice(0, 7) !== dates[i - 1].slice(0, 7));
+  return (month ? `<span class="dmonth" aria-hidden="true">${esc(p.month)}</span>` : "") + `<button type="button" ${button(date, i, p)}><small>${esc(p.dow)}</small>${sign(i) || +date.slice(8, 10)}</button>`;
+}).join("");
 
 // The actions at the bottom of a form (ST4): Cancel, and the main one saying what it does.
 const formActions = go => `<div class="sheet-actions fixed"><span class="grow"></span><button type="button" class="btn" data-close>${esc(t("cancel"))}</button><button type="submit" class="btn primary" data-go>${esc(go)}</button></div>`;
@@ -171,10 +179,7 @@ export function openStopEditor(o){
     <div class="field">
       <span class="label" id="stop-day-label">${esc(t("fWhen"))}</span>
       <select id="stop-day" hidden>${dayOptions}</select>
-      <div class="daychips" role="group" aria-labelledby="stop-day-label"${o.forPlan ? " hidden" : ""}>${days.map((d, i) => {
-        const p = dateParts(d.date, lang);
-        return `<button type="button" data-day-chip="${i}" class="${d.isNew ? "new" : ""}" aria-pressed="${i === dayIndex}" aria-label="${esc(d.isNew ? t("newDayOption", {d: p.long}) : `${t("day")} ${i + 1}, ${p.long}`)}"><small>${esc(p.dow)}</small>${d.isNew ? "+" : i + 1}</button>`;
-      }).join("")}</div>
+      <div class="daychips" role="group" aria-labelledby="stop-day-label"${o.forPlan ? " hidden" : ""}>${dayChips(days.map(d => d.date), lang, (date, i, p) => `data-day-chip="${i}" class="${days[i].isNew ? "new" : ""}" aria-pressed="${i === dayIndex}" aria-label="${esc(days[i].isNew ? t("newDayOption", {d: p.long}) : `${t("day")} ${i + 1}, ${p.long}`)}"`, i => days[i].isNew ? "+" : null)}</div>
       <p class="foot" data-new-day hidden></p>
       <div class="seg timeway" role="group" aria-label="${esc(t("fTime"))}"><button type="button" data-time-mode="clock" aria-pressed="${clock0 !== null}">${esc(t("timeClockShort"))}</button><button type="button" data-time-mode="words" aria-pressed="${clock0 === null}">${esc(t("timePart"))}</button></div>
       <button type="button" id="stop-time" class="timebtn" aria-haspopup="dialog" value="${hhmm(clock0 !== null ? clock0 : 720)}"${clock0 !== null ? "" : " hidden"}></button>
@@ -520,7 +525,7 @@ export function openStopEditor(o){
     return url ? pages0.find(p => p.url === url) || {url} : {bad: x};
   });
   function refresh(){
-    const i = +$("#stop-day").value, day = days[i], when = dateParts(day.date, lang).long;
+    const i = +$("#stop-day").value, day = days[i], when = dateParts(day.date, lang).long, d = dayName(day.date, days.map(x => x.date), lang);
     dlg.querySelectorAll("[data-day-chip]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.dayChip === i)));
     const nd = $("[data-new-day]");
     nd.hidden = !day.isNew;
@@ -534,7 +539,7 @@ export function openStopEditor(o){
     if(o.copy && o.copy.booking === "booked" && st.booking === "required" && i !== o.dayIndex) ws.push({kind: "to-book"});
     const box = $("[data-warns]");
     box.hidden = !ws.length;
-    box.innerHTML = !ws.length ? "" : `<p class="h">${esc(t(moved ? "warnMoving" : "warnOn", {d: when, n: i + 1}))}</p>` + ws.map(w => `<p>${esc(warnText(w))}</p>`).join("");
+    box.innerHTML = !ws.length ? "" : `<p class="h">${esc(t(moved ? "warnMoving" : "warnOn", {d: when}))}</p>` + ws.map(w => `<p>${esc(warnText(w))}</p>`).join("");
     const v = (k, text) => rowValue(dlg, k, text);
     v("type", st.type ? t("type_" + st.type) : "");
     v("travel", st.travel ? t("travel_" + st.travel) : "");
@@ -545,7 +550,7 @@ export function openStopEditor(o){
     const text = $("#stop-text").value.trim();
     v("text", text.length > 28 ? text.slice(0, 27) + "…" : text);
     v("pos", st.lat !== undefined ? (st.address || `${st.lat.toFixed(4)}, ${st.lng.toFixed(4)}`) : "");
-    $("[data-go]").textContent = o.forPlan ? t("addToPlan", {p: o.forPlan}) : o.copy ? t(day.isNew ? "copyToNewDay" : "copyToDay", {n: i + 1}) : !editing ? t(day.isNew ? "addToNewDay" : "addToDay", {n: i + 1}) : moved ? t("moveToDay", {n: i + 1}) : t("save");
+    $("[data-go]").textContent = o.forPlan ? t("addToPlan", {p: o.forPlan}) : o.copy ? t(day.isNew ? "copyToNewDay" : "copyToDay", {d}) : !editing ? t(day.isNew ? "addToNewDay" : "addToDay", {d}) : moved ? t("moveToDay", {d}) : t("save");
   }
 
   dlg.onclick = async e => {
@@ -712,14 +717,12 @@ export function openMoveDay(o){
   const lang = getLang(), days = o.trip.days, from = days[o.dayIndex];
   const stopsOf = d => d.plans ? d.plans.flatMap(p => p.stops.map(s => [p.id, s])) : d.stops.map(s => [null, s]);
   const dayShort = d => { const p = dateParts(d.date, lang); return `${p.dow} ${p.long.split(" ").slice(1).join(" ")}`; };
+  const name = i => dayName(days[i].date, days.map(d => d.date), lang);
   let how = "swap", to = -1;
-  const dlg = openSheet({title: t("moveDayTitle", {n: o.dayIndex + 1}), form: true, cls: "stopform", body: `
+  const dlg = openSheet({title: t("moveDayTitle", {d: name(o.dayIndex)}), form: true, cls: "stopform", body: `
     <div class="seg timeway" role="group" aria-label="${esc(t("moveHow"))}"><button type="button" data-how="swap" aria-pressed="true">${esc(t("moveSwap"))}</button><button type="button" data-how="join" aria-pressed="false">${esc(t("moveJoin"))}</button></div>
     <p class="foot" data-why hidden></p>
-    <div class="daychips" role="group" aria-label="${esc(t("moveTo"))}">${days.map((d, i) => {
-      const p = dateParts(d.date, lang);
-      return `<button type="button" data-to="${i}" aria-pressed="false" aria-label="${esc(`${t("day")} ${i + 1}, ${p.long}`)}"><small>${esc(p.dow)}</small>${i + 1}</button>`;
-    }).join("")}</div>
+    <div class="daychips" role="group" aria-label="${esc(t("moveTo"))}">${dayChips(days.map(d => d.date), lang, (date, i, p) => `data-to="${i}" aria-pressed="false" aria-label="${esc(`${t("day")} ${i + 1}, ${p.long}`)}"`)}</div>
     <div class="swapsum" data-sum hidden></div>
     <div class="warns" data-warns role="status" hidden></div>
     <div class="sheet-actions fixed"><span class="grow"></span><button type="button" class="btn" data-close>${esc(t("cancel"))}</button><button type="submit" class="btn primary" data-go disabled>${esc(t("moveDayGo"))}</button></div>`});
@@ -746,7 +749,7 @@ export function openMoveDay(o){
     const why = $("[data-why]");
     why.hidden = !(plans || (how === "join" && to >= 0));
     why.textContent = plans ? t("moveWhyPlans", {p: from.plans.map(p => p.name).join(", ")})
-      : to >= 0 ? t("moveJoinNote", {k: from.stops.length, n: to + 1, m: o.dayIndex + 1}) : "";
+      : to >= 0 ? t("moveJoinNote", {k: from.stops.length, n: name(to), m: name(o.dayIndex)}) : "";
     const sum = $("[data-sum]");
     sum.hidden = how !== "swap" || to < 0;
     const dates = (a, b) => `<small><span>${esc(dayShort(a))}</span> → <span>${esc(dayShort(b))}</span></small>`;
@@ -767,7 +770,7 @@ export function openMoveDay(o){
     box.innerHTML = !lines.length ? "" : `<p class="h">${esc(t("toKnow"))}</p>` + lines.map(l => `<p>${esc(l)}</p>`).join("");
     const go = $("[data-go]");
     go.disabled = to < 0;
-    go.textContent = to < 0 ? t("moveDayGo") : how === "swap" ? t("swapDaysGo", {a: Math.min(o.dayIndex, to) + 1, b: Math.max(o.dayIndex, to) + 1}) : t("joinDayGo", {what: count(from.stops.length, "stopsOne", "stopsMany"), n: to + 1});
+    go.textContent = to < 0 ? t("moveDayGo") : how === "swap" ? t("swapDaysGo", {a: name(Math.min(o.dayIndex, to)), b: name(Math.max(o.dayIndex, to))}) : t("joinDayGo", {what: count(from.stops.length, "stopsOne", "stopsMany"), n: name(to)});
   }
   dlg.addEventListener("click", e => {
     const h = e.target.closest("[data-how]");
@@ -790,7 +793,8 @@ export function openMoveDay(o){
  * stay: stops are changed one by one, with their own form.
  * @param {object} o
  *   day                  the day as it is
- *   number               its number in the trip, for the title
+ *   number, total        its number in the trip, and how many days it has
+ *   beforeName           what the day before is called ("Fri 14")
  *   cities               the trip's cities, offered as chips when two or more (DY1)
  *   before               the night of the day before, offered when this one differs (DY3)
  *   goes                 {stops, done, priv}: what deleting it takes, for the question
@@ -817,8 +821,8 @@ export function openDayEditor(o){
   const p = dateParts(d.date, lang);
   const cities = (o.cities || []).length > 1 ? o.cities.slice(0, 5) : [];
   const field = (id, label, value, ph = "") => `<label class="sr" for="${id}">${esc(label)}</label><input id="${id}" type="text" autocomplete="off" placeholder="${esc(ph)}" value="${esc(value || "")}">`;
-  dlg = openSheet({title: t("editDayTitle", {n: o.number}), form: true, body: `
-    <p class="foot">${esc(p.long)}</p>
+  dlg = openSheet({title: p.long, form: true, body: `
+    <p class="foot">${esc(t("dayOf", {i: o.number, n: o.total}))}</p>
     <div class="field">
       <label for="day-title">${esc(t("fDayTitle"))}</label>
       <input id="day-title" type="text" autocomplete="off" value="${esc(d.title || "")}">
@@ -834,7 +838,7 @@ export function openDayEditor(o){
       ${row("stay", t("fStay"), `${field("day-stay", t("fStayName"), stay.name, t("fStayPh"))}
         ${field("day-stay-address", t("fStayAddress"), stay.address, t("fStayAddress"))}
         <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
-        ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {n: o.number - 1, s: before.name}))}</button>` : ""}`)}
+        ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {d: o.beforeName, s: before.name}))}</button>` : ""}`)}
       ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<div class="field" data-plan-row="${esc(pl.id)}"><label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><div class="row"><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}"><button type="button" class="iconbtn" data-plan-remove="${esc(pl.id)}" aria-label="${esc(t("planRemove", {p: pl.name}))}">×</button></div></div>`).join("") +
         `<p class="foot" data-plan-last hidden>${esc(t("planLast"))}</p><button type="button" class="tbtn" data-plan-more>+ ${esc(t("addPlan"))}</button>`) : ""}
       ${row("notes", t("fNotes"), `<ol class="notes-l" id="day-notes">${(d.notes || []).map(noteRow).join("")}</ol>
@@ -903,7 +907,7 @@ export function openDayEditor(o){
       // What goes with it, counted (DY4); private expenses paid there stay, unlinked.
       const g = {stops: 0, done: 0, priv: 0, ...o.goes};
       const what = count(g.stops, "stopsOne", "stopsMany") + (g.done ? ` (${count(g.done, "tickedOne", "tickedMany")})` : "");
-      const text = t("deleteDayText", {n: o.number, d: p.long, what}) + (g.priv ? " " + count(g.priv, "deleteDayPrivOne", "deleteDayPrivMany") : "");
+      const text = t("deleteDayText", {d: p.long, what}) + (g.priv ? " " + count(g.priv, "deleteDayPrivOne", "deleteDayPrivMany") : "");
       const answer = await ask({title: t("deleteDayTitle"), text,
         actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteDay"), kind: "danger"}]});
       if(answer !== "yes") return;
@@ -1081,10 +1085,7 @@ export function openExpenseEditor(o){
     ${money.html}
     <section>
       <span class="label" id="exp-when">${esc(t("fPaidOn"))}</span>
-      <div class="daychips" role="group" aria-labelledby="exp-when"><button type="button" data-paid="" aria-pressed="${!onDay(date0)}">${esc(t("paidBefore"))}</button>${days.map((d, i) => {
-        const p = dateParts(d, lang);
-        return `<button type="button" data-paid="${d}" aria-pressed="${d === date0}" aria-label="${esc(`${t("day")} ${i + 1}, ${p.long}`)}"><small>${esc(p.dow)}</small>${i + 1}</button>`;
-      }).join("")}</div>
+      <div class="daychips" role="group" aria-labelledby="exp-when"><button type="button" data-paid="" aria-pressed="${!onDay(date0)}">${esc(t("paidBefore"))}</button>${dayChips(days, lang, (d, i, p) => `data-paid="${d}" aria-pressed="${d === date0}" aria-label="${esc(`${t("day")} ${i + 1}, ${p.long}`)}"`)}</div>
       <div class="field datefield" data-other-date${onDay(date0) ? " hidden" : ""}><label class="sr" for="exp-date">${esc(t("fPaidOn"))}</label><input id="exp-date" type="date" value="${esc(date0)}">${EDIT}</div>
       ${x.stop && o.stopTitle ? `<p class="foot" data-at>${esc(t("paidAt", {s: o.stopTitle}))}</p>` : ""}
     </section>
