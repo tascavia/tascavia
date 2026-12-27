@@ -752,7 +752,8 @@ export function renderDay(i){
     // One row, sideways when long: the plan I go with checked, the one looked at outlined,
     // "Choose" at the row's end while looking (G3).
     html += `<div class="plans"><div class="seg" role="group" aria-label="${esc(t("choosePlan"))}">` + d.plans.map(p =>
-      `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}"${p === plan && plan !== mine ? ' class="looked"' : ""}>${esc(p.name)}${p === mine ? `<span class="ck" role="img" aria-label="${esc(t("altChosen"))}">${CHECK}</span>` : ""}${whoCircles(on(p))}</button>`).join("") + `</div>` +
+      `<button type="button" data-plan="${esc(p.id)}" aria-pressed="${p.id === pid}"${p === plan && plan !== mine ? ' class="looked"' : ""}>${esc(p.name)}${p === mine ? `<span class="ck" role="img" aria-label="${esc(t("altChosen"))}">${CHECK}</span>` : ""}${whoCircles(on(p))}</button>`).join("") +
+      (!isLocked(S.rec) && !readOnly() ? `<button type="button" class="addplan" data-add-plan aria-label="${esc(t("addPlan"))}">+</button>` : "") + `</div>` +
       (plan !== mine && !readOnly() ? `<button type="button" class="btn small primary" data-plan-choose="${esc(pid)}">${esc(t("altChoose"))}</button>` : "") + `</div>`;
     // Mine only for me (P4): the group's plan said quietly.
     if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;

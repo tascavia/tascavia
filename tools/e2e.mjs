@@ -3636,4 +3636,81 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     t = await kept();
     assert.deepEqual([t.days[2].plans.map(p => p.stops.length), t.days[2].plans.some(p => p.chosen)], [[1, 2], false]);
   });
+
+  await step("an alternative day by hand: from the day's menu, a copy looked at and not chosen, ticks kept; from another day; from nothing, its first stop asked; two names never the same; taken away in the day's form (PA1–PA4)", async () => {
+    const at = (lat, lng) => ({lat, lng});
+    const made = {format: "travel-in-my-pocket/2", id: "plan-check", title: "Plans by hand", lang: "en", timezone: "Europe/Lisbon", days: [
+      {date: "2027-07-01", city: "Lisboa", stops: [{time: "10:00", title: "Museu Exemplo", booking: "booked", ...at(38.71, -9.13)}, {time: "13:00", title: "Tasca Exemplo", type: "food", ...at(38.711, -9.131)}]},
+      {date: "2027-07-02", city: "Sintra", title: "Gardens", stops: [{time: "09:00", title: "Jardim Exemplo", booking: "booked", ...at(38.78, -9.39)}]}]};
+    const kept = () => run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("plan-check"); g.onsuccess = () => { q.result.close(); r(g.result && g.result.trip); }; }; });`);
+    const plans = () => run(`return [...document.querySelectorAll("[data-plan]")].map(b => b.textContent + (b.querySelector(".ck") ? " ✓" : "") + (b.classList.contains("looked") ? " looked" : ""));`);
+    const sheet = async from => {
+      if(from === "menu") await run(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="add-plan"]').click();`);
+      else await run(`document.querySelector("[data-add-plan]").click();`);
+      await until("the sheet", `document.querySelector("dialog.sheet[open] #plan-name")`);
+    };
+    const send = () => run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 400));`);
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(made))}], "plans.json")); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
+    await until("the trip", `/Plans by hand/.test(document.title)`);
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelectorAll(".stop").length === 2`);
+    const was = (await kept()).days[0].stops;
+    await run(`document.querySelector("[data-tick]").click(); await new Promise(r => setTimeout(r, 200));`);
+
+    // A copy of the day: two names, the day as it is now and the new one; looked at, not chosen.
+    await sheet("menu");
+    assert.deepEqual(await run(`return [document.querySelector("dialog.sheet[open] h2").textContent, document.getElementById("plan-name").value, document.getElementById("plan-first").value, [...document.querySelectorAll(".found-row b, .found-row small")].map(x => x.textContent), document.getElementById("plan-other").hidden];`),
+      ["An alternative for day 1", "If it rains", "As planned", ["A copy of this day", "Its 2 stops, to change or take away", "Another day's stops", "Copied here; that day stays as it is", "Nothing", "You add its first stop next"], true]);
+    await run(`document.getElementById("plan-name").value = "as planned";`); await send();
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] [data-error]").textContent;`), /already has “as planned”/);
+    await run(`document.querySelector('[data-plan-ready="If it rains"]').click();`); await send();
+    await until("made", `document.querySelectorAll("[data-plan]").length === 2`);
+    assert.deepEqual(await plans(), ["As planned ✓", "If it rains looked"]);
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /^“If it rains” added: the day goes with “As planned” until you choose it$/);
+    let d = (await kept()).days[0];
+    assert.deepEqual([d.plans[0].stops, d.plans[1].stops.map(s => [s.title, s.time, s.booking || ""]), d.plans.some(p => p.chosen)], [was, [["Museu Exemplo", "10:00", "booked"], ["Tasca Exemplo", "13:00", ""]], false], "the first is the day as it was; the copy the same day, still booked");
+    assert.equal(new Set(d.plans.flatMap(p => p.stops).map(s => s.id)).size, 4);
+    await run(`document.querySelector("[data-plan]").click();`);
+    await until("the first again", `!document.querySelector("[data-plan].looked")`);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-tick]")].map(b => b.getAttribute("aria-pressed"));`), ["true", "false"], "its ticks stay");
+
+    // From another day's stops: what was booked there is still to book here.
+    await sheet("plus");
+    assert.deepEqual(await run(`return [document.getElementById("plan-name").value, !!document.getElementById("plan-first"), document.querySelector(".found-row b").textContent];`), ["An easy day", false, "A copy of “As planned”"]);
+    await run(`document.querySelector('[name="plan-from"][value="other"]').click();`);
+    assert.deepEqual(await run(`const s = document.getElementById("plan-other"); return [s.hidden, [...s.options].map(o => o.textContent)];`), [false, ["Day 2 · Gardens"]]);
+    await send();
+    await until("three", `document.querySelectorAll("[data-plan]").length === 3`);
+    d = (await kept()).days;
+    assert.deepEqual([d[0].plans[2].stops.map(s => [s.title, s.booking]), d[1].stops.map(s => s.booking)], [[["Jardim Exemplo", "required"]], ["booked"]]);
+
+    // From nothing: cancelled at its first stop, nothing is made; written, the plan is made with it.
+    for(const write of [false, true]){
+      await sheet("plus");
+      await run(`document.querySelector('[name="plan-from"][value="none"]').click();`);
+      assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-go]").textContent;`), "Go on: its first stop");
+      await send();
+      await until("its first stop", `document.querySelector("dialog.sheet[open] #stop-title")`);
+      assert.deepEqual(await run(`return [document.querySelector("dialog.sheet[open] [data-go]").textContent, document.querySelector("dialog.sheet[open] [data-day-chip]").getClientRects().length, document.querySelector("dialog.sheet[open] [data-warns]").hidden];`), ["Add to “With energy”", 0, true]);
+      if(!write){ await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`); assert.equal((await kept()).days[0].plans.length, 3, "cancelled: no plan"); continue; }
+      await run(`document.getElementById("stop-title").value = "Aquário Exemplo";`); await send();
+      await until("four", `document.querySelectorAll("[data-plan]").length === 4`);
+    }
+    assert.deepEqual([(await plans()).at(-1), await run(`return [...document.querySelectorAll(".stop .tt")].map(x => x.textContent);`)], ["With energy looked", ["Aquário Exemplo"]]);
+
+    // Taken away in the day's form, asked first; one left, a plain day again with its ticks.
+    await run(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 150)); document.querySelector('.smenu [data-id="edit-day"]').click(); await new Promise(r => setTimeout(r, 200)); document.querySelector('[aria-controls="row-plans"]').click(); await new Promise(r => setTimeout(r, 200));`);
+    for(let i = 0; i < 3; i++){
+      await run(`document.querySelectorAll("[data-plan-remove]")[1].click(); await new Promise(r => setTimeout(r, 100));`);
+      if(!i) assert.deepEqual(await run(`return [document.querySelector("dialog.ask[open] h2").textContent, document.querySelector("dialog.ask[open] p").textContent];`), ["Delete “If it rains”?", "It goes with 2 stops, once you save the day. The history keeps it."]);
+      await run(`document.querySelector('dialog.ask[open] [data-answer="yes"]').click(); await new Promise(r => setTimeout(r, 100));`);
+    }
+    assert.deepEqual(await run(`return [document.querySelectorAll("[data-plan-row]").length, document.querySelector("[data-plan-remove]").hidden, document.querySelector("[data-plan-last]").hidden];`), [1, true, false]);
+    assert.equal((await kept()).days[0].plans.length, 4, "nothing goes before Save");
+    await send();
+    await until("a plain day", `!document.querySelector(".plans") && document.querySelectorAll(".stop").length === 2`);
+    d = (await kept()).days[0];
+    assert.deepEqual([d.plans, d.stops], [undefined, was]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll("[data-tick]")].map(b => b.getAttribute("aria-pressed"));`), ["true", "false"]);
+  });
 }

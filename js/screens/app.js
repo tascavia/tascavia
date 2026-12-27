@@ -110,7 +110,7 @@ onRender(renderPage, renderKeeping);
 /* ---------- events ---------- */
 
 // What changes a trip or marks it, of the taps on a day: none on a trip shared read only.
-const CHANGES_IT = "[data-tick],[data-add-stop],[data-add-paste],[data-expense-add],[data-expense],[data-private-expense],[data-look-choose],[data-plan-choose],[data-find-pos],[data-draft]";
+const CHANGES_IT = "[data-tick],[data-add-stop],[data-add-plan],[data-add-paste],[data-expense-add],[data-expense],[data-private-expense],[data-look-choose],[data-plan-choose],[data-find-pos],[data-draft]";
 
 
 $app.addEventListener("input", e => {

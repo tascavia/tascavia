@@ -4,7 +4,7 @@
 
 import { S, scrollToY, applyLang, render, versions } from "./shell.js";
 import { accountError } from "./account.js";
-import { addDay, addStop, ensureIds, moveDayStops, moveWarnings, removeDay, renamePlan, swapDays, updateDay, updateStop } from "../trip/edit.js";
+import { addDay, addPlan, addStop, copyStops, ensureIds, moveDayStops, moveWarnings, removeDay, removePlan, renamePlan, swapDays, updateDay, updateStop } from "../trip/edit.js";
 import { apply, inspect, isHistory, joinChanges, keepHistory, prepare, restore, saveEdit, separate } from "../trip/trips.js";
 import { applyChanges, isChanges } from "../trip/changes.js";
 import { areaAround } from "../trip/places/geocode.js";
@@ -22,10 +22,14 @@ import { lockOnAccount, serviceApi, tripHistory } from "../context/share.js";
 import { makeCopy } from "./arrive.js";
 import { openDayEditor, openMoveDay, openStopEditor } from "./editor.js";
 import { openFindPositions } from "./positions.js";
+import { openPlanEditor } from "./plan-editor.js";
 import { planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup, moveMarks } from "../program/marks.js";
+import { listsOf } from "../program/days.js";
+import { chosenPlan } from "../program/choices.js";
+import { newStopId } from "../trip/ids.js";
 
 import { forgetOffer, toast } from "../ui/message.js";
 import { googleKey, route, todayIndex, trip } from "./shell.js";
@@ -421,7 +425,18 @@ export function editDay(){
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
   openDayEditor({day: d, number: i + 1, canDelete: tr.days.length > 1, goes,
     cities: [...new Set(tr.days.map(x => x.city).filter(Boolean))], before: i ? tr.days[i - 1].stay : undefined,
-    onSave: (set, plans = {}) => applyEdit(tr => ({trip: Object.entries(plans).reduce((t1, [id, name]) => renamePlan(t1, d.date, id, name), updateDay(tr, d.date, set))}), "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
+    onAddPlan: addPlanHere,
+    // Its plans renamed, or taken away with their stops (PA4); what was paid there stays.
+    onSave: (set, plans = {}, gone = []) => applyEdit(tr => {
+      const out = {trip: Object.entries(plans).reduce((t1, [id, name]) => renamePlan(t1, d.date, id, name), updateDay(tr, d.date, set)), marks: [], priv: privOf()};
+      for(const id of gone){
+        for(const s of d.plans.find(p => p.id === id).stops) out.priv = unlinkStop(out.priv, d.date, s.id);
+        const res = removePlan(out.trip, d.date, id);
+        out.trip = res.trip;
+        out.marks.push(...res.marks);
+      }
+      return out;
+    }, "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
     onDelete: () => applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
       .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
       .catch(err => toast(String(err.message || err)))});
@@ -430,6 +445,34 @@ export function editDay(){
 // The day on screen moved (MV1–MV5): swapped with another, or its stops joined to another.
 // One version; ticks, skips, private expenses and the plan looked at follow; on a shared
 // trip, asked first, saying who will see it (A9).
+// "Add an alternative day" (PA1–PA4): one more plan, from this day's stops, another's, or a
+// first stop; then looked at, the day going where it went (G3).
+export function addPlanHere(){
+  if(!editable()) return;
+  const tr = trip(), i = currentPlace().dayIndex, d = tr.days[i], plan = planShown(d), here = plan ? plan.stops : d.stops, key = l => `${l.date}|${l.plan || ""}`;
+  const lists = listsOf(tr).filter(l => l.date !== d.date && l.stops.length);
+  const label = l => { const n = tr.days.findIndex(x => x.date === l.date), x = tr.days[n], p = x.plans && x.plans.find(y => y.id === l.plan); return [`${t("day")} ${n + 1}`, x.title || x.city, p && p.name].filter(Boolean).join(" · "); };
+  openPlanEditor({number: i + 1, names: d.plans ? d.plans.map(p => p.name) : [], shown: plan ? plan.name : "", stops: here.length, others: lists.map(l => ({id: key(l), label: label(l)})),
+    onSave: ({name, first, from}) => {
+      const save = (stops, priv) => {
+        let id = null;
+        return applyEdit(cur => {
+          const out = addPlan(cur, d.date, {name, stops}, first);
+          id = out.id;
+          return {trip: out.trip, marks: out.marks, priv: priv ? priv(out.trip) : undefined};
+        }, "planAdded", {p: name, g: first || chosenPlan(d).name}, "privAdded", {form: true}).then(() => goToDay(d.date, id));
+      };
+      const fail = err => toast(String(err.message || err));
+      if(from !== "none") return save(copyStops(from === "this" ? here : lists.find(l => key(l) === from).stops, {sameDay: from === "this"})).catch(fail);
+      // Nothing to start from: its first stop, asked now (a plan has at least one).
+      openStopEditor({...editorBase(), money: moneyOptions(), dayIndex: i, planId: null, forPlan: name,
+        onSave: ({stop, priv: paid}) => {
+          const s = {id: newStopId(), ...stop};
+          return save([s], paid ? made => setAtStop(privOf(), made, ownerNow(), {date: d.date, stop: s.id, title: s.title}, paid, null) : null).catch(fail);
+        }});
+    }});
+}
+
 export function moveDay(){
   if(!mayChange()) return;
   const i = currentPlace().dayIndex;

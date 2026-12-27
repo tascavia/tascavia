@@ -50,7 +50,7 @@ export function tickMenu({tick, who}){
 /** The day's menu (SM9). `can`: {edit, expand}; `expanded`: every description in full. */
 export function dayMenuItems({can, expanded}){
   return [
-    ...(can.edit ? [{id: "edit-day", label: t("editDay"), icon: EDIT}, {id: "move-day", label: t("moveDay"), icon: SWAP}] : []),
+    ...(can.edit ? [{id: "edit-day", label: t("editDay"), icon: EDIT}, {id: "add-plan", label: t("addPlan"), icon: PLUS}, {id: "move-day", label: t("moveDay"), icon: SWAP}] : []),
     ...(can.expand ? [{id: "expand", label: t(expanded ? "collapseAllMenu" : "expandAllMenu"), icon: expanded ? FOLD : UNFOLD}] : []),
     {id: "about-day", label: t("aboutDay"), icon: ABOUT}
   ];

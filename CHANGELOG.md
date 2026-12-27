@@ -16,6 +16,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   stay where the stop has no link of its own.
 - **Map** opens the place, with its reviews and hours, by its name and address together, instead
   of its street number.
+- **An alternative for a whole day**, by hand: from the day's ⋯, or "+" beside the plans it has.
+  It starts from a copy of the day, from another day's stops or from nothing; the day goes on as it
+  was until you choose it. The day's form takes a plan away.
 - **Copy to…**, in the ⋯ of a stop: the same stop on another day too, or an alternative to one of
   that day's stops, or in one of its plans. What was booked is still to book there.
 - **The time of a stop is chosen in a window of its own**: two wheels, minutes by five or by

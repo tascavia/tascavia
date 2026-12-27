@@ -83,6 +83,11 @@ alone (out of its group) or with the whole group. Deleting the chosen one leaves
 group to choose; one option left is a plain stop again. Options not chosen are never
 deleted for you: they stay for whoever uses the trip as a base.
 
+A whole day can have an alternative too: **Add an alternative day**, in the day's ⋯ (or "+" beside
+the plans it has). Give it a name ("If it rains") and choose where it starts from: a copy of the
+day, the stops of another day, or nothing, its first stop asked next. The day's form renames its
+plans and takes them away.
+
 On a day with plans, the day goes with one of them for everyone (the first, until
 another is chosen). Looking at another, a line says which one the day goes with, and
 **Choose … for everyone**.
