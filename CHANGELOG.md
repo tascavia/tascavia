@@ -14,7 +14,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   this one keep it and do not show it.
 - TheFork's search is no longer added to every place to eat in Europe. Tabelog, Naver and Yelp
   stay where the stop has no link of its own.
-- **Map** opens the place, with its reviews and hours, by its name and address together, instead
+- **The map and its stops**: a tap on a stop's number shows it on the day's map, and so does **Show
+  on the map** in its ⋯. The stop stays where it is on the screen while the map opens; it was pushed
+  down. The one chosen stays marked when its description is opened.
+- A stop's **Map** button is now called **Google Maps**, where it goes: "Map" is the app's own. It
+  opens the place, with its reviews and hours, by its name and address together, instead
   of its street number.
 - **An alternative for a whole day**, by hand: from the day's ⋯, or "+" beside the plans it has.
   It starts from a copy of the day, from another day's stops or from nothing; the day goes on as it

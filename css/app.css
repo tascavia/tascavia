@@ -728,10 +728,10 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 @media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .costs > summary .chev,.chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
 
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
-main.gutter{gap:var(--sp-4)}
+main.gutter{gap:var(--sp-4);align-content:start}
 /* A small sign, a finger's area: 44 points around it (A5). */
-:is(.tick,.nopos-sign,.sigact,a.sigrow,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at){position:relative}
-:is(.tick,.nopos-sign,.sigact,a.sigrow,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
+:is(.tick,.nopos-sign,.stops button.nb,.sigact,a.sigrow,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at){position:relative}
+:is(.tick,.nopos-sign,.stops button.nb,.sigact,a.sigrow,.gclose,.rd,.strip .me-btn:not(.float),.tsearch,.more-at)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch));height:max(100%,var(--touch));transform:translate(-50%,-50%)}
 
 /* The heading: the day, its title, its city written as the name of a line. */
 .dayhead{display:grid;gap:var(--sp-2);padding:var(--sp-2) var(--sp-1) 0}
@@ -795,6 +795,7 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .stops > li:last-child .rail::before{bottom:auto;height:51px}
 .stops .past .rail::before{background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center top/var(--line-w) 7px repeat-y}
 .nb{position:relative;z-index:1;display:grid;place-items:center;width:var(--pin);height:var(--pin);border-radius:var(--r-full);background:var(--pf,var(--c));color:var(--on-place);font:700 var(--fs-xs)/1 var(--f-body);font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px var(--card);box-sizing:border-box}
+button.nb{padding:0;border:0;cursor:pointer}
 .stop.done .nb,.stop.skipped .nb,.nb.blank{background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.6px var(--muted),0 0 0 3px var(--card)}
 .nb.q{background:var(--card);border:1.8px dashed var(--muted)}
 .nopos-sign{z-index:1;display:grid;place-items:center;width:var(--pin);height:var(--pin);padding:0;border:0;border-radius:var(--r-full);background:var(--card);color:var(--muted);box-shadow:0 0 0 3px var(--card);cursor:pointer}

@@ -206,7 +206,7 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   nothing else beside it), and the one chosen checked ("Chosen"), a tap on which
   goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
   everyone, the safe answer first. A tap on the option's name opens it like any stop
-  (R1): its signals, description, cost, Map and Directions, Edit; never Skip, it is not in
+  (R1): its signals, description, cost, Google Maps and Directions, Edit; never Skip, it is not in
   the day. Who goes there under its name, in words ("ugo is going", G2): who chose it,
   or who follows the group to the group's option; never the one looked at here.
 - **P2** No question when there is one answer: a trip of mine only, the trip changes;
@@ -377,8 +377,14 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   row, which pushes the heading and the list down and stays there, still, while they
   scroll under it. The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
-  map. A stop's number in the list shows its pin; held, the number or the stop's name
-  opens the map on it.
+  map. A stop's number in the list is its pin: a tap shows it on the map, opened if it is shut;
+  so does "Show on the map", first in the stop's menu; the name held, a shortcut. From the list,
+  the stop stays where it is on the screen: the map opens at the size that lets it (half the
+  screen, else a third), and it moves only if the map would still cover it, to just under it. The
+  one chosen stays marked, its card and its pin, whatever is drawn again (its description opened, a
+  tick, a sync), until another is, the map is shut or the day changes.
+- **M12** "Map" is the app's own; what leaves for Google Maps says so ("Google Maps ↗", with
+  Directions beside it).
 - **M4** The lines are always there: full ahead, dots where you have been.
 - **M5** Two controls on the map: top left, the whole day framed again; top right, my
   position (asked of the phone only then; it stays on the phone). Its size is the row's and the lip's (TM3): it pushes the list, the stop
@@ -509,7 +515,7 @@ One web page of the stop's own, besides its place on Google Maps (`js/trip/links
 
 - **LN1** Opened, a row after its signals and made like them: where it goes (the site's name, or
   its address without "www."; never "Link") and "Open ↗", "Search ↗" when it is a site's search.
-  The whole row opens it. Not among Map and Directions, which go to the place.
+  The whole row opens it. Not among Google Maps and Directions, which go to the place.
 - **LN2** One to write, in a row of the form after Booking: pasted, nothing to choose. What it is
   for comes from the booking.
 - **LN3** While a booking is to make, the page is where it is made: "Book ↗" in the warning and in
@@ -517,7 +523,7 @@ One web page of the stop's own, besides its place on Google Maps (`js/trip/links
 - **LN4** Only a page someone has seen: pasted, or found by an assistant. The app adds none by
   guess; a place to eat without one gets the search of Tabelog, Naver or Yelp, where they are used.
 - **LN5** Closed, a stop does not change for having one.
-- **LN6** Map opens the place by its name and address; Directions go to the address.
+- **LN6** Google Maps opens the place by its name and address; Directions go to the address.
 
 ## Moving days
 
@@ -806,10 +812,10 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM5′** The tap that closes it does only that: on what opened it, it does not open it
   again; on the page, it presses nothing under the finger.
 - **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
-  apart); closed, nothing more. Its menu: Edit · Skip (on a trip shared with others that I
+  apart); closed, nothing more. Its menu: Show on the map (a stop with a position) · Edit · Skip (on a trip shared with others that I
   may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
   Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop. Read only:
-  About only.
+  Show on the map and About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
   closes it: added and last changed (who, when, what, and how it was: "time, was 10:00", "moved
   from Fri 14"), done or skipped (by me, or with

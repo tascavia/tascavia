@@ -62,6 +62,7 @@ export async function openRecord(rec){
   S.openStops.clear();
   S.openCosts.clear();
   S.openCostRows.clear();
+  S.picked = "";
   applyLang();
   document.title = rec ? rec.trip.title : "Tascavia";
   await loadRates();

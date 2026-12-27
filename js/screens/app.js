@@ -29,7 +29,7 @@ import { renderMe } from "./me.js";
 import { setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
 import { editable, importText, openRecord, readOnly } from "./session.js";
-import { releaseRoom } from "./day-actions.js";
+import { PAGE, releaseRoom, roomIsHeld } from "./day-actions.js";
 import { route, saveUi, trip } from "./shell.js";
 import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
@@ -65,7 +65,9 @@ function renderPage(){
   // by its height: a browser that lays the page out in that moment pulls the scroll up
   // (a tap on ⋯ or Edit under an open map jumped by the map's height). The page keeps
   // its height until the map is back.
-  const y = scrollTop();
+  // A place kept near the end of a short day keeps the room it was given (PAGE), also while
+  // something folds.
+  const y = scrollTop(), room = roomIsHeld() ? $app.style.minHeight : "";
   $app.style.minHeight = $app.offsetHeight + "px";
   // Another page is built anew: the interactive map leaves it first, kept alive. The day is
   // drawn in place (draw): the map stays in its slot (data-own).
@@ -82,8 +84,8 @@ function renderPage(){
   markTail();
   markPlans(true);
   fitHeadline();
-  $app.style.minHeight = "";
-  if(scrollTop() !== y) scrollToY(y);
+  $app.style.minHeight = room;
+  if(scrollTop() !== y) roomIsHeld() ? PAGE.to(y) : scrollToY(y);
   askRates();
 }
 
@@ -222,6 +224,8 @@ window.addEventListener("hashchange", () => {
   lastRoute = to;
   // What was looked at lasts while on its day (G3).
   if(S.look && !(to.name === "day" && trip() && trip().days[to.i] && trip().days[to.i].date === S.look.date)) S.look = null;
+  // So does the stop chosen on the map (M3): its key begins with its date.
+  if(S.picked && !(to.name === "day" && trip() && trip().days[to.i] && S.picked.startsWith(trip().days[to.i].date + "|"))) S.picked = "";
   render();
   if(!reveal() && !goToNow()) scrollToY(0);
   // The phone's own back gesture already showed the page coming (Chrome, Safari): not twice.

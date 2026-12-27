@@ -7,15 +7,16 @@
 import { t, getLang } from "../context/i18n.js";
 import { namesShort } from "../context/util.js";
 import { openAbout } from "../ui/about.js";
-import { COPY, EDIT, SKIP, PLUS, SWAP, UNFOLD, FOLD, ABOUT } from "./icons.js";
+import { COPY, MAPICON, EDIT, SKIP, PLUS, SWAP, UNFOLD, FOLD, ABOUT } from "./icons.js";
 
 /**
- * An opened stop's menu (SM7, T9). `can`: {edit, skip, alt} (who may edit it may copy it); `skipped`: skipped by me;
+ * An opened stop's menu (SM7, T9). `can`: {map, edit, skip, alt} (who may edit it may copy it); `skipped`: skipped by me;
  * `groupSkipped`: and with the group; `shared`: with others, and I may change it; `who`:
  * whom the group reaches ("ugo, ana +3").
  */
 export function stopMenuItems({can, skipped, groupSkipped, shared, who}){
   const items = [];
+  if(can.map) items.push({id: "map", label: t("showOnMapMenu"), icon: MAPICON});
   if(can.edit) items.push({id: "edit", label: t("editStop"), icon: EDIT});
   if(can.skip){
     if(!skipped) items.push(...(shared

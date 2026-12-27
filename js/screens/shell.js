@@ -40,6 +40,7 @@ export const S = {
   hidden: new Set(),      // trips of the account taken off this phone only: not downloaded again
   drafts: {},             // what the traveller wrote for an assistant: {new: "…", "edit:<trip id>": "…"}
   openDetails: new Set(), // folded sections opened (data-keep), kept open when the page is drawn again
+  picked: "",             // the stop chosen on the map or shown on it (M3), by its key, while the map is open
   openCostRows: new Set(),  // the rows opened in the summary of the costs ("day|2027-05-14", "kind|food")
   openCosts: new Set()    // stops whose cost shows what it makes at home, until the page is closed
 };
