@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/program/choices.js";
 import { oldStopId } from "../js/trip/ids.js";
-import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, copyOf } from "../js/trip/edit.js";
+import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, addPlan, removePlan, copyOf, copyStops } from "../js/trip/edit.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 import { validateTrip } from "../js/trip/trip.js";
 import { diffTrips } from "../js/trip/diff.js";
@@ -156,4 +156,19 @@ test("a stop copied: all it says of the place, never its id nor its group; booke
     assert.equal(stopsOf(out.trip, D2).find(x => x.id === out.ref.id).title, from.title);
   }
   assert.deepEqual(stopsOf(near.trip, D2).filter(x => x.choice === "Alternatives").map(x => [x.title, !!x.chosen]).sort(), [[from.title, false], ["Pastéis de Belém", true]].sort(), "the day still goes where it went");
+});
+
+test("an alternative day by hand: a day's stops copied into a plan, ids of their own, groups and bookings kept; taken away, a plain day again (PA1–PA4)", () => {
+  const t = withLunch(), day = stopsOf(t, D1), booked = {...day[0], booking: "booked"}, copies = copyStops([booked, ...day.slice(1)], {sameDay: true});
+  assert.deepEqual(copies.map(({id, ...s}) => s), [booked, ...day.slice(1)].map(({id, ...s}) => s), "the same day: all as it is, what was chosen too");
+  assert.equal(new Set([...copies, ...day].map(s => s.id)).size, copies.length + day.length, "every copy has an id of its own");
+  assert.equal(copyStops([booked])[0].booking, "required", "another day's: still to book");
+  const made = addPlan(t, D1, {name: "If it rains", stops: copies}, "As planned"), d = made.trip.days.find(x => x.date === D1);
+  assert.deepEqual(validateTrip(made.trip).errors, []);
+  assert.deepEqual(d.plans.map(p => [p.name, p.stops.length]), [["As planned", day.length], ["If it rains", day.length]]);
+  assert.equal(chosenPlan(d).name, "As planned", "the day goes where it went");
+  assert.deepEqual(d.plans[0].stops, day);
+  assert.equal(programOf(d.plans[1].stops).length, programOf(day).length);
+  const back = removePlan(made.trip, D1, made.id);
+  assert.deepEqual(back.trip, t, "taken away: the day as it was");
 });

@@ -6,7 +6,7 @@
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
-import { applyEdit, currentPlace, editDay, editable, editorBase, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
+import { addPlanHere, applyEdit, currentPlace, editDay, editable, editorBase, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
 import { canChange, dayCtx, lookOf, planOf, stopCtx } from "./day.js";
 import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
@@ -111,13 +111,14 @@ export async function stopMenu(btn){
   refocus(sel);
 }
 
-// The day's ⋯ (SM9): Edit the day · Move the day · All descriptions in full · About this day.
+// The day's ⋯ (SM9): Edit the day · Add an alternative day · Move the day · All descriptions in full · About this day.
 export async function dayMenu(btn){
   const c = dayCtx;
   if(!c) return;
   const pick = await openMenu({anchor: btn, title: c.title, label: t("dayActions"),
     items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText}, expanded: !!S.ui.expandAll})});
   if(pick === "edit-day") return editDay();
+  if(pick === "add-plan") return addPlanHere();
   if(pick === "move-day") return moveDay();
   if(pick === "about-day") return aboutDay();
   if(pick === "expand"){

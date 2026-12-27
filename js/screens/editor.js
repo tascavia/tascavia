@@ -49,6 +49,8 @@ const formActions = go => `<div class="sheet-actions fixed"><span class="grow"><
  *   copy                        the stop to copy (CP1–CP4): the form filled in with it, on
  *                               the day after; onSave gets `beside` too: the id of the stop
  *                               it is an alternative to there, or null
+ *   forPlan                     the name of a plan still to be made, of which this is the
+ *                               first stop: the day is that one
  *   prefill                     text to read as if pasted (a shared place)
  *   timezone, googleKey
  *   money                       for the costs: see moneyField
@@ -169,7 +171,7 @@ export function openStopEditor(o){
     <div class="field">
       <span class="label" id="stop-day-label">${esc(t("fWhen"))}</span>
       <select id="stop-day" hidden>${dayOptions}</select>
-      <div class="daychips" role="group" aria-labelledby="stop-day-label">${days.map((d, i) => {
+      <div class="daychips" role="group" aria-labelledby="stop-day-label"${o.forPlan ? " hidden" : ""}>${days.map((d, i) => {
         const p = dateParts(d.date, lang);
         return `<button type="button" data-day-chip="${i}" class="${d.isNew ? "new" : ""}" aria-pressed="${i === dayIndex}" aria-label="${esc(d.isNew ? t("newDayOption", {d: p.long}) : `${t("day")} ${i + 1}, ${p.long}`)}"><small>${esc(p.dow)}</small>${d.isNew ? "+" : i + 1}</button>`;
       }).join("")}</div>
@@ -221,14 +223,14 @@ export function openStopEditor(o){
   function fillPlans(){
     const day = days[+$("#stop-day").value];
     const field = $("[data-plan-field]");
-    if(!day.plans){ field.hidden = true; return; }
+    if(!day.plans || o.forPlan){ field.hidden = true; return; }
     field.hidden = false;
     const want = +$("#stop-day").value === o.dayIndex ? o.planId : (day.plans.find(p => p.chosen) || {}).id;
     $("#stop-plan").innerHTML = day.plans.map(p => `<option value="${esc(p.id)}"${p.id === want ? " selected" : ""}>${esc(p.name)}</option>`).join("");
   }
 
   // The stops of the day and plan shown, there now.
-  const listNow = (day = days[+$("#stop-day").value]) => day.plans ? (day.plans.find(p => p.id === $("#stop-plan").value) || day.plans[0]).stops : day.stops;
+  const listNow = (day = days[+$("#stop-day").value]) => o.forPlan ? [] : day.plans ? (day.plans.find(p => p.id === $("#stop-plan").value) || day.plans[0]).stops : day.stops;
   // A copy as an alternative (CP3): one line per stop of that day, or per group it has.
   const besideId = () => o.copy && !$("[data-beside-field]").hidden && !$("#stop-beside").hidden ? $("#stop-beside").value : null;
   const besideStop = () => listNow().find(s => s.id === besideId()) || null;
@@ -525,10 +527,10 @@ export function openStopEditor(o){
     if(day.isNew) nd.textContent = t(day.city ? "newDayLine" : "newDayLineNoCity", {d: when, c: day.city || ""});
     $("#stop-time").innerHTML = `<span>${esc($("#stop-time").value)}</span>${CLOCK}`;
     $("#stop-time").setAttribute("aria-label", `${t("fTime")}: ${$("#stop-time").value}`);
-    const plan = day.plans ? $("#stop-plan").value : null;
+    const plan = o.forPlan || (day.plans ? $("#stop-plan").value : null);
     const moved = !!fromRef && (fromRef.date !== day.date || (fromRef.plan || null) !== (plan || null));
     const ws = moveWarnings(o.trip, {title: $("#stop-title").value.trim(), time: timeValue(), closed: closedNow(), booking: st.booking, choice: s0.choice}, {date: day.date, plan}, fromRef)
-      .filter(w => !(w.kind === "time" && besideId()));   // beside it on purpose
+      .filter(w => !(w.kind === "time" && (besideId() || o.forPlan)));   // beside it on purpose; a plan still empty
     if(o.copy && o.copy.booking === "booked" && st.booking === "required" && i !== o.dayIndex) ws.push({kind: "to-book"});
     const box = $("[data-warns]");
     box.hidden = !ws.length;
@@ -543,7 +545,7 @@ export function openStopEditor(o){
     const text = $("#stop-text").value.trim();
     v("text", text.length > 28 ? text.slice(0, 27) + "…" : text);
     v("pos", st.lat !== undefined ? (st.address || `${st.lat.toFixed(4)}, ${st.lng.toFixed(4)}`) : "");
-    $("[data-go]").textContent = o.copy ? t(day.isNew ? "copyToNewDay" : "copyToDay", {n: i + 1}) : !editing ? t(day.isNew ? "addToNewDay" : "addToDay", {n: i + 1}) : moved ? t("moveToDay", {n: i + 1}) : t("save");
+    $("[data-go]").textContent = o.forPlan ? t("addToPlan", {p: o.forPlan}) : o.copy ? t(day.isNew ? "copyToNewDay" : "copyToDay", {n: i + 1}) : !editing ? t(day.isNew ? "addToNewDay" : "addToDay", {n: i + 1}) : moved ? t("moveToDay", {n: i + 1}) : t("save");
   }
 
   dlg.onclick = async e => {
@@ -808,7 +810,7 @@ const stayOf = s => typeof s === "string" ? {name: s} : (s || {});
 const count = (n, one, many) => t(n === 1 ? one : many, {n});
 
 export function openDayEditor(o){
-  let dlg;
+  let dlg, more = false;
   const d = o.day, lang = getLang();
   const $ = sel => dlg.querySelector(sel);
   const stay = stayOf(d.stay), before = stayOf(o.before);
@@ -833,7 +835,8 @@ export function openDayEditor(o){
         ${field("day-stay-address", t("fStayAddress"), stay.address, t("fStayAddress"))}
         <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
         ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {n: o.number - 1, s: before.name}))}</button>` : ""}`)}
-      ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}">`).join("")) : ""}
+      ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<div class="field" data-plan-row="${esc(pl.id)}"><label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><div class="row"><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}"><button type="button" class="iconbtn" data-plan-remove="${esc(pl.id)}" aria-label="${esc(t("planRemove", {p: pl.name}))}">×</button></div></div>`).join("") +
+        `<p class="foot" data-plan-last hidden>${esc(t("planLast"))}</p><button type="button" class="tbtn" data-plan-more>+ ${esc(t("addPlan"))}</button>`) : ""}
       ${row("notes", t("fNotes"), `<ol class="notes-l" id="day-notes">${(d.notes || []).map(noteRow).join("")}</ol>
         <button type="button" class="tbtn" data-note-add>${esc(t("fNoteAdd"))}</button>`)}
       ${o.canDelete ? dangerRow(t("deleteDay")) : ""}
@@ -866,6 +869,22 @@ export function openDayEditor(o){
       $("#day-stay").focus();
       return;
     }
+    // A plan taken away with its stops (PA4), asked first; the last one stays: a plain day again.
+    const plan = e.target.closest("[data-plan-remove]");
+    if(plan){
+      const pl = d.plans.find(x => x.id === plan.dataset.planRemove);
+      const answer = await ask({title: t("planRemoveTitle", {p: pl.name}), text: t("planRemoveText", {what: count(pl.stops.length, "stopsOne", "stopsMany")}),
+        actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("planRemoveYes"), kind: "danger"}]});
+      if(answer !== "yes") return;
+      $(`[data-plan-row="${CSS.escape(pl.id)}"]`).remove();
+      const left = dlg.querySelectorAll("[data-plan-remove]");
+      if(left.length === 1){ left[0].hidden = true; $("[data-plan-last]").hidden = false; }
+      refresh();
+      $("[data-plan-more]").focus();
+      return;
+    }
+    // One more plan: what is written here saved first.
+    if(e.target.closest("[data-plan-more]")){ more = true; $("form").requestSubmit(); return; }
     // A note taken away, or one more: each note is a field of its own.
     const gone = e.target.closest("[data-note-remove]");
     if(gone){
@@ -906,13 +925,15 @@ export function openDayEditor(o){
     // The plans' names (P8): only those changed, never empty.
     const plans = Object.fromEntries([...dlg.querySelectorAll("[data-plan-name]")].map(x => [x.dataset.planName, x.value.trim()])
       .filter(([id, name]) => name && name !== (d.plans.find(pl => pl.id === id) || {}).name));
+    const gone = (d.plans || []).map(p => p.id).filter(id => !$(`[data-plan-row="${CSS.escape(id)}"]`));
     dlg.close();
-    o.onSave({
+    const saved = o.onSave({
       city: val("day-city"),
       title: val("day-title"),
       ...(same ? {} : {stay: nextStay}),
       notes: [...dlg.querySelectorAll("#day-notes textarea")].map(x => x.value.trim()).filter(Boolean)
-    }, plans);
+    }, plans, gone);
+    if(more) Promise.resolve(saved).then(o.onAddPlan);
   });
   refresh();
 }

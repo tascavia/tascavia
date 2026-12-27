@@ -228,7 +228,21 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   group's, when I joined Ticks for everyone), nothing else of the group.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
-- **P8** A day's plans are renamed in the day's form ("Plans": a field each).
+- **P8** A day's plans are renamed in the day's form ("Plans": a field each), or taken away (PA4).
+
+### An alternative day, by hand
+
+One more plan for a day (`js/screens/plan-editor.js`): the format has had them from the start.
+
+- **PA1** "Add an alternative day" in the day's menu (SM9), and a "+" after the plans a day has.
+- **PA2** One sheet: its name (three ready), the name of the day as it is now, only the first time,
+  and where it starts from: a copy of what is on screen, another day's stops, nothing. Two plans
+  of a day never have the same name.
+- **PA3** Made, it is looked at, not chosen (G3): the day goes where it went until "Choose", and a
+  message says so. From nothing, its first stop is asked at once, and the plan is made with it.
+  Copied stops follow CP2; the groups they are in stay.
+- **PA4** Taken away in the day's form, a ✕ each, asked with how many stops go; done with Save. One
+  left: a plain day again, its ticks kept.
 
 ## What the group sees
 
@@ -794,7 +808,7 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   the group: who, when), where its position came from, its cost, and on a shared trip who
   it is shared with: a list that opens, scrolling inside itself when long. A line with
   nothing known is not there.
-- **SM9** The day's ⋯ at the right of its title: Edit the day · Move the day · Descriptions
+- **SM9** The day's ⋯ at the right of its title: Edit the day · Add an alternative day · Move the day · Descriptions
   in full (short) · About this day. The row of these at the end of the day went; its room
   stays, empty.
 - **SM10** About this day, the same dialog: its stops, done and skipped; done together;

@@ -316,6 +316,14 @@ export function addPlan(trip, date, plan, first){
   return {trip: out, id, marks};
 }
 
+/**
+ * The stops of a day or a plan, copied for another one: each as `copyOf` says, with an id of
+ * its own; the groups they are in stay, with what was chosen.
+ */
+export function copyStops(stops, o = {}){
+  return stops.map(s => ({id: newStopId(), ...copyOf(s, o), ...(s.choice !== undefined ? {choice: s.choice} : {}), ...(s.chosen !== undefined ? {chosen: s.chosen} : {})}));
+}
+
 // Renames a plan.
 export function renamePlan(trip, date, id, name){
   const out = clone(trip);
