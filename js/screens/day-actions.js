@@ -24,6 +24,7 @@ import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js"
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
 import { nameOf } from "./shell.js";
+import { showOnMap } from "./day-taps.js";
 import { t } from "../context/i18n.js";
 
 import { toast } from "../ui/message.js";
@@ -86,7 +87,7 @@ export async function tickMenuAt(btn, id){
   }
 }
 
-// An opened stop's ⋯ (SM7, T9): Edit · Skip (only me · by the group) · Add an alternative · Copy to… · About.
+// An opened stop's ⋯ (SM7, T9): Show on the map · Edit · Skip (only me · by the group) · Add an alternative · Copy to… · About.
 export async function stopMenu(btn){
   const key = btn.dataset.stopMore, c = stopCtx.get(key);
   if(!c) return;
@@ -97,6 +98,7 @@ export async function stopMenu(btn){
   if(!pick) return;
   const sel = `[data-stop-more="${CSS.escape(key)}"]`;
   if(pick === "about") return aboutStop(key);
+  if(pick === "map") return showOnMap(c.pin);
   if(!editable()) return;
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
@@ -283,7 +285,15 @@ export const PAGE = {top: () => scrollTop(), to: y => {
   const max = scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
   if(y > max + 0.5){ $app.style.minHeight = Math.ceil($app.offsetHeight + y - max) + "px"; roomHeld = location.hash; }
   scrollToY(y);
+}, free: () => {
+  // The room no longer needed goes, nothing on the screen moving.
+  if(!$app.style.minHeight) return;
+  const y = scrollTop();
+  $app.style.minHeight = "";
+  roomHeld = null;
+  if(scrollTop() !== y) PAGE.to(y);
 }};
+export const roomIsHeld = () => roomHeld !== null && roomHeld === location.hash;
 // On another page or day, the height held for a place is let go.
 export function releaseRoom(){ if(roomHeld !== null && roomHeld !== location.hash){ $app.style.minHeight = ""; roomHeld = null; } }
 // The card of what `sel` finds on the page: the stop, or the day's item it is in.

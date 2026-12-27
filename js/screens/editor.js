@@ -662,7 +662,7 @@ export function openStopEditor(o){
     const cost = costs.find(c => !c.private && c.cost !== undefined) || {};
     const priv = costs.find(c => c.private && c.cost !== undefined);
     const day = days[+$("#stop-day").value];
-    // What Map and Directions search for: the address, or else the name in its town.
+    // What Google Maps and Directions search for: the address, or else the name in its town.
     const address = st.address || (day.city ? `${title}, ${day.city}` : undefined);
     const stop = {
       ...s0,

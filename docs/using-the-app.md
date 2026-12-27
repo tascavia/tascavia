@@ -32,7 +32,8 @@ link (a name is searched around the day), the day as a chip ("+" for a new day a
 last) and the time, chosen on two wheels in a small window that shows where it falls in the day;
 the rest is a row each, opened in place. A stop opened shows **Edit**
 (change it, move it to another day, delete it), **Skip** (a stop you leave out) and
-**+ Alternative**. On the map a skipped stop keeps its pin, greyed, and the route goes
+**+ Alternative**. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
+brings its stop; **Google Maps** and **Directions**, in a stop opened, leave the app. On the map a skipped stop keeps its pin, greyed, and the route goes
 from the stop before it straight to the one after. Moving a stop says first what to know
 there: closed that day, already booked, a time already taken.
 
@@ -156,7 +157,7 @@ service of that country, where one is open, then OpenStreetMap
 without its town. When only the street or the block is known, it says "About here".
 If the pin lands in the wrong place, or nothing is found, tap **On the
 map** and put it where it belongs. A stop without a position is saved without a pin: its
-Map and Directions links work all the same. When the place is known, its kind (museum,
+The Google Maps and Directions links work all the same. When the place is known, its kind (museum,
 restaurant, park…) is filled in too.
 
 **The link resolver.** A browser is not allowed to follow a short link to the place

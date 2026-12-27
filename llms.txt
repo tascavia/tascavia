@@ -140,7 +140,7 @@ Example:
 - `local` wherever the sign is not in the Latin alphabet: staff and taxi drivers read
   it, and the app searches the reviews with it.
 - `address` on every place, in full: street, number, postal code, town, as the place
-  itself writes it. Map and Directions work with it, and the app can find the position
+  itself writes it. Google Maps and Directions work with it, and the app can find the position
   from it.
 - Positions with four decimals, looked up whenever you can; from memory only for places
   you are sure of (major landmarks, main stations), never guessed: a missing pin is found

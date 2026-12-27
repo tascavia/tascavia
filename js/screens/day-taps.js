@@ -5,7 +5,7 @@
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, stopMenu, tickMenuAt } from "./day-actions.js";
-import { dragged, isOpen, live, pickStop, planOf, setMapSize } from "./day.js";
+import { dragged, isOpen, live, planOf, setMapSize, stopOnMap } from "./day.js";
 import { addPlanHere, findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
 
@@ -14,9 +14,9 @@ import { pasteAnything } from "./assistant.js";
 // A tap on a day (its stops, their groups and ticks, the map, the plans, the menus):
 // true when it was one of the day's.
 export function dayTap(e){
-  // On the map, a stop's number shows its pin (M3).
-  const num = S.ui.mapSize > 0 && live && e.target.closest(".stops .nb[data-pin]");
-  if(num){ live.handle.focus(+num.dataset.pin); pickStop(+num.dataset.pin); return true; }
+  // A stop's number is its pin: it shows it on the map, opened if it is shut (M3).
+  const num = e.target.closest(".stops .nb[data-pin]");
+  if(num){ showOnMap(+num.dataset.pin); return true; }
   const group = e.target.closest("[data-group]");
   if(group){
     const k = group.dataset.group;
@@ -137,9 +137,8 @@ export function dayTap(e){
   }
   return false;
 }
-// Holding a stop's number shows it on the day's map: the map opens if it is closed and
-// the pin comes to the middle, with its card. Only a hold: a tap or a scroll that
-// starts on the number does nothing. While the finger is down nothing on the page can
+// Holding a stop's name, or its number, shows it on the day's map, as a tap on its number does
+// (M3): a shortcut, for who knows it. While the finger is down nothing on the page can
 // be selected: a long press would otherwise select the words near the number, and
 // leave them selected once the map is open.
 export let hold = null;
@@ -163,7 +162,7 @@ $app.addEventListener("pointerdown", e => {
   if(!nb || (e.pointerType === "mouse" && e.button !== 0)) return;
   $root.classList.add("holding");
   hold = {x: e.clientX, y: e.clientY, fired: false};
-  hold.timer = setTimeout(() => { if(!hold) return; hold.fired = true; held = true; clearSelection(); showOnMap(+nb.dataset.pin); }, 450);
+  hold.timer = setTimeout(() => { if(!hold) return; hold.fired = true; held = true; clearSelection(); try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} showOnMap(+nb.dataset.pin); }, 450);
 });
 // The tap that ends a hold does not also open or close the stop.
 export let held = false;
@@ -173,15 +172,12 @@ for(const type of ["pointerup", "pointercancel"]) document.addEventListener(type
 // The phone's own menu for a long press (copy, select) would open on top of the map.
 document.addEventListener("contextmenu", e => { if($root.classList.contains("holding")) e.preventDefault(); });
 document.addEventListener("selectionchange", () => { if(hold && hold.fired) clearSelection(); });
-function showOnMap(idx){
-  try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-  if(!S.ui.mapSize) setMapSize(2);
-  const box = document.querySelector(".mapstage");
+export function showOnMap(idx){
+  stopOnMap(idx);
+  const box = document.querySelector(".mapstage.sketch");
   if(!box) return;
-  pickStop(idx);
-  if(live && document.getElementById("live-slot")) live.handle.focus(idx);
   // The sketch: its badge for that stop pulses.
-  else box.querySelectorAll(".badge").forEach(b => {
+  box.querySelectorAll(".badge").forEach(b => {
     if(!String(b.dataset.idx || "").split(" ").includes(String(idx))) return;
     b.classList.remove("hit"); void b.getBoundingClientRect(); b.classList.add("hit");
   });

@@ -258,11 +258,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await click("[data-open]", 0);
     assert.equal(await run(`return document.querySelector("[data-open]").getAttribute("aria-expanded");`), "true");
     assert.equal(await run(`const b = document.querySelector("[data-open]"); return !!document.getElementById(b.getAttribute("aria-controls"));`), true, "the name controls what it opens");
-    assert.deepEqual(await run(`return [...document.querySelector(".stop.open .go").children].map(a => a.textContent);`), ["Map ↗", "Directions ↗"]);
+    assert.deepEqual(await run(`return [...document.querySelector(".stop.open .go").children].map(a => a.textContent);`), ["Google Maps ↗", "Directions ↗"]);
     // Changing it: its ⋯ under the circle, in the circle's column (SM7).
     assert.equal(await run(`const li = document.querySelector(".stop.open"), a = li.querySelector(".tick").getBoundingClientRect(), b = li.querySelector("[data-stop-more]").getBoundingClientRect();
       return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 1 && b.top >= a.bottom;`), true, "the ⋯ under the circle");
-    assert.deepEqual((await menuOf(".stop.open")).labels, ["Edit", "Skip", "Add an alternative", "Copy to…", "About this stop"]);
+    assert.deepEqual((await menuOf(".stop.open")).labels, ["Show on the map", "Edit", "Skip", "Add an alternative", "Copy to…", "About this stop"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.
     await run(`document.querySelector(".stop.open .when").click();`);
@@ -588,7 +588,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   await step("each kind of place has its colour and its name, in the list and on the map's pins (M1)", async () => {
     // Day 1: two sights, a view, a sight, food, a view. A screen reader hears the kind
     // with the number; the eye sees it in the number's colour.
-    assert.deepEqual(await run(`return [...document.querySelectorAll(".stop .rail [aria-label]")].map(e => e.getAttribute("aria-label").split(", ").pop());`), ["Sight", "Sight", "View", "Sight", "Food", "View"]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".stop .rail [aria-label]")].map(e => e.getAttribute("aria-label").split(", ").pop().split(":")[0]);`), ["Sight", "Sight", "View", "Sight", "Food", "View"]);
     assert.equal(await run(`const n = [...document.querySelectorAll(".stop .nb")]; return n[0].style.getPropertyValue("--pf") !== n[2].style.getPropertyValue("--pf");`), true, "a sight and a view have different colours");
     // Sunrise and sunset worked out for Lisbon; the stop in the evening has the part's sign, not the moon too (T3).
     assert.match(await text(".dayhead .sun"), /^\d\d:\d\d–2\d:\d\d$/);
@@ -739,6 +739,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.querySelector(".live .pin.sel").getAttribute("aria-label");`), "Miradouro de Santa Luzia");
     assert.equal(await run(`return document.querySelector(".stops .picked .tt").textContent;`), "Miradouro de Santa Luzia");
     assert.ok(await run(`const r = document.querySelector(".stops .picked").getBoundingClientRect(), m = document.querySelector(".mapstage").getBoundingClientRect(); return r.top >= m.bottom - 2 && r.top < innerHeight;`), "just under the map");
+    // Chosen, it stays so whatever is drawn again: its description opened, a tick, on the card and
+    // on its pin (M3).
+    const chosen = () => run(`return [(document.querySelector(".stops .picked .tt") || {}).textContent, (document.querySelector(".live .pin.sel") || {getAttribute(){}}).getAttribute("aria-label")];`), santa = ["Miradouro de Santa Luzia", "Miradouro de Santa Luzia"];
+    for(const what of [".tap", "[data-tick]", "[data-tick]", ".tap"]){
+      await run(`document.querySelector(".stops .picked ${what}").click(); await new Promise(r => setTimeout(r, 350));`);
+      assert.deepEqual(await chosen(), santa, "still chosen after " + what);
+    }
     // A stop's number, in the list under the map: its pin.
     await run(`document.querySelector('.stops .nb[data-pin="0"]').click(); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".live .pin.sel").getAttribute("aria-label");`), "Praça do Comércio");
@@ -755,7 +762,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await mapTo(0);
   });
 
-  await step("holding a stop's number shows it on the map; a tap does nothing", async () => {
+  await step("a stop's number shows it on the map: a tap opens it, the stop staying where it is; held, the number or the name too; from its menu (M3)", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 200));`);
     await until("day 1", `document.querySelector('.nb[data-pin="2"]')`);
     await mapTo(0);
@@ -765,8 +772,22 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`const nb = document.querySelector('.nb[data-pin="2"]'); const r = nb.getBoundingClientRect(); nb.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerType: "touch"}));
       const on = document.documentElement.classList.contains("holding"); document.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, pointerType: "touch"})); await new Promise(res => setTimeout(res, 50));
       return on && !document.documentElement.classList.contains("holding");`), true);
-    await press(100);
-    assert.equal(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed");`), "false", "a tap leaves the map closed");
+    // From wherever it is on the screen: it stays there, or, if the map would cover it, comes to
+    // just under it, never further down; the map, half the screen or a third.
+    const places = [];
+    for(const [y, n] of [[0, 0], [0, 1], [0, 3], [300, 2]]){
+      await mapTo(0);
+      places.push(await run(`window.scrollTo(0, ${y}); await new Promise(r => setTimeout(r, 200)); const card = () => document.querySelectorAll(".stops .stop")[${n}].getBoundingClientRect().top, from = card(); let most = 0, go = true; const f = () => { most = Math.max(most, card()); if(go) requestAnimationFrame(f); }; requestAnimationFrame(f);
+        document.querySelectorAll(".stops .stop")[${n}].querySelector(".nb[data-pin]").click(); await new Promise(r => setTimeout(r, 900)); go = false;
+        const map = document.querySelector(".mapstage").getBoundingClientRect().bottom, to = card(); return {stays: from >= map ? Math.abs(to - from) < 2 : to >= map && to - map < 12, never: most <= Math.max(from, map + 12), size: document.querySelector("[data-map]").dataset.size, chosen: document.querySelectorAll(".stops .stop")[${n}].classList.contains("picked")};`));
+    }
+    assert.deepEqual(places.map(p => [p.stays, p.never, p.chosen]), Array(4).fill([true, true, true]), JSON.stringify(places));
+    assert.deepEqual(places.map(p => p.size), ["1", "1", "2", "1"], "half the screen only where the stop stays clear of it");
+    await mapTo(0);
+    assert.equal(await run(`return document.querySelectorAll(".stops .picked").length;`), 0, "shut: none chosen");
+    await run(`window.scrollTo(0, 0); ${A} await __acts.stop(document.querySelectorAll(".stops .stop")[1], "map"); await new Promise(r => setTimeout(r, 900));`);
+    assert.deepEqual(await run(`return [document.querySelector("[data-map]").getAttribute("aria-pressed"), document.querySelector(".stops .picked .tt").textContent];`), ["true", "Lisbon Cathedral"], "from its menu");
+    await mapTo(0);
     await press(700);
     assert.equal(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed");`), "true", "a hold opens it");
     // Held, the stop's name does it too; the tap that ends the hold does not open the stop.
@@ -1699,7 +1720,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     const stop = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent.includes(${JSON.stringify(title)}))`;
     // Lisbon is in Europe: no search added by itself (LN4). Map by name and address (LN6).
     const goes = title => run(`return [...${stop(title)}.querySelectorAll(".go a")].map(a => a.textContent);`);
-    assert.deepEqual(await goes("Dinner in Cacilhas"), ["Map ↗", "Directions ↗"]);
+    assert.deepEqual(await goes("Dinner in Cacilhas"), ["Google Maps ↗", "Directions ↗"]);
     assert.equal(await run(`return new URL(${stop("Dinner in Cacilhas")}.querySelector(".go a").href).searchParams.get("query");`), "Dinner in Cacilhas, Cacilhas ferry terminal");
     assert.equal(await run(`return ${stop("Dinner in Cacilhas")}.querySelector(".sigrow > span").textContent;`), "Better booked");
     // Booking required, closed on Saturdays (this day): two warnings, and the name on the sign.
@@ -1721,7 +1742,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // To book: Book in the warning and in the day's line, and only there (LN3).
     const book = await run(`const a = ${stop("Pastéis de Belém")}.querySelector(".sigrow a.sigact"); return [a.textContent, a.href, a.getAttribute("aria-label"), a.target, a.rel];`);
     assert.deepEqual(book, ["Book ↗", "https://www.thefork.com/restaurant/exemplo-r1", "Book on TheFork", "_blank", "noopener"]);
-    assert.deepEqual(await goes("Pastéis de Belém"), ["Map ↗", "Directions ↗"]);
+    assert.deepEqual(await goes("Pastéis de Belém"), ["Google Maps ↗", "Directions ↗"]);
     assert.equal(await run(`return document.querySelector(".dayline a.sigact").href;`), "https://www.thefork.com/restaurant/exemplo-r1");
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".local").textContent;`), "Antiga Confeitaria de Belém");
     // On the map, its pin brings the stop itself: the name on the sign, its link,
@@ -1744,7 +1765,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return ${stop("Pastéis de Belém")}.querySelector(".sigrow.ok > span").textContent;`), "Booked");
     // Booked: its link in a row after it, made alike (LN1): the whole row opens it, a finger's
     // size; a long name goes on a second line, inside the row.
-    assert.deepEqual(await goes("Pastéis de Belém"), ["Map ↗", "Directions ↗"]);
+    assert.deepEqual(await goes("Pastéis de Belém"), ["Google Maps ↗", "Directions ↗"]);
     const page = await run(`const a = ${stop("Pastéis de Belém")}.querySelector("a.sigrow"), p = a.previousElementSibling, name = a.querySelector("span"), box = x => x.getBoundingClientRect();
       const look = () => { const r = box(a), act = box(a.querySelector(".sigact")); return [r.width === box(p).width, act.right <= r.right, box(name).right <= act.left, a.scrollWidth <= a.clientWidth, parseFloat(getComputedStyle(a, "::after").height) >= 44]; };
       const was = look(), high = box(a).height, like = box(p).height; name.textContent = "a-very-long-name-of-a-place-to-visit.of-the-old-square.example"; const long = look(), taller = box(a).height > high; name.textContent = "TheFork";
@@ -2880,7 +2901,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("Ugo's day", `document.title === "Ugo's trip" && document.querySelector(".stop")`);
     assert.deepEqual(await run(`return [document.querySelectorAll("[data-tick]").length, !!document.querySelector("[data-add-stop]")];`), [0, false], "no tick, no add");
     assert.deepEqual((await run(`${A} return await __acts.menu(null);`)).ids.filter(x => x !== "expand"), ["about-day"], "the day's menu: only About");
-    assert.deepEqual((await run(`${A} return await __acts.menu(".stop");`)).ids, ["about"], "a stop's menu: only About");
+    assert.deepEqual((await run(`${A} return await __acts.menu(".stop");`)).ids, ["map", "about"], "a stop's menu: the map and About");
     assert.match(await run(`return document.querySelector(".dayline").textContent;`), /Shared with you read only: to look at/);
     // A copy of my own (RO2, RO3), from its sheet: named, then open, mine to change.
     await run(`location.hash = "#trips";`);
@@ -3161,12 +3182,12 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Skip, the same two ways, in the stop's ⋯ (T9): skipped by the group reaches the group;
     // not skipped by the group, said with Undo, mine stays skipped.
     const fourth = stops.filter(s => !s.choice)[3], skips = () => service.groups.get("t-ugo").marks.skipped;
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["edit", "skip", "skip-group", "alt", "copy", "about"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["map", "edit", "skip", "skip-group", "alt", "copy", "about"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "skip-group");`);
     assert.equal(await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`), true);
     for(let i = 0; i < 6 && !skips()[key(fourth)]; i++) await syncHere();
     assert.equal(skips()[key(fourth)].by, "fra", "skipped by the group, sent");
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).labels.slice(1, 3), ["Not skipped by me", "Not skipped by the group"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).labels.slice(2, 4), ["Not skipped by me", "Not skipped by the group"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "unskip-group");`);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /not skipped by the group/);
     for(let i = 0; i < 6 && skips()[key(fourth)]; i++) await syncHere();
@@ -3748,5 +3769,32 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     d = (await kept()).days[0];
     assert.deepEqual([d.plans, d.stops], [undefined, was]);
     assert.deepEqual(await run(`return [...document.querySelectorAll("[data-tick]")].map(b => b.getAttribute("aria-pressed"));`), ["true", "false"]);
+  });
+
+  await step("the map opened from a stop of a short day: the stop stays put, its description opened too, no card stretched; shut, all as before (M3)", async () => {
+    const at = (lat, lng) => ({lat, lng});
+    const made = {format: "travel-in-my-pocket/2", id: "short-day", title: "A short day", lang: "en", timezone: "Europe/Lisbon", days: [{date: "2027-08-01", city: "Lisboa", title: "Museums", stops: [
+      {time: "10:00", title: "Museu Exemplo", text: "The globes are on the first floor.", ...at(38.7101, -9.1375)}, {time: "13:00", title: "Tasca Exemplo", type: "food", ...at(38.7089, -9.1362)}, {time: "16:00", title: "Praia Exemplo", ...at(38.7062, -9.1405)}]}]};
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(made))}], "short.json")); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
+    await until("the trip", `/A short day/.test(document.title)`);
+    await run(`location.hash = "#day-1";`);
+    await until("the day", `document.querySelectorAll(".stop").length === 3`);
+    if(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed") === "true";`)) await run(`document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 900));`);
+    await run(`scrollTo(0, 0); await new Promise(r => setTimeout(r, 600));`);
+    const see = () => run(`const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll(".stops .stop")], m = document.querySelector(".mapstage"); return {tops: s.map(x => Math.round(r(x).top)), heights: s.map(x => Math.round(r(x).height)), map: m ? Math.round(r(m).bottom) : 0, picked: s.findIndex(x => x.classList.contains("picked")), row: Math.round(r(document.querySelector(".dayrow")).top)};`);
+    const before = await see(), near = (a, b) => Math.abs(a - b) <= 1;
+    for(const i of [1, 2, 0]){
+      await run(`document.querySelector('.stops .nb[data-pin="${i}"]').click(); await new Promise(r => setTimeout(r, 900));`);
+      const open = await see();
+      assert.deepEqual([open.heights, open.picked, open.row], [before.heights, i, before.row], "as tall as they were");
+      assert.ok(near(open.tops[i], Math.max(before.tops[i], open.map + 8 - 1)) || near(open.tops[i], Math.max(before.tops[i], open.map + 8)), `stop ${i + 1}: ${before.tops[i]} → ${open.tops[i]}, the map to ${open.map}`);
+      for(const what of ["opened", "shut"]){
+        await run(`document.querySelector(".stops .picked .tap").click(); await new Promise(r => setTimeout(r, 450));`);
+        const now = await see();
+        assert.ok(near(now.tops[i], open.tops[i]) && now.picked === i, `its description ${what}: ${open.tops[i]} → ${now.tops[i]}`);
+      }
+      await run(`document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 900));`);
+      assert.deepEqual(await see(), before, "shut: as before");
+    }
   });
 }
