@@ -81,6 +81,7 @@ async function load(db, root){
  *   get(docId, id)    the document at that version, or null if this device does not have it;
  *                      versions kept before format 2 come back converted (upgrade)
  *   ids(docId)        the versions kept for a document
+ *   links(docId)      which each version was made from: Map id → parents, in one read
  *   drop(docId)       forgets all the versions of a document
  * `upgrade`: what turns a version kept in an older format into today's (the domain's, given
  * by the app: this store knows no format).
@@ -143,6 +144,9 @@ export function versionStore(db, {upgrade = x => x} = {}){
     },
     async ids(docId){
       return (await db.keys("commits", docId + "@")).map(k => String(k).slice(docId.length + 1));
+    },
+    async links(docId){
+      return new Map([...await commitsOf(docId)].map(([id, c]) => [id, c.parents || []]));
     },
     async drop(docId){
       const keys = await db.keys("commits", docId + "@");

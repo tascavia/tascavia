@@ -24,6 +24,10 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **The time of a stop is chosen in a window of its own**: two wheels, minutes by five or by
   one, and the day as a line under them, which shows between which stops the time falls and says
   if one is there already. Cancel leaves it as it was. It takes the place of the two lists.
+- **About this stop** and **About this day** answer sooner and ask the service far less: a dozen
+  versions at most instead of up to sixty, and nothing twice. They say how a stop was before its
+  last change ("time, was 10:00", "moved from Fri 14"), which stops of the day changed, and, where
+  two versions were joined, who made the change.
 - **The costs open**: in Info, a day or a kind of place shows what its sum is made of.
 - **Days are called as in the row at the top**, by weekday and date, wherever one is chosen or
   said: "Copy to Sat 15", no longer "day 2".

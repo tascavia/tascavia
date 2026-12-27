@@ -14,12 +14,12 @@ import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
 import { esc, namesShort } from "../context/util.js";
-import { isIntact } from "../context/version.js";
 import { keepPlace } from "../ui/motion.js";
-import { moneyOptions, shortDay, tripToday } from "./costs.js";
+import { costCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
-import { serviceApi, tripHistory, tripMembers } from "../context/share.js";
+import { peopleOf, storyIn, versionList } from "./past.js";
+import { tripMembers } from "../context/share.js";
 import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js";
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
@@ -131,39 +131,24 @@ export async function dayMenu(btn){
   }
 }
 
-// The versions of a trip, as History gets them: this phone's, else the account's, checked
-// and kept here too; and who made each, when the trip is on the account.
-const onAccountOf = rec => !!(S.account && rec.share && rec.share.id && !rec.share.gone && !rec.public);
-const authorsOf = rec => onAccountOf(rec) ? async () => new Map((await tripHistory(rec.share.id)).map(v => [v.id, v])) : null;
-export function versionOf(rec){
-  let here = null;
-  return async id => {
-    here = here || new Set(await versions.ids(rec.trip.id));
-    if(here.has(id)) return versions.get(rec.trip.id, id);
-    if(!onAccountOf(rec)) return null;
-    const v = await serviceApi().version(rec.share.id, id).catch(() => null);
-    if(!v || v.id !== rec.trip.id || !v.version || v.version.id !== id || !(await isIntact(v))) return null;
-    await versions.put(v);
-    here.add(id);
-    return v;
-  };
-}
-// The trip's people, for About this stop: only on a trip shared with others.
-const membersOf = rec => onAccountOf(rec) && rec.share.shared ? () => tripMembers(rec.share.id) : null;
+// A field of a stop as it was before its last change, in words; "" when there is nothing to say.
+const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
+  : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop)) : t("free") : ""
+  : field === "booking" ? stop.booking ? t("booking_" + stop.booking).toLowerCase() : "" : "";
 
 export function aboutStop(key){
   const c = stopCtx.get(key), rec = S.rec, me = S.account && S.account.handle;
   if(!c) return;
   showStopAbout({title: c.s.title, sub: [shortDay(c.day.date), c.s.time ? timeText(c.s.time) : ""].filter(Boolean).join(" · "),
     facts: stopFacts({key, stop: c.s, state: S.state, group: rec.group, me}), cost: c.cost,
-    trip: rec.trip, version: versionOf(rec), stopId: c.s.id, authors: authorsOf(rec), me, members: membersOf(rec)});
+    story: storyIn(rec, {stop: c.s.id}), authors: versionList(rec), was: wasIn, me, people: peopleOf(rec)});
 }
 
 export function aboutDay(){
   const c = dayCtx, rec = S.rec, me = S.account && S.account.handle;
   if(!c) return;
   showDayAbout({title: c.title, sub: c.sub, facts: dayFacts({items: c.items, state: S.state, group: rec.group, me}), weather: c.weather, light: c.light,
-    shared: !!(rec.share && rec.share.shared), trip: rec.trip, version: versionOf(rec), date: c.d.date, authors: authorsOf(rec), me});
+    shared: !!(rec.share && rec.share.shared), story: storyIn(rec, {date: c.d.date}), authors: versionList(rec), me});
 }
 
 // A stop's name by its key in the ticks (the day's date, the plan, the stop).

@@ -811,7 +811,8 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop. Read only:
   About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
-  closes it: added and last changed (who, when, what), done or skipped (by me, or with
+  closes it: added and last changed (who, when, what, and how it was: "time, was 10:00", "moved
+  from Fri 14"), done or skipped (by me, or with
   the group: who, when), where its position came from, its cost, and on a shared trip who
   it is shared with: a list that opens, scrolling inside itself when long. A line with
   nothing known is not there.
@@ -821,7 +822,7 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM10** About this day, the same dialog: its stops, done and skipped; done together;
   the alternatives and the option each goes to; who goes elsewhere; the weather (who made
   the forecast and when, when it reached the phone, the full forecast on yr.no) and the
-  daylight; created and last changed. Nothing about who the trip is with: it says it
+  daylight; created and last changed (of its stops, which). Nothing about who the trip is with: it says it
   elsewhere.
 - **T8** "Choose" on an alternative or a plan of a trip shared with others that I may
   change: the small menu at its side, its name on top ("Lunch: Tasca B"), Only for me · For
@@ -830,6 +831,12 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   only for me at once.
 - **SM11** About has its own sign, a card with lines; ⓘ stays the trip's info and the
   signals'. One sign, one meaning.
+- **SM12** Light on the phone and on the service (`js/screens/past.js`, `js/context/story.js`): the
+  versions are not read one by one but closed in on (a dozen at most, of hundreds); who made them is
+  asked once per change of the trip, its people every five minutes; what was found is kept while the
+  app is open. A change undone since is no change; of two versions joined, who changed the stop is
+  said, not who joined them. What the phone knows shows at once, the rest as it comes; offline,
+  what it can.
 
 ## Cards and ticks
 

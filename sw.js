@@ -67,6 +67,7 @@ const FILES = [
   "js/screens/livemap.js",
   "js/screens/mapsketch.js",
   "js/screens/me.js",
+  "js/screens/past.js",
   "js/screens/place-results.js",
   "js/screens/plan-editor.js",
   "js/screens/positions.js",
