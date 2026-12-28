@@ -22,6 +22,8 @@ Two changes at once
   the two at the bottom.
 
 Stops
+- **The stop's form uses its whole width**: kind, how you get there, booking and closing days are equal tiles, kinds with
+  their colour on the map; none left alone on a row, in any language. The one chosen goes with another tap.
 - **On foot**, among the ways to get to a stop: in its form, in the list, and for an AI (`"travel": "walk"`). On the
   map the line between two stops says it already.
 - How you get to a stop, or its type, written with a word the app does not know: the form shows that word, no longer

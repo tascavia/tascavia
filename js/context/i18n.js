@@ -110,7 +110,7 @@ export const STRINGS = {
     
     atClock: "at {t}", at_sunrise: "at sunrise", at_morning: "in the morning", at_midday: "at midday", at_afternoon: "in the afternoon", at_sunset: "at sunset", at_evening: "in the evening", at_night: "at night",
     part_sunrise: "Sunrise", part_morning: "Morning", part_midday: "Midday", part_afternoon: "Afternoon", part_sunset: "Sunset", part_evening: "Evening", part_night: "Night",
-    fTravel: "How you get there", travel_none: "Other",
+    fTravel: "How you get there",
     fType: "Kind", type_none: "Other",
     fText: "Description",
     fPosition: "Position on the map",
@@ -601,7 +601,7 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     
     atClock: "alle {t}", at_sunrise: "all'alba", at_morning: "al mattino", at_midday: "a mezzogiorno", at_afternoon: "nel pomeriggio", at_sunset: "al tramonto", at_evening: "di sera", at_night: "di notte",
     part_sunrise: "Alba", part_morning: "Mattina", part_midday: "Mezzogiorno", part_afternoon: "Pomeriggio", part_sunset: "Tramonto", part_evening: "Sera", part_night: "Notte",
-    fTravel: "Come ci si arriva", travel_none: "Altro",
+    fTravel: "Come ci si arriva",
     fType: "Tipo", type_none: "Altro",
     fText: "Descrizione",
     fPosition: "Posizione sulla mappa",

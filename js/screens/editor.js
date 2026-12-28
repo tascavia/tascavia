@@ -139,12 +139,18 @@ export function openStopEditor(o){
     return `<option value="${i}"${i === dayIndex ? " selected" : ""}>${esc(label)}</option>`;
   }).join("");
 
-  // A row of buttons to pick one value of TYPES or TRAVEL, or none.
+  // A row of buttons to pick one value, or none.
   const choice = (kind, values, label) => `<div class="field">
       <span class="label" id="${kind}-label">${esc(label)}</span>
-      <div class="seg wrap" role="radiogroup" aria-labelledby="${kind}-label">
-        ${["", ...values].map(m => `<button type="button" role="radio" data-${kind}="${m}" aria-checked="${st[kind] === m}">${icon(m, 16)}<span>${esc(t(m ? `${kind}_${m}` : `${kind}_none`))}</span></button>`).join("")}
+      <div class="picks" role="radiogroup" aria-labelledby="${kind}-label">
+        ${["", ...values].map(m => `<button type="button" role="radio" data-${kind}="${m}" aria-checked="${st[kind] === m}"><span>${esc(t(m ? `${kind}_${m}` : `${kind}_none`))}</span></button>`).join("")}
       </div>
+    </div>`;
+
+  // The same for what has a picture, a kind of place or a way to travel: equal tiles on the whole
+  // width, none for "none": the chosen one goes with another tap (ST3).
+  const tiles = (kind, values, label) => `<div class="picks${values.length === 6 ? " six" : ""}" role="group" aria-label="${esc(label)}">
+      ${values.map(m => `<button type="button" data-${kind}="${m}" aria-pressed="${st[kind] === m}"${kind === "type" ? ` style="--c:${TYPE_COLORS[m]}"` : ""}>${icon(m, 20)}<span>${esc(t(`${kind}_${m}`))}</span></button>`).join("")}
     </div>`;
 
   const local0 = s0.local || "";
@@ -196,13 +202,13 @@ export function openStopEditor(o){
     <div class="warns" data-warns role="status" hidden></div>
 
     <div class="srows">
-      ${row("type", t("fType"), choice("type", TYPES, t("fType")))}
-      ${row("travel", t("fTravel"), choice("travel", TRAVEL, t("fTravel")))}
+      ${row("type", t("fType"), tiles("type", TYPES, t("fType")))}
+      ${row("travel", t("fTravel"), tiles("travel", TRAVEL, t("fTravel")))}
       ${row("booking", t("fBooking"), choice("booking", ["advised", "required", "booked"], t("fBooking")))}
       ${row("page", t("fPage"), `<div class="field">${Array.from({length: Math.max(PAGES, pages0.length)}, (_, i) =>
         `<input type="url" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
       ${row("cost", t("fCost"), `${money.kindHtml}${money.html}${money2.kindHtml}${money2.html}<div class="addcost"${both ? " hidden" : ""}><button type="button" class="tbtn" data-add-cost>${esc(t(first === "trip" ? "addPrivateCost" : "addTripCost"))}</button></div>`)}
-      ${row("closed", t("fClosed"), `<div class="seg wrap week" role="group" aria-label="${esc(t("fClosed"))}">${WEEK.map(d => `<button type="button" data-closed="${d}" aria-pressed="${closed0.includes(d)}">${esc(weekdayName(d, lang, "short"))}</button>`).join("")}</div>`)}
+      ${row("closed", t("fClosed"), `<div class="picks seven" role="group" aria-label="${esc(t("fClosed"))}">${WEEK.map(d => `<button type="button" data-closed="${d}" aria-pressed="${closed0.includes(d)}">${esc(weekdayName(d, lang, "short"))}</button>`).join("")}</div>`)}
       ${row("text", t("fText"), `<textarea id="stop-text" rows="3" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
       ${row("pos", t("fPosition"), `<p class="pos" data-pos></p>
         <div class="actions">
@@ -288,7 +294,7 @@ export function openStopEditor(o){
 
   function setChoice(kind, value){
     st[kind] = value;
-    dlg.querySelectorAll(`[data-${kind}]`).forEach(b => b.setAttribute("aria-checked", String(b.dataset[kind] === value)));
+    dlg.querySelectorAll(`[data-${kind}]`).forEach(b => b.setAttribute(b.hasAttribute("aria-pressed") ? "aria-pressed" : "aria-checked", String(b.dataset[kind] === value)));
   }
 
   // Where the trip is: the stops of the chosen day, or of the whole trip.
@@ -596,7 +602,7 @@ export function openStopEditor(o){
     }
     for(const kind of ["type", "travel", "booking"]){
       const b = e.target.closest(`[data-${kind}]`);
-      if(b){ if(kind === "booking") bookingSaid = true; setChoice(kind, b.dataset[kind]); refresh(); return; }
+      if(b){ if(kind === "booking") bookingSaid = true; setChoice(kind, b.getAttribute("aria-pressed") === "true" ? "" : b.dataset[kind]); refresh(); return; }
     }
     if(e.target.closest("[data-find]")){ findPosition(); return; }
     if(e.target.closest("[data-pick]")){ openPicker(); return; }

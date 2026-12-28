@@ -278,6 +278,7 @@ test("a change joined on the phone that made it: its version stays there, and an
   // A chat writes on the account; this phone, before it hears of it.
   const id = a.records.get(v1.id).share.id;
   await api.push(id, await withStop(v1, D1, "From a chat"));
+  await new Promise(r => setTimeout(r, 5));   // the later of the two by the clock too
   const {trip: mine} = await saveEdit(a.versions, v1, addStop(v1, {date: D1}, {time: "13:00", title: "From this phone"}).trip);
   a.records.set(v1.id, {...a.records.get(v1.id), trip: mine});
   await a.sync(); await b.sync();

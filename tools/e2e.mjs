@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
-import { withApp } from "./lib/browser.mjs";
+import { PHONE, withApp } from "./lib/browser.mjs";
 import { prepare, historyText } from "../js/trip/trips.js";
 import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
@@ -16,6 +16,7 @@ import { placeOf } from "../js/trip/weather.js";
 import { splitPrivate } from "../js/trip/private.js";
 import { publishable } from "../js/trip/publish.js";
 import { TERMS } from "../js/context/share-api.js";
+import { LANGS } from "../js/context/i18n.js";
 import { oldStopId } from "../js/trip/ids.js";
 // What the app copied, whichever way it copies (js/ui/sheet.js copyText): a field selected
 // and copied, or the Clipboard API.
@@ -558,6 +559,35 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.documentElement.lang;`), "en");
   });
 
+  await step("the form's tiles keep their rows and their words in every language, on every phone", async () => {
+    // How many tiles a row has, by width; the narrowest phones have rows of their own.
+    const rows = {type: [[4, 4], [2, 2, 2, 2]], travel: [[6], [3, 3]], booking: [[4], [2, 2]], closed: [[7], [7]]};
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-stop-more]")`);
+    for(const lang of Object.keys(LANGS)){
+      await run(`${A} (await import(new URL("js/context/i18n.js", location.href))).setLang("${lang}"); await __acts.stop(document.querySelector(".stop"), "edit"); await new Promise(r => setTimeout(r, 300));`);
+      for(const [row, [wide, narrow]] of Object.entries(rows)){
+        await run(`document.querySelector('dialog[open] [data-row="${row}"] .dhead').click(); await new Promise(r => setTimeout(r, 250));`);
+        for(const words of ["its own", "long"]) for(const width of words === "long" ? [320, 390] : [320, 360, 390, 430]){
+          await page("Emulation.setDeviceMetricsOverride", {...PHONE, width});
+          const got = await run(`const tiles = [...document.querySelectorAll('dialog[open] [data-row="${row}"] .picks button')], lines = new Map();   // the layout, not what a motion shows of it
+            if("${words}" === "long") tiles.forEach(b => { (b.querySelector("span") || b).textContent = "Sehenswürdigkeit"; });
+            await new Promise(requestAnimationFrame);
+            for(const b of tiles) lines.set(b.offsetTop, [...(lines.get(b.offsetTop) || []), b]);
+            return {rows: [...lines.values()].map(l => l.length), even: tiles.every(b => Math.abs(b.offsetWidth - tiles[0].offsetWidth) < 2) && [...lines.values()].every(l => l.every(b => b.offsetHeight === l[0].offsetHeight)),
+              touch: tiles.every(b => b.offsetHeight >= 44), out: tiles.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map(b => b.textContent),
+              two: tiles.filter(b => { const r = document.createRange(); r.selectNodeContents(b.querySelector("span") || b); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; }).map(b => b.textContent)};`);
+          const where = `${lang}, ${row}, ${width}, ${words} words`;
+          assert.deepEqual({...got, two: words === "long" ? [] : got.two}, {rows: width < 352 ? narrow : wide, even: true, touch: true, out: [], two: []}, where);
+        }
+      }
+      await run(`document.querySelectorAll("dialog[open]").forEach(d => d.close());`);
+    }
+    await page("Emulation.setDeviceMetricsOverride", PHONE);
+    await run(`(await import(new URL("js/context/i18n.js", location.href))).setLang("en"); location.hash = "#day-2"; location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-stop-more]")`);
+  });
+
   await step("stops reached by metro, train, plane or boat show it, in the list and on both maps", async () => {
     await run(`location.hash = "#day-2";`);
     await until("day 2", `document.querySelectorAll(".stop").length === 7`);
@@ -902,7 +932,9 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await clock(), ["Set 12:15", "Between Miradouro de Santa Luzia at 11:45 and Castelo de São Jorge at 12:30", 6]);
     await touch("dialog.clock [data-yes]");
     assert.deepEqual(await run(`return [document.getElementById("stop-time").value, document.getElementById("stop-time").textContent, document.activeElement.id];`), ["12:15", "12:15", "stop-time"]);
-    await run(`document.querySelector('[data-travel="metro"]').click();`);
+    // A tap takes it, another on the same one takes it away.
+    const way = () => run(`return document.querySelector('[data-travel][aria-pressed="true"]')?.dataset.travel || "";`), tap = () => run(`document.querySelector('[data-travel="metro"]').click();`);
+    assert.deepEqual([await way(), await tap().then(way), await tap().then(way), await tap().then(way)], ["", "metro", "", "metro"]);
     await submit();
     assert.deepEqual((await stopTitles()).slice(2, 5), ["Miradouro de Santa Luzia", "Pastelaria Exemplo", "Castelo de São Jorge"]);
     const after = await versionOnPhone();
@@ -1143,7 +1175,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Rua Augusta, 24");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71000, -9\.13660 · Nominatim/);
-    assert.equal(await run(`return document.querySelector('[data-type][aria-checked="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
+    assert.equal(await run(`return document.querySelector('[data-type][aria-pressed="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
     const url = new URL(await run(`return window.__geo[0];`));
     assert.equal(url.searchParams.get("q"), "Rua Augusta, 24");
     assert.equal(url.searchParams.get("bounded"), "1");

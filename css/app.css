@@ -332,7 +332,23 @@ html:has(dialog[open]){overflow:hidden}
 .sheet .seg.wrap{display:flex;flex-wrap:wrap;border-radius:12px}
 .sheet .seg.wrap button{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;border-radius:10px}
 .sheet .seg.wrap button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
-.sheet .seg.week button{min-width:42px;padding:6px 8px;justify-content:center}
+/* one of a few things with a picture (ST3): equal tiles on the whole width. The columns are fixed, so no
+   language moves a tile to another row: a word too long goes on two lines in its own */
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2);-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+.picks.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.picks.seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp-1)}
+.picks button{display:grid;justify-items:center;align-content:center;gap:var(--sp-2);min-width:0;min-height:var(--touch);padding:var(--sp-3) 0;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:600 var(--fs-xs)/1.2 var(--f-body);cursor:pointer}
+.picks span{max-width:100%;text-align:center}
+.picks svg{color:var(--c,var(--muted));margin-top:var(--sp-1)}
+.picks button:is([aria-pressed="true"],[aria-checked="true"]){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.picks button[aria-pressed="true"] svg{color:inherit}
+/* a narrow phone: six would be thinner than a finger, and a longer word would not fit in four */
+@media (max-width:22rem){
+  .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .picks.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .picks:not(.six,.seven) button{grid-auto-flow:column;justify-content:center;align-items:center;gap:var(--sp-3)}
+  .picks:not(.six,.seven) svg{margin:0}
+}
 .pos{margin:0;font:500 .86rem var(--f-mono);overflow-wrap:anywhere}
 .pos.muted{font-family:var(--f-body);color:var(--muted)}
 .sheet-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
