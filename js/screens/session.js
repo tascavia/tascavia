@@ -336,7 +336,7 @@ export async function toggleLock(id){
     try{ const r = await lockOnAccount(rec.share.id, !locked); next = {...rec, share: {...rec.share, locked: r.locked}}; }
     catch(e){ toast(e && e.status === 0 ? t("removeNeedsNet") : accountError(e)); return; }
   }else next = {...rec, locked: !locked};
-  await keepSynced(next);
+  await keepSynced(next, rec);
   render();
   toast(t(locked ? "unlockedDone" : "lockedDone", {t: title}));
 }
@@ -348,18 +348,19 @@ export async function toggleLock(id){
 // stop; priv, the private expenses after the edit (no version: privMessage says so).
 // A locked trip takes only what leaves its version alone (private expenses).
 // `form`: made with a form and Save, so not asked first: on a shared trip, saved for
-// everyone says so after, with Undo.
-export async function applyEdit(change, message, extra = {}, privMessage = "privSaved", {form = false, undo = false} = {}){
+// everyone says so after, with Undo. `on`: the trip its form was opened on; when another
+// change came meanwhile, the form's is joined with it, as an assistant's is.
+export async function applyEdit(change, message, extra = {}, privMessage = "privSaved", {form = false, undo = false, on = S.rec.trip} = {}){
   const cur = S.rec.trip, had = privOf();
-  const out = change(cur);
+  const out = change(on);
   if(readOnly() && !editable()) return;
-  if(isLocked(S.rec) && canonical(contentOf(out.trip)) !== canonical(contentOf(cur))){ toast(lockedText(S.rec, "lockedNoEdit")); return; }
-  const {trip: next, changed} = await saveEdit(versions, cur, out.trip);
+  if(isLocked(S.rec) && canonical(contentOf(out.trip)) !== canonical(contentOf(on))){ toast(lockedText(S.rec, "lockedNoEdit")); return; }
+  const next = on === cur ? (await saveEdit(versions, cur, out.trip)).trip : await joinChanges(versions, cur, on, out.trip), changed = next !== cur;
   const priv = out.priv === undefined ? had : emptySet(out.priv) ? null : out.priv;
   const privChanged = canonical(priv) !== canonical(had);
   if(!changed && !privChanged) return;
   if(out.marks && out.marks.length){ S.state = moveMarks(S.state, out.marks); saveState(); }
-  const rec = {...S.rec, trip: next, priv, ...(privChanged ? {privUnsaved: true} : {})};
+  const rec = {...S.rec, trip: next, ...(privChanged ? {priv, privUnsaved: true} : {})};
   await keepRecord(rec);
   render();
   // A change for the group made with one tap (T8): said with Undo.
@@ -422,12 +423,12 @@ export function newStop(prefill, newDay = false){
 export const stopsOfDay = d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops;
 export function editDay(){
   if(!editable()) return;
-  const tr = trip(), i = currentPlace().dayIndex, d = tr.days[i];
+  const on = trip(), i = currentPlace().dayIndex, d = on.days[i];
   const ids = stopsOfDay(d).map(s => s.id), priv = privOf();
   const goes = {stops: ids.length, done: Object.keys(S.state.done || {}).filter(k => k.startsWith(d.date + "|")).length,
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
-  openDayEditor({day: d, number: i + 1, total: tr.days.length, beforeName: i ? nameOf(tr.days[i - 1].date) : "", canDelete: tr.days.length > 1, goes,
-    cities: [...new Set(tr.days.map(x => x.city).filter(Boolean))], before: i ? tr.days[i - 1].stay : undefined,
+  openDayEditor({day: d, number: i + 1, total: on.days.length, beforeName: i ? nameOf(on.days[i - 1].date) : "", canDelete: on.days.length > 1, goes,
+    cities: [...new Set(on.days.map(x => x.city).filter(Boolean))], before: i ? on.days[i - 1].stay : undefined,
     onAddPlan: addPlanHere,
     // Its plans renamed, or taken away with their stops (PA4); what was paid there stays.
     onSave: (set, plans = {}, gone = []) => applyEdit(tr => {
@@ -439,7 +440,7 @@ export function editDay(){
         out.marks.push(...res.marks);
       }
       return out;
-    }, "daySaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err))),
+    }, "daySaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err))),
     onDelete: () => applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
       .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
       .catch(err => toast(String(err.message || err)))});

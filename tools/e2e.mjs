@@ -11,7 +11,7 @@ import { withApp } from "./lib/browser.mjs";
 import { prepare, historyText } from "../js/trip/trips.js";
 import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
-import { addStop, addAlternative } from "../js/trip/edit.js";
+import { addStop, addAlternative, updateStop } from "../js/trip/edit.js";
 import { placeOf } from "../js/trip/weather.js";
 import { splitPrivate } from "../js/trip/private.js";
 import { publishable } from "../js/trip/publish.js";
@@ -56,6 +56,8 @@ const A = `if(!window.__acts) window.__acts = (() => {
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await wait(60); return out; }
   };
 })();`;
+// A stop of a day of a trip, by its id or its title.
+const placedIn = (trip, date, which) => trip.days.find(d => d.date === date).stops.find(s => s.id === which || s.title === which);
 // The stop with this title, as code in the page.
 const liOf = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent === ${JSON.stringify(title)})`;
 
@@ -2734,6 +2736,69 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.ok(service.calls.includes(`GET /v1/trips/${t.id}/versions/${other.version.id}`), "asked of the account");
     await run(`document.querySelector("dialog.history [data-close]").click();`);
     assert.deepEqual(blocked(), []);
+  });
+
+  await step("what is done here while a sync is on its way stays: a second change, one of mine and one that comes, a form open meanwhile, a trip removed (SY11)", async () => {
+    const t = [...service.trips.values()][0], date = "2027-05-14", id = placedIn(t.versions.get(t.head), date, "Added on the other phone").id;
+    const inCloud = () => placedIn(t.versions.get(t.head), date, id), says = s => [s.title, s.text], same = async want => {
+      await until("in step", `document.querySelector('[data-sync="ok"]') && ${here}.trip.version.id === ${here}.share.head`, 15000);
+      assert.deepEqual(says(await run(`return ${here}.trip.days.find(d => d.date === "${date}").stops.find(s => s.id === "${id}");`)), want, "here");
+      assert.deepEqual(says(inCloud()), want, "in the cloud");
+    };
+    const elsewhere = async set => { const head = t.versions.get(t.head), next = await commit(updateStop(head, {date, plan: null, id}, {...inCloud(), ...set}).trip, head); t.versions.set(next.version.id, next); t.head = next.version.id; };
+    const here = `S.records.find(r => r.id === "demo-lisbon")`, look = () => run(`document.dispatchEvent(new Event("visibilitychange"));`);
+    const change = set => run(`const on = S.rec.trip.days.find(d => d.date === "${date}").stops.find(s => s.id === "${id}");
+      await applyEdit(tr => updateStop(tr, {date: "${date}", plan: null, id: "${id}"}, {...on, ...${JSON.stringify(set)}}), "stopSaved");`);
+    // Every answer of the service that matters here comes a second later.
+    const slowly = async (what, first, meanwhile) => {
+      await run(`window.__late = ${what}; window.__on = false;`);
+      await first();
+      await until("on its way", `window.__on`, 10000);
+      await meanwhile();
+      await run(`window.__late = null;`);
+      await until("arrived", `!window.__on`, 10000);
+    };
+    await run(`const at = p => import(new URL("js/" + p, location.href));
+      Object.assign(window, {S: (await at("screens/shell.js")).S, applyEdit: (await at("screens/session.js")).applyEdit, updateStop: (await at("trip/edit.js")).updateStop});
+      const real = window.fetch; window.fetch = async (u, o) => { const r = await real(u, o); if(window.__late && window.__late.test((o && o.method || "GET") + " " + u)){ window.__on = true; await new Promise(ok => setTimeout(ok, 1000)); window.__on = false; } return r; };
+      document.querySelectorAll("dialog[open]").forEach(d => d.close()); location.hash = "#day-1";`);
+    await until("the day", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent === "Added on the other phone")`);
+    // A second change while the first is being sent.
+    await slowly(`/POST .*push/`, () => change({text: "The first"}), () => change({title: "The second"}));
+    await same(["The second", "The first"]);
+    // One of mine while somebody else's comes.
+    await elsewhere({text: "Theirs"});
+    await slowly(`/GET .*versions/`, look, () => change({title: "Mine"}));
+    await same(["Mine", "Theirs"]);
+    // The form opened, then their change comes: saved, it says what it changed and no more.
+    await run(`${A} await __acts.stop(${liOf("Mine")}, "edit");`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    await elsewhere({text: "Theirs again"});
+    await look();
+    await until("come under the form", `${here}.share.head === ${JSON.stringify(t.head)}`, 10000);
+    await run(`const i = document.getElementById("stop-title"); i.value = "Added on the other phone"; i.dispatchEvent(new Event("input", {bubbles: true})); i.closest("form").requestSubmit();`);
+    await until("saved", `!document.getElementById("stop-title") && ${here}.trip.version.id !== ${JSON.stringify(t.head)}`);
+    await same(["Added on the other phone", "Theirs again"]);
+    // A trip removed while its change comes: gone, from what the phone keeps too.
+    const {trip: going} = await prepare({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "going-trip", title: "Going"});
+    const g = {id: "t-going", owner: "fra", localId: "going-trip", head: going.version.id, versions: new Map([[going.version.id, going]])}, card = `document.querySelector('[data-act="trip-menu"][data-id="going-trip"]')`;
+    service.trips.set("t-going", g);
+    await run(`location.hash = "#trips";`);
+    await look();
+    await until("it came", card, 10000);
+    await until("in step", `document.querySelector('[data-sync="ok"]')`, 15000);
+    const next = await commit(addStop(going, {date: "2027-05-15"}, {time: "21:30", title: "One more"}).trip, going);
+    g.versions.set(next.version.id, next); g.head = next.version.id;
+    await slowly(`/GET .*t-going.versions/`, () => run(`(await import(new URL("js/screens/sync.js", location.href))).syncNow();`), async () => {
+      await run(`${inSheet("going-trip", "remove")}.click();`);
+      await until("the question", `document.querySelector('dialog.ask[open] [data-answer="here"]')`);
+      await run(`document.querySelector('dialog.ask[open] [data-answer="here"]').click();`);
+      await until("gone", `!${card}`);
+    });
+    await until("in step again", `document.querySelector('[data-sync="ok"]')`, 15000);
+    assert.deepEqual(await run(`const store = await import(new URL("js/context/store.js", location.href)); return [(await store.listTrips()).map(r => r.id), !!${card}];`), [["demo-lisbon"], false]);
+    service.trips.delete("t-going");
+    await run(`S.hidden.clear(); window.__late = null;`);
   });
 
   await step("a trip on the account: taken off this phone only stays away, comes back on request, or is deleted everywhere", async () => {

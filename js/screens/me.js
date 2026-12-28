@@ -244,7 +244,7 @@ async function removeAccount(){
   if(sure !== "yes") return;
   try{ if(!(await deleteAccount(handle))) return; }
   catch(e){ toast(accountError(e)); return; }
-  for(const rec of S.records.filter(r => r.share)){ const {share, ...rest} = rec; await keepSynced(rest); }
+  for(const rec of S.records.filter(r => r.share)){ const {share, ...rest} = rec; await keepSynced(rest, rec); }
   forgetAccount();
   S.account = null; S.sync = ""; S.syncErrors = new Map(); S.hidden.clear(); forgetSynced();
   await store.delKV("share:hidden").catch(() => {});

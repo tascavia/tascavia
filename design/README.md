@@ -719,6 +719,9 @@ they are, above all when the app opens.
 - **SY10** A trip of the account that is not on this phone comes at the next check, whatever was
   seen before: a sync cut short does not lose it. One taken off this phone stays away, and
   Trips says so, with "Bring back".
+- **SY11** What is done here while a sync is on its way stays: a change is joined with what comes and
+  goes at the next sync; a trip removed, or taken off the account, is not brought back. A form saved
+  after another change came says only what was changed in it, not the stop as it was when it opened.
 
 ## In the cloud, or only on this phone
 
