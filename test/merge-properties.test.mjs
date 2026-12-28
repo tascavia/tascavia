@@ -22,7 +22,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ensureVersion, commit, commitMerge, canonical, contentOf, relation, commonBase } from "../js/context/version.js";
-import { mergeTrips } from "../js/trip/merge.js";
+import { PLACE, isAnother, mergeTrips } from "../js/trip/merge.js";
 import { ensureIds, newId, addStop, updateStop, removeStop, addDay, updateDay, removeDay, dayAfter, addPlan, renamePlan, removePlan, addExpense, updateExpense, removeExpense, addAlternative, chooseOption, choosePlan } from "../js/trip/edit.js";
 import { groupsIn } from "../js/program/choices.js";
 import { validateTrip } from "../js/trip/trip.js";
@@ -55,6 +55,7 @@ function samePlace(x, y, tx, ty){
     if(x.plan === y.plan) return true;
     // Two first plans made of the same stops on the two sides are one plan in the join.
     const dx = tx.days.find(d => d.date === x.date), dy = ty.days.find(d => d.date === y.date);
+    if(dx.plans.some(p => p.id === y.plan)) return false;   // both there: moved from one to the other
     return planOf(dx, dy.plans.find(p => p.id === y.plan).stops) === x.plan;
   }
   const [plain, planned, tPlain, tPlanned] = x.plan ? [y, x, ty, tx] : [x, y, tx, ty];
@@ -95,6 +96,9 @@ function anyEdit(trip, r, history){
   try{
     if(k < .12 || !stops.length){ const l = pick(lists); return addStop(trip, {date: l.date, plan: l.plan}, {time: time(), title: "Stop " + n}, idFor(n)).trip; }
     const x = pick(stops), ref = {date: x.date, plan: x.plan, id: x.stop.id};
+    // Another place in the same slot; a cost in another currency: each is one thing (js/trip/merge.js).
+    if(k < .16) return updateStop(trip, ref, {...x.stop, title: "Place " + n, address: "Street " + n, lat: 38 + n / 1e6, lng: -9 - n / 1e6, booking: pick(["booked", undefined])}).trip;
+    if(k < .19) return updateStop(trip, ref, {...x.stop, cost: Math.floor(r() * 90), currency: pick(["JPY", "USD", undefined])}).trip;
     if(k < .30){ const f = pick(["cost", "time", "text", "title"]);
       const v = f === "cost" ? Math.floor(r() * 90) : f === "time" ? time() : `${f} ${n}`;
       return updateStop(trip, ref, {...x.stop, [f]: v}).trip; }
@@ -240,6 +244,16 @@ async function check(seed){
     }
   }
 
+  // A cost with its currency, a position, and the place of a stop that became another one on
+  // a side: each as one version has it, never half of one and half of another.
+  for(const x of placed(m)){
+    const versions = [a, b, root].map(t => single(t, x.stop.id)).filter(Boolean).map(v => v.stop), [A, B] = [a, b].map(t => single(t, x.stop.id)), z = single(root, x.stop.id);
+    if(!A || !B) continue;
+    const whole = fields => versions.some(v => fields.every(k => canonical(v[k] ?? null) === canonical(x.stop[k] ?? null)));
+    for(const fields of [["cost", "currency"], ["lat", "lng"], ...(z && [A, B].some(v => isAnother(z.stop, v.stop)) ? [PLACE] : [])])
+      assert.ok(whole(fields), say(`"${x.stop.id}": ${fields.slice(0, 3)}… of two versions mixed`));
+  }
+
   // Stops added on one side only (ids the common version and the other side lack).
   for(const [t, other, who] of [[a, b, "a"], [b, a, "b"]])
     for(const x of placed(t)) if(!at(root, x.stop.id).length && !at(other, x.stop.id).length && at(t, x.stop.id).length === 1){
@@ -264,6 +278,9 @@ async function check(seed){
   const LZ = textLists(root), LA = textLists(a), LB = textLists(b), LM = textLists(m);
   for(const key of new Set([...LA.keys(), ...LB.keys()])){
     if(!LM.has(key)) continue;          // the day, the stop or the section went: their own rules
+    const [what, of] = key.split(" "), was = single(root, of);
+    // The place itself changed on a side: its pages and closing days are that side's.
+    if((what === "closed" || what === "links") && was && [a, b].some(t => { const v = single(t, of); return v && isAnother(was.stop, v.stop); })) continue;
     const z = LZ.get(key) || [], x = LA.get(key), y = LB.get(key), got = LM.get(key);
     for(const [mine, other, who] of [[x, y, "a"], [y, x, "b"]]){
       if(!mine) continue;

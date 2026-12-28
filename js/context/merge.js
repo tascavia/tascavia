@@ -7,8 +7,9 @@
 //   - an item added on either side is kept;
 //   - an item removed on one side and left alone on the other is removed;
 //   - an item removed on one side and changed on the other is kept;
-//   - when both changed the same field differently, one side wins: always the one
-//     whose version id sorts higher, so every device gets the same result;
+//   - when both changed the same field differently, one side wins, the same one on
+//     every device (the domain says which); fields that are one thing (a cost and its
+//     currency: `units`) come from the same side;
 //   - a list one side left as it was is the other side's, order included;
 //   - a list marked `keep`, that each side left with something, is never left empty (each
 //     removed what the other kept): what either side kept stays.
@@ -31,11 +32,13 @@ export function equal(a, b){
 
 /**
  * The join of two objects of a shape.
- * @param {{lists: object}} shape
+ * @param {{kind: string, lists: object, units: string[][]}} shape
  * @param {boolean} aWins  whether `a` wins where both changed the same field
+ * @param {{[kind: string]: (base, a, b, aWins) => [a, b]}} ready  the two sides of an item of
+ *   a kind as they are to be joined, field by field, when the domain has something to say
  * @returns {(base: object|undefined, a: object, b: object) => object}
  */
-export function joiner(shape, aWins){
+export function joiner(shape, aWins, ready = {}){
   // `base` is undefined when there is none at this level (`hasBase` false) or when the
   // value was absent in it (`hasBase` true).
   function value(hasBase, base, a, b){
@@ -53,15 +56,22 @@ export function joiner(shape, aWins){
   // An object, field by field; its lists by their items. An optional list is empty when
   // absent, and absent when left empty: one side removing the last item and the other
   // adding one is a list joined, not a list against nothing.
-  function object({lists}){
+  function object({kind, lists, units}){
     const joins = Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, list(l)]));
     return (base, a, b) => {
       const hasBase = base !== undefined;
-      const out = {};
+      if(hasBase && ready[kind]) [a, b] = ready[kind](base, a, b, aWins);
+      const out = {}, unit = new Map();
+      for(const names of units){
+        const of = x => names.some(k => x[k] !== undefined) ? Object.fromEntries(names.map(k => [k, x[k]])) : undefined;
+        const v = value(hasBase, hasBase ? of(base) : undefined, of(a), of(b)) || {};
+        for(const k of names) unit.set(k, v[k]);
+      }
       for(const k of new Set([...Object.keys(a), ...Object.keys(b)])){
         const z = hasBase ? base[k] : undefined;
         let v;
-        if(joins[k] && lists[k].optional){
+        if(unit.has(k)) v = unit.get(k);
+        else if(joins[k] && lists[k].optional){
           v = joins[k](hasBase ? (z ?? []) : undefined, a[k] ?? [], b[k] ?? []);
           if(Array.isArray(v) && !v.length) v = undefined;
         }else v = joins[k] && a[k] !== undefined && b[k] !== undefined ? joins[k](z, a[k], b[k]) : value(hasBase, z, a[k], b[k]);

@@ -20,19 +20,20 @@
 import { syncDocument, syncSet } from "../context/sync.js";
 import { canonical } from "../context/version.js";
 import { withGroup } from "../program/marks.js";
-import { inspect, apply } from "./trips.js";
+import { joinCopies } from "./trips.js";
 import { mergePrivate } from "./private.js";
 
 /**
  * One trip: what the service has that this phone lacks comes here (taken, or joined),
  * what this phone has goes there. `remote` is the trip in the service's list, or null.
+ * `met(base, mine, theirs)`: told of two versions changed apart and joined.
  * @returns the record as it is now (the same object when nothing changed)
  */
-export async function syncTrip(versions, rec, remote, api){
+export async function syncTrip(versions, rec, remote, api, met = null){
   // The service names a trip's id `trip` in its answers.
   const named = p => p.then(({trip, ...r}) => ({...r, id: trip}));
-  const {doc: trip, share} = await syncDocument({inspect, apply}, versions, {doc: rec.trip, share: rec.share}, remote,
-    {create: t => named(api.create(t)), push: (id, t) => named(api.push(id, t)), version: (id, v) => api.version(id, v)});
+  const {doc: trip, share} = await syncDocument({joinCopies}, versions, {doc: rec.trip, share: rec.share}, remote,
+    {create: t => named(api.create(t)), push: (id, t) => named(api.push(id, t)), version: (id, v) => api.version(id, v)}, met);
   return canonical({t: rec.trip.version.id, s: rec.share || null}) === canonical({t: trip.version.id, s: share}) ? rec : {...rec, trip, share};
 }
 

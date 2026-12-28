@@ -92,13 +92,15 @@ export async function isIntact(trip){
 // js/context/objects.js rebuilds it from the parents with the same rule.
 export const historyFrom = (parents, historyOf) => [...new Set([...parents, ...parents.flatMap(historyOf)])];
 
-// A version joining two others, for the result of a merge.
+// A version joining two others, for the result of a merge. Its date is that of the later of
+// the two: the same on every device, as its id is, so that who is the later stays the same.
 export async function commitMerge(content, a, b){
   const parents = [a.version.id, b.version.id].sort();
   const id = await versionId(content, parents);
   const byId = {[a.version.id]: a.version, [b.version.id]: b.version};
   const history = historyFrom(parents, p => byId[p].history);
-  return withVersion(content, {id, parents, history, date: new Date().toISOString()});
+  const date = [a, b].map(x => x.version.date || "").sort()[1] || new Date().toISOString();
+  return withVersion(content, {id, parents, history, date});
 }
 
 /**

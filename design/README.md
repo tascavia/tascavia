@@ -723,6 +723,30 @@ they are, above all when the app opens.
   goes at the next sync; a trip removed, or taken off the account, is not brought back. A form saved
   after another change came says only what was changed in it, not the stop as it was when it opened.
 
+## Two changes at once
+
+Two people, two phones, a phone and a chat: what was changed apart is joined at once and by
+itself (js/trip/merge.js); a question is for the few cases where that is not enough.
+
+- **CF1** Joined without a word: two different things of the same stop, two stops, the same
+  change made twice. A stop that became another place on one side is that place whole, not the
+  table booked nor the position of the one before; a cost keeps its currency.
+- **CF2** The same thing said in two ways: the later change stays, the same on every phone.
+- **CF3** Asked, then, of whoever comes second, only when it is worth it: the same field of a stop
+  (time, name, address, cost, booking, tag, note), of a day (title, city, night) or of an expense
+  changed in two ways; a stop that became another place while the other side changed its place;
+  moved to two days; removed on one side and changed on the other (it stays). How one gets there,
+  the type, a position, the pages: never.
+- **CF4** A question comes of a change a person made, never of an answer; each is asked once. No
+  loop, whoever answers what and when.
+- **CF5** It never blocks: the trip is joined already, and closed without an answer it stays so.
+  One window for all there is to ask: what I said, what the other said, which of the two is there now; "Keep mine" and "Use
+  the other" (with the values, when short); never over a form or another question: it waits for
+  them to close. What was changed again while it waited is not asked.
+- **CF6** The answer is a change like any other, on the trip as it is then, with Undo. Mine: what I
+  said. The other's: what it says now; changed again meanwhile, it stays as it is, and it is said.
+- **CF7** The same answer of an AI pasted twice counts once: said, with "Apply again".
+
 ## In the cloud, or only on this phone
 
 Signed in, a trip of mine is in the cloud (on the account) or only on this phone

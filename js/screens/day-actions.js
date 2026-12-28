@@ -134,7 +134,7 @@ export async function dayMenu(btn){
 }
 
 // A field of a stop as it was before its last change, in words; "" when there is nothing to say.
-const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
+export const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
   : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop)) : t("free") : ""
   : field === "booking" ? stop.booking ? t("booking_" + stop.booking).toLowerCase() : "" : "";
 
