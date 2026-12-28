@@ -9,6 +9,7 @@ import { apply, inspect, isHistory, joinChanges, keepHistory, prepare, restore, 
 import { applyChanges, isChanges } from "../trip/changes.js";
 import { areaAround } from "../trip/places/geocode.js";
 import { ask } from "../ui/ask.js";
+import { askClashes, noteClashes } from "./clashes.js";
 import { atTime } from "../program/parts.js";
 import { canonical, contentOf, shortId } from "../context/version.js";
 import { counts, diffTrips } from "../trip/diff.js";
@@ -121,12 +122,16 @@ async function importChanges(data){
   const trip = await joinChanges(versions, rec.trip, from, res.trip);
   const priv = emptySet(res.priv) ? null : res.priv;
   const privChanged = canonical(priv) !== canonical(rec.priv || null);
-  if(trip === rec.trip && !privChanged) return;
+  // These very changes, on that same version, are in its history already, and their private
+  // expenses with them: again only if asked.
+  if(trip === rec.trip && (!privChanged || canonical(contentOf(res.trip)) !== canonical(contentOf(from)))){ toast(t("changesAlready"), {label: t("changesAgain"), run: () => importChanges({...data, from: undefined})}); return; }
+  noteClashes(rec.id, from, res.trip, rec.trip);
   if(res.moves.length){ S.state = moveMarks(S.state, res.moves); saveState(); }
   const next = {...S.rec, trip, priv, ...(privChanged ? {privUnsaved: true} : {})};
   await keepRecord(next);
   render();
   toast(trip === rec.trip ? t("privSaved") : t("changesJoined", {...res.counts, f: shortId(data.from), v: shortId(trip.version.id)}));
+  askClashes();
 }
 
 // An assistant's changes that moved stops to other days (MV6): what to know there, said
@@ -218,7 +223,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
           return;
         }
         else if(choice === "theirs"){ message = t("recvTheirs", {v}); }
-        else { const c = counts(diffTrips(local.trip, trip)); message = t("recvMerged", {a: c.added, c: c.changed, r: c.removed, v}); }
+        else { noteClashes(rec.id, x.base, x.local, x.incoming); const c = counts(diffTrips(local.trip, trip)); message = t("recvMerged", {a: c.added, c: c.changed, r: c.removed, v}); }
       }
     }
     // The file's private expenses: taken when they are this phone's, or when the
@@ -234,6 +239,7 @@ export async function importText(text, name, {demo = false, said = ""} = {}){
     render();
     scrollToY(0);
     toast(message);
+    askClashes();
   }catch(e){
     S.importError = {title: t("importFailed"), items: [String(e && e.message || e)]};
     render();
@@ -356,6 +362,7 @@ export async function applyEdit(change, message, extra = {}, privMessage = "priv
   if(readOnly() && !editable()) return;
   if(isLocked(S.rec) && canonical(contentOf(out.trip)) !== canonical(contentOf(on))){ toast(lockedText(S.rec, "lockedNoEdit")); return; }
   const next = on === cur ? (await saveEdit(versions, cur, out.trip)).trip : await joinChanges(versions, cur, on, out.trip), changed = next !== cur;
+  if(on !== cur) noteClashes(S.rec.id, on, out.trip, cur);
   const priv = out.priv === undefined ? had : emptySet(out.priv) ? null : out.priv;
   const privChanged = canonical(priv) !== canonical(had);
   if(!changed && !privChanged) return;
@@ -363,6 +370,7 @@ export async function applyEdit(change, message, extra = {}, privMessage = "priv
   const rec = {...S.rec, trip: next, ...(privChanged ? {priv, privUnsaved: true} : {})};
   await keepRecord(rec);
   render();
+  askClashes();
   // A change for the group made with one tap (T8): said with Undo.
   if(undo && changed) toast(t(message, {v: shortId(next.version.id), ...extra}), {label: t("undo"), run: () => undoEdit(cur, next, out.marks)});
   else toast(changed ? t(message, {v: shortId(next.version.id), ...extra}) : t(privMessage));

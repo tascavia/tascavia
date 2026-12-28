@@ -295,7 +295,7 @@ The app writes a `version` into every file it saves:
 | `id` | 16 hex characters: the start of the SHA-256 of the trip's content (without `version` and `private`, keys in a fixed order) and of its parents. The same content from the same parents has the same id on every device. |
 | `parents` | The version this one was made from; two after a merge; none for the first. |
 | `history` | Every earlier version, newest first. It tells a newer file from an older one, or from one that changed separately. |
-| `date` | When the version was made. Not part of the id. |
+| `date` | When the version was made; after a merge, that of the later of the two. Where both sides changed the same detail, the later one stays. Not part of the id. |
 
 A file without `version` gets one when it is loaded, computed from its content, so two
 phones loading the same file agree on it. Each phone keeps the content of every version

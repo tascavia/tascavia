@@ -4,6 +4,20 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.10.0
+
+Two changes at once
+- **When two people change the same thing in two ways, the later change stays, and whoever comes second
+  is asked**: the time, name, address, cost, booking, tag or note of a stop; a day's title, city or night;
+  an expense; a stop moved to two days, or removed by one and changed by the other. "Keep mine" or "Use the
+  other", with Undo; closed, everything stays as it is. Everything else is joined without a word, as
+  before. Until now one of the two won by chance, and nobody was told.
+- **A stop changed into another place is that place, whole**: it no longer keeps the booking or the position
+  of the one before, when somebody else had changed those.
+- **A cost keeps its currency**: 25 € and 3,500 ¥ put on the same stop no longer become 25 ¥.
+- **The same answer of an AI pasted twice counts once**, and says so, with "Apply again". Before, the stops
+  it adds came twice.
+
 ## 5.9.1
 
 - **A change made while the trip syncs is no longer lost**: saved again before the first change had gone,

@@ -282,7 +282,7 @@ test("two phones edit the same trip; each one receiving the other's file ends on
   const b = (await saveEdit(phoneB, root, addStop(root, {date: DAY2}, {time: "13:00", title: "Lunch"}).trip)).trip;
   const onA = await receive(phoneA, a, b), onB = await receive(phoneB, b, a);
   assert.equal(onA.kind, "diverged");
-  assert.equal(onA.base, true);
+  assert.equal(onA.base.id, onA.local.id);
   assert.equal(onA.trip.version.id, onB.trip.version.id);
   assert.deepEqual(onA.report, {added: 1, changed: 0, removed: 0});
   // A sends the merged file back: B sees it as the same version.
@@ -304,7 +304,7 @@ test("a merge without the base keeps both sides' stops", async () => {
   const a = await commit(removeStop(root, {date: DAY1, id: ID("castelo")}), root);
   const b = await commit(addStop(root, {date: DAY2}, {time: "13:00", title: "Lunch"}).trip, root);
   const r = await receive(memoryStore(), a, b);   // a phone that never saw the base
-  assert.equal(r.base, false);
+  assert.equal(r.base, null);
   assert.ok(ids(r.trip, DAY1).includes(ID("castelo")), "without the base the removal cannot be told from an addition");
   assert.ok(titles(r.trip, DAY2).includes("Lunch"));
 });

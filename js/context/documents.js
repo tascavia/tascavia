@@ -69,6 +69,7 @@ export function documents({format, check, upgrade, ids, join, diff}){
    *   older     this phone already has everything in it
    *   diverged  both changed: `merged` is the two joined; `theirs` and `mine` say what
    *             changed on each side since the version they shared (the domain's diff);
+   *             `base`: that version, null when this phone has not got it;
    *             `unrelated` when they share no version at all: two different documents
    *             with the same id, most likely (see separate)
    */
@@ -79,7 +80,7 @@ export function documents({format, check, upgrade, ids, join, diff}){
     if(kind !== "diverged") return {kind, local, incoming};
     const baseId = commonBase(local, incoming, new Set(await versions.ids(local.id)));
     const base = baseId ? await versions.get(local.id, baseId) : null;
-    return {kind, local, incoming, base: !!base, unrelated: unrelated(local, incoming), merged: join(base, local, incoming),
+    return {kind, local, incoming, base, unrelated: unrelated(local, incoming), merged: join(base, local, incoming),
       theirs: diff(base || local, incoming), mine: diff(base || incoming, local)};
   }
 
@@ -102,10 +103,11 @@ export function documents({format, check, upgrade, ids, join, diff}){
 
   /**
    * This phone's copy and another, as one, with nothing to ask: the newer of the two, or,
-   * when both changed, the two joined.
+   * when both changed, the two joined; `met(base, local, incoming)` is told of it then.
    */
-  async function joinCopies(versions, local, incoming){
+  async function joinCopies(versions, local, incoming, met = null){
     const x = await inspect(versions, local, incoming);
+    if(met && x.kind === "diverged") met(x.base, local, incoming);
     return apply(versions, x, x.kind === "diverged" ? "merge" : "take");
   }
 

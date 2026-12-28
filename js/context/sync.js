@@ -7,7 +7,7 @@ import { canonical } from "./version.js";
 /**
  * One document: what the service has that this phone lacks comes here (taken, or joined),
  * what this phone has goes there.
- * @param {{inspect, apply}} docs  the domain's documents
+ * @param {{joinCopies}} docs  the domain's documents
  * @param {object} versions
  * @param {{doc: object, share: object|null}} local  `share`: what the last sync left
  *   {id, role, head}: the service's id of it, what I may do (owner, edit; read: never
@@ -15,26 +15,25 @@ import { canonical } from "./version.js";
  * @param {{role: string, head: string}|null} remote  the document in the service's list
  * @param {{create(doc), push(id, doc), version(id, versionId)}} api  what create and push
  *   answer: {id, kind, head, merged?}
+ * @param {(base, mine, theirs) => void} met  told of two versions changed apart, joined now
  * @returns {{doc: object, share: object}}
  */
-export async function syncDocument(docs, versions, {doc, share: was}, remote, api){
+export async function syncDocument(docs, versions, {doc, share: was}, remote, api, met = null){
   const share = was ? {...was} : {role: "owner"};
   if(remote) share.role = remote.role;
   // 1. The service has a version this phone does not: taken, or joined here.
-  if(share.id && remote && remote.head !== doc.version.id){
-    const x = await docs.inspect(versions, doc, await api.version(share.id, remote.head));
-    if(x.kind === "newer") doc = await docs.apply(versions, x, "take");
-    else if(x.kind === "diverged") doc = await docs.apply(versions, x, "merge");
-  }
+  if(share.id && remote && remote.head !== doc.version.id) doc = await docs.joinCopies(versions, doc, await api.version(share.id, remote.head), met);
   // 2. This phone has more: sent. The service may join it with what came meanwhile.
   if(share.role !== "read" && (!share.id || !remote || remote.head !== doc.version.id)){
     const r = share.id ? await api.push(share.id, doc) : await api.create(doc);
     share.id = r.id;
     const theirs = r.kind === "diverged" ? r.merged : r.kind === "older" ? await api.version(share.id, r.head) : null;
-    if(theirs){
-      const x = await docs.inspect(versions, doc, theirs);
-      if(x.kind === "newer") doc = await docs.apply(versions, x, "take");
+    // Joined there: what it was joined with, for who wants to know.
+    if(met && r.kind === "diverged"){
+      const other = await api.version(share.id, theirs.version.parents.find(id => id !== doc.version.id)).catch(() => null);
+      if(other) await docs.joinCopies(versions, doc, other, met);
     }
+    if(theirs) doc = await docs.joinCopies(versions, doc, theirs);
     share.head = r.head;
   }else if(remote) share.head = remote.head;
   return {doc, share};
