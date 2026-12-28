@@ -101,7 +101,7 @@ an `address` and its position (`lat`, `lng`):
 | `local` | no | The name in the local language and script, as on the sign: `"一蘭 渋谷店"`. Shown under the title, to recognise the place, show it to staff or a taxi driver, and search it: the review link uses it. |
 | `time` | no | A clock time, `"09:30"`, or a part of the day: `sunrise`, `morning`, `midday`, `afternoon`, `sunset`, `evening`, `night`. Sunrise and sunset fall at their real time where the day is. No `time`: all day, at the top of the day. Words written before ("Evening", "Pranzo") are read as their part; others are shown as written, with a warning. |
 | `type` | no | What kind of place it is: `sight`, `museum`, `food`, `park`, `view`, `shop`, `walk`, `hotel`. It gives the stop its icon, in the list and on the map pin. |
-| `travel` | no | How you get there from the stop before: `metro`, `bus`, `train`, `plane`, `boat`. Drawn on the leg of the map that arrives at the stop. |
+| `travel` | no | How you get there from the stop before: `walk`, `metro`, `bus`, `train`, `plane`, `boat`. Drawn on the leg of the map that arrives at the stop; not `walk`, which the line alone says. |
 | `text` | no | What to know: what to see, what to order, tickets. |
 | `tag` | no | A short label above the title, like `"Booked 19:30"` or `"Optional"`. |
 | `booking` | no | `"required"`: no entry without booking, and the stop shows a warning until it is done; `"advised"`: better booked; `"booked"`: done, shown as Booked (the time and the people go in `tag`). |

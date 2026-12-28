@@ -209,3 +209,13 @@ test("a day added with a stop copied from another: the original keeps its id, wh
     assert.notEqual(first(date), stop.id);
   }
 });
+
+test("changes written wrong, in any way: refused in words, never a crash", () => {
+  const trip = loaded(), wrong = [null, 0, -1, true, "", "x", "__proto__", "2027-02-31", "2027-05-18", [], {}, [null], [[]], [{}], JSON.parse('{"__proto__": {"day": "2027-05-14"}}')];
+  for(const k of ["add", "update", "remove", "setDay", "addDay", "removeDay", "addPlan", "setPlan", "removePlan", "setTrip", "addExpense", "setExpense", "removeExpense", "__proto__", "nothing"])
+    for(const x of wrong) for(const y of wrong) for(const c of [{[k]: x}, {[k]: {day: D1, stop: x, set: x, plan: y, expense: x, first: y, to: y}}, {[k]: {date: "2027-05-18", stops: x, plans: y}},
+      {[k]: {day: D1, plan: {name: "P", stops: x}}}, {[k]: {day: D1, set: {stops: x, plans: y, notes: x, stay: y, info: x, title: x}}}]){
+      const r = applyChanges(trip, changes([c]));
+      assert.ok(r.ok ? validateTrip(r.trip).ok : r.errors.length && r.errors.every(e => typeof e === "string"), JSON.stringify(c));
+    }
+});

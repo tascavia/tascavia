@@ -7,6 +7,8 @@ import { TRAVEL, TYPES, placeQuery, mapQuery } from "./trip.js";
 
 // Stops further apart than this are drawn on separate maps (a city, then the next one).
 const SPLIT_KM = 12;
+// The ways drawn on a leg, with their icon: between two stops the line alone is a walk.
+const RIDES = TRAVEL.filter(v => v !== "walk");
 
 export function kmXY(ll, lat0){ return [ll[1] * 111.32 * Math.cos(lat0 * Math.PI / 180), -ll[0] * 110.57]; }
 export function distKm(a, b){
@@ -20,7 +22,7 @@ export function distKm(a, b){
  *   (stops less than 30 m apart share a point; its name and type are the first one's)
  * zone.path lists the points in visiting order (a point can repeat), and
  * zone.pathIdx the position in the day's list of the stop behind each of them, and
- * zone.pathTravel how each of them is reached: one of TRAVEL, or null.
+ * zone.pathTravel how each of them is reached: one of RIDES, or null (on foot: the line says it).
  *
  * `travel` on a stop says how you reach it, like its description does: the leg that
  * arrives at it is travelled that way. A stop without a pin that is the journey itself
@@ -39,7 +41,7 @@ export function zonesOf(list, skipped = () => false){
   list.forEach((s, i) => {
     const off = skipped(i);
     if(s.lat === undefined){
-      if(known(s.travel, TRAVEL) && !off) travel = s.travel;
+      if(known(s.travel, RIDES) && !off) travel = s.travel;
       return;
     }
     const ll = [s.lat, s.lng];
@@ -53,7 +55,7 @@ export function zonesOf(list, skipped = () => false){
     pt.nums.push(i + 1);
     pt.items.push({n: i + 1, idx: i, time: s.time, title: s.title});
     if(off) return;
-    const arriving = known(s.travel, TRAVEL) || travel;
+    const arriving = known(s.travel, RIDES) || travel;
     travel = null;
     if(last && lastZone !== cur && !cur.path.length) cur.enter = {from: last, idx: i, travel: arriving};
     cur.path.push(pt);
