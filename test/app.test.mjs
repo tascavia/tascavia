@@ -103,13 +103,14 @@ test("travel marks the leg that arrives at a stop, or the one a journey without 
     {time: "16:00", title: "Coffee"},
     FLORENCE,
     stop("Ferry", 43.7712, 11.2531, {travel: "boat"}),
-    stop("Rickshaw", 43.775, 11.259, {travel: "rickshaw"})
+    stop("Rickshaw", 43.775, 11.259, {travel: "rickshaw"}),
+    stop("Garden", 43.777, 11.262, {travel: "walk"})
   ];
   const zones = zonesOf(list);
   assert.equal(zones.length, 2);
   assert.deepEqual(legsOf(zones[0]).map(l => [l.to.name, l.travel]), [["Colosseum", "metro"], ["Forum", null]]);
   assert.deepEqual(bridgesOf(zones).map(b => [b.from.name, b.to.name, b.idx, b.travel]), [["Forum", "Duomo", 5, "train"]]);
-  assert.deepEqual(legsOf(zones[1]).map(l => [l.to.name, l.travel]), [["Ferry", "boat"], ["Rickshaw", null]], "a way the app does not know draws a plain leg");
+  assert.deepEqual(legsOf(zones[1]).map(l => [l.to.name, l.travel]), [["Ferry", "boat"], ["Rickshaw", null], ["Garden", null]], "a way the app does not know, or on foot, draws a plain leg");
 });
 
 test("a skipped stop keeps its pin, and the route goes past it", () => {

@@ -1,11 +1,12 @@
 // The history of a trip, in words, and a way back to any version this phone has.
-// describe() turns a comparison (js/trip/diff.js) into short lines; openHistory() lists the
-// versions with what each one changed, and offers "Restore" on the earlier ones.
+// describe() turns a comparison (js/trip/diff.js) into short lines; openHistory() lists what
+// was done, a row each (js/context/timeline.js), and offers "Restore" on the earlier ones.
 
 import { t, getLang } from "../context/i18n.js";
 import { esc, dateParts } from "../context/util.js";
 import { diffTrips } from "../trip/diff.js";
 import { shortId, isIntact } from "../context/version.js";
+import { timeline } from "../context/timeline.js";
 import { ask } from "../ui/ask.js";
 import { openSheet } from "../ui/sheet.js";
 import { reshape } from "../ui/motion.js";
@@ -108,9 +109,8 @@ export async function openHistory({trip, versions, onRestore, who, forAll = null
     for(const el of list.querySelectorAll("[data-by]")) el.outerHTML = byOf(el.dataset.by, k);
   });
 
-  // Each row compares a version with the one it was made from. Rebuilding a version
-  // takes a few milliseconds; the 60 most recent are enough to find one's way back.
-  const ids = [trip.version.id, ...trip.version.history];
+  // Rebuilding a version takes a few milliseconds: the 60 most recent are enough to find one's
+  // way back.
   const here = new Set(await versions.ids(trip.id));
   // A version this phone has not got (made on another, or before the app had this
   // address): from the account, which keeps them all, if it is what its id says; then
@@ -124,21 +124,16 @@ export async function openHistory({trip, versions, onRestore, who, forAll = null
     return v;
   };
   const fmt = new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
-  let away = 0;
-  const flush = () => { if(away){ rows.push(`<li class="away">${esc(t("historyAway", {n: away}))}</li>`); away = 0; } };
   const draw = (wait = true) => { if(dialog.open) list.innerHTML = rows.join("") + (wait ? `<li class="foot">${esc(t("mapLoading"))}</li>` : ""); };
-  for(const id of ids.slice(0, 60)){
+  const many = (key, n) => t(n === 1 ? key + "One" : key, {n});
+  for await(const {v, by: made, first, from, to, joined, away, older} of timeline(trip, version)){
     if(!dialog.open) return;
-    const v = await version(id);
-    if(!v){ away++; continue; }
-    flush();
-    const parent = v.version.parents[0] ? await version(v.version.parents[0]) : null;
-    const what = !v.version.parents.length ? [t("historyFirst")]
-      : parent ? describe(diffTrips(parent, v), Infinity) : [t("historyUnknown")];
-    if(v.version.parents.length > 1) what.unshift(t("historyMerge", {v: shortId(v.version.parents[1])}));
+    if(!v){ rows.push(`<li class="away">${esc(away ? many("historyAway", away) : many("historyOlder", older))}</li>`); continue; }
+    const id = v.version.id, what = [...(from ? describe(diffTrips(from, to), Infinity) : [t(first ? "historyFirst" : "historyUnknown")]),
+      ...joined.flatMap(x => [t("historyMerge", {v: shortId(x.id)}), ...describe(diffTrips(x.from, x.to), Infinity)])];
     const when = v.version.date ? fmt.format(new Date(v.version.date)) : "";
     const current = id === trip.version.id;
-    const by = known ? byOf(id, known) : `<span data-by="${esc(id)}"></span>`;
+    const by = known ? byOf(made, known) : `<span data-by="${esc(made)}"></span>`;
     // One line each; a tap opens it: every change, and the way back to it.
     rows.push(`<li class="${current ? "current" : ""}"><details><summary>` +
       `<code class="vid">${esc(shortId(id))}</code>` +
@@ -149,8 +144,6 @@ export async function openHistory({trip, versions, onRestore, who, forAll = null
       (current ? "" : `<button type="button" class="btn small" data-restore="${esc(id)}">${esc(t("restore"))}</button>`) + `</div></details></li>`);
     if(rows.length % 10 === 0) draw();
   }
-  flush();
-  if(ids.length > 60) rows.push(`<li class="away">${esc(t("historyOlder", {n: ids.length - 60}))}</li>`);
   draw(false);
   list.removeAttribute("aria-busy");
 }

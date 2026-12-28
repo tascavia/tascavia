@@ -19,7 +19,7 @@ export const FORMAT_1 = "travel-in-my-pocket/1";
 // How a stop is reached, and what kind of place it is. Keep in step with js/screens/icons.js.
 // A value the app does not know yet is accepted with a warning and drawn as a plain
 // stop, so new kinds can be added without breaking files or older apps.
-export const TRAVEL = ["metro", "bus", "train", "plane", "boat"];
+export const TRAVEL = ["walk", "metro", "bus", "train", "plane", "boat"];
 export const TYPES = ["sight", "museum", "food", "park", "view", "shop", "walk", "hotel"];
 // Whether a stop needs booking, and whether it is done. Unknown values: a warning.
 const BOOKING = ["required", "advised", "booked"];
@@ -104,7 +104,7 @@ export const FIELDS = {
     time: {type: "text", hint: "\"HH:MM\" or " + PARTS.join("|"), examples: ["09:30", ...PARTS], advise: t => clockOfTime(t) !== null || partOf(t) !== null,
       doc: "When: a clock time, or a part of the day (sunrise and sunset at their real time where the day is). For all day, no time."},
     type: {type: "text", values: TYPES, soft: true, doc: "What kind of place it is; it gives the stop its icon and pin."},
-    travel: {type: "text", values: TRAVEL, soft: true, doc: "How you get there from the stop before."},
+    travel: {type: "text", values: TRAVEL, soft: true, doc: "How you get there from the stop before. On foot when it says nothing."},
     text: {type: "text", doc: "What to know: what to see, what to order, tickets. **bold** is allowed."},
     tag: {type: "text", doc: "A short label shown on the stop, like \"Booked 19:30\" or \"Optional\"."},
     booking: {type: "text", values: BOOKING, soft: true, doc: "\"required\": no entry without it (the app warns); \"advised\": better booked; \"booked\": done."},

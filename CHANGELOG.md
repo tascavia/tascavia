@@ -17,6 +17,21 @@ Two changes at once
 - **A cost keeps its currency**: 25 € and 3,500 ¥ put on the same stop no longer become 25 ¥.
 - **The same answer of an AI pasted twice counts once**, and says so, with "Apply again". Before, the stops
   it adds came twice.
+- **The history tells what each one did, in its order**: a row for each change, with who made it. Of two changes
+  made at once it could say "No change to the stops", or "Made from a version of another phone", and put one of
+  the two at the bottom.
+
+Stops
+- **The stop's form uses its whole width**: kind, how you get there, booking and closing days are equal tiles, kinds with
+  their colour on the map; none left alone on a row, in any language. The one chosen goes with another tap.
+- **On foot**, among the ways to get to a stop: in its form, in the list, and for an AI (`"travel": "walk"`). On the
+  map the line between two stops says it already.
+- How you get to a stop, or its type, written with a word the app does not know: the form shows that word, no longer
+  `travel_` and the word.
+
+AI assistants
+- An answer with a day written wrong (its stops not a list) is refused with what is wrong, no longer with an error
+  of the program.
 
 ## 5.9.1
 

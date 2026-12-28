@@ -41,6 +41,7 @@ const FILES = [
   "js/context/story.js",
   "js/context/sun.js",
   "js/context/sync.js",
+  "js/context/timeline.js",
   "js/context/util.js",
   "js/context/version.js",
   "js/program/choices.js",

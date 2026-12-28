@@ -65,8 +65,9 @@ folder. Never commit a real trip.
   until tapped. In the travellers' language and tone.
 - `tag`: what to know at a glance: "Ticket needed", "Booked 19:30 · 2 people",
   "Cash only".
-- `travel` whenever the way there is by metro, bus, train, plane or boat. A journey that
-  is a stop of its own ("Train to Kyoto") has `travel` and no position.
+- `travel` whenever the way there is by metro, bus, train, plane or boat; `walk` only
+  where on foot is worth saying. A journey that is a stop of its own ("Train to Kyoto")
+  has `travel` and no position.
 - `booking: "booked"` only when the traveller says it is done.
 - `links`, one page (`[{"url": "https://…"}]`): where to book what needs it, else the
   place's own site. Only a page you opened or found by search, for that very place (compare

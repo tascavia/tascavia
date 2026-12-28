@@ -151,9 +151,9 @@ export function applyChanges(trip, data, priv = null, owner = ""){
   const {errors, counts} = runChanges(data.changes, operationsOn(at));
   if(errors.length) return {ok: false, errors};
   // Stops of a new day or plan get their ids; one copied with its id gets its own. A
-  // choice left on one stop alone is a plain stop.
+  // choice left on one stop alone is a plain stop. A day written wrong is for the check below.
   const out = ensureIds(at.trip, ready.trip).trip;
-  for(const d of out.days) for(const l of d.plans || [d]) l.stops = tidyGroups(l.stops);
+  for(const d of out.days) for(const l of Array.isArray(d.plans) ? d.plans : [d]) if(l && Array.isArray(l.stops)) l.stops = tidyGroups(l.stops);
   let mine = followStops(at.priv, at.moves);
   if(mine && !mine.expenses.length) mine = null;
   // The result is checked like any trip file.

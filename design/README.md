@@ -495,7 +495,10 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
   place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
-  last, red, asking.
+  last, red, asking. One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
+  name when it has one: the columns are fixed, so no language leaves a tile alone on a row (a word too
+  long takes two lines in its own), and each is as big as a finger. A kind or a way chosen goes with another
+  tap: no tile for "none".
 - **ST4** The actions always at the bottom; the main one says what it does: "Add to
   Sat 15", "Add to a new day, Tue 18", "Save", "Move to Sun 16".
 - **ST5** Before a stop goes to a day, what to know, once, under When: closed that day,
@@ -746,6 +749,9 @@ itself (js/trip/merge.js); a question is for the few cases where that is not eno
 - **CF6** The answer is a change like any other, on the trip as it is then, with Undo. Mine: what I
   said. The other's: what it says now; changed again meanwhile, it stays as it is, and it is said.
 - **CF7** The same answer of an AI pasted twice counts once: said, with "Apply again".
+- **CF8** The history has a row for each change somebody made, the latest first (js/context/timeline.js). A
+  join is not a row of its own: it is read as the later of the two changes, with who made that one, and going back to it is to
+  the trip with both. What is not to be had (made on another phone, joined there) is told by what it brought.
 
 ## In the cloud, or only on this phone
 
