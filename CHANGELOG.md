@@ -17,6 +17,13 @@ Two changes at once
 - **A cost keeps its currency**: 25 € and 3,500 ¥ put on the same stop no longer become 25 ¥.
 - **The same answer of an AI pasted twice counts once**, and says so, with "Apply again". Before, the stops
   it adds came twice.
+- **The history tells what each one did, in its order**: a row for each change, with who made it. Of two changes
+  made at once it could say "No change to the stops", or "Made from a version of another phone", and put one of
+  the two at the bottom.
+
+Mended
+- How you get to a stop, or its type, written with a word the app does not know: the form shows that word, no longer
+  `travel_` and the word.
 
 ## 5.9.1
 

@@ -547,8 +547,10 @@ export function openStopEditor(o){
     box.hidden = !ws.length;
     box.innerHTML = !ws.length ? "" : `<p class="h">${esc(t(moved ? "warnMoving" : "warnOn", {d: when}))}</p>` + ws.map(w => `<p>${esc(warnText(w))}</p>`).join("");
     const v = (k, text) => rowValue(dlg, k, text);
-    v("type", st.type ? t("type_" + st.type) : "");
-    v("travel", st.travel ? t("travel_" + st.travel) : "");
+    // A value the app does not know (an assistant's, a newer app's): as it is written.
+    const named = (kind, values) => values.includes(st[kind]) ? t(`${kind}_${st[kind]}`) : st[kind];
+    v("type", named("type", TYPES));
+    v("travel", named("travel", TRAVEL));
     v("booking", st.booking ? t("booking_" + st.booking) : "");
     v("page", pagesNow().map(p => pageName(p.url)).filter(Boolean).join(" · "));
     v("cost", ["#stop-cost-amount", "#stop-cost2-amount"].map(x => $(x) && $(x).value.trim()).filter(Boolean).join(" + "));

@@ -4,7 +4,10 @@ import { readFileSync } from "node:fs";
 import { arrivals, syncTrip, syncPrivate, syncGroup, whereOf } from "../js/trip/sync.js";
 import { withGroup, tickOf, fromGroup, pendWith } from "../js/program/marks.js";
 import { mergePrivate, splitPrivate, withMarks } from "../js/trip/private.js";
-import { prepare } from "../js/trip/trips.js";
+import { prepare, saveEdit } from "../js/trip/trips.js";
+import { diffTrips } from "../js/trip/diff.js";
+import { timeline } from "../js/context/timeline.js";
+import { describe } from "../js/screens/history.js";
 import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
 import { addStop } from "../js/trip/edit.js";
@@ -264,4 +267,27 @@ test("a trip of the account not on this phone is fetched, though its stamp was s
   // Taken off this phone on purpose: not fetched, changed or not.
   assert.deepEqual(plain(arrivals({...o, left: new Set(["c"]), was: {open: 1, b: 1, c: 1}, now: {open: 1, b: 1, c: 2}})), [[], []]);
   assert.deepEqual(plain(arrivals({here: none, left: none, was: undefined, now: {a: 1}})), [["a"], []], "a new phone");
+});
+
+test("a change joined on the phone that made it: its version stays there, and another phone knows what it brought", async () => {
+  const {as} = service(), api = as("ann"), a = phone(api), b = phone(api);
+  const {trip: v1} = await prepare(splitPrivate(demo()).trip);
+  await a.versions.put(v1);
+  a.records.set(v1.id, {id: v1.id, trip: v1});
+  await a.sync(); await b.sync();
+  // A chat writes on the account; this phone, before it hears of it.
+  const id = a.records.get(v1.id).share.id;
+  await api.push(id, await withStop(v1, D1, "From a chat"));
+  const {trip: mine} = await saveEdit(a.versions, v1, addStop(v1, {date: D1}, {time: "13:00", title: "From this phone"}).trip);
+  a.records.set(v1.id, {...a.records.get(v1.id), trip: mine});
+  await a.sync(); await b.sync();
+  const head = a.records.get(v1.id).trip;
+  assert.equal(head.version.parents.length, 2);
+  assert.ok((await a.versions.ids(v1.id)).includes(mine.version.id), "kept where it was made");
+  const read = p => async vid => await p.versions.get(v1.id, vid) || await api.version(id, vid).catch(() => null) || null;
+  for(const p of [a, b]){
+    const rows = [];
+    for await(const r of timeline(p.records.get(v1.id).trip, read(p))) rows.push(r.from ? describe(diffTrips(r.from, r.to), Infinity).join() : "first");
+    assert.deepEqual(rows, ["+ From this phone", "+ From a chat", "first"]);
+  }
 });

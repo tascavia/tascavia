@@ -1295,7 +1295,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.match(rows[0], /now/, "the current version first");
     assert.ok(rows.some(r => r.includes("− Sunset on the river")), rows.join(" | "));
     assert.ok(rows.some(r => r.includes("+ Sunset on the river")));
-    assert.ok(rows.some(r => r.includes("Joined with ") && r.includes("which brought:")));
+    // A join is not a row of its own: the two changes it joined are.
+    assert.ok(!rows.some(r => r.includes("Joined with ")), rows.join(" | "));
     assert.ok(rows.some(r => r.includes("First version")));
     // One line each, closed; a tap opens it with every change and "Restore".
     assert.equal(await run(`return document.querySelectorAll("dialog.history .versions details[open]").length;`), 0, "versions start closed");
