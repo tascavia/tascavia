@@ -199,11 +199,18 @@ When someone loads a file of a trip they already have (same trip `id`):
     expenses, lines of the Info page), a stop changed on one side takes that change, a
     stop removed on one side and untouched on the other goes, a stop moved to another day
     on one side and changed on the other is moved and changed. A stop is never doubled,
-    and the stops stay in time order. When both changed the same detail, the same side
-    wins on every phone, so two friends who swap files end on the same version;
+    and the stops stay in time order. When both changed the same detail, the later change
+    stays, the same on every phone, so two friends who swap files end on the same version;
+    the app then asks which of the two to keep;
   - **Use only the file** keeps the file as it is, as a new version that still remembers
     the phone's changes;
   - **Cancel** loads nothing.
+
+With an account this happens by itself, on every phone and with the chats linked to it: what
+was changed in two places is joined without a question. Only when the same thing was changed
+in two ways (a stop's time, a cost, a stop removed by one and changed by the other) whoever
+comes second is asked, once: **Keep mine** or **Use the other**. Closed without an answer,
+the later change stays.
 
 **History** (on the Trips page) lists the versions with what each one changed, and who
 made it on a trip in the cloud. Any of them can come back: going back makes a new

@@ -4,6 +4,44 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.10.0
+
+Two changes at once
+- **When two people change the same thing in two ways, the later change stays, and whoever comes second
+  is asked**: the time, name, address, cost, booking, tag or note of a stop; a day's title, city or night;
+  an expense; a stop moved to two days, or removed by one and changed by the other. "Keep mine" or "Use the
+  other", with Undo; closed, everything stays as it is. Everything else is joined without a word, as
+  before. Until now one of the two won by chance, and nobody was told.
+- **A stop changed into another place is that place, whole**: it no longer keeps the booking or the position
+  of the one before, when somebody else had changed those.
+- **A cost keeps its currency**: 25 € and 3,500 ¥ put on the same stop no longer become 25 ¥.
+- **The same answer of an AI pasted twice counts once**, and says so, with "Apply again". Before, the stops
+  it adds came twice.
+- **The history tells what each one did, in its order**: a row for each change, with who made it. Of two changes
+  made at once it could say "No change to the stops", or "Made from a version of another phone", and put one of
+  the two at the bottom.
+
+Stops
+- **The stop's form uses its whole width**: kind, how you get there, booking and closing days are equal tiles, kinds with
+  their colour on the map; none left alone on a row, in any language. The one chosen goes with another tap.
+- **On foot**, among the ways to get to a stop: in its form, in the list, and for an AI (`"travel": "walk"`). On the
+  map the line between two stops says it already.
+- How you get to a stop, or its type, written with a word the app does not know: the form shows that word, no longer
+  `travel_` and the word.
+
+AI assistants
+- An answer with a day written wrong (its stops not a list) is refused with what is wrong, no longer with an error
+  of the program.
+
+## 5.9.1
+
+- **A change made while the trip syncs is no longer lost**: saved again before the first change had gone,
+  or while somebody else's was coming, the second one disappeared from the phone and from the cloud. Now the
+  two are joined.
+- **A form saved after somebody else changed the same stop** (or day, or expense) writes only what was
+  changed in it: before, it put everything back as it was when the form opened.
+- A trip removed from the phone, or taken off the cloud, while it syncs no longer comes back.
+
 ## 5.9.0
 
 Trips and the account

@@ -96,6 +96,10 @@ function idFrom(text){
  */
 export const oldStopId = (trip, date, old, plan = null) => idFrom([trip, date, old, ...(plan === null ? [] : [plan || ""])].join("|"));
 
+/** The id of the `n`th stop some changes add to a version: the same changes on the same version
+ * (an answer pasted twice, a chat asking again) add the same stop, not another. */
+export const addedStopId = (version, n, stop) => idFrom(["added", version, n, canonical(stop)].join("|"));
+
 // A copy's id: where it is, what it copies, and a counter.
 const copyId = (trip, date, plan, id, n) => idFrom(["copy", trip, date, plan || "", id, n].join("|"));
 

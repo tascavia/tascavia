@@ -90,7 +90,7 @@ export function costSummary(items, to, all){
   // By kind of place: a stop without one that is a journey counts as getting around.
   const kinds = new Map();
   for(const x of stops){
-    const k = x.stop.type || (x.stop.travel ? "travel" : "");
+    const k = x.stop.type || (x.stop.travel && x.stop.travel !== "walk" ? "travel" : "");
     if(!kinds.has(k)) kinds.set(k, []);
     kinds.get(k).push(x);
   }

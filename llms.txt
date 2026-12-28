@@ -6,7 +6,7 @@
 > invent no fields. This page is complete: do not look for other files. The same format
 > as a JSON Schema: https://tascavia.com/trip.schema.json
 
-**Version 5.9.0.** Remember it: when a message from Tascavia names a newer version,
+**Version 5.10.0.** Remember it: when a message from Tascavia names a newer version,
 open this page again.
 
 **Linked to Tascavia?** If you have Tascavia's tools (`list_trips`, `get_trip`, `create_trip`,
@@ -68,7 +68,7 @@ stop:
   local: text. The name in the local script, as on the sign ("一蘭 渋谷店"): to show staff, and to search it.
   time: "HH:MM" or sunrise|morning|midday|afternoon|sunset|evening|night. When: a clock time, or a part of the day (sunrise and sunset at their real time where the day is). For all day, no time.
   type: sight|museum|food|park|view|shop|walk|hotel. What kind of place it is; it gives the stop its icon and pin.
-  travel: metro|bus|train|plane|boat. How you get there from the stop before.
+  travel: walk|metro|bus|train|plane|boat. How you get there from the stop before. On foot when it says nothing.
   text: text. What to know: what to see, what to order, tickets. **bold** is allowed.
   tag: text. A short label shown on the stop, like "Booked 19:30" or "Optional".
   booking: required|advised|booked. "required": no entry without it (the app warns); "advised": better booked; "booked": done.
@@ -131,8 +131,9 @@ Example:
   until tapped. In the travellers' language and tone.
 - `tag`: what to know at a glance: "Ticket needed", "Booked 19:30 · 2 people",
   "Cash only".
-- `travel` whenever the way there is by metro, bus, train, plane or boat. A journey that
-  is a stop of its own ("Train to Kyoto") has `travel` and no position.
+- `travel` whenever the way there is by metro, bus, train, plane or boat; `walk` only
+  where on foot is worth saying. A journey that is a stop of its own ("Train to Kyoto")
+  has `travel` and no position.
 - `booking: "booked"` only when the traveller says it is done.
 - `links`, one page (`[{"url": "https://…"}]`): where to book what needs it, else the
   place's own site. Only a page you opened or found by search, for that very place (compare

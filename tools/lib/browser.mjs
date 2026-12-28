@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, extname, normalize } from "node:path";
 import { ROOT } from "./app-files.mjs";
 
-const PHONE = {width: 375, height: 812, deviceScaleFactor: 2, mobile: true};
+export const PHONE = {width: 375, height: 812, deviceScaleFactor: 2, mobile: true};
 const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png"};
 
 // share: the address of a sharing service, put in js/context/config.js and in the page's

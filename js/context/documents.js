@@ -69,6 +69,7 @@ export function documents({format, check, upgrade, ids, join, diff}){
    *   older     this phone already has everything in it
    *   diverged  both changed: `merged` is the two joined; `theirs` and `mine` say what
    *             changed on each side since the version they shared (the domain's diff);
+   *             `base`: that version, null when this phone has not got it;
    *             `unrelated` when they share no version at all: two different documents
    *             with the same id, most likely (see separate)
    */
@@ -79,7 +80,7 @@ export function documents({format, check, upgrade, ids, join, diff}){
     if(kind !== "diverged") return {kind, local, incoming};
     const baseId = commonBase(local, incoming, new Set(await versions.ids(local.id)));
     const base = baseId ? await versions.get(local.id, baseId) : null;
-    return {kind, local, incoming, base: !!base, unrelated: unrelated(local, incoming), merged: join(base, local, incoming),
+    return {kind, local, incoming, base, unrelated: unrelated(local, incoming), merged: join(base, local, incoming),
       theirs: diff(base || local, incoming), mine: diff(base || incoming, local)};
   }
 
@@ -101,6 +102,16 @@ export function documents({format, check, upgrade, ids, join, diff}){
   }
 
   /**
+   * This phone's copy and another, as one, with nothing to ask: the newer of the two, or,
+   * when both changed, the two joined; `met(base, local, incoming)` is told of it then.
+   */
+  async function joinCopies(versions, local, incoming, met = null){
+    const x = await inspect(versions, local, incoming);
+    if(met && x.kind === "diverged") met(x.base, local, incoming);
+    return apply(versions, x, x.kind === "diverged" ? "merge" : "take");
+  }
+
+  /**
    * A copy that shares no version with the document of the same id, kept as one of its
    * own: under the first of "<id>-2", "<id>-3"… not in `taken`, as a version made from
    * the copy's.
@@ -113,16 +124,15 @@ export function documents({format, check, upgrade, ids, join, diff}){
   }
 
   /**
-   * Changes an assistant wrote for an earlier version, the one its outline showed:
-   * `changed` is that version as the changes left it. It becomes a version made from that
+   * Changes made on an earlier version, the one an assistant's outline showed or a form was
+   * opened on: `changed` is that version as the changes left it. It becomes a version made from that
    * one, joined with what changed on the phone since, as two copies are.
    * @returns the document to keep (this phone's, when the changes changed nothing)
    */
   async function joinChanges(versions, current, from, changed){
     if(canonical(contentOf(changed)) === canonical(contentOf(from))) return current;
-    const branch = await childOf(changed, from.version);
-    const x = await inspect(versions, current, branch);
-    return apply(versions, x, x.kind === "diverged" ? "merge" : x.kind === "newer" ? "take" : "keep");
+    await versions.put(from);   // what the two are joined against
+    return joinCopies(versions, current, await childOf(changed, from.version));
   }
 
   /**
@@ -141,7 +151,7 @@ export function documents({format, check, upgrade, ids, join, diff}){
     return kept;
   }
 
-  return {prepare, saveEdit, restore, inspect, apply, separate, joinChanges, keepVersions};
+  return {prepare, saveEdit, restore, inspect, apply, joinCopies, separate, joinChanges, keepVersions};
 }
 
 /** The versions this phone has before the document's own, newest first. */

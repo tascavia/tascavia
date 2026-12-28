@@ -495,7 +495,10 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
   place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
-  last, red, asking.
+  last, red, asking. One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
+  name when it has one: the columns are fixed, so no language leaves a tile alone on a row (a word too
+  long takes two lines in its own), and each is as big as a finger. A kind or a way chosen goes with another
+  tap: no tile for "none".
 - **ST4** The actions always at the bottom; the main one says what it does: "Add to
   Sat 15", "Add to a new day, Tue 18", "Save", "Move to Sun 16".
 - **ST5** Before a stop goes to a day, what to know, once, under When: closed that day,
@@ -719,6 +722,38 @@ they are, above all when the app opens.
 - **SY10** A trip of the account that is not on this phone comes at the next check, whatever was
   seen before: a sync cut short does not lose it. One taken off this phone stays away, and
   Trips says so, with "Bring back".
+- **SY11** What is done here while a sync is on its way stays: a change is joined with what comes and
+  goes at the next sync; a trip removed, or taken off the account, is not brought back. A form saved
+  after another change came says only what was changed in it, not the stop as it was when it opened.
+
+## Two changes at once
+
+Two people, two phones, a phone and a chat: what was changed apart is joined at once and by
+itself (js/trip/merge.js); a question is for the few cases where that is not enough.
+
+- **CF1** Joined without a word: two different things of the same stop, two stops, the same
+  change made twice. A stop that became another place on one side is that place whole, not the
+  table booked nor the position of the one before; a cost keeps its currency.
+- **CF2** The same thing said in two ways: the later change stays, the same on every phone. Made in the same
+  instant, neither is the later: the id decides, the same for everyone. A phone with a wrong clock may win or lose
+  by it: either way whoever comes second is asked.
+- **CF3** Asked, then, of whoever comes second, only when it is worth it: the same field of a stop
+  (time, name, address, cost, booking, tag, note), of a day (title, city, night) or of an expense
+  changed in two ways; a stop that became another place while the other side changed its place;
+  moved to two days; removed on one side and changed on the other (it stays). How one gets there,
+  the type, a position, the pages: never.
+- **CF4** A question comes of a change a person made, never of an answer; each is asked once. No
+  loop, whoever answers what and when.
+- **CF5** It never blocks: the trip is joined already, and closed without an answer it stays so.
+  One window for all there is to ask: what I said, what the other said, which of the two is there now; "Keep mine" and "Use
+  the other" (with the values, when short); never over a form or another question: it waits for
+  them to close. What was changed again while it waited is not asked.
+- **CF6** The answer is a change like any other, on the trip as it is then, with Undo. Mine: what I
+  said. The other's: what it says now; changed again meanwhile, it stays as it is, and it is said.
+- **CF7** The same answer of an AI pasted twice counts once: said, with "Apply again".
+- **CF8** The history has a row for each change somebody made, the latest first (js/context/timeline.js). A
+  join is not a row of its own: it is read as the later of the two changes, with who made that one, and going back to it is to
+  the trip with both. What is not to be had (made on another phone, joined there) is told by what it brought.
 
 ## In the cloud, or only on this phone
 

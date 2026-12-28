@@ -1,4 +1,4 @@
-// The trips and the account agreeing (design/README.md SY1–SY9, G1–G7): what this phone has
+// The trips and the account agreeing (design/README.md SY1–SY11, G1–G7): what this phone has
 // not sent, the stamps checked every 20 seconds, a sync (each trip, its group, its personal
 // set), and how it is said (the sync line, the dot on the account's button). A screen
 // module (js/screens/app.js).
@@ -8,8 +8,9 @@ import { S, render, renderKeepingFocus, versions } from "./shell.js";
 import { TERMS } from "../context/share-api.js";
 import { acceptTerms, hasService, removePasskey, serviceApi, whoAmI } from "../context/share.js";
 import { accountError, deviceName, openTerms, recently } from "./account.js";
-import { apply, followIds, inspect } from "../trip/trips.js";
+import { apply, followIds, inspect, joinCopies } from "../trip/trips.js";
 import { ask } from "../ui/ask.js";
+import { askClashes, noteClashes } from "./clashes.js";
 import { canonical } from "../context/version.js";
 import { esc } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
@@ -110,6 +111,7 @@ export let checking = false;
 export async function checkStamps(){
   if(!hasService() || !S.account || !S.online || syncing || checking || document.visibilityState !== "visible") return;
   checking = true;
+  askClashes();   // what waited for a form to close
   try{
     const known = S.stamps, st = await serviceApi().stamp(known.all);
     // The terms, once a session, as after a sync (the app may open with a check only).
@@ -163,15 +165,27 @@ export let syncing = null, syncAgain = null, syncTimer = 0, soonScope = null;
 const joinScope = (a, b) => !a ? b : !b ? a : a === "all" || b === "all" ? "all" : a === "unsent" ? b : b === "unsent" ? a : new Set([...a, ...b]);
 export const syncSoon = (ms = 1500, scope = "unsent") => { soonScope = joinScope(soonScope, scope); clearTimeout(syncTimer); syncTimer = setTimeout(() => { const sc = soonScope; soonScope = null; syncNow(sc); }, ms); };
 
+const met = id => (...sides) => noteClashes(id, ...sides);
+// Keeps what a sync, or any answer waited for, made of a trip's record (SY11). `from`: the record it
+// started from; what was done here meanwhile stays, joined with what came, and goes at the
+// next sync. In memory first: nothing done while it is written is lost.
 export async function keepSynced(next, from){
-  // Marked here while it synced: joined with what came, and sent at the next sync.
-  if(from && S.rec && S.rec.id === next.id && S.rec.priv !== from.priv){ next = {...next, priv: mergePrivate(from.priv, S.rec.priv, next.priv)}; syncSoon(); }
-  // Ticked for the group meanwhile: kept to send (sending one twice changes nothing).
-  const pend = S.rec && S.rec.id === next.id && S.rec.share && S.rec.share.groupPending;
-  if(from && pend && pend !== (from.share && from.share.groupPending)){ next = {...next, share: {...next.share, groupPending: pend}}; syncSoon(); }
-  await store.putTrip(next);
+  if(from){
+    const here = () => S.records.find(r => r.id === next.id), cloudId = r => r.share && r.share.id;
+    let now = here(), was = from.trip;
+    while(now && now.trip !== was){ was = now.trip; next = {...next, trip: await joinCopies(versions, was, next.trip, met(next.id))}; now = here(); }
+    // Removed meanwhile, or taken off the account: it does not come back.
+    if(!now) return versions.drop(next.id);
+    if(cloudId(now) !== cloudId(from)) return;
+    if(now.priv !== from.priv) next = {...next, priv: mergePrivate(from.priv, now.priv, next.priv)};
+    // Ticked for the group: kept to send (sending one twice changes nothing).
+    const pend = now.share && now.share.groupPending;
+    if(pend && pend !== (from.share && from.share.groupPending)) next = {...next, share: {...next.share, groupPending: pend}};
+    if(now !== from) syncSoon();
+  }
   S.records = S.records.map(r => r.id === next.id ? next : r);
   if(S.rec && S.rec.id === next.id){ S.rec = next; S.state = marksInto(S.state, next.priv); followNewIds(); }
+  await store.putTrip(next);
 }
 
 // The open trip came with its stops' ids of their own (converted on another phone, or on
@@ -184,7 +198,7 @@ export function followNewIds(){
 // New trips go up while there is place for them (CL1); those that find none stay on this phone,
 // said once on Trips (CL6). The places are asked only when there is a new trip.
 const stayHere = async stay => {
-  for(const {rec} of stay) await keepSynced({...rec, here: true});
+  for(const {rec} of stay) await keepSynced({...rec, here: true}, rec);
   if(stay.length) S.noPlace = {id: stay.at(-1).rec.id, why: stay.at(-1).why};
 };
 async function placeFresh(){
@@ -244,7 +258,7 @@ export function syncNow(scope = "all"){
         const remoteOf = remote.find(r => rec.share && r.id === rec.share.id) || null;
         // Deleted from the account on another phone, or no longer shared with this
         // account: the copy here stays, on this phone only, and is not sent again.
-        if(rec.share && rec.share.id && !remoteOf){ await keepSynced({...rec, share: {...rec.share, gone: true}}); return; }
+        if(rec.share && rec.share.id && !remoteOf){ await keepSynced({...rec, share: {...rec.share, gone: true}}, rec); return; }
         try{
           let next = rec;
           if(remoteOf && remoteOf.locked){
@@ -255,7 +269,7 @@ export function syncNow(scope = "all"){
               if(x.kind === "newer") next = {...rec, trip: await apply(versions, x, "take"), share: {...rec.share, head: remoteOf.head}};
               else if(x.kind !== "same") errors.set(rec.id, t("lockedWaiting"));
             }
-          }else next = await syncTrip(versions, await keepReadOnlyChanges(rec, remoteOf, api), remoteOf, api);
+          }else next = await syncTrip(versions, await keepReadOnlyChanges(rec, remoteOf, api), remoteOf, api, met(rec.id));
           // The group first: its ticks become mine, which then go with the personal set.
           next = await syncGroup(next, remoteOf, api, S.account && S.account.handle);
           next = await syncPrivate(next, api);
@@ -305,6 +319,7 @@ export function syncNow(scope = "all"){
       if(after !== before || route().name === "trips" || !document.querySelector(".stop, .tripcard")) renderKeepingFocus();
       S.syncDir = null;
       if(syncAgain){ const again = syncAgain; syncAgain = null; syncSoon(500, again); }
+      askClashes();
     }
   })();
   return syncing;

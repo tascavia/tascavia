@@ -19,7 +19,7 @@ export const FORMAT_1 = "travel-in-my-pocket/1";
 // How a stop is reached, and what kind of place it is. Keep in step with js/screens/icons.js.
 // A value the app does not know yet is accepted with a warning and drawn as a plain
 // stop, so new kinds can be added without breaking files or older apps.
-export const TRAVEL = ["metro", "bus", "train", "plane", "boat"];
+export const TRAVEL = ["walk", "metro", "bus", "train", "plane", "boat"];
 export const TYPES = ["sight", "museum", "food", "park", "view", "shop", "walk", "hotel"];
 // Whether a stop needs booking, and whether it is done. Unknown values: a warning.
 const BOOKING = ["required", "advised", "booked"];
@@ -65,6 +65,7 @@ function realTimezone(s){
  *   (a key it must never write; a link to a stop id the file does not have yet).
  * A list says in `join` how two versions of it join; one that did not would be taken whole
  * from one side (test/context.test.mjs asks every list for it).
+ * Fields that are one thing (a cost and its currency) name it in `unit`: they join together.
  */
 export const FIELDS = {
   trip: {
@@ -103,16 +104,16 @@ export const FIELDS = {
     time: {type: "text", hint: "\"HH:MM\" or " + PARTS.join("|"), examples: ["09:30", ...PARTS], advise: t => clockOfTime(t) !== null || partOf(t) !== null,
       doc: "When: a clock time, or a part of the day (sunrise and sunset at their real time where the day is). For all day, no time."},
     type: {type: "text", values: TYPES, soft: true, doc: "What kind of place it is; it gives the stop its icon and pin."},
-    travel: {type: "text", values: TRAVEL, soft: true, doc: "How you get there from the stop before."},
+    travel: {type: "text", values: TRAVEL, soft: true, doc: "How you get there from the stop before. On foot when it says nothing."},
     text: {type: "text", doc: "What to know: what to see, what to order, tickets. **bold** is allowed."},
     tag: {type: "text", doc: "A short label shown on the stop, like \"Booked 19:30\" or \"Optional\"."},
     booking: {type: "text", values: BOOKING, soft: true, doc: "\"required\": no entry without it (the app warns); \"advised\": better booked; \"booked\": done."},
-    cost: {type: "number", min: 0, max: 1e12, doc: "What the traveller pays. 0: free."},
-    currency: {type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
+    cost: {unit: "cost", type: "number", min: 0, max: 1e12, doc: "What the traveller pays. 0: free."},
+    currency: {unit: "cost", type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
     closed: {type: "list", of: "text", min: 1, join: {optional: true}, item: {type: "text", pattern: /^(sun|mon|tue|wed|thu|fri|sat|\d{4}-\d{2}-\d{2})$/, test: closedDay, hint: "\"mon\" to \"sun\", or a date as \"YYYY-MM-DD\""}, doc: "Days of the week and dates the place is closed: the app warns on them."},
     address: {type: "text", doc: "In full: street, number, postal code, town. Without a street: name and town."},
-    lat: {type: "number", min: -90, max: 90, doc: "Latitude, with `lng`: the pin on the map."},
-    lng: {type: "number", min: -180, max: 180, doc: "Longitude, with `lat`."},
+    lat: {unit: "position", type: "number", min: -90, max: 90, doc: "Latitude, with `lng`: the pin on the map."},
+    lng: {unit: "position", type: "number", min: -180, max: 180, doc: "Longitude, with `lat`."},
     link: {type: "text", pattern: HTTPS, hint: "an https:// address", doc: "A Google Maps link to the exact place."},
     links: {type: "list", of: "link", join: {key: "url", optional: true}, doc: "One web page of the stop, not Google Maps: where to book it, else its own site. Only a page you opened or found by search, for that very place (same address); never a guessed one, nor a site's search."},
     choice: {type: "text", doc: "Options for one moment: stops of a day with the same choice (\"Lunch\"), 2 to 4."},
@@ -124,8 +125,8 @@ export const FIELDS = {
   },
   expense: {
     title: {type: "text", req: true, doc: "What it was: \"Flights\", \"Hotel, 3 nights\"."},
-    cost: {type: "number", req: true, min: 0, max: 1e12, doc: "What the traveller pays."},
-    currency: {type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
+    cost: {unit: "cost", type: "number", req: true, min: 0, max: 1e12, doc: "What the traveller pays."},
+    currency: {unit: "cost", type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
     date: {type: "text", test: realDate, hint: "a real date as \"YYYY-MM-DD\"", doc: "When it was paid: the day of its rate. Without it, the trip's first day."},
     stop: {type: "text", pattern: ID, hint: "a stop id", inBrief: false, doc: "Private expenses only: the id of the stop it was paid at, on the day in `date`."},
     id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."}

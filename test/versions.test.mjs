@@ -282,7 +282,7 @@ test("two phones edit the same trip; each one receiving the other's file ends on
   const b = (await saveEdit(phoneB, root, addStop(root, {date: DAY2}, {time: "13:00", title: "Lunch"}).trip)).trip;
   const onA = await receive(phoneA, a, b), onB = await receive(phoneB, b, a);
   assert.equal(onA.kind, "diverged");
-  assert.equal(onA.base, true);
+  assert.equal(onA.base.id, onA.local.id);
   assert.equal(onA.trip.version.id, onB.trip.version.id);
   assert.deepEqual(onA.report, {added: 1, changed: 0, removed: 0});
   // A sends the merged file back: B sees it as the same version.
@@ -304,7 +304,7 @@ test("a merge without the base keeps both sides' stops", async () => {
   const a = await commit(removeStop(root, {date: DAY1, id: ID("castelo")}), root);
   const b = await commit(addStop(root, {date: DAY2}, {time: "13:00", title: "Lunch"}).trip, root);
   const r = await receive(memoryStore(), a, b);   // a phone that never saw the base
-  assert.equal(r.base, false);
+  assert.equal(r.base, null);
   assert.ok(ids(r.trip, DAY1).includes(ID("castelo")), "without the base the removal cannot be told from an addition");
   assert.ok(titles(r.trip, DAY2).includes("Lunch"));
 });
@@ -427,7 +427,7 @@ test("the comparison names what changed besides the stops: which day, which of i
   assert.deepEqual(diffTrips(trip, trip).days, []);
 });
 
-import { separate, joinChanges } from "../js/trip/trips.js";
+import { separate, joinChanges, joinCopies } from "../js/trip/trips.js";
 import { unrelated } from "../js/context/version.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 
@@ -474,6 +474,23 @@ test("changes written for an earlier version are applied there, and joined with 
   assert.equal(await joinChanges(store, v2, v1, v1), v2);
   // "from" must look like a version
   assert.match(applyChanges(v1, {...data, from: "abc"}).errors[0], /^from: must be the version named in the outline/);
+});
+
+test("a form saved on the version it was opened on, and a copy that came meanwhile: nothing of either is lost", async () => {
+  const store = memoryStore();
+  const {trip: v1} = await prepare(demo());
+  const ref = {date: DAY1, plan: null, id: ID("castelo")}, old = stopsOf(v1, DAY1).find(s => s.id === ref.id);
+  const set = (trip, more) => updateStop(trip, ref, {...old, ...more}).trip;
+  const theirs = (await saveEdit(store, v1, set(v1, {time: "16:40"}))).trip;
+  // The form holds the whole stop, as it was: only its tag was changed.
+  const saved = await joinChanges(store, theirs, v1, set(v1, {tag: "Tickets online"}));
+  assert.deepEqual((({time, tag}) => [time, tag])(stopsOf(saved, DAY1).find(s => s.id === ref.id)), ["16:40", "Tickets online"]);
+  // As copies: the newer is taken, the older left, two changed apart are joined.
+  assert.equal(await joinCopies(store, v1, theirs), theirs);
+  assert.equal(await joinCopies(store, theirs, v1), theirs);
+  const mine = (await saveEdit(store, v1, addStop(v1, {date: DAY1}, {time: "12:15", title: "Gelato"}).trip)).trip;
+  const both = await joinCopies(store, mine, theirs);
+  assert.ok(titles(both, DAY1).includes("Gelato") && stopsOf(both, DAY1).some(s => s.time === "16:40"));
 });
 
 test("canonical JSON never changes: the same text as the first way it was written, for any value", async () => {

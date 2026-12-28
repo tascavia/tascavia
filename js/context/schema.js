@@ -101,10 +101,15 @@ export function schemaDefs(table){
  *               one its own
  *     keep      a list both sides left with something is never left empty
  *     optional  absent and empty are the same: left empty, it goes
- * @returns {{lists: {name: {key?, keep?, optional?, item}}}}
+ * Fields that mean something only together (a cost and its currency) name in `unit` the
+ * thing they are: they join as one value.
+ * @returns {{kind: string, lists: {name: {key?, keep?, optional?, item}}, units: string[][]}}
  */
 export function shapeOf(table, kind){
-  const lists = {};
-  for(const [name, f] of Object.entries(table[kind] || {})) if(f.type === "list" && f.join) lists[name] = {...f.join, item: shapeOf(table, f.of)};
-  return {lists};
+  const lists = {}, units = {};
+  for(const [name, f] of Object.entries(table[kind] || {})){
+    if(f.type === "list" && f.join) lists[name] = {...f.join, item: shapeOf(table, f.of)};
+    if(f.unit) (units[f.unit] ||= []).push(name);
+  }
+  return {kind, lists, units: Object.values(units)};
 }

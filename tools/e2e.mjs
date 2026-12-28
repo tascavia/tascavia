@@ -7,15 +7,16 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
-import { withApp } from "./lib/browser.mjs";
+import { PHONE, withApp } from "./lib/browser.mjs";
 import { prepare, historyText } from "../js/trip/trips.js";
-import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
+import { commit as commitNow, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
-import { addStop, addAlternative } from "../js/trip/edit.js";
+import { addStop, addAlternative, updateStop } from "../js/trip/edit.js";
 import { placeOf } from "../js/trip/weather.js";
 import { splitPrivate } from "../js/trip/private.js";
 import { publishable } from "../js/trip/publish.js";
 import { TERMS } from "../js/context/share-api.js";
+import { LANGS } from "../js/context/i18n.js";
 import { oldStopId } from "../js/trip/ids.js";
 // What the app copied, whichever way it copies (js/ui/sheet.js copyText): a field selected
 // and copied, or the Clipboard API.
@@ -29,6 +30,11 @@ const ID = (old, date = "2027-05-14") => oldStopId("demo-lisbon", date, old);
 // uses them: `__acts.stop(li, id)` opens the stop if it is closed, its ⋯, and picks the
 // line `id`; `__acts.day(id)` the day's; `__acts.menu(li)` the lines of a menu (the day's
 // with no li), then closes it. Put before the code that uses it, in the page.
+// A version made elsewhere (another phone, a file), apart from what the phone here does before and after: in
+// the same thousandth of a second neither is the later, and the id decides which one wins.
+const apart = () => new Promise(r => setTimeout(r, 20));
+const commit = async (...of) => { await apart(); const v = await commitNow(...of); await apart(); return v; };
+
 const A = `if(!window.__acts) window.__acts = (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const ids = () => [...document.querySelectorAll(".smenu [data-id]")].map(x => x.dataset.id);
@@ -56,6 +62,8 @@ const A = `if(!window.__acts) window.__acts = (() => {
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await wait(60); return out; }
   };
 })();`;
+// A stop of a day of a trip, by its id or its title.
+const placedIn = (trip, date, which) => trip.days.find(d => d.date === date).stops.find(s => s.id === which || s.title === which);
 // The stop with this title, as code in the page.
 const liOf = title => `[...document.querySelectorAll(".stop")].find(li => li.querySelector(".tt").textContent === ${JSON.stringify(title)})`;
 
@@ -556,6 +564,35 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.documentElement.lang;`), "en");
   });
 
+  await step("the form's tiles keep their rows and their words in every language, on every phone", async () => {
+    // How many tiles a row has, by width; the narrowest phones have rows of their own.
+    const rows = {type: [[4, 4], [2, 2, 2, 2]], travel: [[6], [3, 3]], booking: [[4], [2, 2]], closed: [[7], [7]]};
+    await run(`location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-stop-more]")`);
+    for(const lang of Object.keys(LANGS)){
+      await run(`${A} (await import(new URL("js/context/i18n.js", location.href))).setLang("${lang}"); await __acts.stop(document.querySelector(".stop"), "edit"); await new Promise(r => setTimeout(r, 300));`);
+      for(const [row, [wide, narrow]] of Object.entries(rows)){
+        await run(`document.querySelector('dialog[open] [data-row="${row}"] .dhead').click(); await new Promise(r => setTimeout(r, 250));`);
+        for(const words of ["its own", "long"]) for(const width of words === "long" ? [320, 390] : [320, 360, 390, 430]){
+          await page("Emulation.setDeviceMetricsOverride", {...PHONE, width});
+          const got = await run(`const tiles = [...document.querySelectorAll('dialog[open] [data-row="${row}"] .picks button')], lines = new Map();   // the layout, not what a motion shows of it
+            if("${words}" === "long") tiles.forEach(b => { (b.querySelector("span") || b).textContent = "Sehenswürdigkeit"; });
+            await new Promise(requestAnimationFrame);
+            for(const b of tiles) lines.set(b.offsetTop, [...(lines.get(b.offsetTop) || []), b]);
+            return {rows: [...lines.values()].map(l => l.length), even: tiles.every(b => Math.abs(b.offsetWidth - tiles[0].offsetWidth) < 2) && [...lines.values()].every(l => l.every(b => b.offsetHeight === l[0].offsetHeight)),
+              touch: tiles.every(b => b.offsetHeight >= 44), out: tiles.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map(b => b.textContent),
+              two: tiles.filter(b => { const r = document.createRange(); r.selectNodeContents(b.querySelector("span") || b); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; }).map(b => b.textContent)};`);
+          const where = `${lang}, ${row}, ${width}, ${words} words`;
+          assert.deepEqual({...got, two: words === "long" ? [] : got.two}, {rows: width < 352 ? narrow : wide, even: true, touch: true, out: [], two: []}, where);
+        }
+      }
+      await run(`document.querySelectorAll("dialog[open]").forEach(d => d.close());`);
+    }
+    await page("Emulation.setDeviceMetricsOverride", PHONE);
+    await run(`(await import(new URL("js/context/i18n.js", location.href))).setLang("en"); location.hash = "#day-2"; location.hash = "#day-1";`);
+    await until("day 1", `document.querySelector("[data-stop-more]")`);
+  });
+
   await step("stops reached by metro, train, plane or boat show it, in the list and on both maps", async () => {
     await run(`location.hash = "#day-2";`);
     await until("day 2", `document.querySelectorAll(".stop").length === 7`);
@@ -900,7 +937,9 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await clock(), ["Set 12:15", "Between Miradouro de Santa Luzia at 11:45 and Castelo de São Jorge at 12:30", 6]);
     await touch("dialog.clock [data-yes]");
     assert.deepEqual(await run(`return [document.getElementById("stop-time").value, document.getElementById("stop-time").textContent, document.activeElement.id];`), ["12:15", "12:15", "stop-time"]);
-    await run(`document.querySelector('[data-travel="metro"]').click();`);
+    // A tap takes it, another on the same one takes it away.
+    const way = () => run(`return document.querySelector('[data-travel][aria-pressed="true"]')?.dataset.travel || "";`), tap = () => run(`document.querySelector('[data-travel="metro"]').click();`);
+    assert.deepEqual([await way(), await tap().then(way), await tap().then(way), await tap().then(way)], ["", "metro", "", "metro"]);
     await submit();
     assert.deepEqual((await stopTitles()).slice(2, 5), ["Miradouro de Santa Luzia", "Pastelaria Exemplo", "Castelo de São Jorge"]);
     const after = await versionOnPhone();
@@ -1141,7 +1180,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`document.querySelector("[data-hit]").click();`);
     assert.equal(await run(`return document.getElementById("stop-title").value;`), "Rua Augusta, 24");
     assert.match(await run(`return document.querySelector("[data-pos]").textContent;`), /38\.71000, -9\.13660 · Nominatim/);
-    assert.equal(await run(`return document.querySelector('[data-type][aria-checked="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
+    assert.equal(await run(`return document.querySelector('[data-type][aria-pressed="true"]').dataset.type;`), "museum", "the kind of place OpenStreetMap gave");
     const url = new URL(await run(`return window.__geo[0];`));
     assert.equal(url.searchParams.get("q"), "Rua Augusta, 24");
     assert.equal(url.searchParams.get("bounded"), "1");
@@ -1293,7 +1332,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.match(rows[0], /now/, "the current version first");
     assert.ok(rows.some(r => r.includes("− Sunset on the river")), rows.join(" | "));
     assert.ok(rows.some(r => r.includes("+ Sunset on the river")));
-    assert.ok(rows.some(r => r.includes("Joined with ") && r.includes("which brought:")));
+    // A join is not a row of its own: the two changes it joined are.
+    assert.ok(!rows.some(r => r.includes("Joined with ")), rows.join(" | "));
     assert.ok(rows.some(r => r.includes("First version")));
     // One line each, closed; a tap opens it with every change and "Restore".
     assert.equal(await run(`return document.querySelectorAll("dialog.history .versions details[open]").length;`), 0, "versions start closed");
@@ -2650,7 +2690,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the form, the code in it", `document.querySelector("dialog.sheet[open] #acct-code") && document.querySelector("dialog.sheet[open] #acct-code").value === "TEST-CODE-0000-0001"`);
     assert.deepEqual(await run(`return [location.hash, document.activeElement.id];`), ["", "acct-handle"]);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); location.hash = "#me";`);
-    await until("the account section", `document.querySelector(".acct [data-act='signup']")`);
+    // A closed sheet leaves the page a moment later: its fields have the same ids as the next one's.
+    await until("the account section, no sheet left", `!document.querySelector("dialog.sheet") && document.querySelector(".acct [data-act='signup']")`);
     await run(`document.querySelector(".acct [data-act='signup']").click();`);
     await until("the form", `document.querySelector("dialog.sheet[open] #acct-code")`);
     // The terms not accepted: said, nothing sent; the box links the two documents.
@@ -2733,6 +2774,187 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.ok(service.calls.includes(`GET /v1/trips/${t.id}/versions/${other.version.id}`), "asked of the account");
     await run(`document.querySelector("dialog.history [data-close]").click();`);
     assert.deepEqual(blocked(), []);
+  });
+
+  // The stop the other phone added, as each side has it; a change of it there and here.
+  const shared = () => {
+    const t = [...service.trips.values()][0], date = "2027-05-14", id = placedIn(t.versions.get(t.head), date, "Added on the other phone").id, here = `S.records.find(r => r.id === "demo-lisbon")`;
+    const inCloud = () => placedIn(t.versions.get(t.head), date, id), onPhone = () => run(`return ${here}.trip.days.find(d => d.date === "${date}").stops.find(s => s.id === "${id}");`);
+    return {t, date, id, here, look: () => run(`document.dispatchEvent(new Event("visibilitychange"));`),
+      same: async (says, want) => {
+        await until("in step", `document.querySelector('[data-sync="ok"]') && ${here}.trip.version.id === ${here}.share.head`, 15000);
+        assert.deepEqual(says(await onPhone()), want, "here");
+        assert.deepEqual(says(inCloud()), want, "in the cloud");
+      },
+      elsewhere: async set => { const head = t.versions.get(t.head), next = await commit(updateStop(head, {date, plan: null, id}, {...inCloud(), ...set}).trip, head); t.versions.set(next.version.id, next); t.head = next.version.id; },
+      change: set => run(`const on = S.rec.trip.days.find(d => d.date === "${date}").stops.find(s => s.id === "${id}");
+        await applyEdit(tr => updateStop(tr, {date: "${date}", plan: null, id: "${id}"}, {...on, ...${JSON.stringify(set)}}), "stopSaved");`)};
+  };
+
+  await step("what is done here while a sync is on its way stays: a second change, one of mine and one that comes, a form open meanwhile, a trip removed (SY11)", async () => {
+    const {t, here, look, elsewhere, change, same: both} = shared(), same = want => both(s => [s.title, s.text], want);
+    // Every answer of the service that matters here comes a second later.
+    const slowly = async (what, first, meanwhile) => {
+      await run(`window.__late = ${what}; window.__on = false;`);
+      await first();
+      await until("on its way", `window.__on`, 10000);
+      await meanwhile();
+      await run(`window.__late = null;`);
+      await until("arrived", `!window.__on`, 10000);
+    };
+    await run(`const at = p => import(new URL("js/" + p, location.href));
+      Object.assign(window, {S: (await at("screens/shell.js")).S, applyEdit: (await at("screens/session.js")).applyEdit, updateStop: (await at("trip/edit.js")).updateStop});
+      const real = window.fetch; window.fetch = async (u, o) => { const r = await real(u, o); if(window.__late && window.__late.test((o && o.method || "GET") + " " + u)){ window.__on = true; await new Promise(ok => setTimeout(ok, 1000)); window.__on = false; } return r; };
+      document.querySelectorAll("dialog[open]").forEach(d => d.close()); location.hash = "#day-1";`);
+    await until("the day", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent === "Added on the other phone")`);
+    // A second change while the first is being sent.
+    await slowly(`/POST .*push/`, () => change({text: "The first"}), () => change({title: "The second"}));
+    await same(["The second", "The first"]);
+    // One of mine while somebody else's comes.
+    await elsewhere({text: "Theirs"});
+    await slowly(`/GET .*versions/`, look, () => change({title: "Mine"}));
+    await same(["Mine", "Theirs"]);
+    // The form opened, then their change comes: saved, it says what it changed and no more.
+    await run(`${A} await __acts.stop(${liOf("Mine")}, "edit");`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    await elsewhere({text: "Theirs again"});
+    // Looked again until it comes: a look while another is under way is left to the next.
+    await until("come under the form", `document.dispatchEvent(new Event("visibilitychange")) && ${here}.share.head === ${JSON.stringify(t.head)}`, 15000);
+    await run(`const i = document.getElementById("stop-title"); i.value = "Added on the other phone"; i.dispatchEvent(new Event("input", {bubbles: true})); i.closest("form").requestSubmit();`);
+    await until("saved", `!document.getElementById("stop-title") && ${here}.trip.version.id !== ${JSON.stringify(t.head)}`);
+    await same(["Added on the other phone", "Theirs again"]);
+    // A trip removed while its change comes: gone, from what the phone keeps too.
+    const {trip: going} = await prepare({...splitPrivate(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))).trip, id: "going-trip", title: "Going"});
+    const g = {id: "t-going", owner: "fra", localId: "going-trip", head: going.version.id, versions: new Map([[going.version.id, going]])}, card = `document.querySelector('[data-act="trip-menu"][data-id="going-trip"]')`;
+    service.trips.set("t-going", g);
+    await run(`location.hash = "#trips";`);
+    await look();
+    await until("it came", card, 10000);
+    await until("in step", `document.querySelector('[data-sync="ok"]')`, 15000);
+    const next = await commit(addStop(going, {date: "2027-05-15"}, {time: "21:30", title: "One more"}).trip, going);
+    g.versions.set(next.version.id, next); g.head = next.version.id;
+    await slowly(`/GET .*t-going.versions/`, () => run(`(await import(new URL("js/screens/sync.js", location.href))).syncNow();`), async () => {
+      await run(`${inSheet("going-trip", "remove")}.click();`);
+      await until("the question", `document.querySelector('dialog.ask[open] [data-answer="here"]')`);
+      await run(`document.querySelector('dialog.ask[open] [data-answer="here"]').click();`);
+      await until("gone", `!${card}`);
+    });
+    await until("in step again", `document.querySelector('[data-sync="ok"]')`, 15000);
+    assert.deepEqual(await run(`const store = await import(new URL("js/context/store.js", location.href)); return [(await store.listTrips()).map(r => r.id), !!${card}];`), [["demo-lisbon"], false]);
+    service.trips.delete("t-going");
+    await run(`S.hidden.clear(); window.__late = null;`);
+  });
+
+  // Nothing here says who comes first: what must hold whoever does. The moments are by chance (the check of every 20
+  // seconds, a sync, the saving on the phone, all meet), some are the very same one. E2E_ROUNDS: more of them.
+  await step("two changes at any moment, again and again: one result for phone and cloud, nothing lost, asked once", async () => {
+    const {t, date, id, here} = shared(), some = n => Math.floor(Math.random() * n), rounds = +(process.env.E2E_ROUNDS || 30), did = {mine: 0, theirs: 0, tie: 0, after: 0};
+    const at = v => placedIn(v, date, id).time;
+    await run(`document.querySelectorAll("dialog[open]").forEach(d => d.close()); location.hash = "#day-1"; const sync = await import(new URL("js/screens/sync.js", location.href)); window.syncNow = sync.syncNow; window.asked = [];
+      window.closing = setInterval(() => document.querySelectorAll("dialog.ask[open]").forEach(d => { asked.push([...d.querySelectorAll("li")].map(x => x.textContent.replace(" (as it is now)", ""))); d.dispatchEvent(new Event("cancel", {cancelable: true})); }), 15);`);
+    for(let n = 0; n < rounds; n++){
+      service.calls.length = 0; const A = t.versions.get(t.head), other = k => { for(;;){ const x = `1${some(10)}:${k}${1 + some(9)}`; if(x !== at(A)) return x; } },   // not what it is already: that is no change
+        [mine, theirs] = [other(1), other(2)], tie = n % 3 === 0, what = `round ${n}: `;
+      await run(`asked.length = 0; ${["", "document.dispatchEvent(new Event('visibilitychange'));", "syncNow();"].map((x, i) => i ? `if(${some(3)} === ${i}) setTimeout(() => { ${x} }, ${some(50)});` : "").join("")}`);
+      const save = () => run(`const on = S.rec.trip.days.find(d => d.date === "${date}").stops.find(s => s.id === "${id}"), from = S.rec.trip.version.id;
+        await applyEdit(tr => updateStop(tr, {date: "${date}", plan: null, id: "${id}"}, {...on, time: "${mine}", tag: "round ${n}"}), "stopSaved"); return {from, date: S.rec.trip.version.date};`);
+      // As the service does it: the head moves only from the version it was read at.
+      const elsewhere = async when => {
+        for(;;){
+          const head = t.versions.get(t.head), next = await commitNow(updateStop(head, {date, plan: null, id}, {...placedIn(head, date, id), time: theirs}).trip, head);
+          if(t.head !== head.version.id) continue;
+          if(when) next.version.date = when;
+          t.versions.set(next.version.id, next); t.head = next.version.id;
+          return next;
+        }
+      };
+      let my, C;
+      if(tie){ my = await save(); C = await elsewhere(my.date); }
+      else{ C = await elsewhere(); await new Promise(r => setTimeout(r, some(40))); my = await save(); }
+      await run(`syncNow("unsent");`);
+      await until(what + "in step", `!S.records.some(r => r.share && r.share.head !== r.trip.version.id) && document.querySelector('[data-sync="ok"]') && ${here}.share.head === ${here}.trip.version.id`, 15000);
+      const end = await run(`return ${here}.trip;`), both = my.from === A.version.id && C.version.parents[0] === A.version.id;
+      assert.equal(end.version.id, t.head, what + "phone and cloud");
+      assert.ok([mine, theirs].includes(at(end)), what + `${at(end)}, not ${mine} nor ${theirs}`);
+      assert.equal(placedIn(end, date, id).tag, "round " + n, what + "what only I had said");
+      if(both){ await until(what + "asked", `asked.length`, 5000).catch(async e => { const short = x => x.slice(0, 5); e.message += " " + JSON.stringify({tie, mine, theirs, got: at(end), A: short(A.version.id), C: short(C.version.id), end: [short(end.version.id), end.version.parents.map(short)], calls: service.calls.map(c => c.replace(/[0-9a-f]{11}(?=\W|$)/g, "").replace("/v1/trips", "")), open: await run(`return [...document.querySelectorAll("dialog[open]")].map(d => d.className + d.textContent.slice(0, 60));`)}); throw e; }); assert.deepEqual(await run(`return asked;`), [[`time: ${mine}`, `time: ${theirs}`]], what + "asked once, with both"); }
+      else assert.equal(at(end), C.version.parents[0] === A.version.id ? mine : theirs, what + "one after the other: the last");
+      did[!both ? "after" : tie ? "tie" : at(end) === mine ? "mine" : "theirs"]++;
+    }
+    await run(`clearInterval(closing);`);
+    assert.ok(did.tie && did.mine, "the moments that matter came: " + JSON.stringify(did));
+    if(process.env.E2E_ROUNDS) console.log("   ", JSON.stringify(did));
+  });
+
+  await step("the same thing changed in two ways: joined, then asked once, never over a form; the answer goes to everyone (CF1–CF7)", async () => {
+    const {t, date, here, look, elsewhere, change, same} = shared(), time = s => [s.time], title = s => [s.title];
+    const asked = `document.querySelector("dialog.ask[open]")`, words = () => run(`const d = ${asked}; return [d.querySelector("h2").textContent, ...[...d.querySelectorAll("li, [data-answer]")].map(x => x.textContent)];`);
+    const reply = id => run(`document.querySelector('dialog.ask [data-answer="${id}"]').click();`), quiet = async what => { await look(); await new Promise(r => setTimeout(r, 700)); assert.equal(await run(`return !!${asked};`), false, what); };
+    await run(`location.hash = "#day-1";`);
+    // Theirs, then mine before theirs came: mine is the later, and I choose the other.
+    await elsewhere({time: "21:00"});
+    await change({time: "23:00"});
+    await until("the question", asked, 15000);
+    assert.deepEqual(await words(), ["Added on the other phone: two different changes", "time: 23:00 (as it is now)", "time: 21:00", "Keep 23:00", "Use 21:00"]);
+    if(process.env.E2E_SHOTS) await shot("clash");
+    await reply("theirs");
+    await until("answered", `/As in the other change/.test(document.getElementById("toast").textContent)`);
+    await same(time, ["21:00"]);
+    await quiet("an answer brings no question");
+    // Two different things of the same stop: no question.
+    await elsewhere({text: "Bring the tickets"});
+    await change({tag: "Terrace"});
+    await same(s => [s.text, s.tag], ["Bring the tickets", "Terrace"]);
+    await quiet("nothing to ask");
+    // It waits for a form to close, and what changed again meanwhile is not asked; closed, it stays.
+    await run(`${A} await __acts.stop(${liOf("Added on the other phone")}, "edit");`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    await elsewhere({time: "20:00"});
+    await change({time: "22:15"});
+    await same(time, ["22:15"]);
+    assert.equal(await run(`return !!${asked};`), false, "not over a form");
+    await run(`document.getElementById("stop-title").closest("dialog").close();`);
+    await until("asked now", `document.dispatchEvent(new Event("visibilitychange")) && ${asked}`, 15000);
+    await run(`${asked}.dispatchEvent(new Event("cancel", {cancelable: true}));`);
+    await quiet("closed: not asked again");
+    await same(time, ["22:15"]);
+    // Saved from a form, the stop's name changed there too: mine.
+    await run(`${A} await __acts.stop(${liOf("Added on the other phone")}, "edit");`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    await elsewhere({title: "Their name for it"});
+    // Looked again until it comes: a look while another is under way is left to the next.
+    await until("come under the form", `document.dispatchEvent(new Event("visibilitychange")) && ${here}.share.head === ${JSON.stringify(t.head)}`, 15000);
+    await run(`const i = document.getElementById("stop-title"); i.value = "My name for it"; i.dispatchEvent(new Event("input", {bubbles: true})); i.closest("form").requestSubmit();`);
+    await until("the question", asked, 10000);
+    assert.deepEqual((await words()).slice(1, 3), ["name: My name for it (as it is now)", "name: Their name for it"]);
+    await reply("mine");
+    await same(title, ["My name for it"]);
+    // A file of the trip changed apart, joined with "Join both": asked in the same way.
+    const v = await run(`return S.rec.trip;`), its = placedIn(v, date, "My name for it"), file = await commit(updateStop(v, {date, plan: null, id: its.id}, {...its, time: "12:00"}).trip, v);
+    await change({time: "13:00"});
+    await run(`(await import(new URL("js/screens/session.js", location.href))).importText(${JSON.stringify(JSON.stringify(file))});`);
+    await until("both changed", `document.querySelector('dialog.ask[open] [data-answer="merge"]')`);
+    await reply("merge");
+    await until("the question", `document.querySelector('dialog.ask[open] [data-answer="mine"]')`);
+    assert.deepEqual((await words()).slice(1, 3), ["time: 13:00 (as it is now)", "time: 12:00"]);
+    await reply("theirs");
+    await same(time, ["12:00"]);
+    // An assistant's answer pasted twice: once, unless asked.
+    const answer = {format: "travel-in-my-pocket/changes", trip: "demo-lisbon", from: await run(`return S.rec.trip.version.id;`), changes: [{add: {day: date, stop: {time: "23:30", title: "Pasted once"}}}, {addExpense: {private: true, expense: {title: "Souvenir", cost: 3, date}}}]};
+    const paste = () => run(`await (await import(new URL("js/screens/session.js", location.href))).importText(${JSON.stringify(JSON.stringify(answer))});`);
+    const count = () => run(`return [S.rec.trip.days.flatMap(d => d.stops || []).filter(s => s.title === "Pasted once").length, S.rec.priv.expenses.filter(x => x.title === "Souvenir").length];`);
+    await paste();
+    assert.deepEqual(await count(), [1, 1]);
+    await paste();
+    await until("said", `/in this trip's history already/.test(document.getElementById("toast").textContent)`);
+    assert.deepEqual(await count(), [1, 1]);
+    await run(`document.querySelector("#toast button").click();`);
+    await until("again, asked for", `S.rec.trip.days.flatMap(d => d.stops || []).filter(s => s.title === "Pasted once").length === 2`);
+    // As it was, for the steps that follow.
+    await run(`const {removeStop} = await import(new URL("js/trip/edit.js", location.href));
+      await applyEdit(tr => { for(const s of tr.days[0].stops.filter(s => s.title === "Pasted once")) tr = removeStop(tr, {date: "${date}", plan: null, id: s.id}); return {trip: tr, priv: {...S.rec.priv, expenses: S.rec.priv.expenses.filter(x => x.title !== "Souvenir")}}; }, "stopSaved");`);
+    await change({title: "Added on the other phone", time: "22:00", text: undefined, tag: undefined});
+    await same(title, ["Added on the other phone"]);
   });
 
   await step("a trip on the account: taken off this phone only stays away, comes back on request, or is deleted everywhere", async () => {

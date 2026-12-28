@@ -134,7 +134,7 @@ export async function dayMenu(btn){
 }
 
 // A field of a stop as it was before its last change, in words; "" when there is nothing to say.
-const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
+export const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
   : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop)) : t("free") : ""
   : field === "booking" ? stop.booking ? t("booking_" + stop.booking).toLowerCase() : "" : "";
 
@@ -348,8 +348,8 @@ function copyHere(id){
 
 export function editStop(stopId){
   if(!editable()) return;
-  const here = currentPlace();
-  const d = trip().days[here.dayIndex];
+  const here = currentPlace(), on = trip();
+  const d = on.days[here.dayIndex];
   const list = d.plans ? d.plans.find(p => p.id === here.planId).stops : d.stops;
   const stop = list.find(s => s.id === stopId);
   if(!stop) return;
@@ -391,7 +391,7 @@ export function editStop(stopId){
         const marks = [{date: ref.date, plan: ref.plan, from: ref.id, to: out.ref.id, toDate: date, toPlan: plan}];
         const priv = setAtStop(followStops(privOf(), marks), trip1, cost ? ownerNow() : "", {date, stop: out.ref.id, title: next.title}, cost, paid && paid.id);
         return {trip: trip1, marks, priv};
-      }, "stopSaved", {}, "privSaved", {form: true}).catch(err => toast(String(err.message || err)));
+      }, "stopSaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err)));
     },
     // What was paid there privately stays, under its own name.
     onDelete: () => applyEdit(tr => ({trip: removeStop(tr, ref), priv: unlinkStop(privOf(), ref.date, ref.id)}), "stopDeleted").catch(err => toast(String(err.message || err)))});
@@ -419,7 +419,7 @@ export function editExpense(id, isPrivate = false){
         if(toPrivate) priv = addPrivate(priv, next, ownerNow(), e).priv; else next = addExpense(next, shared).trip;
       }
       return {trip: next, priv};
-    }, x ? "expenseSaved" : "expenseAdded", {}, x ? "privSaved" : "privAdded").catch(fail),
+    }, x ? "expenseSaved" : "expenseAdded", {}, x ? "privSaved" : "privAdded", {on: tr}).catch(fail),
     onDelete: () => applyEdit(cur => isPrivate ? {trip: cur, priv: removePrivate(privOf(), cur, x.id)} : {trip: removeExpense(cur, x.id)},
       "expenseDeleted", {}, "privDeleted").catch(fail)});
 }

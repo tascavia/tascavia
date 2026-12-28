@@ -39,7 +39,7 @@ import { listsOf } from "../program/days.js";
 import { FIELDS, FORMAT, validateTrip } from "./trip.js";
 import { addStop, updateStop, removeStop, ensureIds, addDay, addPlan, renamePlan, removePlan, addExpense, updateExpense, removeExpense } from "./edit.js";
 import { withPrivate, addPrivate, updatePrivate, removePrivate, followStops, unlinkStop } from "./private.js";
-import { findStopId } from "./ids.js";
+import { addedStopId, findStopId } from "./ids.js";
 import { groupOf, groupsIn, choose, tidyGroups } from "../program/choices.js";
 
 export const CHANGES = "travel-in-my-pocket/changes";
@@ -151,9 +151,9 @@ export function applyChanges(trip, data, priv = null, owner = ""){
   const {errors, counts} = runChanges(data.changes, operationsOn(at));
   if(errors.length) return {ok: false, errors};
   // Stops of a new day or plan get their ids; one copied with its id gets its own. A
-  // choice left on one stop alone is a plain stop.
+  // choice left on one stop alone is a plain stop. A day written wrong is for the check below.
   const out = ensureIds(at.trip, ready.trip).trip;
-  for(const d of out.days) for(const l of d.plans || [d]) l.stops = tidyGroups(l.stops);
+  for(const d of out.days) for(const l of Array.isArray(d.plans) ? d.plans : [d]) if(l && Array.isArray(l.stops)) l.stops = tidyGroups(l.stops);
   let mine = followStops(at.priv, at.moves);
   if(mine && !mine.expenses.length) mine = null;
   // The result is checked like any trip file.
@@ -168,6 +168,8 @@ export function applyChanges(trip, data, priv = null, owner = ""){
  * by what the assistant wrote; it throws what is wrong, and says what it did to the count.
  */
 function operationsOn(at){
+  const version = at.trip.version && at.trip.version.id;
+  let added = 0;
   const dayOf = date => {
     const d = at.trip.days.find(x => x.date === date);
     if(!d) throw new Error(`there is no day ${date}`);
@@ -207,8 +209,8 @@ function operationsOn(at){
     add(x){
       listAt(x.day, x.plan);
       const {id, ...stop} = object(x, "stop");
-      const added = addStop(at.trip, {date: x.day, plan: x.plan || null}, stop);
-      at.trip = chosenAlone(added.trip, added.ref);
+      const {trip, ref} = addStop(at.trip, {date: x.day, plan: x.plan || null}, stop, version ? addedStopId(version, added++, stop) : undefined);
+      at.trip = chosenAlone(trip, ref);
       return "added";
     },
     update(x){
