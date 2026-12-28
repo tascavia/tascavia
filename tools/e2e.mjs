@@ -2650,7 +2650,8 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the form, the code in it", `document.querySelector("dialog.sheet[open] #acct-code") && document.querySelector("dialog.sheet[open] #acct-code").value === "TEST-CODE-0000-0001"`);
     assert.deepEqual(await run(`return [location.hash, document.activeElement.id];`), ["", "acct-handle"]);
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); location.hash = "#me";`);
-    await until("the account section", `document.querySelector(".acct [data-act='signup']")`);
+    // A closed sheet leaves the page a moment later: its fields have the same ids as the next one's.
+    await until("the account section, no sheet left", `!document.querySelector("dialog.sheet") && document.querySelector(".acct [data-act='signup']")`);
     await run(`document.querySelector(".acct [data-act='signup']").click();`);
     await until("the form", `document.querySelector("dialog.sheet[open] #acct-code")`);
     // The terms not accepted: said, nothing sent; the box links the two documents.
