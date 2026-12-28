@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.9.1
+
+- **A change made while the trip syncs is no longer lost**: saved again before the first change had gone,
+  or while somebody else's was coming, the second one disappeared from the phone and from the cloud. Now the
+  two are joined.
+- **A form saved after somebody else changed the same stop** (or day, or expense) writes only what was
+  changed in it: before, it put everything back as it was when the form opened.
+- A trip removed from the phone, or taken off the cloud, while it syncs no longer comes back.
+
 ## 5.9.0
 
 Trips and the account

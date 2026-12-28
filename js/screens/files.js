@@ -121,10 +121,10 @@ export async function removeRecord(id){
       message = "removedHere";
     }
   }
+  S.records = S.records.filter(r => r.id !== id);   // first: a sync on its way finds it gone
   await store.deleteTrip(id);
   await store.delKV("state:" + id);
   await versions.drop(id);
-  S.records = S.records.filter(r => r.id !== id);
   if(S.rec && S.rec.id === id) await openRecord(S.records[S.records.length - 1] || null);
   if(!S.rec && location.hash) history.replaceState(null, "", location.pathname + location.search);
   render();

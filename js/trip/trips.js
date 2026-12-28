@@ -25,7 +25,7 @@ const DOCS = documents({
 });
 
 // What each does is said in js/context/documents.js.
-export const {inspect, apply, separate, joinChanges} = DOCS;
+export const {inspect, apply, joinCopies, separate, joinChanges} = DOCS;
 
 /** A file ready for versions: {trip, renamed} (the stops that got an id, for their ticks). */
 export async function prepare(file){

@@ -101,6 +101,15 @@ export function documents({format, check, upgrade, ids, join, diff}){
   }
 
   /**
+   * This phone's copy and another, as one, with nothing to ask: the newer of the two, or,
+   * when both changed, the two joined.
+   */
+  async function joinCopies(versions, local, incoming){
+    const x = await inspect(versions, local, incoming);
+    return apply(versions, x, x.kind === "diverged" ? "merge" : "take");
+  }
+
+  /**
    * A copy that shares no version with the document of the same id, kept as one of its
    * own: under the first of "<id>-2", "<id>-3"… not in `taken`, as a version made from
    * the copy's.
@@ -113,16 +122,15 @@ export function documents({format, check, upgrade, ids, join, diff}){
   }
 
   /**
-   * Changes an assistant wrote for an earlier version, the one its outline showed:
-   * `changed` is that version as the changes left it. It becomes a version made from that
+   * Changes made on an earlier version, the one an assistant's outline showed or a form was
+   * opened on: `changed` is that version as the changes left it. It becomes a version made from that
    * one, joined with what changed on the phone since, as two copies are.
    * @returns the document to keep (this phone's, when the changes changed nothing)
    */
   async function joinChanges(versions, current, from, changed){
     if(canonical(contentOf(changed)) === canonical(contentOf(from))) return current;
-    const branch = await childOf(changed, from.version);
-    const x = await inspect(versions, current, branch);
-    return apply(versions, x, x.kind === "diverged" ? "merge" : x.kind === "newer" ? "take" : "keep");
+    await versions.put(from);   // what the two are joined against
+    return joinCopies(versions, current, await childOf(changed, from.version));
   }
 
   /**
@@ -141,7 +149,7 @@ export function documents({format, check, upgrade, ids, join, diff}){
     return kept;
   }
 
-  return {prepare, saveEdit, restore, inspect, apply, separate, joinChanges, keepVersions};
+  return {prepare, saveEdit, restore, inspect, apply, joinCopies, separate, joinChanges, keepVersions};
 }
 
 /** The versions this phone has before the document's own, newest first. */

@@ -90,7 +90,7 @@ export async function putInCloud(id){
   const l = await freshLimits();
   if(l && l.trips.used >= l.trips.max) return openReplace(id);
   const {share, here, ...rest} = rec;
-  await keepSynced(rest);
+  await keepSynced(rest, rec);
   render();
   await syncNow("unsent");
   await freshLimits();

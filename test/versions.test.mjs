@@ -427,7 +427,7 @@ test("the comparison names what changed besides the stops: which day, which of i
   assert.deepEqual(diffTrips(trip, trip).days, []);
 });
 
-import { separate, joinChanges } from "../js/trip/trips.js";
+import { separate, joinChanges, joinCopies } from "../js/trip/trips.js";
 import { unrelated } from "../js/context/version.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 
@@ -474,6 +474,23 @@ test("changes written for an earlier version are applied there, and joined with 
   assert.equal(await joinChanges(store, v2, v1, v1), v2);
   // "from" must look like a version
   assert.match(applyChanges(v1, {...data, from: "abc"}).errors[0], /^from: must be the version named in the outline/);
+});
+
+test("a form saved on the version it was opened on, and a copy that came meanwhile: nothing of either is lost", async () => {
+  const store = memoryStore();
+  const {trip: v1} = await prepare(demo());
+  const ref = {date: DAY1, plan: null, id: ID("castelo")}, old = stopsOf(v1, DAY1).find(s => s.id === ref.id);
+  const set = (trip, more) => updateStop(trip, ref, {...old, ...more}).trip;
+  const theirs = (await saveEdit(store, v1, set(v1, {time: "16:40"}))).trip;
+  // The form holds the whole stop, as it was: only its tag was changed.
+  const saved = await joinChanges(store, theirs, v1, set(v1, {tag: "Tickets online"}));
+  assert.deepEqual((({time, tag}) => [time, tag])(stopsOf(saved, DAY1).find(s => s.id === ref.id)), ["16:40", "Tickets online"]);
+  // As copies: the newer is taken, the older left, two changed apart are joined.
+  assert.equal(await joinCopies(store, v1, theirs), theirs);
+  assert.equal(await joinCopies(store, theirs, v1), theirs);
+  const mine = (await saveEdit(store, v1, addStop(v1, {date: DAY1}, {time: "12:15", title: "Gelato"}).trip)).trip;
+  const both = await joinCopies(store, mine, theirs);
+  assert.ok(titles(both, DAY1).includes("Gelato") && stopsOf(both, DAY1).some(s => s.time === "16:40"));
 });
 
 test("canonical JSON never changes: the same text as the first way it was written, for any value", async () => {
