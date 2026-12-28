@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -56,11 +58,16 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Build, as Tascavia dev
-        run: node tools/build.mjs --out _dev --name "Tascavia dev" --icons tools/dev-icons --repo "${{ github.server_url }}/${{ github.repository }}" --resolver "${{ vars.RESOLVER_URL }}" --share "${{ vars.DEV_SHARE_URL }}"
+        env:
+          RESOLVER_URL: ${{ vars.RESOLVER_URL }}
+          SHARE_URL: ${{ vars.DEV_SHARE_URL }}
+        run: node tools/build.mjs --out _dev --name "Tascavia dev" --icons tools/dev-icons --repo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --resolver "$RESOLVER_URL" --share "$SHARE_URL"
       - name: Publish
         run: npx --yes wrangler@4.157.0 deploy --name timp-dev --assets _dev --compatibility-date 2026-11-01
 
@@ -79,6 +86,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -92,8 +100,11 @@ jobs:
         # RESOLVER_URL, SHARE_URL: repository variables (Settings → Secrets and variables →
         # Actions → Variables): the link resolver (worker/README.md) and the sharing service.
         # Unset: none, and the app works without them.
+        env:
+          RESOLVER_URL: ${{ vars.RESOLVER_URL }}
+          SHARE_URL: ${{ vars.SHARE_URL }}
         run: |
-          build(){ node tools/build.mjs --repo "${{ github.server_url }}/${{ github.repository }}" --resolver "${{ vars.RESOLVER_URL }}" --share "${{ vars.SHARE_URL }}" "$@"; }
+          build(){ node tools/build.mjs --repo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --resolver "$RESOLVER_URL" --share "$SHARE_URL" "$@"; }
           if [ -n "$SITE_URL" ]; then build --out _app; build --out _site --moved-to "$SITE_URL"; else build --out _site; fi
       - name: Publish at SITE_URL, before GitHub Pages says the app is there
         if: env.SITE_URL != ''
