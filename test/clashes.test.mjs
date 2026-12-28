@@ -140,14 +140,46 @@ test("two people who answer at the same moment are not asked about each other's 
 });
 
 // Phones and a service as the real one (it joins what it did not expect), a change of the same
-// few things by hand, or an answer, at any moment; the line cut while a version travels.
+// few things by hand, or an answer, at any moment, some at the very same one, some by a clock that is late or
+// early; the line cut while a version travels.
+test("in the same thousandth of a second, or by a wrong clock: one for everyone, whoever comes second is asked, and the answer holds", async () => {
+  const won = {mine: 0, theirs: 0}, noon = 1.8e12;
+  // Theirs is on the account first; mine is made at the same moment, or by a phone whose clock is late or early.
+  for(const apart of [0, 0, 0, 0, 0, 0, 0, 0, -1, 1, -3600e3, 3600e3]) for(const side of ["mine", "theirs", null]) for(const k of [1, 2, 3]){
+    const at = ms => new Date(noon + ms).toISOString(), first = await commit(dinner({time: `21:0${k}`})(root), root), second = await commit(dinner({time: `22:0${k}`, tag: "x" + apart})(root), root);
+    first.version.date = at(0); second.version.date = at(apart);
+    const kept = new Map([[root.version.id, root], [first.version.id, first]]); let head = first;
+    const api = {version: async (_, id) => kept.get(id), push: async (_, doc) => { assert.equal(relation(head, doc), "newer"); kept.set(doc.version.id, doc); head = doc; return {trip: "s", kind: "newer", head: doc.version.id}; }};
+    const phone = async trip => { const p = {q: questions(), versions: memory(), rec: {trip, share: {id: "s", role: "owner", head: root.version.id}}}; await p.versions.put(root); await p.versions.put(trip); return p; };
+    const sync = async p => { p.rec = await syncTrip(p.versions, p.rec, {id: "s", role: "owner", head: head.version.id}, api, (...sides) => p.q.note(root.id, ...sides)); if(p.rec.share.head === p.rec.trip.version.id) p.q.sent(root.id); };
+    const me = await phone(second), other = await phone(first), time = p => found(p.rec.trip, DINNER).stop.time;
+    await sync(me); await sync(other);
+    // Joined: one of the two and nothing else, the same for both; what only I had said is there too.
+    const now = time(me);
+    assert.ok([`21:0${k}`, `22:0${k}`].includes(now) && time(other) === now, `${apart}: ${now}, ${time(other)}`);
+    if(apart) assert.equal(now, apart > 0 ? `22:0${k}` : `21:0${k}`, "by the clock, when it says");
+    else won[now === `22:0${k}` ? "mine" : "theirs"]++;
+    assert.equal(found(me.rec.trip, DINNER).stop.tag, "x" + apart);
+    // Whoever wins, I came second and I am asked, once, with both; the other is not.
+    const list = me.q.take(me.rec.trip);
+    assert.deepEqual([fields(list), list[0].mine.item.time, list[0].theirs.item.time, other.q.take(other.rec.trip)], [["time"], `22:0${k}`, `21:0${k}`, []]);
+    if(!side) continue;
+    const said = await commit(me.q.answer(me.rec.trip, list, side).trip, me.rec.trip);
+    if(said !== me.rec.trip) said.version.date = at(apart);   // the clock is still wrong
+    me.rec = {...me.rec, trip: said};
+    await sync(me); await sync(other); await sync(me);
+    assert.deepEqual([time(me), time(other), me.q.take(me.rec.trip), other.q.take(other.rec.trip)], [side === "mine" ? `22:0${k}` : `21:0${k}`, side === "mine" ? `22:0${k}` : `21:0${k}`, [], []], `${apart}, ${side}: the answer, for both, and nothing more to ask`);
+  }
+  assert.ok(won.mine && won.theirs, "with no later one, either may win: " + JSON.stringify(won));
+});
+
 test("any number of phones, syncing and answering in any order: the same trip for all, never more questions than changes by hand", async () => {
   const random = seed => () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   for(let seed = 1; seed <= 60; seed++){
     const r = random(seed), pick = list => list[Math.floor(r() * list.length)];
     const kept = new Map([[root.version.id, root]]);
     let head = root, tick = 0, byHand = 0, asked = 0;
-    const phones = Array.from({length: 2 + Math.floor(r() * 3)}, () => ({q: questions(), versions: memory(), list: [], rec: {trip: root, share: {id: "s", role: "owner", head: root.version.id}}}));
+    const phones = Array.from({length: 2 + Math.floor(r() * 3)}, () => ({q: questions(), versions: memory(), list: [], clock: pick([0, 0, -4, 7]), rec: {trip: root, share: {id: "s", role: "owner", head: root.version.id}}}));
     const api = {
       version: async (_, id) => { const v = kept.get(id); if(r() < .15) await sync(pick(phones), 1); return v; },
       push: async (_, doc) => {
@@ -161,7 +193,7 @@ test("any number of phones, syncing and answering in any order: the same trip fo
         return {trip: "s", kind, head: head.version.id, merged};
       }
     };
-    const save = async (p, trip) => { const next = await commit(trip, p.rec.trip); if(next === p.rec.trip) return; next.version.date = new Date(1.8e12 + 1000 * ++tick).toISOString(); await p.versions.put(p.rec.trip); await p.versions.put(next); p.rec = {...p.rec, trip: next}; };
+    const save = async (p, trip) => { const next = await commit(trip, p.rec.trip); if(next === p.rec.trip) return; next.version.date = new Date(1.8e12 + 1000 * ((tick += r() < .7 ? 1 : 0) + p.clock)).toISOString(); await p.versions.put(p.rec.trip); await p.versions.put(next); p.rec = {...p.rec, trip: next}; };
     async function sync(p, deep = 0){
       if(p.busy || deep > 1) return;
       p.busy = true;

@@ -734,7 +734,9 @@ itself (js/trip/merge.js); a question is for the few cases where that is not eno
 - **CF1** Joined without a word: two different things of the same stop, two stops, the same
   change made twice. A stop that became another place on one side is that place whole, not the
   table booked nor the position of the one before; a cost keeps its currency.
-- **CF2** The same thing said in two ways: the later change stays, the same on every phone.
+- **CF2** The same thing said in two ways: the later change stays, the same on every phone. Made in the same
+  instant, neither is the later: the id decides, the same for everyone. A phone with a wrong clock may win or lose
+  by it: either way whoever comes second is asked.
 - **CF3** Asked, then, of whoever comes second, only when it is worth it: the same field of a stop
   (time, name, address, cost, booking, tag, note), of a day (title, city, night) or of an expense
   changed in two ways; a stop that became another place while the other side changed its place;

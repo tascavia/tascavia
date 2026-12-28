@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { PHONE, withApp } from "./lib/browser.mjs";
 import { prepare, historyText } from "../js/trip/trips.js";
-import { commit, relation, commonBase, commitMerge } from "../js/context/version.js";
+import { commit as commitNow, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
 import { addStop, addAlternative, updateStop } from "../js/trip/edit.js";
 import { placeOf } from "../js/trip/weather.js";
@@ -30,6 +30,11 @@ const ID = (old, date = "2027-05-14") => oldStopId("demo-lisbon", date, old);
 // uses them: `__acts.stop(li, id)` opens the stop if it is closed, its ⋯, and picks the
 // line `id`; `__acts.day(id)` the day's; `__acts.menu(li)` the lines of a menu (the day's
 // with no li), then closes it. Put before the code that uses it, in the page.
+// A version made elsewhere (another phone, a file), apart from what the phone here does before and after: in
+// the same thousandth of a second neither is the later, and the id decides which one wins.
+const apart = () => new Promise(r => setTimeout(r, 20));
+const commit = async (...of) => { await apart(); const v = await commitNow(...of); await apart(); return v; };
+
 const A = `if(!window.__acts) window.__acts = (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const ids = () => [...document.querySelectorAll(".smenu [data-id]")].map(x => x.dataset.id);
@@ -2838,6 +2843,47 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual(await run(`const store = await import(new URL("js/context/store.js", location.href)); return [(await store.listTrips()).map(r => r.id), !!${card}];`), [["demo-lisbon"], false]);
     service.trips.delete("t-going");
     await run(`S.hidden.clear(); window.__late = null;`);
+  });
+
+  // Nothing here says who comes first: what must hold whoever does. The moments are by chance (the check of every 20
+  // seconds, a sync, the saving on the phone, all meet), some are the very same one. E2E_ROUNDS: more of them.
+  await step("two changes at any moment, again and again: one result for phone and cloud, nothing lost, asked once", async () => {
+    const {t, date, id, here} = shared(), some = n => Math.floor(Math.random() * n), rounds = +(process.env.E2E_ROUNDS || 30), did = {mine: 0, theirs: 0, tie: 0, after: 0};
+    const at = v => placedIn(v, date, id).time;
+    await run(`document.querySelectorAll("dialog[open]").forEach(d => d.close()); location.hash = "#day-1"; const sync = await import(new URL("js/screens/sync.js", location.href)); window.syncNow = sync.syncNow; window.asked = [];
+      window.closing = setInterval(() => document.querySelectorAll("dialog.ask[open]").forEach(d => { asked.push([...d.querySelectorAll("li")].map(x => x.textContent.replace(" (as it is now)", ""))); d.dispatchEvent(new Event("cancel", {cancelable: true})); }), 15);`);
+    for(let n = 0; n < rounds; n++){
+      service.calls.length = 0; const A = t.versions.get(t.head), other = k => { for(;;){ const x = `1${some(10)}:${k}${1 + some(9)}`; if(x !== at(A)) return x; } },   // not what it is already: that is no change
+        [mine, theirs] = [other(1), other(2)], tie = n % 3 === 0, what = `round ${n}: `;
+      await run(`asked.length = 0; ${["", "document.dispatchEvent(new Event('visibilitychange'));", "syncNow();"].map((x, i) => i ? `if(${some(3)} === ${i}) setTimeout(() => { ${x} }, ${some(50)});` : "").join("")}`);
+      const save = () => run(`const on = S.rec.trip.days.find(d => d.date === "${date}").stops.find(s => s.id === "${id}"), from = S.rec.trip.version.id;
+        await applyEdit(tr => updateStop(tr, {date: "${date}", plan: null, id: "${id}"}, {...on, time: "${mine}", tag: "round ${n}"}), "stopSaved"); return {from, date: S.rec.trip.version.date};`);
+      // As the service does it: the head moves only from the version it was read at.
+      const elsewhere = async when => {
+        for(;;){
+          const head = t.versions.get(t.head), next = await commitNow(updateStop(head, {date, plan: null, id}, {...placedIn(head, date, id), time: theirs}).trip, head);
+          if(t.head !== head.version.id) continue;
+          if(when) next.version.date = when;
+          t.versions.set(next.version.id, next); t.head = next.version.id;
+          return next;
+        }
+      };
+      let my, C;
+      if(tie){ my = await save(); C = await elsewhere(my.date); }
+      else{ C = await elsewhere(); await new Promise(r => setTimeout(r, some(40))); my = await save(); }
+      await run(`syncNow("unsent");`);
+      await until(what + "in step", `!S.records.some(r => r.share && r.share.head !== r.trip.version.id) && document.querySelector('[data-sync="ok"]') && ${here}.share.head === ${here}.trip.version.id`, 15000);
+      const end = await run(`return ${here}.trip;`), both = my.from === A.version.id && C.version.parents[0] === A.version.id;
+      assert.equal(end.version.id, t.head, what + "phone and cloud");
+      assert.ok([mine, theirs].includes(at(end)), what + `${at(end)}, not ${mine} nor ${theirs}`);
+      assert.equal(placedIn(end, date, id).tag, "round " + n, what + "what only I had said");
+      if(both){ await until(what + "asked", `asked.length`, 5000).catch(async e => { const short = x => x.slice(0, 5); e.message += " " + JSON.stringify({tie, mine, theirs, got: at(end), A: short(A.version.id), C: short(C.version.id), end: [short(end.version.id), end.version.parents.map(short)], calls: service.calls.map(c => c.replace(/[0-9a-f]{11}(?=\W|$)/g, "").replace("/v1/trips", "")), open: await run(`return [...document.querySelectorAll("dialog[open]")].map(d => d.className + d.textContent.slice(0, 60));`)}); throw e; }); assert.deepEqual(await run(`return asked;`), [[`time: ${mine}`, `time: ${theirs}`]], what + "asked once, with both"); }
+      else assert.equal(at(end), C.version.parents[0] === A.version.id ? mine : theirs, what + "one after the other: the last");
+      did[!both ? "after" : tie ? "tie" : at(end) === mine ? "mine" : "theirs"]++;
+    }
+    await run(`clearInterval(closing);`);
+    assert.ok(did.tie && did.mine, "the moments that matter came: " + JSON.stringify(did));
+    if(process.env.E2E_ROUNDS) console.log("   ", JSON.stringify(did));
   });
 
   await step("the same thing changed in two ways: joined, then asked once, never over a form; the answer goes to everyone (CF1–CF7)", async () => {
