@@ -4027,6 +4027,16 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return [...document.querySelectorAll(".dayline li .tx")].some(t => /without a position/.test(t.textContent));`), false, "every stop has its position: it is no longer said");
   });
 
+  await step("a group still to choose, as an AI writes it: the day shows what it may cost, a circle for each option only", async () => {
+    const edit = how => run(`const u = p => import(new URL(p, location.href)), E = await u("js/trip/edit.js"), {applyEdit} = await u("js/screens/session.js"), at = {date: "2027-05-17", plan: null}; await applyEdit(tr => ({trip: ${how}}), "saved");`);
+    await run(`location.hash = "#day-4";`);
+    await edit(`[30, 24, 26].reduce((x, cost, i) => E.addStop(x, at, {title: "Dinner " + i, time: "20:00", type: "food", choice: "Late dinner", cost}).trip, tr)`);
+    await until("the group", `document.querySelector(".group.pending")`);
+    assert.deepEqual(await run(`const g = document.querySelector(".group.pending"); return [g.querySelector(".gh").textContent, g.querySelectorAll(".rail > *").length, document.querySelectorAll(".errbox").length];`), ["Late dinner· 3 options · €24–€30To choose", 3, 0]);
+    await edit(`tr.days[3].stops.filter(s => s.choice === "Late dinner").reduce((x, s) => E.removeStop(x, {...at, id: s.id}), tr)`);
+    await until("gone", `!document.querySelector(".group.pending")`);
+  });
+
   await step("a search decides for the stops it showed, not for the day: the line still asks for the others; the day's menu looks for all again", async () => {
     const edit = how => run(`const u = p => import(new URL(p, location.href)), E = await u("js/trip/edit.js"), {applyEdit} = await u("js/screens/session.js"), at = {date: "2027-05-17", plan: null}; await applyEdit(tr => ({trip: ${how}}), "saved");`);
     const line = () => run(`return [...document.querySelectorAll(".dayline .tx")].map(x => x.textContent).find(x => /without a position/.test(x)) || "";`);

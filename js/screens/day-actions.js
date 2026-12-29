@@ -15,7 +15,7 @@ import { dayFacts, stopFacts } from "../trip/facts.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
 import { esc, namesShort } from "../context/util.js";
 import { keepPlace } from "../ui/motion.js";
-import { costCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
+import { localCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
 import { peopleOf, storyIn, versionList } from "./past.js";
@@ -137,7 +137,7 @@ export async function dayMenu(btn){
 // A field of a stop as it is at a version, in words; "" when there is nothing to say. Of the
 // open trip, or of `tr`. A sunset by its name only: its hour is of the day on screen.
 export const wasIn = (field, {date, stop}, tr) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time, null) : "" : field === "title" ? stop.title
-  : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop, tr)) : t("free") : ""
+  : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, stop.currency || localCurrency(tr)) : t("free") : ""
   : field === "booking" ? stop.booking ? t("booking_" + stop.booking).toLowerCase() : "" : "";
 
 export function aboutStop(key){
