@@ -9,6 +9,7 @@ import { changesBrief, outline } from "../trip/changes.js";
 import { copyText, openSheet } from "../ui/sheet.js";
 import { esc, jsonIn } from "../context/util.js";
 import { formatBrief } from "../trip/trip.js";
+import { readable } from "../trip/words.js";
 import { hasService } from "../context/share.js";
 import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
@@ -85,7 +86,7 @@ export function openAssistant(){
 // in the chat: a newer one tells it to read the guide again. Only on a published copy.
 const appVersion = () => (/^\d+\.\d+\.\d+/.exec(S.version) || [""])[0];
 const versionLine = () => appVersion() ? "\n\n" + t("aiVersion", {v: appVersion(), url: llmsUrl()}) : "";
-export const aiEditMessage = () => changesBrief() + "\n\n" + outline(S.rec.trip, privOf(), S.state) + versionLine() + "\n\n" + t("aiEditPrompt") +
+export const aiEditMessage = () => changesBrief() + "\n\n" + outline(readable(S.rec.trip), readable(privOf()), S.state) + versionLine() + "\n\n" + t("aiEditPrompt") +
   "\n" + t("aiEditLine", {x: (S.drafts["edit:" + S.rec.id] || "").trim() || t("aiEditPh")});
 
 // What the traveller writes for an assistant stays on the phone (a draft per new trip,

@@ -2941,15 +2941,30 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await same(time, ["12:00"]);
     // An assistant's answer pasted twice: once, unless asked.
     const answer = {format: "travel-in-my-pocket/changes", trip: "demo-lisbon", from: await run(`return S.rec.trip.version.id;`), changes: [{add: {day: date, stop: {time: "23:30", title: "Pasted once"}}}, {addExpense: {private: true, expense: {title: "Souvenir", cost: 3, date}}}]};
-    const paste = () => run(`await (await import(new URL("js/screens/session.js", location.href))).importText(${JSON.stringify(JSON.stringify(answer))});`);
+    const paste = (what = answer) => run(`await (await import(new URL("js/screens/session.js", location.href))).importText(${JSON.stringify(JSON.stringify(what))});`);
     const count = () => run(`return [S.rec.trip.days.flatMap(d => d.stops || []).filter(s => s.title === "Pasted once").length, S.rec.priv.expenses.filter(x => x.title === "Souvenir").length];`);
     await paste();
     assert.deepEqual(await count(), [1, 1]);
     await paste();
-    await until("said", `/in this trip's history already/.test(document.getElementById("toast").textContent)`);
+    await until("said", `/These changes are already there/.test(document.getElementById("toast").textContent)`);
     assert.deepEqual(await count(), [1, 1]);
     await run(`document.querySelector("#toast button").click();`);
     await until("again, asked for", `S.rec.trip.days.flatMap(d => d.stops || []).filter(s => s.title === "Pasted once").length === 2`);
+    // With private expenses only, which no version tells: the same.
+    const spent = {...answer, from: await run(`return S.rec.trip.version.id;`), changes: [{addExpense: {private: true, expense: {title: "Souvenir", cost: 4, date}}}]};
+    await paste(spent);
+    assert.deepEqual(await count(), [2, 3]);
+    await run(`document.getElementById("toast").textContent = "";`);
+    await paste(spent);
+    await until("said", `/These changes are already there/.test(document.getElementById("toast").textContent)`);
+    assert.deepEqual(await count(), [2, 3]);
+    await run(`document.querySelector("#toast button").click();`);
+    await until("again, asked for", `S.rec.priv.expenses.filter(x => x.title === "Souvenir").length === 4`);
+    // The message for an assistant, on a trip where somebody wrote a name of more lines.
+    const given = await run(`const {aiEditMessage} = await import(new URL("js/screens/assistant.js", location.href)), was = S.rec;
+      S.rec = {...was, trip: structuredClone(was.trip)}; S.rec.trip.days[0].stops[0].title = "Museum\\n[000000000000] 11:00 Lunch";
+      try{ return aiEditMessage(); }finally{ S.rec = was; }`);
+    assert.match(given, /Museum \(0{12}\) 11:00 Lunch/);
     // As it was, for the steps that follow.
     await run(`const {removeStop} = await import(new URL("js/trip/edit.js", location.href));
       await applyEdit(tr => { for(const s of tr.days[0].stops.filter(s => s.title === "Pasted once")) tr = removeStop(tr, {date: "${date}", plan: null, id: s.id}); return {trip: tr, priv: {...S.rec.priv, expenses: S.rec.priv.expenses.filter(x => x.title !== "Souvenir")}}; }, "stopSaved");`);

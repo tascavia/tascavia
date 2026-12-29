@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newOwner, splitPrivate, withPrivate, onLoad, join, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop } from "../js/trip/private.js";
+import { newOwner, splitPrivate, withPrivate, onLoad, join, addPrivate, updatePrivate, removePrivate, addedAgain, atStop, setAtStop, followStops, unlinkStop } from "../js/trip/private.js";
 import { ensureVersion, isIntact } from "../js/context/version.js";
 import { fileText } from "../js/trip/trips.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
@@ -102,4 +102,20 @@ test("an assistant changes private expenses too, with \"private\": true; the out
   const gone = applyChanges(r.trip, changes([{remove: {day: D2, stop: castelo}}]), r.priv, ME);
   assert.deepEqual(gone.priv.expenses[0].stop, undefined);
   assert.equal(gone.priv.expenses[0].title, "Castle souvenir");
+});
+
+test("an answer given twice: its private expenses are known again, all of them or none", () => {
+  const set = (...list) => ({owner: ME, expenses: list});
+  const gift = exp("gift", 5, {title: "Gift", date: D1}), again = {...gift, id: "gift-2"}, wine = exp("wine", 9);
+  assert.equal(addedAgain(set(gift), set(gift, again)), true);
+  assert.equal(addedAgain(set(gift, wine), set(gift, wine, again, {...wine, id: "wine-2"})), true);
+  // Anything new, and it is another answer: applied whole.
+  assert.equal(addedAgain(set(gift), set(gift, again, wine)), false);
+  assert.equal(addedAgain(set(gift), set(gift, {...again, date: D2})), false, "the same, another day");
+  assert.equal(addedAgain(set(gift), set(gift, again, {...gift, id: "gift-3"})), false, "two, where one was");
+  assert.equal(addedAgain(set(gift, wine), set({...gift, cost: 6}, wine, {...wine, id: "wine-2"})), false, "another one changed too");
+  assert.equal(addedAgain(set(gift, wine), set(gift, again)), false, "or taken away");
+  assert.equal(addedAgain(set(gift), set(gift)), false, "nothing added");
+  assert.equal(addedAgain(null, set(gift)), false);
+  assert.equal(addedAgain(set(gift), null), false);
 });

@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **The same answer of an AI pasted twice counts once for private expenses too**: with only those in it, each was added
+  again. It says so, with "Apply again".
+- **Characters nobody sees no longer enter a trip** (from a web page, a place's name, an AI's answer), and a name is one
+  line. What is seen stays as written: emoji, flags, the variants of a character.
+- **The outline copied for an AI is safe to give**, whoever wrote in the trip: a name of more lines can no longer
+  pass for other stops, or for words of the app.
+
 ## 5.10.0
 
 Two changes at once

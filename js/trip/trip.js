@@ -12,6 +12,7 @@
 
 import { checkFields, isObj, isStr, schemaDefs } from "../context/schema.js";
 import { PARTS, partOf, clockOfTime } from "../program/parts.js";
+import { written } from "./words.js";
 
 export const FORMAT = "travel-in-my-pocket/2";
 export const FORMAT_1 = "travel-in-my-pocket/1";
@@ -347,12 +348,14 @@ export function typeFrom(tags){
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined && o[k] !== "").map(k => [k, o[k]]));
 
 /**
- * A travel-in-my-pocket/1 file in the new format; any other value is returned as it
- * is. Nothing that matters to the traveller is lost: map settings (zones, pictures,
+ * A file as the app takes it: its words clean (js/trip/words.js), unless it is a version
+ * already, which stays as it was made; one in travel-in-my-pocket/1 in the new format; any
+ * other value as it is. Nothing that matters to the traveller is lost: map settings (zones, pictures,
  * labels, colours) are dropped, the app works them out now. The result is the same on
  * every device, so the version it becomes is the same too.
  */
-export function upgrade(trip){
+export function upgrade(file){
+  const trip = isObj(file) && !file.version ? written(file) : file;
   if(!isObj(trip) || trip.format !== FORMAT_1) return trip;
   const places = isObj(trip.places) ? trip.places : {}, stays = isObj(trip.stays) ? trip.stays : {};
   const stop = s => !isObj(s) ? s : {...pick(s, ["id", "time", "title", "travel", "text", "tag"]), ...(s.query ? {address: s.query} : {}), ...pick(s, ["lat", "lng", "link"])};
