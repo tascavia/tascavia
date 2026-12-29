@@ -41,8 +41,8 @@ function others(from, to){
 /**
  * @returns {{added: object[], removed: object[], changed: object[], moved: object[], other: boolean, days: object[], trip: string[]}}
  *   added, removed: {date, plan, stop}
- *   changed: {date, plan, stop, fields: ["time", "place", …]}  (the stop as it is in `to`)
- *   moved: {from: {date, plan}, date, plan, stop, fields}      (same stop id, another day or plan)
+ *   changed: {date, plan, stop, was, fields: ["time", "place", …]}  (the stop as it is in `to`, and as it was)
+ *   moved: {from: {date, plan}, date, plan, stop, was, fields}      (same stop id, another day or plan)
  *   other: something besides stops changed (days, hotels, info…), told by `days` and `trip`:
  *   days: {date, fields: ["notes", "stay", "title", "plans", "other"], or ["added"], or ["removed"]}
  *   trip: the trip's own fields that changed: "info", "expenses", "other"

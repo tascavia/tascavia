@@ -216,6 +216,7 @@ part of the shared trip. It goes in `private`:
 |---|---|---|
 | `expenses` | yes | The private expenses, written like the trip's. |
 | `stop` | no | In a private expense only: the `id` of the stop where it was paid, on the day in its `date`, which it then needs. The stop shows it ("¥1,500 private"). If the stop is deleted, the expense stays, with its own title. |
+| `at`, `via` | written by the app | In a private expense only: when its name or cost was last written, and with which linked chat, for the history. |
 | `owner` | written by the app | Whose they are: a random code made by the traveller's phone. Keep it exactly as it is; never write or change it. |
 | `marks` | written by the app | On the account only, never in a file: what the traveller ticked, skipped and chose for themselves, so it reaches all their phones. |
 

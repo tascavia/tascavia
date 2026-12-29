@@ -6,9 +6,9 @@
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
-import { addPlanHere, applyEdit, currentPlace, editDay, editable, editorBase, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
+import { addPlanHere, applyEdit, currentPlace, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
-import { canChange, dayCtx, lookOf, planOf, stopCtx } from "./day.js";
+import { canChange, dayCtx, isUnplaced, lookOf, planOf, stopCtx } from "./day.js";
 import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
 import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
@@ -119,10 +119,11 @@ export async function dayMenu(btn){
   const c = dayCtx;
   if(!c) return;
   const pick = await openMenu({anchor: btn, title: c.title, label: t("dayActions"),
-    items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText}, expanded: !!S.ui.expandAll})});
+    items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText}, unplaced: hereList().list.filter(s => isUnplaced(s, true)).length, expanded: !!S.ui.expandAll})});
   if(pick === "edit-day") return editDay();
   if(pick === "add-plan") return addPlanHere();
   if(pick === "move-day") return moveDay();
+  if(pick === "find-pos") return findPositions(null, true);
   if(pick === "about-day") return aboutDay();
   if(pick === "expand"){
     S.ui.expandAll = !S.ui.expandAll;
@@ -133,9 +134,10 @@ export async function dayMenu(btn){
   }
 }
 
-// A field of a stop as it was before its last change, in words; "" when there is nothing to say.
-export const wasIn = (field, {date, stop}) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time) : "" : field === "title" ? stop.title
-  : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop)) : t("free") : ""
+// A field of a stop as it is at a version, in words; "" when there is nothing to say. Of the
+// open trip, or of `tr`. A sunset by its name only: its hour is of the day on screen.
+export const wasIn = (field, {date, stop}, tr) => field === "moved" ? nameOf(date) : field === "time" ? stop.time ? timeText(stop.time, null) : "" : field === "title" ? stop.title
+  : field === "cost" ? typeof stop.cost === "number" ? stop.cost ? money(stop.cost, costCurrency(stop, tr)) : t("free") : ""
   : field === "booking" ? stop.booking ? t("booking_" + stop.booking).toLowerCase() : "" : "";
 
 export function aboutStop(key){

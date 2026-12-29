@@ -434,7 +434,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("closed", `document.querySelector(".stops > .group:last-child .alts-line")`);
     const frames = await run(`
       const g = () => document.querySelector(".stops > .group:last-child"); g().scrollIntoView({block: "center"}); await new Promise(r => setTimeout(r, 300));
-      const off = () => { const el = g(), b = el.getBoundingClientRect(), st = getComputedStyle(el, "::before"), signs = el.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd"), s = signs[signs.length - 1].getBoundingClientRect();
+      const off = () => { const el = g(), b = el.getBoundingClientRect(), st = getComputedStyle(el, "::before"), signs = el.querySelectorAll(".stop .nb, .stop .nopos-sign, .stop .rd"), s = signs[signs.length - 1].getBoundingClientRect();
         return Math.round(b.top + parseFloat(st.top) + parseFloat(st.height) - (s.top + s.height / 2)); };
       const out = [off()];
       document.querySelector(".alts-line").click(); for(let i = 0; i < 6; i++){ await new Promise(r => requestAnimationFrame(r)); out.push(off()); }
@@ -1269,7 +1269,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the choice", `document.querySelector("dialog.ask[open]")`);
     assert.equal(await run(`return document.querySelector("dialog.ask h2").textContent;`), "The file and this phone changed separately");
     assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask section")].map(s => [s.querySelector("h3").textContent, [...s.querySelectorAll("li")].map(l => l.textContent)]);`),
-      [["In the file", ["+ Fado evening"]], ["Only on this phone", ["+ Tram 28"]]]);
+      [["In the file", ["+ Fado evening · May 15"]], ["Only on this phone", ["+ Tram 28 · May 14"]]]);
     await answer("merge");
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Changes joined: 1 new, 0 changed, 0 removed · version [0-9a-f]{7}/);
     const merged = await versionOnPhone();
@@ -2034,6 +2034,12 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await submit();
     assert.equal((await privRows()).length, 3);
     assert.equal((await rec("demo-lisbon")).trip.expenses.length, 2, "back out of the trip");
+    // In no version, and yet in the history: a row each, when it is known, with nothing to restore.
+    await run(`(await import(new URL("js/screens/session.js", location.href))).showHistory("demo-lisbon");`);
+    await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
+    const own = await run(`return [...document.querySelectorAll("dialog.history .own")].map(li => [li.querySelector(".lk").textContent, li.querySelector(".by").textContent, li.querySelector(".sum").textContent, !!li.querySelector("button, details")]);`);
+    assert.deepEqual(own, [["Private expense", "in the app", "Azulejo tiles to take home (invented) · May 15 · €24", false], ["Private expense", "in the app", "Castelo de São Jorge · May 14 · $40", false]]);
+    await run(`document.querySelector("dialog.history [data-close]").click();`);
     // Saving: without them for someone else (the same version), with them for oneself.
     await run(`location.hash = "#trips";`);
     await until("the trips page", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
@@ -3989,7 +3995,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await atOnce(run, `document.querySelector(".nopos-sign").click()`, "finding positions");
     await until("the result", `document.querySelector("dialog.sheet[open] [data-found]")`, 15000);
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");
-    assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaTaberna Exemplo, Rua dos Remédios, LisboaFood · 0\.\d km from the other stops/);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaTaberna Exemplo, Rua dos Remédios, LisboaFood · 0\.\d km from the nearest stop/);
     // A tap on the row shows the point on a small map in the sheet, with the day's stops (SH3).
     assert.equal(await run(`document.querySelector("dialog.sheet[open] [data-show]").click(); return document.querySelector("dialog.sheet[open] .live.mini").getAnimations().length;`), 1, "it fades in, as a sheet's row");
     await until("the small map", `document.querySelector("dialog.sheet[open] .live.mini.maplibregl-map") && document.querySelector("dialog.sheet[open] .mini-here")`, 15000);
@@ -4007,6 +4013,31 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual([lunch.lat, lunch.lng], [38.7115, -9.1305]);
     assert.deepEqual(now.version.parents, [before], "one new version");
     assert.equal(await run(`return [...document.querySelectorAll(".dayline li .tx")].some(t => /without a position/.test(t.textContent));`), false, "every stop has its position: it is no longer said");
+  });
+
+  await step("a search decides for the stops it showed, not for the day: the line still asks for the others; the day's menu looks for all again", async () => {
+    const edit = how => run(`const u = p => import(new URL(p, location.href)), E = await u("js/trip/edit.js"), {applyEdit} = await u("js/screens/session.js"), at = {date: "2027-05-17", plan: null}; await applyEdit(tr => ({trip: ${how}}), "saved");`);
+    const line = () => run(`return [...document.querySelectorAll(".dayline .tx")].map(x => x.textContent).find(x => /without a position/.test(x)) || "";`);
+    const leave = async open => {
+      await run(open);
+      await until("the results", `document.querySelector("dialog.sheet[open] [data-save]:not([disabled])")`, 15000);
+      const rows = await run(`return document.querySelectorAll("dialog.sheet[open] [data-row]").length;`);
+      assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-save]").textContent;`), "Leave as it is", "found in Lisboa, on a day in Porto: nothing ticked");
+      await run(`document.querySelector("dialog.sheet[open] [data-save]").click(); await new Promise(r => setTimeout(r, 300));`);
+      return rows;
+    };
+    await run(`location.hash = "#day-4";`);
+    await edit(`["Nowhere one", "Nowhere two"].reduce((x, title, i) => E.addStop(x, at, {title, time: "13:0" + i}).trip, tr)`);
+    await until("they are said, with the two of the example", `/4 stops without a position/.test(document.querySelector(".dayline").textContent)`);
+    assert.equal(await leave(`document.querySelector(".nopos-sign").click();`), 1);
+    assert.equal(await line(), "3 stops without a position", "the others are still to look for");
+    assert.equal(await leave(`document.querySelector(".dayline [data-find-pos]").click();`), 3, "only those still asked for");
+    assert.equal(await line(), "", "all decided");
+    assert.equal(await leave(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('.smenu [data-id="find-pos"]'); if(b.textContent !== "Find positions (4)") throw new Error(b.textContent); b.click();`), 4, "from the menu, all of them");
+    await edit(`tr.days[3].stops.filter(s => /^Nowhere/.test(s.title)).reduce((x, s) => E.removeStop(x, {...at, id: s.id}), tr)`);
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.equal(await run(`const n = document.querySelectorAll('.smenu [data-id="find-pos"]').length; document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); return n;`), 0, "none missing: not in the menu");
+    await run(`document.querySelectorAll("dialog[open]").forEach(x => x.close()); await new Promise(r => setTimeout(r, 300));`);
   });
 
   await step("alternatives: one added from an opened stop, another chosen with a tap, then the first again; a plan chosen for everyone", async () => {
