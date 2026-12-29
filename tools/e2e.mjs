@@ -2039,7 +2039,19 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
     const own = await run(`return [...document.querySelectorAll("dialog.history .own")].map(li => [li.querySelector(".lk").textContent, li.querySelector(".by").textContent, li.querySelector(".sum").textContent, !!li.querySelector("button, details")]);`);
     assert.deepEqual(own, [["Private expense", "in the app", "Azulejo tiles to take home (invented) · May 15 · €24", false], ["Private expense", "in the app", "Castelo de São Jorge · May 14 · $40", false]]);
+    const now = () => run(`return [...document.querySelectorAll("dialog.history .versions > li")].flatMap((li, i) => li.querySelector(".badge-on") ? [[i, li.matches(".own")]] : []);`);
+    assert.deepEqual((await now()).map(x => x[0]), [0], "only the first row is how things are now");
     await run(`document.querySelector("dialog.history [data-close]").click();`);
+    // Written before the last version, or after it: "now" is on the version, or on the expense.
+    for(const [at, onTop] of [["2026-01-01T00:00:00.000Z", false], ["2100-01-01T00:00:00.000Z", true]]){
+      await until("closed", `!document.querySelector("dialog.history")`);
+      await run(`const u = p => import(new URL(p, location.href)), {S} = await u("js/screens/shell.js"), {openHistory} = await u("js/screens/history.js");
+        openHistory({trip: S.rec.trip, versions: {ids: async () => [], get: async () => null}, value: () => "", own: [{title: "Tiles", at: "${at}"}]});`);
+      await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
+      assert.deepEqual(await now(), [[0, onTop]]);
+      assert.deepEqual(await run(`const d = document.querySelector("dialog.history details"); return [!!d.querySelector(".chev"), !!d.querySelector("[data-restore]")];`), [onTop, false], "the last version has nothing to restore, and without the mark opens as the others");
+      await run(`document.querySelector("dialog.history [data-close]").click();`);
+    }
     // Saving: without them for someone else (the same version), with them for oneself.
     await run(`location.hash = "#trips";`);
     await until("the trips page", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
@@ -4013,6 +4025,16 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual([lunch.lat, lunch.lng], [38.7115, -9.1305]);
     assert.deepEqual(now.version.parents, [before], "one new version");
     assert.equal(await run(`return [...document.querySelectorAll(".dayline li .tx")].some(t => /without a position/.test(t.textContent));`), false, "every stop has its position: it is no longer said");
+  });
+
+  await step("a group still to choose, as an AI writes it: the day shows what it may cost, a circle for each option only", async () => {
+    const edit = how => run(`const u = p => import(new URL(p, location.href)), E = await u("js/trip/edit.js"), {applyEdit} = await u("js/screens/session.js"), at = {date: "2027-05-17", plan: null}; await applyEdit(tr => ({trip: ${how}}), "saved");`);
+    await run(`location.hash = "#day-4";`);
+    await edit(`[30, 24, 26].reduce((x, cost, i) => E.addStop(x, at, {title: "Dinner " + i, time: "20:00", type: "food", choice: "Late dinner", cost}).trip, tr)`);
+    await until("the group", `document.querySelector(".group.pending")`);
+    assert.deepEqual(await run(`const g = document.querySelector(".group.pending"); return [g.querySelector(".gh").textContent, g.querySelectorAll(".rail > *").length, document.querySelectorAll(".errbox").length];`), ["Late dinner· 3 options · €24–€30To choose", 3, 0]);
+    await edit(`tr.days[3].stops.filter(s => s.choice === "Late dinner").reduce((x, s) => E.removeStop(x, {...at, id: s.id}), tr)`);
+    await until("gone", `!document.querySelector(".group.pending")`);
   });
 
   await step("a search decides for the stops it showed, not for the day: the line still asks for the others; the day's menu looks for all again", async () => {

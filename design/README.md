@@ -759,6 +759,7 @@ itself (js/trip/merge.js); a question is for the few cases where that is not eno
 - **CF9** A row of it answers "what was done, and where": the stop with its day (a copy has the same name), and from what
   to what, where a word is enough (time, name, cost, booking). Private expenses are in no version, and have a row each all
   the same, with a lock: when it was last written, in the app or with which chat (`at`, `via`). Nothing to restore there.
+  "Now" is on the first row, a private expense or a version: how things are, with all that is under it.
 
 ## In the cloud, or only on this phone
 
