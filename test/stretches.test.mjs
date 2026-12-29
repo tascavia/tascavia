@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lightOf, lineOf, stretchAt, stretchesOf } from "../js/trip/stretches.js";
+import { lightOf, lineOf, nightsOf, stretchAt, stretchesOf } from "../js/trip/stretches.js";
 import { daylight } from "../js/context/sun.js";
 import { upgrade } from "../js/trip/trip.js";
 
@@ -67,4 +67,13 @@ test("the line of the trip, in quarters of a day: a piece for each city, no gap,
   assert.deepEqual(line([lisbon, lisbon]), [["Lisboa", 0, 8]]);
   assert.deepEqual(line([lisbon, out, porto, porto]), [["Lisboa", 0, 5], ["Sintra", 5, 7], ["Lisboa", 7, 9], ["Porto", 9, 16]]);
   assert.deepEqual(line([{date: "2027-05-14", stops: []}]), [["", 0, 4]], "no names");
+});
+
+test("the places to sleep, in order: the same one at the start and at the end is two; a night in words is none", () => {
+  const night = (date, stay) => ({date: "2027-05-" + date, city: "Lisboa", stops: [], ...(stay && {stay})}), casa = {name: "Casa", address: "Rua Exemplo 1"}, serra = {name: "Serra"};
+  const says = (...days) => nightsOf({days}).map(x => [x.name, x.first.slice(-2), x.last.slice(-2), x.nights, x.address]);
+  assert.deepEqual(says(night(14, casa), night(15, {name: "Casa"}), night(16, serra), night(17, casa)), [["Casa", "14", "15", 2, "Rua Exemplo 1"], ["Serra", "16", "16", 1, undefined], ["Casa", "17", "17", 1, "Rua Exemplo 1"]]);
+  assert.deepEqual(says(night(14, casa), night(15, "Night train"), night(16, casa), night(17)), [["Casa", "14", "14", 1, "Rua Exemplo 1"], ["Casa", "16", "16", 1, "Rua Exemplo 1"]]);
+  const trip = {days: [night(14, {name: "Casa"}), night(15, casa)]};
+  assert.deepEqual([nightsOf(trip)[0].address, trip.days[0].stay], ["Rua Exemplo 1", {name: "Casa"}], "what only one night says; the trip is not touched");
 });

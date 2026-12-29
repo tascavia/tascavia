@@ -108,6 +108,8 @@ export const ABOUT = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><r
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 export const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+// Where a place is, beside its address.
+export const PLACE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.3C5.3 11.3 3.5 9 3.5 6.5a4.5 4.5 0 0 1 9 0c0 2.5-1.8 4.8-4.5 7.8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="6.5" r="1.6" fill="currentColor"/></svg>';
 // A number to call.
 export const PHONE_SIGN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 3.500h2.600l1.6 4.3-2 1.600a12.5 12.5 0 0 0 6.2 6.200l1.6-2 4.3 1.600v2.600a2.2 2.2 0 0 1-2.4 2.200A16.3 16.3 0 0 1 4 5.900a2.2 2.2 0 0 1 2.2-2.400z"/></svg>';
 // Info is the pocket of the logo (BR4): buttoned while one is on the days, a line like the other signs;
