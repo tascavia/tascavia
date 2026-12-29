@@ -1004,12 +1004,17 @@ button.nb{padding:0;border:0;cursor:pointer}
 .dchip .w{font:500 var(--fs-s)/1.2 var(--f-body);letter-spacing:.03em;text-transform:uppercase}
 .dchip .n{display:grid;place-items:center;min-height:20px;font:600 var(--fs-base)/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .dchip .n svg{width:17px;height:17px}
-/* Info, the logo's pocket (BR4): shut, a line like the other signs; open, its things come up. */
+/* Info, the logo's pocket (BR4): buttoned, a line like the other signs; open, its flap lifts and
+   its things come up. */
 .dchip .n svg.pocket{width:26px;height:26px;margin:-4px 0 -2px;overflow:visible}
 .pocket :is(.body,.sewn,.rim){fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;transition:fill var(--dur-enter) var(--ease),stroke var(--dur-enter) var(--ease)}
 .pocket .body{stroke-width:1.9}
 .pocket .rim{stroke-width:2.2}
-.pocket .sewn{stroke-width:1.1;stroke-dasharray:1.8 1.8;opacity:.75}
+.pocket .sewn{stroke-width:1.1;stroke-dasharray:1.8 1.8;opacity:0}
+.pocket .rim{opacity:0}
+.pocket .flap{transform-origin:16px 9px;transition:transform var(--dur-expand) var(--ease),opacity var(--dur-expand) var(--ease)}
+.pocket .flap path{fill:var(--bg);stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.pocket .flap circle{fill:currentColor}
 .pocket .things{transform:translateY(11px);opacity:0;transition:transform var(--dur-enter) var(--ease),opacity var(--dur-state) var(--ease)}
 .pocket .map{fill:var(--brand-map);stroke:var(--brand-cream);stroke-width:1.2}
 .pocket .ticket{fill:var(--brand-cream)}
@@ -1017,7 +1022,8 @@ button.nb{padding:0;border:0;cursor:pointer}
 .pocket .passport{fill:var(--brand-passport)}
 [aria-current="page"] .pocket .things{transform:none;opacity:1}
 [aria-current="page"] .pocket .body{fill:var(--brand-teal);stroke:var(--brand-teal)}
-[aria-current="page"] .pocket :is(.sewn,.rim){stroke:var(--brand-cream)}
+[aria-current="page"] .pocket :is(.sewn,.rim){stroke:var(--brand-cream);opacity:1}
+[aria-current="page"] .pocket .flap{transform:scaleY(0);opacity:0}
 /* The day shown: one box, under its number, that goes from day to day. */
 .dsel{grid-row:1;margin-inline:var(--sp-1);border-radius:var(--r-s);background:var(--sel)}
 /* The line of the trip, a piece for each city, under the days and never on them. */

@@ -681,14 +681,14 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual([out.drawn, out.same], [30, true], "a sync or a tick moves nothing, and keeps the day under the finger");
   });
 
-  await step("Info: tiles, what is said at a glance on them, what is to be read in a sheet; its sign, the pocket, open there and shut on the days (I1–I3, BR4)", async () => {
+  await step("Info: tiles, what is said at a glance on them, what is to be read in a sheet; its sign, the pocket, open there and buttoned on the days (I1–I3, BR4)", async () => {
     const LONG = "A word after the other, as a rule on refunds is written by who wants nothing forgotten. ".repeat(6).trim();
     const page = body => run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), wait = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)]; ${body}`);
-    const pocket = `[getComputedStyle(q(".pocket .things")).opacity, getComputedStyle(q(".pocket .body")).fill === "none"]`;
+    const pocket = `[".things", ".flap"].map(x => getComputedStyle(q(".pocket " + x)).opacity).concat(getComputedStyle(q(".pocket .body")).fill === "none")`;
     const shut = await page(`return ${pocket};`);
     await page(`window.__info = S.rec.trip.info; S.rec.trip.info = [{title: "Money", items: [{label: "Refund", text: ${JSON.stringify(LONG)}}, {label: "Tips", text: "**None**, ever."}]}, {title: "In case of need", items: [{label: "Police", text: "110"}, {label: "Doctor", text: "+351 21 000 0000"}, {label: "Pharmacy", text: "The sign says which one is open at night, not far."}]},
       {title: "Words", items: [{label: "Thank you", text: "Obrigado"}, {label: "Please", text: "Por favor"}]}, {title: "Habits", items: [{label: "Sunday", text: "Shops are shut: buy by Saturday at six."}, {label: "Tram", text: "Backpacks in front, wallets out of sight."}]}, {title: "Notes", items: [{label: "Note", text: "Only **this** one."}]}]; location.hash = "#info"; await wait(700);`);
-    assert.deepEqual([shut, await page(`return ${pocket};`)], [["0", true], ["1", false]], "shut on a day, a line; open on Info, its things out");
+    assert.deepEqual([shut, await page(`return ${pocket};`)], [["0", "1", true], ["1", "0", false]], "on a day buttoned, a line; on Info open, its things out");
     const tiles = await page(`return all(".tile").map(x => [x.querySelector("h2").textContent, x.classList.contains("wide"), !!x.dataset.tile, [...x.querySelectorAll("p, .calls a")].map(p => [...(p.children.length ? p.children : [p])].map(c => c.textContent).filter(Boolean).join(": ")).join(" | ")]);`);
     assert.deepEqual(tiles, [
       ["Where you sleep", true, true, tiles[0][3]],

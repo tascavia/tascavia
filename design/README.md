@@ -122,8 +122,9 @@ ones). The name: *tasca*, the pocket, and *via*, the way.
   `apple-touch-icon.png`), and `icons/icon-maskable.svg` for `icon-maskable-512.png`. Until
   29 November 2026 the app was TIMP and the word on the pocket was "timp".
 - **BR4** In the app the pocket has one place and one meaning: the sign of Info, in the bar of the days.
-  Shut on the days, a line like the other signs; open on Info, in the logo's colours (`map` and `passport` too),
-  the map, the ticket and the passport coming up out of it (`--dur-enter`). Never a decoration elsewhere.
+  On the days it is buttoned, flap and button, a line like the other signs (without the flap it reads as a
+  crest); on Info the flap lifts and the map, the ticket and the passport come up out of it, in the logo's
+  colours (`map` and `passport` too; `--dur-expand`, `--dur-enter`). Never a decoration elsewhere.
 
 ## The line of the day
 

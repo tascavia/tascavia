@@ -29,7 +29,7 @@ The day
 Info
 - **On about a screen, however much there is**: tiles with where you sleep, the numbers to call, each a button, and what is said in
   a few words; the other arguments two by two, their texts whole in a sheet.
-- **Its sign is the pocket of the logo**: shut on the days, open on Info with the map, the ticket and the passport out of it.
+- **Its sign is the pocket of the logo**: buttoned on the days, open on Info with the map, the ticket and the passport out of it.
 - Where you sleep has the same Google Maps button as a stop.
 
 ## 5.11.0
