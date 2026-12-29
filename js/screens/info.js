@@ -56,7 +56,7 @@ export function renderInfo(){
     `<div class="card" style="--c:${cityVar(h.city)}"><div class="t"><span class="dot"></span>${esc(h.name)}</div>` +
     `<div class="s">${esc([nights(h), h.address].filter(Boolean).join(" · "))}</div>` +
     (h.note ? `<div class="s">${rich(h.note)}</div>` : "") +
-    `<div><a class="maplink" href="${esc(mapsUrl(h.address || h.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a></div></div>`
+    `<div class="go"><a class="maplink" href="${esc(mapsUrl(h.address || h.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a></div></div>`
   ).join("");
   const line = text => PHONE.test(text) ? `<a class="num" href="tel:${esc(text.replace(/[^\d+]/g, ""))}">${esc(text)}</a>` : rich(text);
   const sections = (tr.info || []).map(sec =>

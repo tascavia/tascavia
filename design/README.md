@@ -63,14 +63,14 @@ dark map cannot be read outdoors. Pins and lines keep the light colours; the fra
 around the map follows the theme.
 
 **R12. No arrows to open in place.** What opens says so by what it hides: "+2" beside
-alternatives, "+3" on the day's line, a description ending in "…". Opened, it closes
+alternatives (and only there), "and 2 more" on the day's line, a description ending in "…". Opened, it closes
 with "Close" or a tap on its heading. A sign remains only for what leads elsewhere (the
 trip's title opens the list of trips) or out of the app (↗). No Back links: the circle
 of you opens You, and on You it is the way back.
 
 **R13. Distinct stops, read at a glance.** Every stop is a card of its own; the line of
 the day joins them in the gaps. Inside, in the order they are looked for: the time
-(marked, above) and beside it what one does there, in a word, how one gets there, the
+(marked, above) and beside it, in signs (LD5), what one does there and how one gets there, the
 cost; the name (the strongest, full width, at most two lines, whole when opened), the
 place (the area first). On the left only the number.
 
@@ -131,19 +131,27 @@ to dots; ahead it stays full; "now" is the accent's dot.
 
 - **LD1** The line starts at the city one wakes in: a ring in its colour, its name, its
   weather (WX1). Where the day goes to another, one more ring, and the line changes colour
-  there. It ends where one sleeps: a bed, "Night", the place, its map; the next day's
-  first Directions leave from it.
+  there. It ends where one sleeps: a card like a stop's, a bed for its number, "Night" for its
+  time, no circle (nothing to tick). It opens as a stop does (R2): its note, its address, Google
+  Maps and Directions from the day's last place, its ⋯ to edit it; a night in words ("Night
+  train") has nothing to open. The next day's first Directions leave from it.
 - **LD2** The trip says no more than it did (`js/trip/stretches.js`): one wakes where one
   slept, in the city of the first day with that place to sleep; a stop is in the city it is
   nearer to; one without a position stays in the stretch it is in; asleep where one woke up,
   the day goes back there. All within 12 km: no move, whatever the names. When where it
   changes cannot be known, both rings are at the top.
-- **LD3** Under the days, one line too: under its number a day has the colour of the city it
-  is spent in, at its edge that of the one it comes from or goes back to; two days that
-  meet in a city are joined.
+- **LD3** Under the days, never on them, one line too, a piece for each city, with its name,
+  which stays in sight while the days scroll: under its number a day has the colour of the
+  city it is spent in, for the quarter at its edge that of the one it comes from or goes back
+  to. Shorter than three quarters of a day, a piece has no name.
 - **LD4** What one does there has five colours, for eight kinds: see (sight, museum), eat, be
   outdoors (park, view, walk), buy, sleep; grey for no kind. The same at any hour, in the
-  list, on the map, in the costs. The word beside the time says it to who cannot tell them.
+  list, on the map, in the costs. The sign beside the time says it to who cannot tell them.
+- **LD5** A sign has one look wherever it is, a card, the form, the costs, the map (`signHTML`,
+  `js/screens/icons.js`): what one does there in its number's colour, a little lighter on dark;
+  how one gets there in grey, being neither a kind nor a city.
+- **LD6** One axis from top to bottom, to the phone's own pixel: every row of the line has a
+  card's border, seen or not (a border is rounded to whole pixels, a padding is not).
 
 - **The circle**: to do (an empty ring), done (a full tick in ink: green means "in
   order", booked), skipped (a dash; the name struck through; the route leaves it out).
@@ -336,9 +344,10 @@ signal), the moment (a message that passes, with Undo when there is one).
 - **W3** Warnings end: a stop done or skipped, a day gone, a decision taken. A decision is of the stops it was taken on:
   positions looked for and left out are of those stops, not of the day; the day's menu looks for them again.
 - **W4** The trip's own label (`tag`) stays free text, in "to know", last.
-- **W5** Several signals on one stop: closed, it shows the first (closed, booking
-  needed, weather, choice, booking advised, label, booked) and "+N"; opened, all of
-  them first, one per row, each with its action.
+- **W5** Several signals on one stop: closed, all of them, each in a few words, the most
+  important first (closed, booking needed, weather, choice, booking advised, label, booked);
+  opened, in full, one per row, each with its action. A label that says it is booked ("Booked,
+  12:06") is the sign of the booking, said once (W2). Never "+N", which is for alternatives.
 - **W6** A passing message (at the bottom) goes by itself: four seconds, or the time to read
   it, and at the first thing done elsewhere on the screen (a touch, a key, a scroll), once it
   could be seen; with an action (Undo) ten, with a ✕, whatever is done meanwhile. A finger or the
@@ -445,9 +454,11 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **TM3** Three sizes, the same on every day: about a third, half and most of the screen's
   steady height (Safari's bars coming and going do not change them), the largest leaving a
   stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
-- **TM10** The days are a calendar: the weekday and the calendar's day, the month beside
+- **TM10** The days are a calendar, all as wide: the weekday and the calendar's day, the month beside
   the first day of a new one ("1 Jun"), nothing on a trip in one month (a published page with
-  its dates hidden: the day of the trip); the trip's info apart, after a thin line. Everywhere else
+  its dates hidden: the day of the trip); the trip's info apart, after a thin line. The day shown is
+  in a box, which glides to the next one and comes to the middle; a page drawn again (a tick, a
+  sync) leaves the days where the finger left them. Everywhere else
   a day is called the same (`dayName`, `js/context/util.js`): the chips of the forms, a button
   ("Copy to Sat 15"), a message, the costs; with its month on a trip in two of them. Under
   them, on a day, one row, fixed, 44 px, on one baseline: the hours of light (WX8), "Map" with a

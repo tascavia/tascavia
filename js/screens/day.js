@@ -5,12 +5,12 @@
 
 import { $app, $strip, S, scrollToY, scrollTop, scroller, refocus, render, renderKeepingFocus } from "./shell.js";
 import { AHEAD, dayWeather, localHours, placeOf, stopWeather } from "../trip/weather.js";
-import { CHECK, DOTS, PLUS, icon, partSign } from "./icons.js";
+import { CHECK, DOTS, PLUS, TYPE_COLORS, icon, kindColor, partSign, signHTML } from "./icons.js";
 import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
 import { EASE, ms } from "../ui/motion.js";
 import { TRAVEL, TYPES, placeQuery, mapQuery, stayOf } from "../trip/trip.js";
-import { TYPE_COLORS, kindColor, painter, zoneSVG } from "./mapsketch.js";
+import { painter, zoneSVG } from "./mapsketch.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf } from "../context/sun.js";
@@ -72,7 +72,7 @@ function mapStage(zs, color, view, gone, paint){
   let o = `<section class="mapstage sketch" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><p class="off">${esc(t("offlineMap"))}</p>`;
   zs.forEach(z => {
     if(z.enter && z.enter.travel){
-      o += `<p class="off move${gone(z.enter.idx) ? " gone" : ""}"><span class="tvchip">${icon(z.enter.travel, 16)}</span><span>${esc(t("travel_" + z.enter.travel))} · ${esc(z.enter.from.name)} → ${esc(zoneTitle(z))}</span></p>`;
+      o += `<p class="off move${gone(z.enter.idx) ? " gone" : ""}">${signHTML("travel", z.enter.travel)}<span>${esc(t("travel_" + z.enter.travel))} · ${esc(z.enter.from.name)} → ${esc(zoneTitle(z))}</span></p>`;
     }
     if(z.pts.length < 2){
       o += `<p class="off"><span class="mb" style="--pf:${paint.pin(z.pts[0])}">${z.pts[0].nums.join("·")}</span><span>${esc(z.pts[0].name)} · ${esc(t("offSketch"))}</span>${zoneLink(z)}</p>`;
@@ -418,15 +418,9 @@ export const stopKey = (day, planId, s, i) => `${day.date}|${planId || ""}|${s.i
 
 export const isOpen = id => S.openStops.has(id) ? S.openStops.get(id) : S.ui.expandAll;
 
-// An icon with its name for screen readers, for a value of TRAVEL or TYPES. Values the
-// app does not know (a newer file) get none.
-export function chip(kind, value){
-  const known = kind === "travel" ? TRAVEL : TYPES;
-  if(!known.includes(value)) return "";
-  const name = esc(t(kind + "_" + value));
-  const hue = kind === "type" ? ` style="color:${TYPE_COLORS[value]}"` : "";
-  return `<span class="${kind === "travel" ? "tvchip" : "tychip"}"${hue} role="img" aria-label="${name}" title="${name}">${icon(value, kind === "travel" ? 16 : 15)}</span>`;
-}
+// The sign of a value of TRAVEL or TYPES, with its name. Values the app does not know (a newer
+// file) get none.
+const chip = (of, value) => (of === "travel" ? TRAVEL : TYPES).includes(value) ? signHTML(of, value, 16, esc(t(of + "_" + value))) : "";
 
 // Where the traveller comes from to reach the stop at `k` of a day's list: the stop
 // before it that has a place and is not skipped; for the first one, where the night
@@ -510,7 +504,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
       : s.lat === undefined && change && s.id ? `<button type="button" class="nopos-sign" data-find-pos="${esc(s.id)}" aria-label="${esc(t("noPosFind", {s: s.title}))}" title="${esc(t("noPosTag"))}">${NO_POS}</button>`
       : s.lat === undefined ? `<span class="nopos-sign" role="img" aria-label="${esc(t("noPosTag"))}">${NO_POS}</span>` : `<span class="nb blank" aria-hidden="true"></span>`;
     // Above the name: when, what one does there, after dark, how you get there, what it costs (R13).
-    const kind = compact ? "" : kindHTML(s.type);
+    const kind = compact ? "" : chip("type", s.type);
     const night = parts && i >= 0 && parts[i] === "night" && !["sunset", "evening", "night"].includes(partOf(s.time)) ? `<span class="nightmark" role="img" aria-label="${esc(t("afterDark"))}" title="${esc(t("afterDark"))}">${icon("moon", 13)}</span>` : "";
     // An option's mark ("✓ Chosen", "Only you") on this line, which an option always has:
     // looking at another adds or takes away no line (TM12).
@@ -520,10 +514,10 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
     const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped, stretchAt(stretches, slot).hours);
-    // Closed: the first signal, and how many more (W5); the description in one line.
+    // Closed: its signals in a few words (W5); the description in one line.
     const closedPart = open || compact ? "" :
       (s.text ? `<p class="desc clamp">${rich(s.text)}</p>` : "") +
-      (sigs.length ? `<p class="sigline">${sigHTML(sigs[0])}${sigs.length > 1 ? `<span class="plus" role="img" aria-label="${esc(t("sigMore", {n: sigs.length - 1}))}">+${sigs.length - 1}</span>` : ""}</p>` : "");
+      (sigs.length ? `<p class="sigline">${sigs.map(sigHTML).join("")}</p>` : "");
     // Opened: every signal first, its page, the description, the cost; then going there, out of the
     // app (↗). Changing it is in its ⋯, under the circle (SM7).
     let more = "";
@@ -623,10 +617,8 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
         `<button type="button" class="alts-line" data-group="${esc(key)}" aria-expanded="false" aria-label="${esc(t("altOthers", {s: others.map(o => o.title).join(", ")}))}"><span class="plus" aria-hidden="true">+${others.length}</span><span class="names" aria-hidden="true">${esc(others.map(o => o.title).join(" · "))}</span></button></li>`;
     }
   }
-  return `<ol class="stops${now.today ? " today" : ""}" style="--c:${cityVar(stretches.at(-1).city)}">${html}${terminiTo(list.length)}${nightHTML(day)}</ol>`;
+  return `<ol class="stops${now.today ? " today" : ""}" style="--c:${cityVar(stretches.at(-1).city)}">${html}${terminiTo(list.length)}${nightHTML(day, comingFrom(dayIndex, list, list.length, skippedAt))}</ol>`;
 }
-// What one does there, in a word: what its colour says.
-const kindHTML = type => TYPES.includes(type) ? `<span class="kind">${esc(t("type_" + type))}</span>` : "";
 // A terminus: the city the line enters, and its weather (WX1), once for each city.
 function terminusHTML(stretches, k, now){
   const x = stretches[k], was = k ? stretches[k - 1].city : "", sky = stretches.findIndex(y => y.city === x.city) === k ? skyHTML(x) : "";
@@ -635,11 +627,20 @@ function terminusHTML(stretches, k, now){
 }
 const skyHTML = ({sky, was}) => sky ? `<span class="wx" role="img" aria-label="${esc(t("wxHead", {k: t("wx_" + sky.kind), a: sky.min, b: sky.max}))}">${WX_ICON[sky.kind]}${sky.min}–${sky.max}°</span>`
   : was ? `<span class="wx was" role="img" aria-label="${esc(t("wxWas", {b: was.max, k: t("wx_" + was.kind).toLowerCase()}))}">${WX_ICON[was.kind] || ""}${was.max}°</span>` : "";
-// Where one sleeps, at the end of the line: the next day starts from there.
-function nightHTML(day){
-  const stay = stayOf(day.stay), place = typeof day.stay === "object";
-  return !stay ? "" : `<li class="night" data-key="night"><div class="rail"><span class="nb" style="--pf:${TYPE_COLORS.hotel}" aria-hidden="true">${icon("hotel", 14)}</span></div><div class="body"><p class="when"><span class="tm">${esc(t("night"))}</span>${place ? kindHTML("hotel") : ""}</p><h2 class="tt">${esc(stay.name)}</h2></div>` +
-    (place ? `<a class="maplink" href="${esc(mapsUrl(stay.address || stay.name))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a>` : "") + `</li>`;
+// Where one sleeps, at the end of the line: the next day starts from there. A card like the
+// others, opened by a tap: its note, its address, going there (`from`: the day's last place);
+// a night without a place ("Night train") has nothing to open.
+function nightHTML(day, from){
+  const stay = stayOf(day.stay), id = `${day.date}|night`, mid = idOf("more", id);
+  if(!stay) return "";
+  const place = typeof day.stay === "object", open = place && isOpen(id), q = stay.address || stay.name;
+  const name = place ? `<button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(stay.name)}</button>` : esc(stay.name);
+  const more = !open ? stay.note ? `<p class="desc clamp">${rich(stay.note)}</p>` : ""
+    : `<div class="xpand" id="${mid}">${stay.note ? `<p class="desc">${rich(stay.note)}</p>` : ""}${stay.address ? `<p class="local">${esc(stay.address)}</p>` : ""}` +
+      `<div class="go" role="group" aria-label="${esc(t("goZone"))}"><a class="maplink" href="${esc(mapsUrl(q))}" target="_blank" rel="noopener">${esc(t("mapLink"))}</a><a class="maplink" href="${esc(dirUrl(q, from))}" target="_blank" rel="noopener">${esc(t("routeLink"))}</a></div></div>`;
+  const dots = open && !isLocked(S.rec) && !readOnly() ? `<button type="button" class="more-at" data-night-more aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: stay.name}))}">${DOTS}</button>` : "";
+  return cardHTML({cls: "night" + (open ? " open" : ""), key: id, rail: `<span class="nb" style="--pf:${TYPE_COLORS.hotel}" aria-hidden="true">${icon("hotel", 14)}</span>`,
+    body: `<p class="when"><span class="tm">${esc(t("night"))}</span></p><h2 class="tt">${name}</h2>${more}`, side: sideHTML("", dots)});
 }
 
 // What a stop has to say, the most important first (W5): closed that day, booking
@@ -656,18 +657,20 @@ function signalsOf(s, day, ended, hours){
   const closed = closedOn(s, day.date);
   if(closed) out.push({level: "warn", kind: "closed", text: closed.date ? t("closedDate") : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())}),
     act: s.id && canChange() ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("sigMove"))}</button>` : ""});
-  if(s.booking === "required") out.push({level: "warn", kind: "ticket", text: t("bookingRequired"), act: bookAct(s)});
+  if(s.booking === "required") out.push({level: "warn", kind: "ticket", text: t("bookingRequired"), short: t("bookingToDo"), act: bookAct(s)});
   const w = hours && stopWeather(hours, day.date, s, dayLight);
   if(w) out.push({level: w.kind === "heat" || w.kind === "cold" ? "info" : "warn", kind: "weather", text: t("wx_" + w.kind + "At", {t: hhmm(w.at)})});
   if(s.booking === "advised") out.push({level: "info", kind: "ticket", text: t("bookingAdvised"), act: bookAct(s)});
-  if(s.tag) out.push({level: "info", kind: "note", text: s.tag});
-  if(s.booking === "booked") out.push({level: "ok", kind: "ticket", text: t("booked")});
+  // Booked, and a label that says it already ("Booked, 12:06"; "Prenotata"): once (W2).
+  const booked = s.booking === "booked", said = booked && !!s.tag && s.tag.toLowerCase().startsWith(t("booked").toLowerCase().slice(0, -1));
+  if(s.tag) out.push(said ? {level: "ok", kind: "ticket", text: s.tag} : {level: "info", kind: "note", text: s.tag});
+  if(booked && !said) out.push({level: "ok", kind: "ticket", text: t("booked")});
   return out;
 }
 // A page the stop leads to (LN1): called by its site; its action, at the right as in every row,
 // opens it.
 const pageRow = p => `<p class="sigrow info">${SIG_ICON.link}<span>${esc(p.name)}</span><a class="sigact" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(t(p.search ? "reviewsOn" : "pageOn", {s: p.name}))}">${esc(t(p.search ? "sigSearch" : "sigOpen"))}</a></p>`;
-const sigHTML = x => `<span class="sig ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.text)}</span></span>`;
+const sigHTML = x => `<span class="sig ${x.level}">${SIG_ICON[x.kind]}<span>${esc(x.short || x.text)}</span></span>`;
 
 // What a group of options may cost, when every option says it in the same currency.
 function groupRange(options){
@@ -863,7 +866,7 @@ function dayNotes(d, pid, list, all, stretches){
   for(const n of d.notes || []) items.push({level: "info", kind: "note", html: rich(n), text: String(n).replace(/\*\*/g, "")});
   return items;
 }
-// Those of a level, in one place (`id`: "urgent", "notes"). Closed, the most important and "+N";
+// Those of a level, in one place (`id`: "urgent", "notes"). Closed, the most important and how many more;
 // opened, one per row, each with its action.
 function dayLine(items, id){
   if(!items.length) return "";
@@ -874,7 +877,7 @@ function dayLine(items, id){
   const first = items[0];
   const head = open
     ? `<button type="button" class="lhead" data-notes="${id}" aria-expanded="true" aria-controls="day-${id}"><span class="tx"><b>${title}</b> · ${items.length}</span><span class="close">${esc(t("close"))}</span></button>`
-    : `<button type="button" class="lhead" data-notes="${id}" aria-expanded="false" aria-controls="day-${id}"><span class="k ${first.level}" aria-hidden="true">${icon_(first)}</span><span class="tx"><b>${esc(first.text)}</b></span>${items.length > 1 ? `<span class="plus" aria-label="${esc(t("sigMore", {n: items.length - 1}))}">+${items.length - 1}</span>` : ""}</button>`;
+    : `<button type="button" class="lhead" data-notes="${id}" aria-expanded="false" aria-controls="day-${id}"><span class="k ${first.level}" aria-hidden="true">${icon_(first)}</span><span class="tx"><b>${esc(first.text)}</b></span>${items.length > 1 ? `<span class="rest">${esc(t(items.length === 2 ? "sigMoreOne" : "sigMore", {n: items.length - 1}))}</span>` : ""}</button>`;
   return `<section class="${cls}${open ? " open" : ""}" aria-label="${title}">${head}<ul id="day-${id}"${open ? "" : " hidden"}>${items.map(row).join("")}</ul></section>`;
 }
 

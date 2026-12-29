@@ -4,12 +4,11 @@
 // draws and reads the app's state (js/screens/app.js).
 
 import { TYPES } from "../trip/trip.js";
-import { TYPE_COLORS } from "./mapsketch.js";
 import { convert, formatMoney, formatRate, monthsFor, symbolOf } from "../context/money.js";
 import { esc, todayIn } from "../context/util.js";
 import { fetchMonth, keptRates } from "../context/rates.js";
 import { getLang, t } from "../context/i18n.js";
-import { icon, CHEVRON, LOCK } from "./icons.js";
+import { TYPE_COLORS, signHTML, CHEVRON, LOCK } from "./icons.js";
 import { programOf } from "../program/choices.js";
 import { regionOf } from "../trip/places/places.js";
 
@@ -96,7 +95,7 @@ export function costSummary(items, to, all){
   }
   const kindRows = [...kinds].map(([k, list]) => ({k, list, sum: sumIn(list, to)})).filter(x => x.sum.value > 0).sort((a, b) => b.sum.value - a.sum.value);
   const kindName = k => k === "travel" ? t("costTravel") : k && TYPES.includes(k) ? t("type_" + k) : t("type_none");
-  const kindIcon = x => x.k === "travel" ? icon(x.list[0].stop.travel, 16) : x.k && TYPES.includes(x.k) ? icon(x.k, 16) : "";
+  const kindIcon = x => x.k === "travel" ? signHTML("travel", x.list[0].stop.travel) : signHTML("type", x.k);
   const kindsHTML = kindRows.map(x => costGroup("kind|" + x.k, x.list, to, true, `style="--c:${x.k && TYPE_COLORS[x.k] ? TYPE_COLORS[x.k] : "var(--muted)"}"`, `<span class="n ic">${kindIcon(x)}</span>` +
     `<span class="w"><b>${esc(kindName(x.k))}<small>${esc(x.list.length === 1 ? t("stopsOne") : t("stopsCount", {n: x.list.length}))}</small></b></span>` +
     `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}<small>${inStops.value ? Math.round(x.sum.value / inStops.value * 100) : 0}%</small></span>`)).join("");

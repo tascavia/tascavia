@@ -434,13 +434,13 @@ export function newStop(prefill, newDay = false){
 // The day on screen: its city, title, night and notes, or deleted with its stops (DY1–DY4);
 // the private expenses paid there stay, no longer at a stop.
 export const stopsOfDay = d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops;
-export function editDay(){
+export function editDay(open){
   if(!editable()) return;
   const on = trip(), i = currentPlace().dayIndex, d = on.days[i];
   const ids = stopsOfDay(d).map(s => s.id), priv = privOf();
   const goes = {stops: ids.length, done: Object.keys(S.state.done || {}).filter(k => k.startsWith(d.date + "|")).length,
     priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
-  openDayEditor({day: d, number: i + 1, total: on.days.length, beforeName: i ? nameOf(on.days[i - 1].date) : "", canDelete: on.days.length > 1, goes,
+  openDayEditor({day: d, number: i + 1, total: on.days.length, beforeName: i ? nameOf(on.days[i - 1].date) : "", canDelete: on.days.length > 1, goes, open,
     cities: [...new Set(on.days.map(x => x.city).filter(Boolean))], before: i ? on.days[i - 1].stay : undefined,
     onAddPlan: addPlanHere,
     // Its plans renamed, or taken away with their stops (PA4); what was paid there stays.
