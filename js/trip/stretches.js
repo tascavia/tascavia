@@ -59,6 +59,23 @@ export function lineOf(trip){
   return out;
 }
 
+/**
+ * The places to sleep, in order: {name, address, note, city, first, last, nights}: one for each
+ * time one sleeps there without going elsewhere (the same hotel at the start and at the end of a
+ * trip is two). A night in words ("Night train") is no place: it shows on its day only.
+ */
+export function nightsOf(trip){
+  const out = [];
+  let before = null;
+  for(const d of trip.days){
+    const s = d.stay && typeof d.stay === "object" ? d.stay : null, last = out.at(-1);
+    if(s && before && before.name === s.name){ last.last = d.date; last.nights++; for(const k of ["address", "note"]) last[k] ||= s[k]; }
+    else if(s) out.push({...s, city: d.city, first: d.date, last: d.date, nights: 1});
+    before = s;
+  }
+  return out;
+}
+
 /** The stretch the stop at `k` of the list is in. */
 export const stretchAt = (stretches, k) => stretches.findLast(x => x.from <= k) || stretches[0];
 

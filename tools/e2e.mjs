@@ -698,12 +698,12 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
       ["Notes", true, true, "Only this one."]], "who to call and a few words whole; the others two by two, the last alone as wide as the page");
     assert.match(tiles[0][3], /^Casa do Exemplo \(invented\): .*14.* → .*16/, "its nights");
     // A number calls, and opens nothing; the rest of the tile opens its sheet, by its name too.
-    const call = await page(`const a = q(".calls a"); a.addEventListener("click", e => e.preventDefault(), {once: true}); a.click(); await wait(100); const none = !q("dialog[open]"); q('[data-tile="1"] .in').click(); await wait(300); const d = q("dialog.sheet[open]"), out = [a.getAttribute("href"), none, d.querySelector("h2").textContent, [...d.querySelectorAll(".it b")].map(x => x.textContent), d.querySelector(".it a").getAttribute("href")]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
+    const call = await page(`const a = q(".calls a"); a.addEventListener("click", e => e.preventDefault(), {once: true}); a.click(); await wait(100); const none = !q("dialog[open]"); q('[data-tile="1"] .in').click(); await wait(300); const d = q("dialog.sheet[open]"), out = [a.getAttribute("href"), none, d.querySelector("h2").textContent, [...d.querySelectorAll(".it h3")].map(x => x.textContent), d.querySelector("a.it").getAttribute("href")]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
     assert.deepEqual(call, ["tel:110", true, "In case of need", ["Police", "Doctor", "Pharmacy"], "tel:110"]);
-    const read = await page(`q('[data-tile="0"] .tap').click(); await wait(300); const d = q("dialog.sheet[open]"), t = d.querySelector(".it span"), out = [t.textContent, t.scrollHeight <= t.clientHeight + 1, d.querySelectorAll(".it span b").length]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
-    assert.deepEqual(read, [LONG, true, 1], "the whole text");
-    const sleep = await page(`q('[data-tile="stays"]').click(); await wait(300); const d = q("dialog.sheet[open]"), out = [d.querySelectorAll(".it").length, new URL(d.querySelector(".go a").href).searchParams.get("query")]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
-    assert.deepEqual(sleep, [1, "Baixa, Lisboa"]);
+    const read = await page(`q('[data-tile="0"] .tap').click(); await wait(300); const d = q("dialog.sheet[open]"), t = d.querySelector(".it .say"), its = [...d.querySelectorAll(".it")].map(x => x.getBoundingClientRect()), out = [t.textContent, t.scrollHeight <= t.clientHeight + 1, d.querySelectorAll(".it .say b").length, its[1].top - its[0].bottom >= 8]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
+    assert.deepEqual(read, [LONG, true, 1, true], "the whole text, each line apart from the next");
+    const sleep = await page(`q('[data-tile="stays"]').click(); await wait(300); const d = q("dialog.sheet[open]"), out = [d.querySelectorAll(".it").length, new URL(d.querySelector(".it .sigact").href).searchParams.get("query"), d.querySelector(".sigrow span").textContent, /3 nights$/.test(d.querySelector(".it p").textContent)]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
+    assert.deepEqual(sleep, [1, "Baixa, Lisboa", "Baixa, Lisboa", true], "its address with the maps beside it, how many nights");
     await page(`S.rec.trip.info = window.__info; location.hash = "#day-1"; await wait(500);`);
   });
 

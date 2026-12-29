@@ -840,7 +840,10 @@ screen, nothing that folds.
 - **I2** Which one a tile is comes from its lines, never from its name (it is written by who
   made the trip, in any language): a number to call; five lines at most, of 34 letters each; the rest.
 - **I3** A tile with more to read opens a sheet with its texts whole; one that says everything
-  opens nothing. A place to sleep has there its address, its note and the maps' button.
+  opens nothing. In it each line is a card of its own: its name first, then what it says in ink; a number to
+  call beside whose it is, the whole row a button. A place to sleep: its name with its city's colour, its nights, its
+  note, and at the end its address with the maps at the right, in a row as a stop's pages (LN1). The same hotel at the
+  start and at the end of a trip is two.
 
 ## Costs, your AI, devices
 

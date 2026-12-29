@@ -30,7 +30,8 @@ Info
 - **On about a screen, however much there is**: tiles with where you sleep, the numbers to call, each a button, and what is said in
   a few words; the other arguments two by two, their texts whole in a sheet.
 - **Its sign is the pocket of the logo**: buttoned on the days, open on Info with the map, the ticket and the passport out of it.
-- Where you sleep has the same Google Maps button as a stop.
+- Where you sleep says how many nights, and has its address with Google Maps beside it. The same hotel at the start and at the end of a
+  trip is two stays, no longer one as long as the trip.
 
 ## 5.11.0
 
