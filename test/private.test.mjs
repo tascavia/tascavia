@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newOwner, splitPrivate, withPrivate, onLoad, join, addPrivate, updatePrivate, removePrivate, atStop, setAtStop, followStops, unlinkStop } from "../js/trip/private.js";
+import { newOwner, splitPrivate, withPrivate, onLoad, join, addPrivate, updatePrivate, removePrivate, addedAgain, signed, atStop, setAtStop, followStops, unlinkStop } from "../js/trip/private.js";
 import { ensureVersion, isIntact } from "../js/context/version.js";
 import { fileText } from "../js/trip/trips.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
@@ -102,4 +102,38 @@ test("an assistant changes private expenses too, with \"private\": true; the out
   const gone = applyChanges(r.trip, changes([{remove: {day: D2, stop: castelo}}]), r.priv, ME);
   assert.deepEqual(gone.priv.expenses[0].stop, undefined);
   assert.equal(gone.priv.expenses[0].title, "Castle souvenir");
+});
+
+test("an answer given twice: its private expenses are known again, all of them or none", () => {
+  const set = (...list) => ({owner: ME, expenses: list});
+  const gift = exp("gift", 5, {title: "Gift", date: D1}), again = {...gift, id: "gift-2"}, wine = exp("wine", 9);
+  assert.equal(addedAgain(set(gift), set(gift, again)), true);
+  assert.equal(addedAgain(set(gift, wine), set(gift, wine, again, {...wine, id: "wine-2"})), true);
+  // Anything new, and it is another answer: applied whole.
+  assert.equal(addedAgain(set(gift), set(gift, again, wine)), false);
+  assert.equal(addedAgain(set(gift), set(gift, {...again, date: D2})), false, "the same, another day");
+  assert.equal(addedAgain(set(gift), set(gift, again, {...gift, id: "gift-3"})), false, "two, where one was");
+  assert.equal(addedAgain(set(gift, wine), set({...gift, cost: 6}, wine, {...wine, id: "wine-2"})), false, "another one changed too");
+  assert.equal(addedAgain(set(gift, wine), set(gift, again)), false, "or taken away");
+  assert.equal(addedAgain(set(gift), set(gift)), false, "nothing added");
+  assert.equal(addedAgain(null, set(gift)), false);
+  assert.equal(addedAgain(set(gift), null), false);
+});
+
+test("each expense says when its name or cost was last written, and with which chat; nobody else can say it", () => {
+  const set = (...expenses) => ({owner: ME, expenses}), says = s => s.expenses.map(x => [x.id, x.via, !!x.at]);
+  const old = exp("old", 1), mine = signed(set(old), set(old, exp("gift", 5)));
+  assert.deepEqual(says(mine), [["old", undefined, false], ["gift", undefined, true]], "one from before stays as it was: nobody knows");
+  const chat = signed(mine, set(...mine.expenses, exp("wine", 9, {at: "2001-01-01T00:00:00.000Z", via: "Somebody"})), "Gemini");
+  assert.deepEqual(says(chat), [["old", undefined, false], ["gift", undefined, true], ["wine", "Gemini", true]]);
+  assert.ok(chat.expenses[2].at > "2026", "the time is of now, whatever the answer said");
+  // Its form gives back only what it shows; another day, or its stop moved, is no new expense.
+  const day = signed(chat, set(old, exp("gift", 5, {date: D2}), exp("wine", 7)));
+  assert.deepEqual(says(day), [["old", undefined, false], ["gift", undefined, true], ["wine", undefined, true]]);
+  assert.equal(day.expenses[1].at, mine.expenses[1].at);
+  assert.equal(signed(chat, null), null);
+  // Written by another, at another time: still the same expense to a call sent twice.
+  assert.equal(addedAgain(chat, set(...chat.expenses, {...chat.expenses[2], id: "wine-2", via: "Claude", at: "2027-01-01T00:00:00.000Z"})), true);
+  assert.deepEqual(validateTrip({...demo(), private: chat}).errors, []);
+  assert.match(validateTrip({...demo(), private: set(exp("x", 1, {at: "2027-99-99T00:00:00Z"}))}).errors.join(), /at: /);
 });

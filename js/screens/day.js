@@ -467,6 +467,8 @@ export const mineIn = (stops, d) => {
 
 // Whether the open trip can be changed here: not locked, not someone else's page, not
 // shared with this account to read only.
+/** A stop without a position still to look for: not one left so on this phone (W3), unless `all`. */
+export const isUnplaced = (s, all = false) => s.lat === undefined && !!s.id && (all || !(S.state.unplaced && S.state.unplaced[s.id]));
 export const canChange = () => !isLocked(S.rec) && !(S.rec.share && !S.rec.share.gone && S.rec.share.role === "read");
 
 // The day's stops (design/README.md: R1, R2, R12–R15, W5, M1). `list`: what the day goes
@@ -553,7 +555,7 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
         cost: typeof s.cost === "number" ? money(s.cost, costCurrency(s)) : ""});
       dots = `<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button>`;
     }
-    return cardHTML({tag, cls, key: id, attrs: s.id ? ` data-sid="${esc(s.id)}"` : "", rail, body: `${when}${opt.act ? `<div class="ttline">${name}${opt.act}</div>` : name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}`, side: sideHTML(tick, dots)});
+    return cardHTML({tag, cls, key: id, attrs: s.id ? ` data-sid="${esc(s.id)}"` : "", rail, body: `${opt.act ? `<div class="ttline"><div>${when}${name}</div>${opt.act}</div>` : when + name}${by ? `<p class="by">${esc(by)}</p>` : ""}${local}${closedPart}${more}`, side: sideHTML(tick, dots)});
   };
   // The mark of now, on the line, before the next stop (R14).
   const nowMark = () => {
@@ -593,7 +595,6 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     const gid = idOf("grp", key);
     // Behind now, like the stops before the next one: its line dotted (R14).
     const behind = now.today && (now.next < 0 || slot < now.next) ? " past" : "";
-    // Its options, a choice to make: one tap chooses (R1), asking first on a shared trip (A9).
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
     // only its circle chooses it (P1, R1), asking first on a shared trip (A9).
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
@@ -603,9 +604,8 @@ function stopsHTML(day, planId, list, parts, paint, all = list, now = {today: fa
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
       // costs leave it out until one is chosen.
-      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"><div class="ghead"><div class="rail"><span class="nb q" role="img" aria-label="${esc(t("altPendingSig"))}"></span></div><div class="body">` +
-        `${options[0].time ? `<p class="when">${timeHTML(options[0].time)}</p>` : ""}<h2 class="tt"><span class="gname">${esc(g)}</span></h2>` +
-        `<p class="where">${esc(t("altOptions", {n: options.length}))}${groupRange(options)}</p><p class="sigline">${sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")})}</p></div></div>${options_}</li>`;
+      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"><p class="gh"><b>${esc(g)}</b><span>· ${esc(t("altOptions", {n: options.length}))}${groupRange(options)}</span>` +
+        `${sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")})}</p>${options_}</li>`;
     }else if(opened){
       html += `<li class="group open${behind}" data-key="${esc("group|" + key)}"><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
     }else{
@@ -696,7 +696,7 @@ document.addEventListener("scroll", e => { if(e.target.matches && e.target.match
 // (its height moving meanwhile, clipped: the line grows with it, never past the sign).
 export function markTail(){
   for(const g of document.querySelectorAll(".stops > .group:last-child")){
-    const signs = g.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd");
+    const signs = g.querySelectorAll(".stop .nb, .stop .nopos-sign, .stop .rd");
     const last = signs[signs.length - 1];
     if(!last) continue;
     const box = g.getBoundingClientRect(), r = last.getBoundingClientRect();
@@ -834,9 +834,8 @@ function dayLine(d, pid, list, all){
       act: other ? `<button type="button" class="sigact" data-plan="${esc(other.id)}">${esc(t("wxPlan", {p: other.name}))}</button>` : ""});
   }
   for(const [g, xs] of groupsIn(all)) if(!chosenIn(xs)) items.push({level: "warn", kind: "choice", text: t("lineChoose", {g})});
-  const missing = canChange() ? all.filter(s => s.lat === undefined && s.id).length : 0;
-  // "Leave as it is" decided it on this phone: the line no longer asks (W3).
-  if(missing && !(S.state.found && S.state.found[d.date])) items.push({level: "info", kind: "nopos", text: t(missing === 1 ? "posMissingOne" : "posMissing", {n: missing}),
+  const missing = canChange() ? all.filter(s => isUnplaced(s)).length : 0;
+  if(missing) items.push({level: "info", kind: "nopos", text: t(missing === 1 ? "posMissingOne" : "posMissing", {n: missing}),
     act: `<button type="button" class="sigact" data-find-pos>${esc(t("posFind"))}</button>`});
   if(isLocked(S.rec)) items.push({level: "info", kind: "note", text: S.rec.public ? t("publicNote", {h: S.rec.public.by}) : t("lockedNote"), locked: true});
   else if(readOnly()) items.push({level: "info", kind: "note", text: t("readOnlyNote"), locked: true, act: `<button type="button" class="sigact" data-act="make-copy" data-id="${esc(S.rec.id)}">${esc(t("makeCopy"))}</button>`});

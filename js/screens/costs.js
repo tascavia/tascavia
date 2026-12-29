@@ -173,8 +173,7 @@ export function costReceipt(items, to, all){
 
 // The currency of a place, when the trip does not say: from where its stops are.
 const REGION_CURRENCY = {jp: "JPY", kr: "KRW", na: "USD", eu: "EUR"};
-function localCurrency(){
-  const tr = trip();
+export function localCurrency(tr = trip()){
   if(tr.currency) return tr.currency;
   const here = tr.days.flatMap(d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops).find(s => s.lat !== undefined);
   return REGION_CURRENCY[regionOf(here || {}, tr.timezone)] || S.home;

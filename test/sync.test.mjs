@@ -289,6 +289,6 @@ test("a change joined on the phone that made it: its version stays there, and an
   for(const p of [a, b]){
     const rows = [];
     for await(const r of timeline(p.records.get(v1.id).trip, read(p))) rows.push(r.from ? describe(diffTrips(r.from, r.to), Infinity).join() : "first");
-    assert.deepEqual(rows, ["+ From this phone", "+ From a chat", "first"]);
+    assert.deepEqual(rows, ["+ From this phone · May 14", "+ From a chat · May 14", "first"]);
   }
 });

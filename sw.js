@@ -125,6 +125,7 @@ const FILES = [
   "js/trip/trip.js",
   "js/trip/trips.js",
   "js/trip/weather.js",
+  "js/trip/words.js",
   "js/ui/about.js",
   "js/ui/ask.js",
   "js/ui/card.js",

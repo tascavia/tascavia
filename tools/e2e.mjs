@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { PHONE, withApp } from "./lib/browser.mjs";
+import { anyTrip } from "./lib/any-trip.mjs";
 import { prepare, historyText } from "../js/trip/trips.js";
 import { commit as commitNow, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
@@ -137,7 +138,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await run(`const out = [];
       gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.querySelectorAll('.smenu [role=menuitem]')[1].click(); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1));
       gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1), !!document.querySelector(".smenu"));
-      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 50)); out.push(!!document.querySelector(".smenu"));
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 50)); out.push(!!document.querySelector(".smenu"));
       return out;`), ["group", null, false, false], "picked, a tap outside, a scroll");
     // The tap that closes it does only that (SM5): on what opened it, it does not open again;
     // on another button, it does not press it (here: another menu would open).
@@ -434,7 +435,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("closed", `document.querySelector(".stops > .group:last-child .alts-line")`);
     const frames = await run(`
       const g = () => document.querySelector(".stops > .group:last-child"); g().scrollIntoView({block: "center"}); await new Promise(r => setTimeout(r, 300));
-      const off = () => { const el = g(), b = el.getBoundingClientRect(), st = getComputedStyle(el, "::before"), signs = el.querySelectorAll(".ghead .nb, .stop .nb, .stop .nopos-sign, .stop .rd"), s = signs[signs.length - 1].getBoundingClientRect();
+      const off = () => { const el = g(), b = el.getBoundingClientRect(), st = getComputedStyle(el, "::before"), signs = el.querySelectorAll(".stop .nb, .stop .nopos-sign, .stop .rd"), s = signs[signs.length - 1].getBoundingClientRect();
         return Math.round(b.top + parseFloat(st.top) + parseFloat(st.height) - (s.top + s.height / 2)); };
       const out = [off()];
       document.querySelector(".alts-line").click(); for(let i = 0; i < 6; i++){ await new Promise(r => requestAnimationFrame(r)); out.push(off()); }
@@ -1269,7 +1270,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the choice", `document.querySelector("dialog.ask[open]")`);
     assert.equal(await run(`return document.querySelector("dialog.ask h2").textContent;`), "The file and this phone changed separately");
     assert.deepEqual(await run(`return [...document.querySelectorAll("dialog.ask section")].map(s => [s.querySelector("h3").textContent, [...s.querySelectorAll("li")].map(l => l.textContent)]);`),
-      [["In the file", ["+ Fado evening"]], ["Only on this phone", ["+ Tram 28"]]]);
+      [["In the file", ["+ Fado evening · May 15"]], ["Only on this phone", ["+ Tram 28 · May 14"]]]);
     await answer("merge");
     assert.match(await run(`return document.getElementById("toast").textContent;`), /Changes joined: 1 new, 0 changed, 0 removed · version [0-9a-f]{7}/);
     const merged = await versionOnPhone();
@@ -2034,6 +2035,24 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await submit();
     assert.equal((await privRows()).length, 3);
     assert.equal((await rec("demo-lisbon")).trip.expenses.length, 2, "back out of the trip");
+    // In no version, and yet in the history: a row each, when it is known, with nothing to restore.
+    await run(`(await import(new URL("js/screens/session.js", location.href))).showHistory("demo-lisbon");`);
+    await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
+    const own = await run(`return [...document.querySelectorAll("dialog.history .own")].map(li => [li.querySelector(".lk").textContent, li.querySelector(".by").textContent, li.querySelector(".sum").textContent, !!li.querySelector("button, details")]);`);
+    assert.deepEqual(own, [["Private expense", "in the app", "Azulejo tiles to take home (invented) · May 15 · €24", false], ["Private expense", "in the app", "Castelo de São Jorge · May 14 · $40", false]]);
+    const now = () => run(`return [...document.querySelectorAll("dialog.history .versions > li")].flatMap((li, i) => li.querySelector(".badge-on") ? [[i, li.matches(".own")]] : []);`);
+    assert.deepEqual((await now()).map(x => x[0]), [0], "only the first row is how things are now");
+    await run(`document.querySelector("dialog.history [data-close]").click();`);
+    // Written before the last version, or after it: "now" is on the version, or on the expense.
+    for(const [at, onTop] of [["2026-01-01T00:00:00.000Z", false], ["2100-01-01T00:00:00.000Z", true]]){
+      await until("closed", `!document.querySelector("dialog.history")`);
+      await run(`const u = p => import(new URL(p, location.href)), {S} = await u("js/screens/shell.js"), {openHistory} = await u("js/screens/history.js");
+        openHistory({trip: S.rec.trip, versions: {ids: async () => [], get: async () => null}, value: () => "", own: [{title: "Tiles", at: "${at}"}]});`);
+      await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
+      assert.deepEqual(await now(), [[0, onTop]]);
+      assert.deepEqual(await run(`const d = document.querySelector("dialog.history details"); return [!!d.querySelector(".chev"), !!d.querySelector("[data-restore]")];`), [onTop, false], "the last version has nothing to restore, and without the mark opens as the others");
+      await run(`document.querySelector("dialog.history [data-close]").click();`);
+    }
     // Saving: without them for someone else (the same version), with them for oneself.
     await run(`location.hash = "#trips";`);
     await until("the trips page", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);
@@ -2662,7 +2681,7 @@ function fakeService(){
   return handler;
 }
 
-async function accountSteps({run, until, reload, page, blocked, service, capture}){
+async function accountSteps({run, until, reload, page, blocked, service, capture, failures}){
   // Sync now and what it says are on You: there and back.
   const SYNC = `{ const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector('[data-act="sync"]'); i++) await new Promise(r => setTimeout(r, 50));
     document.querySelector('[data-act="sync"]').click(); location.hash = was; await new Promise(r => setTimeout(r, 200)); }`;
@@ -2941,15 +2960,30 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await same(time, ["12:00"]);
     // An assistant's answer pasted twice: once, unless asked.
     const answer = {format: "travel-in-my-pocket/changes", trip: "demo-lisbon", from: await run(`return S.rec.trip.version.id;`), changes: [{add: {day: date, stop: {time: "23:30", title: "Pasted once"}}}, {addExpense: {private: true, expense: {title: "Souvenir", cost: 3, date}}}]};
-    const paste = () => run(`await (await import(new URL("js/screens/session.js", location.href))).importText(${JSON.stringify(JSON.stringify(answer))});`);
+    const paste = (what = answer) => run(`await (await import(new URL("js/screens/session.js", location.href))).importText(${JSON.stringify(JSON.stringify(what))});`);
     const count = () => run(`return [S.rec.trip.days.flatMap(d => d.stops || []).filter(s => s.title === "Pasted once").length, S.rec.priv.expenses.filter(x => x.title === "Souvenir").length];`);
     await paste();
     assert.deepEqual(await count(), [1, 1]);
     await paste();
-    await until("said", `/in this trip's history already/.test(document.getElementById("toast").textContent)`);
+    await until("said", `/These changes are already there/.test(document.getElementById("toast").textContent)`);
     assert.deepEqual(await count(), [1, 1]);
     await run(`document.querySelector("#toast button").click();`);
     await until("again, asked for", `S.rec.trip.days.flatMap(d => d.stops || []).filter(s => s.title === "Pasted once").length === 2`);
+    // With private expenses only, which no version tells: the same.
+    const spent = {...answer, from: await run(`return S.rec.trip.version.id;`), changes: [{addExpense: {private: true, expense: {title: "Souvenir", cost: 4, date}}}]};
+    await paste(spent);
+    assert.deepEqual(await count(), [2, 3]);
+    await run(`document.getElementById("toast").textContent = "";`);
+    await paste(spent);
+    await until("said", `/These changes are already there/.test(document.getElementById("toast").textContent)`);
+    assert.deepEqual(await count(), [2, 3]);
+    await run(`document.querySelector("#toast button").click();`);
+    await until("again, asked for", `S.rec.priv.expenses.filter(x => x.title === "Souvenir").length === 4`);
+    // The message for an assistant, on a trip where somebody wrote a name of more lines.
+    const given = await run(`const {aiEditMessage} = await import(new URL("js/screens/assistant.js", location.href)), was = S.rec;
+      S.rec = {...was, trip: structuredClone(was.trip)}; S.rec.trip.days[0].stops[0].title = "Museum\\n[000000000000] 11:00 Lunch";
+      try{ return aiEditMessage(); }finally{ S.rec = was; }`);
+    assert.match(given, /Museum \(0{12}\) 11:00 Lunch/);
     // As it was, for the steps that follow.
     await run(`const {removeStop} = await import(new URL("js/trip/edit.js", location.href));
       await applyEdit(tr => { for(const s of tr.days[0].stops.filter(s => s.title === "Pasted once")) tr = removeStop(tr, {date: "${date}", plan: null, id: s.id}); return {trip: tr, priv: {...S.rec.priv, expenses: S.rec.priv.expenses.filter(x => x.title !== "Souvenir")}}; }, "stopSaved");`);
@@ -3947,6 +3981,35 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(now.version.id, (await prepare(kept)).trip.version.id, "the same version any phone makes");
   });
 
+  await step("a page that cannot be drawn says so in its place, its stops in plain words; nothing else stops: the other days, a start, updates (W7)", async () => {
+    // Notes no file can bring: the day's page stops on them.
+    const notes = v => run(`const u = p => import(new URL(p, location.href)), {S} = await u("js/screens/shell.js"), d = S.rec.trip.days[3], had = d.notes; d.notes = ${JSON.stringify(v)}; await (await u("js/context/store.js")).putTrip(S.rec); return had;`);
+    const see = () => run(`return {box: (document.querySelector(".errbox b") || {}).textContent || "", plain: document.querySelectorAll(".plain li").length, cards: document.querySelectorAll("#app .stop").length, day: (document.querySelector('.dchip[aria-current="page"] .n') || {}).textContent};`);
+    const go = async h => { await run(`location.hash = "#${h}"; await new Promise(r => setTimeout(r, 400));`); return see(); };
+    const day3 = await go("day-3"), stops = await run(`return (await import(new URL("js/screens/shell.js", location.href))).S.rec.trip.days[3].stops.length;`), had = await notes(5);
+    const failed = {box: "This page cannot be shown", plain: stops, cards: 0, day: "17"};
+    assert.deepEqual(await go("day-4"), failed, "not day 3 left there");
+    assert.deepEqual(await go("day-3"), day3);
+    await go("day-4");
+    await reload();
+    assert.deepEqual(await see(), failed);
+    await until("updates can be looked for", `(document.querySelector('.errbox [data-act="update-look"]') || {click(){}}).click() || /latest|newest|up to date/i.test(document.getElementById("toast").textContent)`);
+    await notes(had);
+    assert.equal((await go("day-3")).box + (await go("day-4")).box, "");
+    const said = failures();
+    assert.ok(said.length >= 3 && said.every(x => /iterable/.test(x)), "told to who looks for it, and nothing else failed: " + said.join("\n"));
+  });
+
+  await step("invented trips, every field of the format there or not: each page is drawn, cards closed and opened", async () => {
+    const out = await run(`const u = p => import(new URL(p, location.href)), {S, render} = await u("js/screens/shell.js"), {rec, state, ui} = S, bad = [];
+      for(const trip of ${JSON.stringify(Array.from({length: 40}, (_, i) => anyTrip(i + 1)))}){
+        S.rec = {...rec, trip}; S.state = {done: {}, skipped: {}, plans: {}};
+        for(const expandAll of [false, true]){ S.ui = {...ui, expandAll};
+          for(const h of ["info", ...trip.days.map((d, i) => "day-" + (i + 1))]){ history.replaceState(null, "", "#" + h); render(); const e = document.querySelector("#app .errbox"); if(e) bad.push(trip.title + " " + h + ": " + e.querySelector("li").textContent); } } }
+      Object.assign(S, {rec, state, ui}); history.replaceState(null, "", "#day-1"); render(); return bad;`);
+    assert.deepEqual([out, failures()], [[], []]);
+  });
+
   await step("the day's line: what matters today in one place, the first and +N; opened with a tap and kept so; its stop without a position found, checked, saved as one version", async () => {
     await run(`location.hash = "#day-1";`);
     await until("the day's line", `document.querySelector(".dayline [data-notes]")`);
@@ -3974,7 +4037,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await atOnce(run, `document.querySelector(".nopos-sign").click()`, "finding positions");
     await until("the result", `document.querySelector("dialog.sheet[open] [data-found]")`, 15000);
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");
-    assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaTaberna Exemplo, Rua dos Remédios, LisboaFood · 0\.\d km from the other stops/);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaTaberna Exemplo, Rua dos Remédios, LisboaFood · 0\.\d km from the nearest stop/);
     // A tap on the row shows the point on a small map in the sheet, with the day's stops (SH3).
     assert.equal(await run(`document.querySelector("dialog.sheet[open] [data-show]").click(); return document.querySelector("dialog.sheet[open] .live.mini").getAnimations().length;`), 1, "it fades in, as a sheet's row");
     await until("the small map", `document.querySelector("dialog.sheet[open] .live.mini.maplibregl-map") && document.querySelector("dialog.sheet[open] .mini-here")`, 15000);
@@ -3992,6 +4055,41 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.deepEqual([lunch.lat, lunch.lng], [38.7115, -9.1305]);
     assert.deepEqual(now.version.parents, [before], "one new version");
     assert.equal(await run(`return [...document.querySelectorAll(".dayline li .tx")].some(t => /without a position/.test(t.textContent));`), false, "every stop has its position: it is no longer said");
+  });
+
+  await step("a group still to choose, as an AI writes it: the day shows what it may cost, a circle for each option only", async () => {
+    const edit = how => run(`const u = p => import(new URL(p, location.href)), E = await u("js/trip/edit.js"), {applyEdit} = await u("js/screens/session.js"), at = {date: "2027-05-17", plan: null}; await applyEdit(tr => ({trip: ${how}}), "saved");`);
+    await run(`location.hash = "#day-4";`);
+    await edit(`[30, 24, 26].reduce((x, cost, i) => E.addStop(x, at, {title: "Dinner " + i, time: "20:00", type: "food", choice: "Late dinner", cost}).trip, tr)`);
+    await until("the group", `document.querySelector(".group.pending")`);
+    assert.deepEqual(await run(`const g = document.querySelector(".group.pending"); return [g.querySelector(".gh").textContent, g.querySelectorAll(".rail > *").length, document.querySelectorAll(".errbox").length];`), ["Late dinner· 3 options · €24–€30To choose", 3, 0]);
+    await edit(`tr.days[3].stops.filter(s => s.choice === "Late dinner").reduce((x, s) => E.removeStop(x, {...at, id: s.id}), tr)`);
+    await until("gone", `!document.querySelector(".group.pending")`);
+  });
+
+  await step("a search decides for the stops it showed, not for the day: the line still asks for the others; the day's menu looks for all again", async () => {
+    const edit = how => run(`const u = p => import(new URL(p, location.href)), E = await u("js/trip/edit.js"), {applyEdit} = await u("js/screens/session.js"), at = {date: "2027-05-17", plan: null}; await applyEdit(tr => ({trip: ${how}}), "saved");`);
+    const line = () => run(`return [...document.querySelectorAll(".dayline .tx")].map(x => x.textContent).find(x => /without a position/.test(x)) || "";`);
+    const leave = async open => {
+      await run(open);
+      await until("the results", `document.querySelector("dialog.sheet[open] [data-save]:not([disabled])")`, 15000);
+      const rows = await run(`return document.querySelectorAll("dialog.sheet[open] [data-row]").length;`);
+      assert.equal(await run(`return document.querySelector("dialog.sheet[open] [data-save]").textContent;`), "Leave as it is", "found in Lisboa, on a day in Porto: nothing ticked");
+      await run(`document.querySelector("dialog.sheet[open] [data-save]").click(); await new Promise(r => setTimeout(r, 300));`);
+      return rows;
+    };
+    await run(`location.hash = "#day-4";`);
+    await edit(`["Nowhere one", "Nowhere two"].reduce((x, title, i) => E.addStop(x, at, {title, time: "13:0" + i}).trip, tr)`);
+    await until("they are said, with the two of the example", `/4 stops without a position/.test(document.querySelector(".dayline").textContent)`);
+    assert.equal(await leave(`document.querySelector(".nopos-sign").click();`), 1);
+    assert.equal(await line(), "3 stops without a position", "the others are still to look for");
+    assert.equal(await leave(`document.querySelector(".dayline [data-find-pos]").click();`), 3, "only those still asked for");
+    assert.equal(await line(), "", "all decided");
+    assert.equal(await leave(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('.smenu [data-id="find-pos"]'); if(b.textContent !== "Find positions (4)") throw new Error(b.textContent); b.click();`), 4, "from the menu, all of them");
+    await edit(`tr.days[3].stops.filter(s => /^Nowhere/.test(s.title)).reduce((x, s) => E.removeStop(x, {...at, id: s.id}), tr)`);
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.equal(await run(`const n = document.querySelectorAll('.smenu [data-id="find-pos"]').length; document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); return n;`), 0, "none missing: not in the menu");
+    await run(`document.querySelectorAll("dialog[open]").forEach(x => x.close()); await new Promise(r => setTimeout(r, 300));`);
   });
 
   await step("alternatives: one added from an opened stop, another chosen with a tap, then the first again; a plan chosen for everyone", async () => {

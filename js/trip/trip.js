@@ -12,6 +12,7 @@
 
 import { checkFields, isObj, isStr, schemaDefs } from "../context/schema.js";
 import { PARTS, partOf, clockOfTime } from "../program/parts.js";
+import { written } from "./words.js";
 
 export const FORMAT = "travel-in-my-pocket/2";
 export const FORMAT_1 = "travel-in-my-pocket/1";
@@ -41,6 +42,8 @@ function realDate(s){
   const d = new Date(s + "T00:00:00Z");
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
+
+const realTime = s => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(s) && !Number.isNaN(Date.parse(s));
 
 // A closing day: a day of the week, or a date.
 function closedDay(s){
@@ -129,7 +132,9 @@ export const FIELDS = {
     currency: {unit: "cost", type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
     date: {type: "text", test: realDate, hint: "a real date as \"YYYY-MM-DD\"", doc: "When it was paid: the day of its rate. Without it, the trip's first day."},
     stop: {type: "text", pattern: ID, hint: "a stop id", inBrief: false, doc: "Private expenses only: the id of the stop it was paid at, on the day in `date`."},
-    id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."}
+    id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."},
+    at: {type: "text", test: realTime, hint: "a time as \"2027-05-14T10:20:00.000Z\"", byApp: true, inBrief: false, doc: "Private expenses only, written by the app: when its name or cost was last written."},
+    via: {type: "text", byApp: true, inBrief: false, doc: "Private expenses only, written by the app: the linked chat that wrote it. Without it, the traveller."}
   },
   basedOn: {
     url: {type: "text", req: true, pattern: PAGE_URL, hint: "an https:// address", doc: "The page of the trip it was copied from."},
@@ -347,12 +352,14 @@ export function typeFrom(tags){
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined && o[k] !== "").map(k => [k, o[k]]));
 
 /**
- * A travel-in-my-pocket/1 file in the new format; any other value is returned as it
- * is. Nothing that matters to the traveller is lost: map settings (zones, pictures,
+ * A file as the app takes it: its words clean (js/trip/words.js), unless it is a version
+ * already, which stays as it was made; one in travel-in-my-pocket/1 in the new format; any
+ * other value as it is. Nothing that matters to the traveller is lost: map settings (zones, pictures,
  * labels, colours) are dropped, the app works them out now. The result is the same on
  * every device, so the version it becomes is the same too.
  */
-export function upgrade(trip){
+export function upgrade(file){
+  const trip = isObj(file) && !file.version ? written(file) : file;
   if(!isObj(trip) || trip.format !== FORMAT_1) return trip;
   const places = isObj(trip.places) ? trip.places : {}, stays = isObj(trip.stays) ? trip.stays : {};
   const stop = s => !isObj(s) ? s : {...pick(s, ["id", "time", "title", "travel", "text", "tag"]), ...(s.query ? {address: s.query} : {}), ...pick(s, ["lat", "lng", "link"])};

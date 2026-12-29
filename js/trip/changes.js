@@ -41,6 +41,7 @@ import { addStop, updateStop, removeStop, ensureIds, addDay, addPlan, renamePlan
 import { withPrivate, addPrivate, updatePrivate, removePrivate, followStops, unlinkStop } from "./private.js";
 import { addedStopId, findStopId } from "./ids.js";
 import { groupOf, groupsIn, choose, tidyGroups } from "../program/choices.js";
+import { written } from "./words.js";
 
 export const CHANGES = "travel-in-my-pocket/changes";
 
@@ -65,7 +66,8 @@ export const isChanges = data => isObj(data) && data.format === CHANGES;
  * titles, and each stop's id, time, title, kind, way of travelling and cost; then the
  * expenses, and the traveller's private ones when `priv` has any; with `marks` (their
  * ticks: {done, skipped}), each stop they did or skipped says so. Descriptions and
- * positions stay out: the assistant does not need them to say what to change.
+ * positions stay out: the assistant does not need them to say what to change. The trip and
+ * the private expenses go through `readable` first (js/trip/words.js): others may have written them.
  */
 export function outline(trip, priv = null, marks = null){
   // The traveller's own ticks and skips (js/trip/private.js, "date|plan|id"): where they have
@@ -148,7 +150,7 @@ export function applyChanges(trip, data, priv = null, owner = ""){
   // and private expenses follow (moves); an outline from before still names them.
   const ready = ensureIds(trip);
   const at = {trip: ready.trip, priv: followStops(priv, ready.renamed), owner, moves: [...ready.renamed]};
-  const {errors, counts} = runChanges(data.changes, operationsOn(at));
+  const {errors, counts} = runChanges(written(data.changes), operationsOn(at));
   if(errors.length) return {ok: false, errors};
   // Stops of a new day or plan get their ids; one copied with its id gets its own. A
   // choice left on one stop alone is a plain stop. A day written wrong is for the check below.

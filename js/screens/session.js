@@ -15,7 +15,7 @@ import { canonical, contentOf, shortId } from "../context/version.js";
 import { counts, diffTrips } from "../trip/diff.js";
 import { cutShort, weekdayName } from "../context/util.js";
 import { describe, openHistory } from "./history.js";
-import { emptySet, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
+import { addedAgain, emptySet, signed, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
 import { getLang, t } from "../context/i18n.js";
 import { loadRates, moneyOptions, shortDay } from "./costs.js";
@@ -25,7 +25,7 @@ import { makeCopy } from "./arrive.js";
 import { openDayEditor, openMoveDay, openStopEditor } from "./editor.js";
 import { openFindPositions } from "./positions.js";
 import { openPlanEditor } from "./plan-editor.js";
-import { planShown } from "./day.js";
+import { isUnplaced, planShown } from "./day.js";
 import * as store from "../context/store.js";
 import { upgrade, validateTrip } from "../trip/trip.js";
 import { withGroup, moveMarks } from "../program/marks.js";
@@ -35,7 +35,7 @@ import { newStopId } from "../trip/ids.js";
 
 import { forgetOffer, toast } from "../ui/message.js";
 import { googleKey, nameOf, route, todayIndex, trip } from "./shell.js";
-import { editStop, mayChange, othersOnTrip, sureForAll } from "./day-actions.js";
+import { editStop, mayChange, othersOnTrip, sureForAll, wasIn } from "./day-actions.js";
 
 export async function openRecord(rec){
   S.rec = rec || null;
@@ -43,7 +43,7 @@ export async function openRecord(rec){
   if(rec){
     const saved = await store.getKV("state:" + rec.id);
     if(saved && typeof saved === "object") S.state = {done: saved.done || {}, skipped: saved.skipped || {}, plans: saved.plans || {},
-      ...(saved.notesOpen ? {notesOpen: true} : {}), ...(saved.found ? {found: saved.found} : {})};
+      ...(saved.notesOpen ? {notesOpen: true} : {}), ...(saved.unplaced ? {unplaced: saved.unplaced} : {})};
     // What the group did that this phone has and has not taken yet (an app of before kept it
     // apart, and a trip with nothing new is not synced at start): taken now (T5).
     if(rec.group && rec.share && S.account){
@@ -93,8 +93,9 @@ export function ownerNow(prefer){
 }
 
 // A list of changes written by an AI assistant (js/trip/changes.js): applied to the trip it
-// names, or to the open one, as one new version, like an edit made on this phone.
-async function importChanges(data){
+// names, or to the open one, as one new version, like an edit made on this phone. The same
+// answer given twice counts once, unless asked (`again`): then on the trip as it is.
+async function importChanges(data, again = false){
   const rec = data.trip ? S.records.find(r => r.id === data.trip) : S.rec;
   const fail = items => { S.importError = {title: t("changesFailed"), items: items.slice(0, 12), all: items}; render(); scrollToY(0); };
   // Not on this phone (a private window closed, the browser cleared): said as it is; what
@@ -106,13 +107,17 @@ async function importChanges(data){
   // Written for the version the outline showed: when the trip changed since, applied
   // to that version and joined with what came after. A version this phone does not
   // have: tried on the trip as it is.
-  const behind = !!data.from && data.from !== rec.trip.version.id;
+  const behind = !again && !!data.from && data.from !== rec.trip.version.id;
   const from = behind ? await versions.get(rec.id, data.from) : null;
   const res = applyChanges(from || rec.trip, data, rec.priv || null, S.owner);
   if(!res.ok) return fail(behind && !from ? [t("changesOtherVersion", {v: shortId(data.from)}), ...res.errors] : res.errors);
   if(res.priv && !res.priv.owner) res.priv.owner = ownerNow();
   S.importError = null;
   if(S.rec !== rec) await openRecord(rec);
+  const alreadyThere = () => toast(t("changesAlready"), {label: t("changesAgain"), run: () => importChanges(data, true)});
+  // Private expenses only: no version tells the same answer, given twice, from another.
+  const onlyPriv = canonical(contentOf(res.trip)) === canonical(contentOf(from || rec.trip));
+  if(!again && onlyPriv && addedAgain(rec.priv, res.priv)) return alreadyThere();
   if(!from){
     const before = rec.trip;
     await applyEdit(() => ({trip: res.trip, marks: res.moves, priv: res.priv}), "changesApplied", res.counts);
@@ -124,7 +129,7 @@ async function importChanges(data){
   const privChanged = canonical(priv) !== canonical(rec.priv || null);
   // These very changes, on that same version, are in its history already, and their private
   // expenses with them: again only if asked.
-  if(trip === rec.trip && (!privChanged || canonical(contentOf(res.trip)) !== canonical(contentOf(from)))){ toast(t("changesAlready"), {label: t("changesAgain"), run: () => importChanges({...data, from: undefined})}); return; }
+  if(trip === rec.trip && !(onlyPriv && privChanged)) return alreadyThere();
   noteClashes(rec.id, from, res.trip, rec.trip);
   if(res.moves.length){ S.state = moveMarks(S.state, res.moves); saveState(); }
   const next = {...S.rec, trip, priv, ...(privChanged ? {privUnsaved: true} : {})};
@@ -290,7 +295,7 @@ export async function backToFile(x){
   toast(t("recvBack", {v: shortId(trip.version.id)}));
 }
 
-// The history of the open trip, with a way back to any version this phone has.
+// The history of a trip, the open one or not, with a way back to any version this phone has.
 export function showHistory(id){
   const rec = S.records.find(r => r.id === id);
   if(!rec) return;
@@ -301,7 +306,7 @@ export function showHistory(id){
   const forAll = async () => { const o = await othersOnTrip(rec); return o === null ? "" : o.length ? t("restoreShared", {who: o.join(", ")}) : t("restoreSharedAnyone"); };
   // The versions this phone has not got come from the account, which keeps them all.
   const fetchVersion = onAccount ? vid => serviceApi().version(rec.share.id, vid) : null;
-  openHistory({trip: rec.trip, versions, who, forAll, fetchVersion, onRestore: async vid => {
+  openHistory({trip: rec.trip, versions, who, value: (f, x) => wasIn(f, x, rec.trip), own: rec.priv ? rec.priv.expenses : [], forAll, fetchVersion, onRestore: async vid => {
     if(!editable(rec)) return;
     const {trip} = await restore(versions, rec.trip, vid);
     const next = {...rec, trip};
@@ -363,7 +368,7 @@ export async function applyEdit(change, message, extra = {}, privMessage = "priv
   if(isLocked(S.rec) && canonical(contentOf(out.trip)) !== canonical(contentOf(on))){ toast(lockedText(S.rec, "lockedNoEdit")); return; }
   const next = on === cur ? (await saveEdit(versions, cur, out.trip)).trip : await joinChanges(versions, cur, on, out.trip), changed = next !== cur;
   if(on !== cur) noteClashes(S.rec.id, on, out.trip, cur);
-  const priv = out.priv === undefined ? had : emptySet(out.priv) ? null : out.priv;
+  const priv = out.priv === undefined ? had : emptySet(out.priv) ? null : signed(had, out.priv);
   const privChanged = canonical(priv) !== canonical(had);
   if(!changed && !privChanged) return;
   if(out.marks && out.marks.length){ S.state = moveMarks(S.state, out.marks); saveState(); }
@@ -511,19 +516,19 @@ export function moveDay(){
 
 // The stops of the open day without a position, found all at once (js/screens/positions.js),
 // checked, and the ticked ones saved as one version; `only`: one stop's (its sign, where
-// its number would be). Once some are saved, the line that says what is left goes below
-// the stops.
-export async function findPositions(only = null){
+// its number would be). Those shown and left without one are decided (S.state.unplaced, by id:
+// W3): the day's line asks for them no more, nor looks for them; `all`: them too (the day's menu).
+export async function findPositions(only = null, all = false){
   if(!editable()) return;
   const here = currentPlace(), d = trip().days[here.dayIndex];
   const listIn = t => { const x = t.days.find(y => y.date === d.date); return !x ? [] : here.planId ? ((x.plans || []).find(p => p.id === here.planId) || {stops: []}).stops : x.stops || []; };
-  const list = listIn(trip()), missing = list.filter(s => s.lat === undefined && s.id && (!only || s.id === only));
+  const list = listIn(trip()), missing = list.filter(s => (only ? s.id === only && s.lat === undefined : isUnplaced(s, all)));
   if(!missing.length) return;
   if(navigator.onLine === false){ toast(t("posFindOffline")); return; }
   const around = list.filter(s => s.lat !== undefined);
-  const all = trip().days.flatMap(x => x.plans ? x.plans.flatMap(p => p.stops) : x.stops);
+  const everywhere = trip().days.flatMap(x => x.plans ? x.plans.flatMap(p => p.stops) : x.stops);
   const res = await openFindPositions({stops: missing.map(s => ({id: s.id, title: s.title, address: s.address})), city: d.city,
-    near: areaAround(around) || areaAround(all), around, googleKey: googleKey()});
+    near: areaAround(around) || areaAround(everywhere), around, googleKey: googleKey()});
   if(!res) return;
   if(res.open){ editStop(res.open); return; }
   if(res.found.length) await applyEdit(tr => {
@@ -535,7 +540,8 @@ export async function findPositions(only = null){
     }
     return {trip: out};
   }, res.found.length === 1 ? "posSavedOne" : "posSaved", {n: res.found.length});
-  S.state.found = {...(S.state.found || {}), [d.date]: true};
+  const placed = new Set(res.found.map(f => f.id));
+  S.state.unplaced = {...S.state.unplaced, ...Object.fromEntries(missing.filter(s => !placed.has(s.id)).map(s => [s.id, true]))};
   saveState();
   render();
 }

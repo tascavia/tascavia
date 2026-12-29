@@ -5,8 +5,10 @@
 // The expenses go in a saved file too, in its "private" section; the marks never do.
 // No DOM here.
 //
-//   "private": {"owner": "p-…", "expenses": [{id, title, cost, currency?, date?, stop?}], "marks": {…}}
+//   "private": {"owner": "p-…", "expenses": [{id, title, cost, currency?, date?, stop?, at?, via?}], "marks": {…}}
 //
+// at, via: when its name or cost was last written, and with which chat (signed, below): the
+//   set has no versions, and this is what the history says of it.
 // marks: as the app keeps them (S.state): done, skipped {"date|plan|id": 1}; plans
 //   {date: plan id}; chosen {stop id: 1}, the options chosen only for me (js/program/choices.js).
 //
@@ -17,6 +19,7 @@
 
 import { isEmptySet, joinSets } from "../context/personal.js";
 import { isObj } from "../context/schema.js";
+import { canonical } from "../context/version.js";
 import { listsOf } from "../program/days.js";
 import { addExpense, updateExpense, removeExpense, newId } from "./edit.js";
 import { findStopId } from "./ids.js";
@@ -119,6 +122,31 @@ export function updatePrivate(priv, trip, id, expense){
 
 export function removePrivate(priv, trip, id){
   return back(priv, "", removeExpense(asTrip(priv, trip), id));
+}
+
+/**
+ * `after`, with who wrote each expense and when: `via` (a linked chat, or "") and now, for those
+ * whose name or cost is not as in `before`; for the others as it was, whatever a change says of it.
+ */
+export function signed(before, after, via = ""){
+  if(!after) return after;
+  const was = new Map((before ? before.expenses : []).map(x => [x.id, x])), now = {at: new Date().toISOString(), via};
+  return {...after, expenses: after.expenses.map(({at: _at, via: _via, ...x}) => {
+    const old = was.get(x.id), {at, via} = old && ["title", "cost", "currency"].every(k => old[k] === x[k]) ? old : now;
+    return {...x, ...(at && {at}), ...(via && {via})};
+  })};
+}
+
+/**
+ * Whether changes only added again what was there: nothing else is different from `before` to
+ * `after`, and each expense they added has one just like it (all but the id, and who wrote it when) among
+ * those of before. The set has no versions to know an answer given twice by.
+ */
+export function addedAgain(before, after){
+  const plain = ({id, at, via, ...x}) => canonical(x), was = new Map((before ? before.expenses : []).map(x => [x.id, plain(x)]));
+  const now = after ? after.expenses : [], fresh = now.filter(x => !was.has(x.id)), twins = [...was.values()];
+  return fresh.length > 0 && now.length === was.size + fresh.length && now.every(x => !was.has(x.id) || was.get(x.id) === plain(x))
+    && fresh.every(x => { const i = twins.indexOf(plain(x)); return i >= 0 && twins.splice(i, 1); });
 }
 
 /** The private expenses paid at a stop: on its day, with its id. */

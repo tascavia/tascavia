@@ -9,6 +9,7 @@ import { clockMinutes } from "../program/parts.js";
 import { insertIndex } from "../program/days.js";
 import { FIELDS, slug, tripId } from "./trip.js";
 import { newStopId, uniqueStopIds } from "./ids.js";
+import { written } from "./words.js";
 import { groupOf, choose, tidyGroups } from "../program/choices.js";
 import { closedOn } from "./places/places.js";
 
@@ -231,7 +232,7 @@ export function updateDay(trip, date, set){
   const out = clone(trip);
   const i = out.days.indexOf(dayAt(out, date));
   const old = out.days[i], next = {...old};
-  for(const [k, v] of Object.entries(set)){
+  for(const [k, v] of Object.entries(written(set))){
     if(k === "date" || k === "stops" || k === "plans") throw new Error(`cannot change ${k}: change the stops one by one`);
     if(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) delete next[k]; else next[k] = v;
   }
@@ -395,9 +396,9 @@ export function removeExpense(trip, id){
   return out;
 }
 
-// Empty fields are left out of the file.
+// Its words as they enter a trip (js/trip/words.js); empty fields are left out of the file.
 function clean(stop){
-  return Object.fromEntries(Object.entries(stop).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+  return Object.fromEntries(Object.entries(written(stop)).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 }
 
 // Keeps the field order the stop had, so a small edit is a small change in the file.

@@ -10,9 +10,17 @@ import { timeline } from "../context/timeline.js";
 import { ask } from "../ui/ask.js";
 import { openSheet } from "../ui/sheet.js";
 import { reshape } from "../ui/motion.js";
+import { LOCK } from "./icons.js";
 
 const day = date => dateParts(date, getLang()).long;
-const fields = fs => fs.map(f => t("field_" + f)).join(", ");
+const short = date => dateParts(date, getLang()).short;
+// Two stops may have one name (a copy): the day says which.
+const named = x => `${x.stop.title} · ${short(x.date)}`;
+// What changed of a stop: "time: 18:30 → 18:49", where `value` has words for it, else "place".
+const fields = (x, value) => x.fields.map(f => {
+  const [a, b] = [x.was, x.stop].map(stop => value(f, {date: x.date, stop}));
+  return t("field_" + f) + (a === b ? "" : `: ${a || t("clashNone")}\u00a0→\u00a0${b || t("clashNone")}`);
+}).join(", ");
 
 // Alternatives (js/program/choices.js) in their own words: "Dinner: Rifugio chosen", "Lunch: +
 // Mercado", "Dinner: 3 alternatives" when a group came all at once.
@@ -26,8 +34,8 @@ function choices(d){
   return out;
 }
 
-/** Short lines saying what changed, at most `max` of them. */
-export function describe(d, max = 6){
+/** Short lines saying what changed, at most `max` of them. `value(field, {date, stop})`: a stop's field in words, or "". */
+export function describe(d, max = 6, value = () => ""){
   // The days and the trip first: few lines, easily lost after many stops.
   const lines = [
     ...(d.ids ? [t("changedIds")] : []),
@@ -35,9 +43,9 @@ export function describe(d, max = 6){
     ...(d.trip && d.trip.length ? [`~ ${t("tripFields")} · ${d.trip.map(f => t("tripField_" + f)).join(", ")}`] : []),
     ...(d.other && !(d.days || []).length && !(d.trip || []).length ? [t("changedOther")] : []),
     ...choices(d),
-    ...d.added.filter(x => !x.stop.choice).map(x => "+ " + x.stop.title),
-    ...d.removed.map(x => "− " + x.stop.title),
-    ...d.changed.filter(x => !(x.fields.length === 1 && x.fields[0] === "choice")).map(x => `~ ${x.stop.title} · ${fields(x.fields)}`),
+    ...d.added.filter(x => !x.stop.choice).map(x => "+ " + named(x)),
+    ...d.removed.map(x => "− " + named(x)),
+    ...d.changed.filter(x => !(x.fields.length === 1 && x.fields[0] === "choice")).map(x => `~ ${named(x)} · ${fields(x, value)}`),
     ...d.moved.map(x => `→ ${x.stop.title} · ${day(x.date)}`)
   ];
   if(!lines.length) return [t("changedNothing")];
@@ -66,11 +74,14 @@ async function authors(who){
 
 /**
  * @param {{trip: object, versions: object, onRestore: (id: string) => Promise<void>,
- *   who?: () => Promise<{me: string, versions: Map<string, {by: string, via: string|null}>}>}} o
+ *   who?: () => Promise<{me: string, versions: Map<string, {by: string, via: string|null}>}>,
+ *   value: (field: string, x: {date: string, stop: object}) => string, own?: object[]}} o
+ *   own: the traveller's private expenses, in no version: those that say when they were written
+ *     have a row each among the versions, with nothing to restore
  *   who: the trip's versions as the service has them, when it is on the account
  *   forAll?: () => Promise<string>: on a shared trip, who will see a version restored
  */
-export async function openHistory({trip, versions, onRestore, who, forAll = null, fetchVersion = null}){
+export async function openHistory({trip, versions, onRestore, who, value, own = [], forAll = null, fetchVersion = null}){
   // Open on the tap, tall (SH2): the versions arrive inside it, ten at a time, and who
   // made them when the service answers.
   const dialog = openSheet({title: t("historyTitle"), cls: "history tall", body: `
@@ -126,24 +137,33 @@ export async function openHistory({trip, versions, onRestore, who, forAll = null
   const fmt = new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   const draw = (wait = true) => { if(dialog.open) list.innerHTML = rows.join("") + (wait ? `<li class="foot">${esc(t("mapLoading"))}</li>` : ""); };
   const many = (key, n) => t(n === 1 ? key + "One" : key, {n});
+  // The first row is how things are now, a private expense or a version: only it says so.
+  const mark = (other = "") => rows.length ? other : `<span class="badge-on">${esc(t("historyCurrent"))}</span>`;
+  const paid = own.filter(x => x.at).sort((a, b) => a.at < b.at ? 1 : -1);
+  const paidSince = time => { while(paid.length && paid[0].at > time){
+    const x = paid.shift(), what = [x.title, x.date && short(x.date), value("cost", {stop: x})].filter(Boolean).join(" · ");
+    rows.push(`<li class="own"><span class="lk">${LOCK}${esc(t("historyPrivate"))}</span><span class="meta"><span>${esc(fmt.format(new Date(x.at)))}</span>` +
+      `<span class="by${x.via ? " via" : ""}">${esc(madeBy({via: x.via || null}))}</span></span>${mark()}<span class="sum">${esc(what)}</span></li>`);
+  } };
   for await(const {v, by: made, first, from, to, joined, away, older} of timeline(trip, version)){
     if(!dialog.open) return;
+    paidSince(v ? v.version.date || "" : older ? "" : "~");
     if(!v){ rows.push(`<li class="away">${esc(away ? many("historyAway", away) : many("historyOlder", older))}</li>`); continue; }
-    const id = v.version.id, what = [...(from ? describe(diffTrips(from, to), Infinity) : [t(first ? "historyFirst" : "historyUnknown")]),
-      ...joined.flatMap(x => [t("historyMerge", {v: shortId(x.id)}), ...describe(diffTrips(x.from, x.to), Infinity)])];
+    const id = v.version.id, what = [...(from ? describe(diffTrips(from, to), Infinity, value) : [t(first ? "historyFirst" : "historyUnknown")]),
+      ...joined.flatMap(x => [t("historyMerge", {v: shortId(x.id)}), ...describe(diffTrips(x.from, x.to), Infinity, value)])];
     const when = v.version.date ? fmt.format(new Date(v.version.date)) : "";
-    const current = id === trip.version.id;
     const by = known ? byOf(made, known) : `<span data-by="${esc(made)}"></span>`;
     // One line each; a tap opens it: every change, and the way back to it.
-    rows.push(`<li class="${current ? "current" : ""}"><details><summary>` +
+    rows.push(`<li><details><summary>` +
       `<code class="vid">${esc(shortId(id))}</code>` +
       `<span class="sum"><span class="l">${esc(what[0])}</span>${what.length > 1 ? `<span class="n">${esc(t("historyMore", {n: what.length - 1}))}</span>` : ""}</span>` +
-      (current ? `<span class="badge-on">${esc(t("historyCurrent"))}</span>` : `<span class="chev">${CHEVRON}</span>`) +
+      mark(`<span class="chev">${CHEVRON}</span>`) +
       `<span class="meta">${when ? `<span>${esc(when)}</span>` : ""}${by}</span></summary>` +
       `<div class="body"><ul class="what">${what.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` +
-      (current ? "" : `<button type="button" class="btn small" data-restore="${esc(id)}">${esc(t("restore"))}</button>`) + `</div></details></li>`);
+      (id === trip.version.id ? "" : `<button type="button" class="btn small" data-restore="${esc(id)}">${esc(t("restore"))}</button>`) + `</div></details></li>`);
     if(rows.length % 10 === 0) draw();
   }
+  paidSince("");
   draw(false);
   list.removeAttribute("aria-busy");
 }

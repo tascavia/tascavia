@@ -72,6 +72,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/places/places.js` | What the app works out about a place: its part of the world, closing days, the language of its local name. No DOM. |
 | `js/trip/links/links.js`, `sites.js` | The web page of a stop: which pages the screens show for it, what each is called; the sites the app knows, one entry each. A new site is an entry in `sites.js`. No DOM, no network. |
 | `js/trip/private.js` | Private expenses: in the file and on the phone, never in a version or a merge. No DOM. |
+| `js/trip/words.js` | The travellers' words: clean as they enter a trip (`written`), and as an assistant reads them (`readable`: whatever leaves for one goes through it). No DOM. |
 | `js/trip/publish.js` | What of a trip may be published, and what was found in it for the traveller to review: one function, `publishable`, for every way a trip leaves for a page. No DOM. |
 | `js/screens/livemap.js` | The interactive map: Google Maps, or MapLibre with OpenStreetMap from OpenFreeMap. |
 | `js/screens/place-results.js` | Places offered to be taken: what a search found, or where a link leads; and the small map of a place. |
@@ -113,7 +114,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `icons/` | `icon.svg` and `icon-maskable.svg` are the sources; the PNGs are made from them with `rsvg-convert` (192, 512, the maskable 512, and 180 for the iPhone, on a square without rounded corners). |
 | `sw.js` | Service worker: keeps the app available offline. |
 | `worker/` | The link resolver, a separate and optional service on Cloudflare Workers: a Google Maps link in, name, address, position and kind of place out. It keeps nothing. How to put it online: `worker/README.md`. |
-| `tools/` | Command-line checks, the build used for publishing, the browser check and the screenshots; `tools/lib/llms.mjs` builds `llms.txt`. |
+| `tools/` | Command-line checks, the build used for publishing, the browser check and the screenshots; `tools/lib/llms.mjs` builds `llms.txt`. `tools/lib/any-trip.mjs` invents trips for the browser check to draw: a new field of the format gets its values there. |
 | `test/` | Unit tests and the joins' property tests (`node:test`, no dependencies). |
 | `vendor/` | Third-party code, unmodified (MapLibre, with its licence). |
 | `docs/trip-format.md` | The trip file format, for people who write trips. |

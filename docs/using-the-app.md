@@ -62,13 +62,13 @@ route: a crossed sign where their number would be (a tap finds that one). A line
 the stops says how many, with **Find**: the app looks for all of
 them, one after the other, the way the stop form does, and shows what it found before
 saving anything: the place in the search's own words, what kind of place it is, how far
-it is from the other stops, and **Verify**, which opens Google Maps on the point found. A
+it is from the nearest stop, and **Verify**, which opens Google Maps on the point found. A
 result more than 30 km away comes unticked ("probably another place"): a common name
-can be in another town. **Save** keeps the ticked ones as one new version. If some are
-left, the line moves below the stops, to come back to later; one not found opens in the
-stop form, to search by hand. A stop without a position on purpose (a train ride):
-untick it, and **Leave as it is** moves the line below the stops all the same; **Not
-now** leaves it where it is. Alternative plans for a day, like one for when it rains, are a job
+can be in another town; what is in the day's own city comes ticked. **Save** keeps the
+ticked ones as one new version; one not found opens in the stop form, to search by hand.
+A stop without a position on purpose (a train ride): untick it, and **Leave as it is**.
+The line asks no more for the stops left out, and still does for any other; **Not now**
+decides nothing. To look for all of them again: the day's ⋯, **Find positions**. Alternative plans for a day, like one for when it rains, are a job
 for an AI assistant: "add a plan for day 3 if it rains" is all it takes.
 
 ### A stop on two days
@@ -215,6 +215,8 @@ the later change stays.
 **History** (on the Trips page) lists the versions with what each one changed, and who
 made it on a trip in the cloud. Any of them can come back: going back makes a new
 version with the old content, the way `git revert` does, so it can itself be undone.
+Your private expenses are listed there too, for you only: when each was written, and
+whether a linked chat did. They are in no version, and going back leaves them as they are.
 
 Ticked and skipped stops are never part of the file: they stay on each phone.
 

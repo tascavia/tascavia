@@ -290,6 +290,12 @@ span.costbtn{cursor:auto}
 #paste-text{min-height:180px;font:500 16px/1.45 var(--f-mono);resize:vertical}  /* 16px: iPhones zoom into smaller fields */
 /* how to have a trip written by an AI assistant */
 .errbox b{font-weight:600}
+.errbox p{margin:0;color:var(--ink)}
+/* a day that cannot be drawn: its stops in plain words (js/screens/app.js) */
+.plain-t{margin:var(--gap-section) 0 var(--gap-related);font-size:var(--fs-l)}
+.plain{margin:0;padding-left:1.4rem;display:grid;gap:var(--gap-related)}
+.plain b{font-weight:600}
+.plain small{display:block;color:var(--muted)}
 
 
 /* the stop form, a sheet over the page */
@@ -586,21 +592,27 @@ div.hbody{cursor:default}
 .clock-day p.warn{color:var(--warn);font-weight:600}
 .ask .btn.danger{background:var(--err);border-color:var(--err);color:var(--surface)}
 
-/* the history of a trip (js/screens/history.js) */
+/* the history of a trip (js/screens/history.js): which version, when and by whom; under it what changed, on the whole width */
 .versions{list-style:none;margin:0;padding:0;display:grid}
 .versions > li{border-top:1px solid var(--line)}
-.versions summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:2px;align-items:baseline;padding:10px 0}
+.versions summary,.versions > .own{list-style:none;display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:2px;align-items:baseline;padding:10px 0}
+.versions summary{cursor:pointer}
+.versions :is(.chev,.badge-on){grid-area:1 / 3}
 .versions summary::-webkit-details-marker{display:none}
 .versions > li.away,.versions > li.foot{display:block;padding:10px 0;color:var(--muted);font-size:.86rem}
 .versions .vid{font:600 .86rem var(--f-mono);color:var(--ink)}
-.versions .meta{grid-column:1 / -1;font-size:.78rem;color:var(--muted)}
+.versions .lk{font-size:.86rem;font-weight:600;color:var(--ink)}
+.versions .lk .lock{margin-right:6px}
+.versions .meta{grid-area:1 / 2;font-size:.78rem;color:var(--muted)}
 .versions .meta > .by:not(:first-child)::before{content:" · "}
 .versions .by.via{color:var(--accent);font-weight:600}
 .sum{display:flex;gap:6px;min-width:0;font-size:.88rem;color:var(--muted)}
-.sum .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum .l{min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 .sum .n{flex:none;font-weight:600}
-.versions li.current .sum{color:var(--ink)}
-.versions details[open] .sum{visibility:hidden}
+.versions > li:first-child .sum{color:var(--ink)}
+.versions .sum{grid-column:1 / -1}
+.versions details[open] .sum{display:none}
+.versions .own .sum{display:block;overflow-wrap:anywhere}
 .versions summary .chev{display:block;align-self:center}
 .versions details[open] .chev{transform:rotate(180deg)}
 .versions .body{display:grid;gap:10px;justify-items:start;padding:0 0 14px;cursor:pointer}
@@ -826,7 +838,6 @@ ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:m
 .nb{position:relative;z-index:1;display:grid;place-items:center;width:var(--pin);height:var(--pin);border-radius:var(--r-full);background:var(--pf,var(--c));color:var(--on-place);font:700 var(--fs-xs)/1 var(--f-body);font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px var(--card);box-sizing:border-box}
 button.nb{padding:0;border:0;cursor:pointer}
 .stop.done .nb,.stop.skipped .nb,.nb.blank{background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.6px var(--muted),0 0 0 3px var(--card)}
-.nb.q{background:var(--card);border:1.8px dashed var(--muted)}
 .nopos-sign{z-index:1;display:grid;place-items:center;width:var(--pin);height:var(--pin);padding:0;border:0;border-radius:var(--r-full);background:var(--card);color:var(--muted);box-shadow:0 0 0 3px var(--card);cursor:pointer}
 .nopos-sign svg{width:var(--pin);height:var(--pin);display:block}
 .stop .body{min-width:0}
@@ -882,7 +893,8 @@ button.nb{padding:0;border:0;cursor:pointer}
 .group .stop{border:0;box-shadow:none;background:none;border-radius:var(--r-m)}
 .group .rail::before{display:none}
 .group .gh{display:flex;align-items:baseline;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) 0 calc(var(--sp-3) + var(--rail) + var(--sp-4));font:600 var(--fs-m)/1.3 var(--f-body);color:var(--ink)}
-.group .gh span{color:var(--muted);font-weight:500}
+.group .gh > :is(span:not([class]),.gtag){color:var(--muted);font-weight:500}
+.group .gh .sig{margin-left:auto}
 .gclose{margin-left:auto;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-m) var(--f-body);cursor:pointer}
 .group .stop + .alts-line{margin-top:calc(-1 * var(--sp-3))}
 .alts-line{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--touch);padding:0 var(--sp-4) var(--sp-1) calc(var(--sp-3) + var(--rail) + var(--sp-4));border:0;background:none;color:var(--muted);font:400 var(--fs-m) var(--f-body);text-align:left;cursor:pointer}
@@ -894,7 +906,8 @@ button.nb{padding:0;border:0;cursor:pointer}
 .rd.nb{width:var(--pin);height:var(--pin);margin-top:0;border:0;background:var(--pf,var(--c));color:var(--on-place)}
 .opts > .stop{border-top:1px solid var(--line);border-radius:0}
 .addopt{display:block;width:100%;min-height:var(--touch);padding:0 var(--sp-4) 0 calc(var(--sp-3) + var(--rail) + var(--sp-4));border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:600 var(--fs-m) var(--f-body);text-align:left;cursor:pointer}
-.group.open .gh{padding-bottom:var(--sp-3)}
+.group:is(.open,.pending) .gh{padding-bottom:var(--sp-3)}
+.group.pending .gh{flex-wrap:wrap}
 /* chosen only for me (design/README.md, P3): the circle of you and the words; the group's named */
 .you{display:inline-flex;align-items:center;gap:var(--sp-1);margin-left:var(--sp-2);padding:2px var(--sp-2) 2px 2px;border:1px solid var(--line-strong);border-radius:var(--r-full);font:600 var(--fs-xs)/1 var(--f-body);color:var(--ink);vertical-align:1px;white-space:nowrap}
 .group .gh .you{color:var(--ink);font-weight:600}
@@ -903,9 +916,11 @@ button.nb{padding:0;border:0;cursor:pointer}
 .who{display:inline-flex;gap:2px;margin-left:var(--sp-2);vertical-align:middle}
 .who i{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:var(--r-full);border:1px solid var(--line-strong);background:var(--chip);color:var(--ink);font:600 var(--fs-xs)/1 var(--f-body);font-style:normal}
 .stop .by{margin:0;font-size:var(--fs-s);color:var(--muted)}
-/* "Choose" on the option looked at: at the end of its name's line (P1). */
+/* "Choose" on the option looked at (P1): beside its time and name, no taller than the two
+   together, so looking at an option changes no height (TM12) and covers nothing. */
 .ttline{display:flex;align-items:center;gap:var(--sp-3)}
-.ttline > .tt{flex:1 1 auto;min-width:0}
+.ttline > div{flex:1 1 auto;min-width:0}
+.ttline > .btn{flex:none}
 /* An option's first line, there even without a time: its mark comes and goes in it, last,
    a little apart; one line whatever it holds, the cost the one to give way (TM12). */
 .stop.in-group .when{min-height:calc(var(--fs-m) * 1.3);flex-wrap:nowrap;min-width:0;column-gap:var(--sp-2)}
@@ -915,17 +930,11 @@ button.nb{padding:0;border:0;cursor:pointer}
 .stop.in-group .when .tvchip{flex:0 1 20px;min-width:0;overflow:hidden}
 .stop.in-group .when > .gtag,.stop.in-group .when > .you{margin-left:var(--sp-2)}
 .stop.in-group .when > .you{margin-block:-2px}
-/* "Choose" no taller than the name's line: looking at an option changes no height (TM12). */
-.ttline > .btn{flex:none;margin-block:-7px}
 .gtag{margin-left:var(--sp-2);font:600 var(--fs-xs) var(--f-body);color:var(--muted)}
 .group .theirs{margin:0;padding:0 var(--sp-4) var(--sp-3) calc(var(--sp-3) + var(--rail) + var(--sp-4));font-size:var(--fs-s);color:var(--muted)}
 .group.pending{border:1.5px dashed var(--line-strong)}
 .group.pending::before{background:repeating-linear-gradient(to bottom,var(--c) 0 6px,transparent 6px 11px);opacity:.6}
 .stops > .group.past::before{background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center top/var(--line-w) 7px repeat-y;opacity:1}
-.ghead{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);column-gap:var(--sp-4);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-3)}
-.ghead .rail{display:grid;justify-items:center;align-content:start;padding-top:19px}
-.ghead .gname{font-weight:600}
-.ghead .where{margin:var(--sp-1) 0 0;font:500 var(--fs-s) var(--f-body);color:var(--muted)}
 
 /* Now, on the line: the dots behind, the line ahead (R14, R15). */
 .now{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);column-gap:var(--sp-4);align-items:center;padding:0 var(--sp-4) 0 calc(var(--sp-3) + 1px);font:600 var(--fs-m)/1.3 var(--f-body);color:var(--accent);font-variant-numeric:tabular-nums}

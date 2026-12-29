@@ -24,6 +24,11 @@ test("a result far from the other stops of the day is marked far; without any, f
   // No stop of the day has a position: each result against the others.
   const alone = distances([{id: "a", hit: CASTELO}, {id: "x", hit: SE}, {id: "b", hit: PORTO}], []);
   assert.equal(alone.get("b").far, true);
+  // A day away with one stop back home, the only one with a position: what is in the day's city is right.
+  const at = label => distances([{id: "b", hit: {...PORTO, label}}], [SE], "Pôrto").get("b").far;
+  assert.deepEqual(["Ribeira, Porto, Portugal", "Ribeira 1, 4050-513 Porto, Portugal", "Rua do Porto 3, Braga", "", undefined].map(at), [false, false, true, true, true]);
+  // The nearest counts, not the middle: two towns in a day, and each has its own.
+  assert.equal(distances([{id: "b", hit: PORTO}], [SE, {lat: PORTO.lat + .01, lng: PORTO.lng}]).get("b").far, false);
   // One result and nothing to compare it with: no distance said.
   assert.equal(distances([{id: "a", hit: CASTELO}], []).size, 0);
 });

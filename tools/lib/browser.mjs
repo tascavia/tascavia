@@ -62,7 +62,7 @@ function findChrome(){
 async function launch(profile){
   // No extensions: one installed for the whole computer may open a tab of its own in a new
   // profile; the page then loses the focus, and with it passkeys and a dialog's "close".
-  const flags = ["--headless=new", "--disable-extensions", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
+  const flags = ["--headless=new", "--disable-extensions", "--disable-ipc-flooding-protection", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
     ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(" ") : []), "about:blank"];
   const chrome = spawn(findChrome(), flags, {stdio: ["ignore", "ignore", "pipe"]});
   const wsUrl = await new Promise((resolve, reject) => {
@@ -85,10 +85,16 @@ async function connect(wsUrl){
   let next = 0;
   const waiting = new Map();
   const events = [];   // what the page reports on its own, such as blocked loads
+  const errors = [];   // what the app threw or wrote as an error, seen on screen or not
   const listeners = new Map();   // DevTools events a test listens to (on)
   ws.onmessage = event => {
     const msg = JSON.parse(event.data);
     if(msg.method === "Log.entryAdded") events.push(msg.params.entry);
+    if(msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+    if(msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error"){
+      const text = msg.params.args.map(a => a.description || a.value).join(" ");
+      if(!text.startsWith("Google Maps JavaScript API")) errors.push(text);   // Google's own, of the refused key a step gives it
+    }
     if(msg.method && listeners.has(msg.method)) listeners.get(msg.method)(msg.params);
     const w = waiting.get(msg.id);
     if(!w) return;
@@ -102,7 +108,7 @@ async function connect(wsUrl){
   });
   const {targetId} = await send("Target.createTarget", {url: "about:blank"});
   const {sessionId} = await send("Target.attachToTarget", {targetId, flatten: true});
-  return {page: (method, params) => send(method, params, sessionId), close: () => ws.close(), events,
+  return {page: (method, params) => send(method, params, sessionId), close: () => ws.close(), events, errors,
     on: (method, fn) => listeners.set(method, fn)};
 }
 
@@ -115,6 +121,7 @@ async function connect(wsUrl){
  *   reload()              reloads the page and waits for the app
  *   capture()             returns a PNG of the screen as a Buffer
  *   blocked()             what the Content-Security-Policy blocked so far
+ *   failures()            the errors of the app since the last time asked; any left at the end fails the run
  *   page(method, params)  any DevTools Protocol command, for what the helpers do not cover
  *   on(event, fn)         listens to a DevTools Protocol event (one listener per event)
  *   newerApp(version)     from now on the server has a new version of the app
@@ -130,7 +137,8 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
   // One more try when Chrome does not start: on a shared runner it sometimes stalls.
   const {chrome, wsUrl} = await launch(profile).catch(e => { console.error("  " + e.message.split("\n")[0] + ": trying again"); return launch(profile); });
   try{
-    const {page, close, events, on} = await connect(wsUrl);
+    const {page, close, events, errors, on} = await connect(wsUrl);
+    const failures = () => errors.splice(0);
     const blocked = () => events.filter(e => /Content Security Policy/i.test(e.text || "")).map(e => e.text);
     const run = async code => {
       const r = await page("Runtime.evaluate", {expression: `(async () => { ${code} })()`, awaitPromise: true, returnByValue: true});
@@ -156,6 +164,7 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
     await theme("light");
     await page("Page.enable");
     await page("Log.enable");
+    await page("Runtime.enable");
     await page("Page.navigate", {url: base});
     await until("the welcome screen", `document.querySelector('[data-act="demo"]')`);
 
@@ -167,7 +176,8 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
       for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, ...at, button: "left", clickCount: 1});
     };
 
-    await work({run, until, theme, reload, capture, base, blocked, page, on, newerApp, touch});
+    await work({run, until, theme, reload, capture, base, blocked, page, on, newerApp, touch, failures});
+    if(errors.length) throw new Error("the app had errors nobody saw:\n" + errors.join("\n"));
     close();
   }finally{
     chrome.kill();
