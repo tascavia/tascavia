@@ -4,13 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.11.0
 
+History
 - **The history says what was done, and where**: a stop with its day (a copy and its original have one name), and from what
   to what: "Dinner in Cacilhas · 15 May · time: 18:30 → 18:49". What changed has the whole width of the row.
 - **Private expenses are in the history too**, for you only: a row each with a lock, when it was written, and whether a
   linked chat did. They are in no version still, and Restore leaves them alone. Those of before do not say when.
   "Now" is on the first row, whichever it is.
+
+The day
 - **Alternatives**: "Choose" stands beside the time and the name of an option, and no longer over its words. A group still
   to choose has a circle for each option only, no longer one of its own.
 - **Positions found on a day away**: what is in the day's city comes ticked, though the only other stop with a position is
@@ -20,6 +23,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **A page that cannot be drawn stops nothing else**: it says so in its own place, with the day's stops in plain words,
   and the other pages, sync and updates go on. Before, the page of another day stayed there, and the app opened on it
   looked for no update.
+
+AI assistants
 - **The same answer of an AI pasted twice counts once for private expenses too**: with only those in it, each was added
   again. It says so, with "Apply again".
 - **Characters nobody sees no longer enter a trip** (from a web page, a place's name, an AI's answer), and a name is one
