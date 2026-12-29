@@ -6,7 +6,7 @@ import { mapsUrl } from "../context/util.js";
 import { TRAVEL, TYPES, placeQuery, mapQuery } from "./trip.js";
 
 // Stops further apart than this are drawn on separate maps (a city, then the next one).
-const SPLIT_KM = 12;
+export const SPLIT_KM = 12;
 // The ways drawn on a leg, with their icon: between two stops the line alone is a walk.
 const RIDES = TRAVEL.filter(v => v !== "walk");
 

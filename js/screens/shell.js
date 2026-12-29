@@ -63,9 +63,7 @@ export const trip = () => S.rec && S.rec.trip;
 const PALETTE = 8;
 const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
 export const cityVar = city => `var(--p${cityIndex(city)})`;
-// The same colour as a value, for the interactive map, in the theme on screen.
-export const cityColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--p${cityIndex(city)}`).trim();
-// The same city on the map, which is always light (R11): the light colour in both themes.
+// The same as a value, for the map, which is always light (R11): the light colour in both themes.
 export const mapColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--map-p${cityIndex(city)}`).trim();
 // The key the interactive map uses: none if Google is turned off on this device;
 // otherwise the key saved on this device, which wins over the one in the trip file.

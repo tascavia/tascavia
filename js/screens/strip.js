@@ -5,9 +5,10 @@
 import { $days, $strip, S, scrollTop, scroller } from "./shell.js";
 import { dateRange } from "./trips.js";
 import { drag, dragged, moving } from "./day.js";
-import { esc } from "../context/util.js";
+import { esc, newMonth } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { hasService } from "../context/share.js";
+import { stretchesOf } from "../trip/stretches.js";
 import { searching } from "./search-sheet.js";
 import { showSync } from "./sync.js";
 import { INFO, PILE, SEARCH } from "./icons.js";
@@ -38,13 +39,16 @@ export function renderStrip(r){
   // has the whole width.
   $days.setAttribute("aria-label", t("tripDays"));
   // The days as a calendar (TM10): the weekday and the calendar's day, the month written
-  // where it changes; the day of the trip is in the day's row. A published page with its
-  // dates hidden: the day of the trip, as before.
-  const cal = byCalendar();
+  // beside the first day of a new one. A published page with its dates hidden: the day of the
+  // trip. Under them one line: under its number a day has the colour of the city it is spent
+  // in; at its edge, that of the one it comes from or goes back to. Two days that meet in a
+  // city are joined.
+  const cal = byCalendar(), dates = tr.days.map(d => d.date), line = tr.days.map((d, i) => stretchesOf(tr, i).map(x => cityVar(x.city)));
   $days.innerHTML = `<a class="dchip info" href="#info"${r.name === "info" ? ' aria-current="page"' : ""}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
     const dp = dateParts(d.date, lang), cur = r.name === "day" && r.i === i;
-    const m = cal && (i === 0 || d.date.slice(0, 7) !== tr.days[i - 1].date.slice(0, 7)) ? `<span class="dmonth" aria-hidden="true">${esc(dp.month)}</span>` : "";
-    return m + `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? +d.date.slice(8, 10) : i + 1}</span></a>`;
+    const c = line[i], joined = `${i && line[i - 1].at(-1) === c[0] ? " off" : ""}${line[i + 1] && line[i + 1][0] === c.at(-1) ? " on" : ""}`;
+    const paint = `linear-gradient(90deg,${c[0]} 25%,${cityVar(d.city)} 25% 75%,${c.at(-1)} 75%)`;
+    return `<a class="dchip${i === ti ? " today" : ""}${joined}" href="#day-${i + 1}" style="--c:${paint}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? `<span>${+d.date.slice(8, 10)}${newMonth(dates, i, lang)}</span>` : i + 1}</span></a>`;
   }).join("");
   const active = $days.querySelector('[aria-current="page"]');
   if(active) $days.scrollLeft = active.offsetLeft - ($days.clientWidth - active.offsetWidth) / 2;

@@ -4,6 +4,25 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+The day
+- **The day is a line, as on a metro map**: it starts at the city you wake up in, changes colour where the day goes to
+  another, and ends where you sleep, with its map. After a day out, the next one starts where you slept, no longer where
+  you had been ("Lisboa → Porto", not "Sintra → Porto").
+- **Weather for each city of the day**, beside its name: a walk in Porto is warned by Porto's rain, no longer by the
+  forecast of the morning's city. Sunrise is where you wake up, sunset where you are when the sun sets.
+- **The hours of light are always in the row of the map**, in place of "Day 1 of 4".
+- **What needs you is over the stops**, tinted: a closure, a booking, the weather, a choice to make. What is only to know,
+  positions missing and notes, is under them, after the day's cost.
+- **Five colours for what you do**, in the list, on the map and in the costs, the same at any hour: see, eat, be outdoors,
+  buy, sleep; grey without a kind. The kind is also written beside the time.
+- **A lighter bar**: one line under the days, each city its colour, a day that moves both; the month beside the first day
+  of a new one, nothing written sideways; a smaller title.
+- A group still to choose keeps "To choose" beside its name, its options and prices under it.
+- Directions to an option of a group start from the stop before it, no longer from the hotel.
+- The plans' buttons are as tall as a finger.
+
 ## 5.11.0
 
 History
