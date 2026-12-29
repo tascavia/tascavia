@@ -17,6 +17,7 @@
 
 import { isEmptySet, joinSets } from "../context/personal.js";
 import { isObj } from "../context/schema.js";
+import { canonical } from "../context/version.js";
 import { listsOf } from "../program/days.js";
 import { addExpense, updateExpense, removeExpense, newId } from "./edit.js";
 import { findStopId } from "./ids.js";
@@ -119,6 +120,18 @@ export function updatePrivate(priv, trip, id, expense){
 
 export function removePrivate(priv, trip, id){
   return back(priv, "", removeExpense(asTrip(priv, trip), id));
+}
+
+/**
+ * Whether changes only added again what was there: nothing else is different from `before` to
+ * `after`, and each expense they added has one just like it (all but the id) among those of
+ * before. The set has no versions to know an answer given twice by.
+ */
+export function addedAgain(before, after){
+  const plain = ({id, ...x}) => canonical(x), was = new Map((before ? before.expenses : []).map(x => [x.id, plain(x)]));
+  const now = after ? after.expenses : [], fresh = now.filter(x => !was.has(x.id)), twins = [...was.values()];
+  return fresh.length > 0 && now.length === was.size + fresh.length && now.every(x => !was.has(x.id) || was.get(x.id) === plain(x))
+    && fresh.every(x => { const i = twins.indexOf(plain(x)); return i >= 0 && twins.splice(i, 1); });
 }
 
 /** The private expenses paid at a stop: on its day, with its id. */

@@ -15,7 +15,7 @@ import { canonical, contentOf, shortId } from "../context/version.js";
 import { counts, diffTrips } from "../trip/diff.js";
 import { cutShort, weekdayName } from "../context/util.js";
 import { describe, openHistory } from "./history.js";
-import { emptySet, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
+import { addedAgain, emptySet, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
 import { getLang, t } from "../context/i18n.js";
 import { loadRates, moneyOptions, shortDay } from "./costs.js";
@@ -93,8 +93,9 @@ export function ownerNow(prefer){
 }
 
 // A list of changes written by an AI assistant (js/trip/changes.js): applied to the trip it
-// names, or to the open one, as one new version, like an edit made on this phone.
-async function importChanges(data){
+// names, or to the open one, as one new version, like an edit made on this phone. The same
+// answer given twice counts once, unless asked (`again`): then on the trip as it is.
+async function importChanges(data, again = false){
   const rec = data.trip ? S.records.find(r => r.id === data.trip) : S.rec;
   const fail = items => { S.importError = {title: t("changesFailed"), items: items.slice(0, 12), all: items}; render(); scrollToY(0); };
   // Not on this phone (a private window closed, the browser cleared): said as it is; what
@@ -106,13 +107,17 @@ async function importChanges(data){
   // Written for the version the outline showed: when the trip changed since, applied
   // to that version and joined with what came after. A version this phone does not
   // have: tried on the trip as it is.
-  const behind = !!data.from && data.from !== rec.trip.version.id;
+  const behind = !again && !!data.from && data.from !== rec.trip.version.id;
   const from = behind ? await versions.get(rec.id, data.from) : null;
   const res = applyChanges(from || rec.trip, data, rec.priv || null, S.owner);
   if(!res.ok) return fail(behind && !from ? [t("changesOtherVersion", {v: shortId(data.from)}), ...res.errors] : res.errors);
   if(res.priv && !res.priv.owner) res.priv.owner = ownerNow();
   S.importError = null;
   if(S.rec !== rec) await openRecord(rec);
+  const alreadyThere = () => toast(t("changesAlready"), {label: t("changesAgain"), run: () => importChanges(data, true)});
+  // Private expenses only: no version tells the same answer, given twice, from another.
+  const onlyPriv = canonical(contentOf(res.trip)) === canonical(contentOf(from || rec.trip));
+  if(!again && onlyPriv && addedAgain(rec.priv, res.priv)) return alreadyThere();
   if(!from){
     const before = rec.trip;
     await applyEdit(() => ({trip: res.trip, marks: res.moves, priv: res.priv}), "changesApplied", res.counts);
@@ -124,7 +129,7 @@ async function importChanges(data){
   const privChanged = canonical(priv) !== canonical(rec.priv || null);
   // These very changes, on that same version, are in its history already, and their private
   // expenses with them: again only if asked.
-  if(trip === rec.trip && (!privChanged || canonical(contentOf(res.trip)) !== canonical(contentOf(from)))){ toast(t("changesAlready"), {label: t("changesAgain"), run: () => importChanges({...data, from: undefined})}); return; }
+  if(trip === rec.trip && !(onlyPriv && privChanged)) return alreadyThere();
   noteClashes(rec.id, from, res.trip, rec.trip);
   if(res.moves.length){ S.state = moveMarks(S.state, res.moves); saveState(); }
   const next = {...S.rec, trip, priv, ...(privChanged ? {privUnsaved: true} : {})};

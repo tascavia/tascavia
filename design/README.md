@@ -750,7 +750,7 @@ itself (js/trip/merge.js); a question is for the few cases where that is not eno
   them to close. What was changed again while it waited is not asked.
 - **CF6** The answer is a change like any other, on the trip as it is then, with Undo. Mine: what I
   said. The other's: what it says now; changed again meanwhile, it stays as it is, and it is said.
-- **CF7** The same answer of an AI pasted twice counts once: said, with "Apply again".
+- **CF7** The same answer of an AI pasted twice counts once, private expenses too: said, with "Apply again".
 - **CF8** The history has a row for each change somebody made, the latest first (js/context/timeline.js). A
   join is not a row of its own: it is read as the later of the two changes, with who made that one, and going back to it is to
   the trip with both. What is not to be had (made on another phone, joined there) is told by what it brought.
