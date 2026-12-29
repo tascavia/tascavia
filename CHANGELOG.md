@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.12.0
 
 The day
 - **The day is a line, as on a metro map**: it starts at the city you wake up in, changes colour where the day goes to
@@ -22,10 +22,15 @@ The day
   first day of a new one, nothing written sideways; a smaller title. The days stay where you scrolled them.
 - **A closed stop says all it has to say**, in a few words, no longer the first and "+1", which is for alternatives only; a
   booking said by its label too is said once.
-- Where you sleep, in Info, has the same Google Maps button as a stop.
 - A group still to choose keeps "To choose" beside its name, its options and prices under it.
 - Directions to an option of a group start from the stop before it, no longer from the hotel.
 - The plans' buttons are as tall as a finger.
+
+Info
+- **On about a screen, however much there is**: tiles with where you sleep, the numbers to call, each a button, and what is said in
+  a few words; the other arguments two by two, their texts whole in a sheet.
+- **Its sign is the pocket of the logo**: shut on the days, open on Info with the map, the ticket and the passport out of it.
+- Where you sleep has the same Google Maps button as a stop.
 
 ## 5.11.0
 

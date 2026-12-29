@@ -18,7 +18,7 @@ import { canonical } from "../context/version.js";
 import { hasService, session as shareSession, chatRequestId, inviteToken, joinCode, publicLink } from "../context/share.js";
 import { closeSearch } from "./search-sheet.js";
 import { askRates, retryRates } from "./costs.js";
-import { renderInfo } from "./info.js";
+import { infoTap, renderInfo } from "./info.js";
 import { answerChatApp, openPublic, takeInvite, useAsBase } from "./arrive.js";
 import { takeJoin } from "./joining.js";
 import { limitsOnYou, loadShown } from "./cloud.js";
@@ -147,7 +147,7 @@ $app.addEventListener("click", e => {
   // Read only (RO1): nothing that would change it, or tick it; said, with a copy to make.
   if(readOnly() && e.target.closest(CHANGES_IT)){ editable(); return; }
   // Each screen's taps, then the actions any page has (a [data-act] button).
-  if(dayTap(e) || costsTap(e) || meTap(e)) return;
+  if(dayTap(e) || infoTap(e) || costsTap(e) || meTap(e)) return;
   const act = e.target.closest("[data-act]");
   if(act) runAct(act);
 });

@@ -11,7 +11,7 @@ import { currencies, currencyName } from "../context/money.js";
 import { datesOf } from "./trips.js";
 import { deleteAccount, hasService, linkedApps, passkeys, signIn, signOut, exportAccount } from "../context/share.js";
 import { esc, rich } from "../context/util.js";
-import { fold } from "../ui/motion.js";
+import { foldRows } from "../ui/motion.js";
 import { openApprove, accountError, legalUrl, openDevices, openLinkPhone, openLinkedApps, openRecover, openSignInHere } from "./account.js";
 import { openSheet } from "../ui/sheet.js";
 import * as store from "../context/store.js";
@@ -304,11 +304,12 @@ export function meTap(e){
   const meRowBtn = e.target.closest("[data-me-row]");
   if(meRowBtn){
     // Opened and closed in place, in one motion (TM6).
-    const k = meRowBtn.dataset.meRow, rows = () => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), h0 = rows().offsetHeight;
-    S.meRow = S.meRow === k ? null : k;
-    render();
-    refocus(`[data-me-row="${k}"]`);
-    fold(rows(), h0);
+    const k = meRowBtn.dataset.meRow;
+    foldRows(() => $app.querySelector(`[data-me-row="${k}"]`).closest(".srows"), () => {
+      S.meRow = S.meRow === k ? null : k;
+      render();
+      refocus(`[data-me-row="${k}"]`);
+    });
     return true;
   }
   const themeBtn = e.target.closest("[data-theme-choice]");
