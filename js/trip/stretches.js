@@ -42,6 +42,23 @@ export function stretchesOf(trip, i, list = programme(trip.days[i])){
   return out;
 }
 
+/**
+ * The line of the whole trip (LD3), in quarters of a day: {city, from, to}, one for each city it
+ * goes through, in order. A day is spent in its own city, its two middle quarters; its first
+ * is of the city one wakes in, its last of the one where one sleeps.
+ */
+export function lineOf(trip){
+  const out = [];
+  trip.days.forEach((d, i) => {
+    const x = stretchesOf(trip, i), own = d.city || "";
+    [x[0].city, own, own, x.at(-1).city].forEach((city, q) => {
+      if(out.length && out.at(-1).city === city) out.at(-1).to++;
+      else out.push({city, from: i * 4 + q, to: i * 4 + q + 1});
+    });
+  });
+  return out;
+}
+
 /** The stretch the stop at `k` of the list is in. */
 export const stretchAt = (stretches, k) => stretches.findLast(x => x.from <= k) || stretches[0];
 

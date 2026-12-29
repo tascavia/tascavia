@@ -98,7 +98,8 @@ h1{font:700 1.4rem/1.25 var(--f-display);margin:0;text-wrap:balance}
 .gtag svg{width:11px;height:11px;margin-right:2px;vertical-align:-1px}
 .plan-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:.85rem;color:var(--muted)}
 .tag{font:600 .7rem var(--f-body);letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
-.maplink{font:500 var(--fs-m) var(--f-body);text-decoration:none;white-space:nowrap}
+/* Out of the app, to the maps (R16): a button's words, never a blue link. */
+.maplink{font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap}
 .chev{flex:0 0 auto;display:none;color:var(--muted);margin-top:4px;transition:transform .15s}
 .chev svg{width:14px;height:14px;display:block}
 .more{width:30px;height:30px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -109,24 +110,26 @@ h1{font:700 1.4rem/1.25 var(--f-display);margin:0;text-wrap:balance}
 .iconbtn{flex:none;margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .iconbtn svg{width:18px;height:18px}
 .iconbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-/* how a stop is travelled: metro, train, plane, boat */
-.tvchip{flex:0 0 auto;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--bg);background:color-mix(in srgb,var(--c,var(--muted)) 16%,var(--surface));color:var(--c,var(--ink))}
-.tvchip svg{display:block}
-/* the kind of place, before the stop's title */
-.tychip{display:inline-block;vertical-align:-2px;margin-right:6px;color:var(--c,var(--ink))}
-.tychip svg{display:block}
-.stop.done .tychip,.stop.skipped .tychip{opacity:.5}
+/* A stop's signs (LD5), one look wherever they are: how one gets there in grey; what one does
+   there in its colour, as it is on light, lighter on dark, where two of the five would be hard
+   to see (2.9:1; 4.8 and more so). */
+:root{--tone:100%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tone:70%}}
+:root[data-theme="dark"]{--tone:70%}
+.sign{flex:none;display:inline-grid;color:var(--muted)}
+.sign[data-kind]{color:color-mix(in srgb,var(--k) var(--tone),var(--ink))}
+.sign svg{display:block}
+.stop:is(.done,.skipped) .sign{opacity:.5}
 .tap .h,.body > .h{display:flex;align-items:flex-start;gap:8px}
 .h h3{flex:1 1 auto;min-width:0}
 .body > .h{margin-bottom:0}
-.stop.done .tvchip,.stop.skipped .tvchip{opacity:.5}
 .off.move{color:var(--ink);font-weight:500;align-items:center}
 .off.move.gone{opacity:.55}
-.mapsvg .tv{color:var(--c)}
+.mapsvg .tv{color:var(--muted)}
 .mapsvg .tvbg{fill:var(--surface);stroke:var(--c);stroke-width:1.5}
 .mapsvg .tv.gone{opacity:.5}
 .mapsvg .tv.gone .tvbg{stroke-dasharray:3 3}
-.tvpin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--pc,#15181b);border:2px solid var(--pc,#15181b);box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.tvpin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#6f6e77;border:2px solid var(--pc,#15181b);box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
 .tvpin.gone{border-style:dashed;opacity:.7;box-shadow:none}
 .alt{font-size:.88rem;color:var(--muted);margin:0}
 .alt b{color:var(--ink);font-weight:600}
@@ -346,9 +349,9 @@ html:has(dialog[open]){overflow:hidden}
 .picks.seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp-1)}
 .picks button{display:grid;justify-items:center;align-content:center;gap:var(--sp-2);min-width:0;min-height:var(--touch);padding:var(--sp-3) 0;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:600 var(--fs-xs)/1.2 var(--f-body);cursor:pointer}
 .picks span{max-width:100%;text-align:center}
-.picks svg{color:var(--c,var(--muted));margin-top:var(--sp-1)}
+.picks svg{margin-top:var(--sp-1)}
 .picks button:is([aria-pressed="true"],[aria-checked="true"]){background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.picks button[aria-pressed="true"] svg{color:inherit}
+.picks button[aria-pressed="true"] .sign{color:inherit}
 /* a narrow phone: six would be thinner than a finger, and a longer word would not fit in four */
 @media (max-width:22rem){
   .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -787,7 +790,7 @@ main.gutter{gap:var(--sp-4);align-content:start}
 .wx svg{width:16px;height:16px;flex:none}
 .sun svg{width:26px;height:11px;flex:none}
 
-/* What the day says (W1–W5): the most important and "+N"; opened, one per row. To act on,
+/* What the day says (W1–W5): the most important and how many more; opened, one per row. To act on,
    over the stops, in the warning's colours; to know, under them. */
 .dayline{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m)}
 .dayline .lhead{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--touch);padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--ink);font:500 var(--fs-m)/1.35 var(--f-body);text-align:left;cursor:pointer;border-radius:var(--r-m)}
@@ -796,7 +799,8 @@ main.gutter{gap:var(--sp-4);align-content:start}
 .dayline.urgent{border-color:transparent;background:var(--warn-bg)}
 .dayline.urgent :is(.lhead,.tx,.close,.k,.sigact){color:var(--warn)}
 .dayline.urgent li{border-top-color:color-mix(in srgb,var(--warn) 25%,transparent);font-weight:600}
-.dayline.urgent .plus{background:color-mix(in srgb,var(--warn) 16%,transparent);color:inherit}
+.dayline .rest{flex:none;color:var(--muted)}
+.dayline.urgent .rest{color:inherit}
 .dayline ul{list-style:none;margin:0;padding:0}
 .dayline li{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);min-height:var(--touch);border-top:1px solid var(--line);font:400 var(--fs-m)/1.4 var(--f-body)}
 .dayline > ul:first-child > li:first-child{border-top:0}
@@ -814,7 +818,8 @@ main.gutter{gap:var(--sp-4);align-content:start}
 .sig.ok{background:var(--ok-bg);color:var(--ok)}
 .sig.info{color:var(--muted);padding-left:0}
 .sig.err{background:var(--err-bg);color:var(--err)}
-.sigline{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-2) 0 0;min-width:0}
+.sigline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);margin:var(--sp-2) 0 0;min-width:0}
+/* "+N": the other options of a group, and nothing else (W5). */
 .plus{flex:none;font:500 var(--fs-s)/1 var(--f-body);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-full);background:var(--chip);color:var(--ink);font-variant-numeric:tabular-nums}
 .sigs{display:grid;gap:var(--sp-2)}
 .sigrow{display:flex;align-items:center;gap:var(--sp-3);margin:0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-s);font:600 var(--fs-s)/1.35 var(--f-body)}
@@ -828,45 +833,41 @@ a.sigact{text-decoration:none}
 
 /* A stop: a card of its own on the line of the day (R13, M1). */
 ol.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}
-.stop{position:relative;display:grid;grid-template-columns:var(--rail) minmax(0,1fr) auto;column-gap:var(--sp-4);align-items:start;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent);cursor:pointer}
-.stop .rail{position:relative;align-self:stretch;display:grid;justify-items:center;align-content:start;padding-top:19px}
+.stop,.night{position:relative;display:grid;grid-template-columns:var(--rail) minmax(0,1fr) auto;column-gap:var(--sp-4);align-items:start;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent);cursor:pointer}
+:is(.stop,.night) .rail{position:relative;align-self:stretch;display:grid;justify-items:center;align-content:start;padding-top:19px}
 /* The line: through the gaps, from the first sign to the last one (R15). */
-.stops .rail::before,.group::before{content:"";position:absolute;left:50%;width:var(--line-w);transform:translateX(-50%);top:-21px;bottom:-21px;background:var(--c)}
+/* The same axis in every row, to the phone's own pixel: a row without a card has the card's
+   border too, clear. A border is rounded to whole pixels where a padding is not: 1px more of
+   padding put the line half a pixel aside on a phone with 2.6 of them to a point. */
+.stops .rail::before,.group::before{content:"";position:absolute;left:calc(50% - var(--line-w) / 2);width:var(--line-w);top:-21px;bottom:-21px;background:var(--c)}
 .stops > li:first-child .rail::before{top:30px}
 .stops > li:last-child .rail::before{bottom:auto;height:51px}
-/* A station: the city the line enters, its weather at the right. Where the day ends, the night. */
-.terminus,.night{position:relative;display:grid;grid-template-columns:var(--rail) minmax(0,1fr) auto;column-gap:var(--sp-4);align-items:center;padding:0 var(--sp-4) 0 calc(var(--sp-3) + 1px);font:500 var(--fs-m)/1.3 var(--f-body);color:var(--muted)}
+/* A station: the city the line enters, its weather at the right. */
+.terminus{position:relative;display:grid;grid-template-columns:var(--rail) minmax(0,1fr) auto;column-gap:var(--sp-4);align-items:center;padding:0 var(--sp-4) 0 var(--sp-3);border:solid transparent;border-width:0 1px;font:500 var(--fs-m)/1.3 var(--f-body);color:var(--muted)}
 .terminus{min-height:22px}
-:is(.terminus,.night) .rail{position:relative;align-self:stretch;display:grid;place-items:center}
+.terminus .rail{position:relative;align-self:stretch;display:grid;place-items:center}
 .terminus b{color:var(--ink);font-weight:600}
 .stops > .terminus:first-child .rail::before{top:50%}
 .stops > .terminus:last-child .rail::before{bottom:50%;height:auto}
 .stops .change .rail::before{background:linear-gradient(var(--was) 50%,var(--c) 50%)}
 .ring{position:relative;z-index:1;width:16px;height:16px;box-sizing:border-box;border:4px solid var(--c);border-radius:var(--r-full);background:var(--bg)}
-.night{min-height:var(--touch);align-items:start}
-.night .rail{align-content:start;padding-top:calc(var(--sp-3) + 1px)}
-.night .body{grid-area:1/2/2/-1}
-.night .maplink{grid-area:1/3;z-index:1}
-.night .tt{color:var(--ink)}
-.stops > .night:last-child .rail::before{height:41px}
 .stops .past .rail::before{background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center top/var(--line-w) 7px repeat-y}
 .nb{position:relative;z-index:1;display:grid;place-items:center;width:var(--pin);height:var(--pin);border-radius:var(--r-full);background:var(--pf,var(--c));color:var(--on-place);font:600 var(--fs-s)/1 var(--f-body);font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px var(--card);box-sizing:border-box}
 button.nb{padding:0;border:0;cursor:pointer}
 .stop.done .nb,.stop.skipped .nb,.nb.blank{background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.6px var(--muted),0 0 0 3px var(--card)}
 .nopos-sign{z-index:1;display:grid;place-items:center;width:var(--pin);height:var(--pin);padding:0;border:0;border-radius:var(--r-full);background:var(--card);color:var(--muted);box-shadow:0 0 0 3px var(--card);cursor:pointer}
 .nopos-sign svg{width:var(--pin);height:var(--pin);display:block}
-.stop .body{min-width:0}
+:is(.stop,.night) .body{min-width:0}
 .when{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);margin:0 0 var(--sp-1);font:600 var(--fs-m)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
 .when .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.when :is(.cost,.kind){font-weight:500;color:var(--muted)}
-.when .tvchip{width:20px;height:20px}
+.when .cost{font-weight:500;color:var(--muted)}
 .when .nightmark{margin:0}
 .tt{margin:0;font:600 var(--fs-base)/1.3 var(--f-body);letter-spacing:-.006em}
 .tt .tap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.stop.open .tt .tap{display:block}
-.stop .local{margin:var(--sp-1) 0 0;font:400 var(--fs-m)/1.35 var(--f-body);color:var(--muted)}
-.stop .desc{margin:var(--sp-2) 0 0;font:400 var(--fs-m)/1.45 var(--f-body);color:var(--muted)}
-.stop .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden}
+:is(.stop,.night).open .tt .tap{display:block}
+:is(.stop,.night) .local{margin:var(--sp-1) 0 0;font:400 var(--fs-m)/1.35 var(--f-body);color:var(--muted)}
+:is(.stop,.night) .desc{margin:var(--sp-2) 0 0;font:400 var(--fs-m)/1.45 var(--f-body);color:var(--muted)}
+:is(.stop,.night) .desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden}
 .stop.done .tt .tap,.stop.done .when,.stop.skipped .when{color:var(--muted)}
 .stop.skipped .tt .tap{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
 .stop .tick{width:24px;height:24px;margin-top:17px;padding:0;border-radius:var(--r-full);border:1.6px solid var(--line-strong);background:var(--card);color:transparent;display:grid;place-items:center;cursor:pointer;transition:background-color var(--dur-state) var(--ease),border-color var(--dur-state) var(--ease)}
@@ -890,14 +891,16 @@ button.nb{padding:0;border:0;cursor:pointer}
 /* Opened: every signal, the description, the cost; then two zones, never mixed (R2). */
 .xpand{display:grid;gap:var(--sp-3);margin-top:var(--sp-2);cursor:auto}
 .xpand > .desc{margin:0;color:var(--ink)}
+.xpand > .local{margin:0}
 .go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
 .go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .go a + a{border-left:1px solid var(--line)}
+.card .go{margin-top:var(--sp-3)}
 
 /* A group of alternatives: one card. Chosen: the option and "+N"; opened or with no
    choice yet: its options as a choice, on the line (R15). */
 .group{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
-.group::before{--line-top:-9px;left:calc(var(--sp-3) + var(--rail) / 2);top:var(--line-top);bottom:-9px}
+.group::before{--line-top:-9px;left:calc(var(--sp-3) + (var(--rail) - var(--line-w)) / 2);top:var(--line-top);bottom:-9px}
 .stops > .group:first-child::before{--line-top:var(--sp-5)}
 /* From where the group's line starts to its last sign (--reach, from the group's top: js/screens/day.js markTail). */
 .stops > .group:last-child::before{bottom:auto;height:max(0px, calc(var(--reach,40px) - var(--line-top)))}
@@ -939,9 +942,8 @@ button.nb{padding:0;border:0;cursor:pointer}
    a little apart; one line whatever it holds, the cost the one to give way (TM12). */
 .stop.in-group .when{min-height:calc(var(--fs-m) * 1.3);flex-wrap:nowrap;min-width:0;column-gap:var(--sp-2)}
 .stop.in-group .when > *{flex:none}
-/* Short of room: the cost gives way first, then the kind and the way there; the time never. */
-.stop.in-group .when :is(.cost,.kind){flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stop.in-group .when .tvchip{flex:0 1 20px;min-width:0;overflow:hidden}
+/* Short of room: the cost gives way, the time and the signs never. */
+.stop.in-group .when .cost{flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stop.in-group .when > .gtag,.stop.in-group .when > .you{margin-left:var(--sp-2)}
 .stop.in-group .when > .you{margin-block:-2px}
 .gtag{margin-left:var(--sp-2);font:600 var(--fs-xs) var(--f-body);color:var(--muted)}
@@ -951,9 +953,9 @@ button.nb{padding:0;border:0;cursor:pointer}
 .stops > .group.past::before{background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center top/var(--line-w) 7px repeat-y;opacity:1}
 
 /* Now, on the line: the dots behind, the line ahead (R14, R15). */
-.now{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);column-gap:var(--sp-4);align-items:center;padding:0 var(--sp-4) 0 calc(var(--sp-3) + 1px);font:600 var(--fs-m)/1.3 var(--f-body);color:var(--accent);font-variant-numeric:tabular-nums}
+.now{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);column-gap:var(--sp-4);align-items:center;padding:0 var(--sp-4) 0 var(--sp-3);border:solid transparent;border-width:0 1px;font:600 var(--fs-m)/1.3 var(--f-body);color:var(--accent);font-variant-numeric:tabular-nums}
 .now .nrail{position:relative;height:20px;display:grid;place-items:center}
-.now .nrail::before,.now .nrail::after{content:"";position:absolute;left:50%;width:var(--line-w);transform:translateX(-50%)}
+.now .nrail::before,.now .nrail::after{content:"";position:absolute;left:calc(50% - var(--line-w) / 2);width:var(--line-w)}
 .now .nrail::before{top:-9px;bottom:50%;background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center bottom/var(--line-w) 7px repeat-y}
 .now .nrail::after{top:50%;bottom:-9px;background:var(--c)}
 .now i{position:relative;z-index:1;width:11px;height:11px;border-radius:var(--r-full);background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
@@ -987,22 +989,25 @@ button.nb{padding:0;border:0;cursor:pointer}
 .triptitle .pile{flex:none;width:18px;height:18px;margin-left:-2px;color:var(--muted)}
 .triptitle small{font:500 var(--fs-s)/1.3 var(--f-body);color:var(--muted)}
 .strip .me-btn{width:36px;height:36px;margin-top:0}
-#days{gap:var(--sp-1);padding:var(--sp-1) 0 26px;margin-bottom:-24px}
-.dchip{flex:0 0 auto;min-width:var(--touch);display:grid;justify-items:center;gap:var(--sp-1);position:relative;padding:var(--sp-2) var(--sp-3) var(--sp-3);border-radius:var(--r-s);color:var(--muted);text-decoration:none;transition:background-color var(--dur-state) var(--ease)}
+/* Every day as wide, in four quarters: the line under them (LD3) changes colour at one of them. */
+#days{position:relative;display:grid;grid-template:auto auto/auto;grid-auto-columns:calc((var(--touch) + var(--sp-2)) / 4);gap:var(--sp-2) 0;padding:var(--sp-1) 0 26px;margin-bottom:-24px}
+.dchip{grid-row:1;z-index:1;min-width:0;display:grid;justify-items:center;gap:var(--sp-1);position:relative;padding:var(--sp-2) 0;border-radius:var(--r-s);color:var(--muted);text-decoration:none}
 .dchip .w{font:500 var(--fs-s)/1.2 var(--f-body);letter-spacing:.03em;text-transform:uppercase}
-.dchip .n{display:grid;place-items:center;min-height:20px;font:600 var(--fs-base)/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.dchip .n{display:grid;place-items:center;min-height:20px;font:600 var(--fs-base)/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .dchip .n svg{width:17px;height:17px}
-/* One line under the days, the colour of each city; two days that meet in one are joined. */
-.dchip::after{content:"";position:absolute;left:var(--from,var(--sp-4));right:var(--to,var(--sp-4));bottom:var(--sp-1);height:var(--line-w);border-radius:var(--r-full);background:var(--c,transparent)}
-.dchip.on{--to:-1px}
-.dchip.off{--from:-1px}
-.dchip:is(.on,.off)::after{border-radius:0}
+/* The day shown: one box, under its number, that goes from day to day. */
+.dsel{grid-row:1;margin-inline:var(--sp-1);border-radius:var(--r-s);background:var(--sel)}
+/* The line of the trip, a piece for each city, under the days and never on them. */
+.dline{grid-row:2;min-width:0;border-top:var(--line-w) solid var(--c);color:var(--muted)}
+/* Its city's name, which stays in sight as the days scroll; none under a piece of a day. */
+.dline b{display:block;position:sticky;left:var(--sp-5);width:fit-content;max-width:100%;box-sizing:border-box;padding:var(--sp-1) var(--sp-2) 0 0;font:500 var(--fs-xs)/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* The trip's info, apart from the days. */
-.dchip.info{margin-right:var(--sp-3)}
-.dchip.info::after{left:auto;right:calc(-1 * var(--sp-2));top:var(--sp-3);bottom:var(--sp-3);width:1px;height:auto;background:var(--line)}
+.dchip.info{min-width:var(--touch);padding-inline:var(--sp-3);margin-right:var(--sp-4)}
+.dchip.info ~ .dsel[data-info]{margin:0 var(--sp-4) 0 0}
+.dchip.info::after{content:"";position:absolute;right:calc(-1 * var(--sp-2) - 1px);top:var(--sp-3);bottom:var(--sp-3);width:1px;background:var(--line)}
 /* The month, beside the first day of a new one (TM10). */
 small.mo{font:500 var(--fs-s)/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
-.dchip[aria-current="page"]{background:var(--sel);color:var(--ink)}
+.dchip[aria-current="page"]{color:var(--ink)}
 .dchip.today .w{color:var(--accent);font-weight:700}
 
 .costbtn{min-height:var(--touch)}
@@ -1169,7 +1174,7 @@ html{touch-action:pan-x pan-y}
 /* An opened stop's ⋯, under its circle, in its column (SM7); the day's, by its title (SM9). */
 /* As wide as the tick (TK1): an opened card's tick stays in the column of the others; the ⋯,
    wider, centred under it. */
-.stop .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5);width:24px}
+:is(.stop,.night) .tcol{display:flex;flex-direction:column;align-items:center;gap:var(--sp-5);width:24px}
 .more-at{width:32px;height:32px;flex:none;border:0;border-radius:var(--r-full);background:none;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
 .more-at svg{width:16px;height:16px}
 .more-at[aria-expanded="true"]{background:var(--line);color:var(--ink)}

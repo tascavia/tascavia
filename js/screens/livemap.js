@@ -143,7 +143,7 @@ function popupNode(pt, withTitle = true){
   return el;
 }
 
-// The icon in the middle of a leg travelled by metro, train, plane or boat.
+// The sign in the middle of a leg travelled by metro, train, plane or boat: its ring is the line's.
 function travelNode(leg, color){
   const el = document.createElement("span");
   el.className = "tvpin";

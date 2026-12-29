@@ -9,12 +9,11 @@ import { parseMapsInput } from "../trip/places/gmaps.js";
 import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/geocode.js";
 import { newMap } from "./livemap.js";
 import { placeResults } from "./place-results.js";
-import { icon } from "./icons.js";
+import { TYPE_COLORS, signHTML } from "./icons.js";
 import { TRAVEL, TYPES } from "../trip/trip.js";
 import { copyOf, dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts.js";
 import { groupOf, groupsIn, programOf } from "../program/choices.js";
-import { TYPE_COLORS } from "./mapsketch.js";
 import { cityVar } from "./shell.js";
 import { askTime } from "../ui/clock.js";
 import { ask } from "../ui/ask.js";
@@ -150,7 +149,7 @@ export function openStopEditor(o){
   // The same for what has a picture, a kind of place or a way to travel: equal tiles on the whole
   // width, none for "none": the chosen one goes with another tap (ST3).
   const tiles = (kind, values, label) => `<div class="picks${values.length === 6 ? " six" : ""}" role="group" aria-label="${esc(label)}">
-      ${values.map(m => `<button type="button" data-${kind}="${m}" aria-pressed="${st[kind] === m}"${kind === "type" ? ` style="--c:${TYPE_COLORS[m]}"` : ""}>${icon(m, 20)}<span>${esc(t(`${kind}_${m}`))}</span></button>`).join("")}
+      ${values.map(m => `<button type="button" data-${kind}="${m}" aria-pressed="${st[kind] === m}">${signHTML(kind, m, 20)}<span>${esc(t(`${kind}_${m}`))}</span></button>`).join("")}
     </div>`;
 
   const local0 = s0.local || "";
@@ -811,6 +810,7 @@ export function openMoveDay(o){
  *   before               the night of the day before, offered when this one differs (DY3)
  *   goes                 {stops, done, priv}: what deleting it takes, for the question
  *   canDelete            false for the only day of a trip
+ *   open                 the row to open with it ("stay"), if one was asked for
  *   onSave(set, plans)   the fields as filled in; an empty one is removed. plans: on a day
  *                        with alternative plans, {id: name} of those renamed (P8)
  *   onDelete()           remove the day and its stops
@@ -952,6 +952,7 @@ export function openDayEditor(o){
     if(more) Promise.resolve(saved).then(o.onAddPlan);
   });
   refresh();
+  if(o.open) openRow(dlg, $(`.dhead[aria-controls="row-${o.open}"]`));
 }
 
 /* ---------- money ---------- */

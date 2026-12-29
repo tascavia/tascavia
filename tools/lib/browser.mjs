@@ -59,10 +59,10 @@ function findChrome(){
   throw new Error("Chrome or Chromium not found. Set CHROME=/path/to/chrome and run again.");
 }
 
-async function launch(profile){
+async function launch(profile, density){
   // No extensions: one installed for the whole computer may open a tab of its own in a new
   // profile; the page then loses the focus, and with it passkeys and a dialog's "close".
-  const flags = ["--headless=new", "--disable-extensions", "--disable-ipc-flooding-protection", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu",
+  const flags = ["--headless=new", "--disable-extensions", "--disable-ipc-flooding-protection", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu", ...(density ? [`--force-device-scale-factor=${density}`] : []),
     ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(" ") : []), "about:blank"];
   const chrome = spawn(findChrome(), flags, {stdio: ["ignore", "ignore", "pipe"]});
   const wsUrl = await new Promise((resolve, reject) => {
@@ -128,14 +128,16 @@ async function connect(wsUrl){
  *   touch(selector)       a real tap in the middle of an element: what covers it, or makes
  *                         it inert, gets it instead (a click() from code would not notice)
  * Options: {share, api} a sharing service for the app (see serve); {host} the host the
- *   page is opened on ("localhost" for passkeys: they refuse an IP address).
+ *   page is opened on ("localhost" for passkeys: they refuse an IP address); {density} the
+ *   screen's own pixels to a point (2.625, many an Android): borders are then rounded to whole
+ *   pixels, as on a phone. The one emulated, 2, rounds nothing.
  */
-export async function withApp(work, {share = "", api = null, host = "127.0.0.1", moved = ""} = {}){
+export async function withApp(work, {share = "", api = null, host = "127.0.0.1", moved = "", density = 0} = {}){
   const server = await serve({share, api, moved});
   const base = `http://${host}:${server.address().port}/`;
   const profile = await mkdtemp(join(tmpdir(), "timp-browser-"));
   // One more try when Chrome does not start: on a shared runner it sometimes stalls.
-  const {chrome, wsUrl} = await launch(profile).catch(e => { console.error("  " + e.message.split("\n")[0] + ": trying again"); return launch(profile); });
+  const {chrome, wsUrl} = await launch(profile, density).catch(e => { console.error("  " + e.message.split("\n")[0] + ": trying again"); return launch(profile, density); });
   try{
     const {page, close, events, errors, on} = await connect(wsUrl);
     const failures = () => errors.splice(0);
@@ -159,7 +161,7 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
     const reload = async () => { await page("Page.reload"); await new Promise(r => setTimeout(r, 300)); await ready(); };
     const capture = async () => Buffer.from((await page("Page.captureScreenshot", {format: "png"})).data, "base64");
 
-    await page("Emulation.setDeviceMetricsOverride", PHONE);
+    await page("Emulation.setDeviceMetricsOverride", density ? {...PHONE, deviceScaleFactor: 0} : PHONE);
     await page("Emulation.setLocaleOverride", {locale: "en-US"});
     await theme("light");
     await page("Page.enable");

@@ -12,6 +12,7 @@ import { canChange, dayCtx, isUnplaced, lookOf, planOf, stopCtx } from "./day.js
 import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
 import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
+import { EDIT } from "./icons.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
 import { esc, namesShort } from "../context/util.js";
 import { keepPlace } from "../ui/motion.js";
@@ -112,6 +113,12 @@ export async function stopMenu(btn){
   }
   render();
   refocus(sel);
+}
+
+// The night's ⋯: Edit, in the day's form, where one sleeps already open.
+export async function nightMenu(btn){
+  const pick = await openMenu({anchor: btn, title: t("fStay"), label: btn.getAttribute("aria-label"), items: [{id: "edit", label: t("editStop"), icon: EDIT}]});
+  if(pick === "edit") editDay("stay");
 }
 
 // The day's ⋯ (SM9): Edit the day · Add an alternative day · Move the day · All descriptions in full · About this day.

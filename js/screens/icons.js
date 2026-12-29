@@ -56,6 +56,23 @@ export function glyph(name, x, y, size = 12){
   return `<g class="tvglyph" transform="translate(${(x - size / 2).toFixed(1)} ${(y - size / 2).toFixed(1)}) scale(${k})" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</g>`;
 }
 
+// Colours on the maps and in the lists. What one does there gives a stop its colour, five for
+// the eight kinds (see, eat, be outdoors, buy, sleep), a grey for none, the same at any hour;
+// the city gives the lines theirs.
+// The same as the "place" tokens (design/tokens.json; test/design.test.mjs checks):
+// white numbers on them are readable (4.5:1).
+export const TYPE_COLORS = {sight: "#6253d6", museum: "#6253d6", food: "#cf3d2f", park: "#267c0f",
+  view: "#267c0f", walk: "#267c0f", shop: "#ae3a9a", hotel: "#5b6872", none: "#6b6a73"};
+export const kindColor = type => TYPE_COLORS[type] || TYPE_COLORS.none;
+
+/**
+ * A stop's sign, one look wherever it is (LD5): a card, a form, the costs. `of`: "type", what one
+ * does there, in its colour; "travel", how one gets there, in grey: neither a kind nor a city.
+ * `name`: said by a screen reader, already escaped, when no word beside it says it.
+ */
+export const signHTML = (of, value, size = 16, name = "") => !known(value) ? "" :
+  `<span class="sign"${of === "type" ? ` data-kind style="--k:${kindColor(value)}"` : ""}${name ? ` role="img" aria-label="${name}" title="${name}"` : ` aria-hidden="true"`}>${icon(value, size)}</span>`;
+
 /** Whether `name` has an icon: every value of TRAVEL and TYPES must. */
 export const hasIcon = known;
 

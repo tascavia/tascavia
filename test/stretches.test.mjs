@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lightOf, stretchAt, stretchesOf } from "../js/trip/stretches.js";
+import { lightOf, lineOf, stretchAt, stretchesOf } from "../js/trip/stretches.js";
 import { daylight } from "../js/context/sun.js";
 import { upgrade } from "../js/trip/trip.js";
 
@@ -59,4 +59,12 @@ test("the light: sunrise where one wakes, sunset where one is when the sun sets"
   assert.deepEqual(light(at(MILAN, undefined)), {sunrise: sun(PORTO).sunrise, sunset: sun(MILAN).sunset}, "no time: there by then");
   assert.deepEqual(lightOf([{city: "Porto", from: 0, at: {lat: PORTO[0], lng: PORTO[1]}}, {city: "Milano", from: 1, at: {lat: MILAN[0], lng: MILAN[1]}}], [at(PORTO, "09:00")], D, TZ), sun(PORTO), "a way back at no known hour");
   assert.equal(lightOf([{city: "", from: 0, at: undefined}], [], D, TZ), null, "no position: nothing said");
+});
+
+test("the line of the trip, in quarters of a day: a piece for each city, no gap, a day out between two of its own", () => {
+  const line = days => lineOf({days}).map(x => [x.city, x.from, x.to]);
+  const out = day("Sintra", "Casa", at(LISBON, "08:00"), at(SINTRA, "10:00"), at(LISBON, "20:00")), porto = day("Porto", "Casa do Porto", at(LISBON, "09:00"), at(PORTO, "12:00"));
+  assert.deepEqual(line([lisbon, lisbon]), [["Lisboa", 0, 8]]);
+  assert.deepEqual(line([lisbon, out, porto, porto]), [["Lisboa", 0, 5], ["Sintra", 5, 7], ["Lisboa", 7, 9], ["Porto", 9, 16]]);
+  assert.deepEqual(line([{date: "2027-05-14", stops: []}]), [["", 0, 4]], "no names");
 });

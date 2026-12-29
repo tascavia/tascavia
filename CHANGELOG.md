@@ -8,7 +8,7 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 The day
 - **The day is a line, as on a metro map**: it starts at the city you wake up in, changes colour where the day goes to
-  another, and ends where you sleep, with its map. After a day out, the next one starts where you slept, no longer where
+  another, and ends where you sleep: a card like a stop's, with its note, its address, Google Maps and Directions. After a day out, the next one starts where you slept, no longer where
   you had been ("Lisboa → Porto", not "Sintra → Porto").
 - **Weather for each city of the day**, beside its name: a walk in Porto is warned by Porto's rain, no longer by the
   forecast of the morning's city. Sunrise is where you wake up, sunset where you are when the sun sets.
@@ -16,9 +16,13 @@ The day
 - **What needs you is over the stops**, tinted: a closure, a booking, the weather, a choice to make. What is only to know,
   positions missing and notes, is under them, after the day's cost.
 - **Five colours for what you do**, in the list, on the map and in the costs, the same at any hour: see, eat, be outdoors,
-  buy, sleep; grey without a kind. The kind is also written beside the time.
-- **A lighter bar**: one line under the days, each city its colour, a day that moves both; the month beside the first day
-  of a new one, nothing written sideways; a smaller title.
+  buy, sleep; grey without a kind. Beside the time, the sign of the kind in the same colour; how you get there in grey. The
+  same signs in the form, in the costs and on the map.
+- **A lighter bar**: under the days one line, each city its colour and its name, a day that moves both; the month beside the
+  first day of a new one, nothing written sideways; a smaller title. The days stay where you scrolled them.
+- **A closed stop says all it has to say**, in a few words, no longer the first and "+1", which is for alternatives only; a
+  booking said by its label too is said once.
+- Where you sleep, in Info, has the same Google Maps button as a stop.
 - A group still to choose keeps "To choose" beside its name, its options and prices under it.
 - Directions to an option of a group start from the stop before it, no longer from the hotel.
 - The plans' buttons are as tall as a finger.

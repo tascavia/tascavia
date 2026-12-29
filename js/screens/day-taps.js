@@ -4,7 +4,7 @@
 
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
-import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, stopMenu, tickMenuAt } from "./day-actions.js";
+import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, nightMenu, stopMenu, tickMenuAt } from "./day-actions.js";
 import { dragged, isOpen, live, planOf, setMapSize, stopOnMap } from "./day.js";
 import { addPlanHere, findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
@@ -80,12 +80,14 @@ export function dayTap(e){
   // Opened, its description too closes it, an option's in a group too (not a link in it, nor
   // a word being selected in it).
   const onDesc = !e.target.closest("a") && e.target.closest(".xpand .desc");
-  if(onDesc){ const b = onDesc.closest(".stop").querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return true; }
+  if(onDesc){ const b = onDesc.closest(CARD).querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return true; }
   const inside = e.target.closest(".xpand");
-  const card = !e.target.closest("a, button, input, select, label, .opts") && !inside && e.target.closest(".stop");
+  const card = !e.target.closest("a, button, input, select, label, .opts") && !inside && e.target.closest(CARD);
   if(card){ const b = card.querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return true; }
   const stopMore = e.target.closest("[data-stop-more]");
   if(stopMore){ stopMenu(stopMore); return true; }
+  const nightMore = e.target.closest("[data-night-more]");
+  if(nightMore){ nightMenu(nightMore); return true; }
   const dayMore = e.target.closest("[data-day-more]");
   if(dayMore){ dayMenu(dayMore); return true; }
   const notes = e.target.closest("[data-notes]");
@@ -144,6 +146,8 @@ export function dayTap(e){
 // leave them selected once the map is open.
 export let hold = null;
 export const $root = document.documentElement;
+// What opens with a tap: a stop, or the night at the end of the line.
+const CARD = ".stop, .night";
 const clearSelection = () => { try{ const sel = getSelection(); if(sel && sel.rangeCount) sel.removeAllRanges(); }catch(e){} };
 function endHold(){
   if(!hold) return;
@@ -158,7 +162,7 @@ function endHold(){
 $app.addEventListener("pointerdown", e => {
   // The number, or the stop's name: held, the stop on the map.
   const title = e.target.closest(".stops .tt .tap");
-  const nb = e.target.closest("[data-pin]") || (title && title.closest(".stop").querySelector(".nb[data-pin]"));
+  const nb = e.target.closest("[data-pin]") || (title && title.closest(CARD).querySelector(".nb[data-pin]"));
   endHold();
   if(!nb || (e.pointerType === "mouse" && e.button !== 0)) return;
   $root.classList.add("holding");
@@ -187,7 +191,7 @@ export function showOnMap(idx){
 // A stop opened or closed (TM6): what it has to say unfolds from its title, and folds back
 // before the list is drawn again.
 export function toggleStop(id){
-  const card = () => { const b = $app.querySelector(`[data-open="${CSS.escape(id)}"]`); return b && b.closest(".stop"); };
+  const card = () => { const b = $app.querySelector(`[data-open="${CSS.escape(id)}"]`); return b && b.closest(CARD); };
   const was = card(), h0 = was ? was.offsetHeight : 0, d0 = was && was.querySelector(".desc");
   const ink0 = d0 ? getComputedStyle(d0).color : "";
   S.openStops.set(id, !isOpen(id));
