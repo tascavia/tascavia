@@ -45,7 +45,7 @@ folder. Never commit a real trip.
 ## Days
 
 - `city` written the same way every day: days in one city share a colour, and a change
-  of city shows ("Lisbon → Porto").
+  of city shows, with where it happens.
 - `stay` in full (name, address, a `note` with check-in and booking details) on every
   night in that hotel; a plain name for a night that is not one ("Night train").
 - `notes`: only what would spoil the day if forgotten, and the way round it ("The last

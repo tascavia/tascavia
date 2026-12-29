@@ -70,8 +70,9 @@ of you opens You, and on You it is the way back.
 
 **R13. Distinct stops, read at a glance.** Every stop is a card of its own; the line of
 the day joins them in the gaps. Inside, in the order they are looked for: the time
-(marked, above), the name (full width, at most two lines, whole when opened), the place
-(the area first). On the left only the number.
+(marked, above) and beside it what one does there, in a word, how one gets there, the
+cost; the name (the strongest, full width, at most two lines, whole when opened), the
+place (the area first). On the left only the number.
 
 **R14. On the day, the list starts from now.** When the day shown is today (in the
 trip's time zone), the list scrolls to the next stop, with the one before just visible;
@@ -124,10 +125,25 @@ ones). The name: *tasca*, the pocket, and *via*, the way.
 ## The line of the day
 
 Every city is a line, every stop a station, as on a metro map. The line takes the
-city's colour (`city` tokens); a station shows the stop's number in the colour of its
-kind of place (`place` tokens), the same sign as on the map. Behind you the line turns
-to dots; ahead it stays full; "now" is the accent's dot. When a day changes city, the
-line changes colour at an interchange that shows the means and the times.
+city's colour (`city` tokens); a station shows the stop's number in the colour of what
+one does there (`place` tokens), the same sign as on the map. Behind you the line turns
+to dots; ahead it stays full; "now" is the accent's dot.
+
+- **LD1** The line starts at the city one wakes in: a ring in its colour, its name, its
+  weather (WX1). Where the day goes to another, one more ring, and the line changes colour
+  there. It ends where one sleeps: a bed, "Night", the place, its map; the next day's
+  first Directions leave from it.
+- **LD2** The trip says no more than it did (`js/trip/stretches.js`): one wakes where one
+  slept, in the city of the first day with that place to sleep; a stop is in the city it is
+  nearer to; one without a position stays in the stretch it is in; asleep where one woke up,
+  the day goes back there. All within 12 km: no move, whatever the names. When where it
+  changes cannot be known, both rings are at the top.
+- **LD3** Under the days, one line too: under its number a day has the colour of the city it
+  is spent in, at its edge that of the one it comes from or goes back to; two days that
+  meet in a city are joined.
+- **LD4** What one does there has five colours, for eight kinds: see (sight, museum), eat, be
+  outdoors (park, view, walk), buy, sleep; grey for no kind. The same at any hour, in the
+  list, on the map, in the costs. The word beside the time says it to who cannot tell them.
 
 - **The circle**: to do (an empty ring), done (a full tick in ink: green means "in
   order", booked), skipped (a dash; the name struck through; the route leaves it out).
@@ -138,8 +154,8 @@ line changes colour at an interchange that shows the means and the times.
   first option is, open: its line dashed, a circle for each option and none for the group,
   which is no place), and behind you its line turns to dots too.
 
-**One colour, one meaning, per shape.** Accent: now and the main action. City: the line.
-Kind of place: the station. Ink: text, and done. Yellow, green, red: attention, in
+**One colour, one meaning, per shape.** Accent: now and the main action. City: the line
+(where). What one does: the circle (what). A tinted box: something to do about it. Ink: text, and done. Yellow, green, red: attention, in
 order, error. The accent belongs to none of the palettes.
 
 ## On the day (travelling)
@@ -311,8 +327,9 @@ Four levels: **error** (red; something failed or may be lost), **attention** (ye
 it may leave you at a closed door), **to know** (grey), **in order** (green). The level
 gives the colour; the kind gives the icon (a calendar for a closure, a cloud for the
 weather, a ticket for a booking, a fork for a choice). Four places: the app (a strip
-under the bar, one at a time), the day (one line that opens), the stop (one signal), the
-moment (a message that passes, with Undo when there is one).
+under the bar, one at a time), the day (one line that opens for what to act on, tinted, over
+the stops; one for what is only to know, under them, after the day's cost), the stop (one
+signal), the moment (a message that passes, with Undo when there is one).
 
 - **W1** Every warning says what to do, or why it matters.
 - **W2** One fact, one place.
@@ -341,20 +358,24 @@ moment (a message that passes, with Undo when there is one).
 
 A signal like the others (W1–W5), from MET Norway through Tascavia's service (`js/trip/weather.js`).
 
-- **WX1** The day's head says the day's weather next to sunrise and sunset: the sign of the
-  worst sky from 8:00 to 20:00 and the lowest and highest temperature, in °C ("14–19°");
-  words for a screen reader. Nothing to tap. The hours of light have the sun's arc over
-  the horizon (T3), never the weather's sun with rays: two signs, never one for both.
+- **WX1** The weather is a place's, not a day's: each city of the day says its own, at the
+  right of its name on the line (LD1): the sign of the worst sky from 8:00 to 20:00 and the
+  lowest and highest temperature, in °C ("14–19°"); words for a screen reader. Nothing to tap.
+- **WX8** The hours of light are always in the day's row (TM10): sunrise where one wakes,
+  sunset where one is when the sun sets (an evening flight changes nothing). They have the
+  sun's arc over the horizon (T3), never the weather's sun with rays: two signs, never one
+  for both.
 - **WX2** A warning only where it changes something: a park, a view or a walk, at its time
   (a clock time and the hour after; a part of the day, its window; all day, 9:00 to
   19:00). Storm, rain (1 mm in an hour), strong wind (10 m/s): attention; heat (35°) and
-  cold (−5°): to know, with what to do. A museum in the rain says nothing.
+  cold (−5°): to know, with what to do. A museum in the rain says nothing. The forecast is
+  that of the city the stop is in.
 - **WX3** The day's line says the first and how many stops, after closures and bookings;
   with another plan, its action is that plan.
 - **WX4** Only today and the next 3 days. Further away, nothing, not an empty place.
 - **WX5** A forecast is asked again after an hour and trusted 12 hours; older, nothing.
   MET Norway is named under You, About.
-- **WX6** A day gone keeps the last forecast it had, quiet in its head: its sign and its
+- **WX6** A day gone keeps the last forecast it had, quiet, beside the city it was spent in: its sign and its
   highest ("☀ 21°", muted), "was 21°, sun" for a screen reader; a memory, on this phone,
   never a warning.
 - **WX7** Only a place rounded to about 10 km leaves the phone, through the service, which
@@ -424,16 +445,17 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
 - **TM3** Three sizes, the same on every day: about a third, half and most of the screen's
   steady height (Safari's bars coming and going do not change them), the largest leaving a
   stop's row of the list. Kept. Arrows on the row or the lip step them, gliding.
-- **TM10** The days are a calendar: the weekday and the calendar's day, the month written
-  where it changes (a published page with its dates hidden: the day of the trip). Everywhere else
+- **TM10** The days are a calendar: the weekday and the calendar's day, the month beside
+  the first day of a new one ("1 Jun"), nothing on a trip in one month (a published page with
+  its dates hidden: the day of the trip); the trip's info apart, after a thin line. Everywhere else
   a day is called the same (`dayName`, `js/context/util.js`): the chips of the forms, a button
   ("Copy to Sat 15"), a message, the costs; with its month on a trip in two of them. Under
-  them, on a day, one row, fixed, 44 px: the day of the trip ("Day 2 of 5"), "Map" with a
+  them, on a day, one row, fixed, 44 px, on one baseline: the hours of light (WX8), "Map" with a
   dash under it while the map is shut and "List" while it is open, what is done of the
   program shown ("✓ 2/6"). One dash for the drawer: the row's, moved down by the drawer's
   height, so that it goes with the drawer and lies on the lip while the map is open; it
-  never goes and comes back (a move only, light). The heading loses
-  its date line and the count. All of the row is the map's tab: a tap opens the map (the
+  never goes and comes back (a move only, light). The heading is the day's title and its ⋯,
+  nothing else. All of the row is the map's tab: a tap opens the map (the
   first size), and always closes it; pulled down, it opens and follows the finger. Its element stays the same
   while the drawer opens (Safari sends a finger's moves to the element it touched).
 - **TM11** Under the map, its lip: a 24 px band with the row's dash on it, never on the map (its chips,

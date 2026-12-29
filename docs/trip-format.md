@@ -88,7 +88,7 @@ an `address` and its position (`lat`, `lng`):
 | `date` | yes | `"YYYY-MM-DD"`. |
 | `stops` | one of the two | The stops, in order. |
 | `plans` | one of the two | Two or more alternative plans for the day, each with a `name` (on its button) and its `stops`. The day goes with the plan that has `"chosen": true`, for everyone, or the first; on a phone, the traveller can look at another. |
-| `city` | no | Where the day is spent: a city or an area. Days in the same city share a colour; a day in another city than the day before shows "Rome → Naples". |
+| `city` | no | Where the day is spent: a city or an area. Days in the same city share a colour; a day in another city than the one you wake up in shows both, and where it changes (worked out from the nights and the stops' positions). |
 | `title` | no | What the day is about, in a few words. |
 | `stay` | no | Where the night is spent: an object with `name` (required), `address` and `note`, listed with its nights on the Info page; or plain text for a night that is not a place to sleep (`"Night train"`), shown on its day only. |
 | `notes` | no | Things to remember that day, shown at the top: tickets, what to bring, what to do if it rains. |
@@ -259,10 +259,10 @@ The file gives positions; the app does the rest.
 - Stops more than 12 km apart are drawn on separate maps (a day in Rome, then Naples).
 - Stops less than 30 m apart share a pin, named after the first one.
 - Skipped stops keep their pin, greyed; the line goes past them.
-- Each pin has the colour of its `type`, the lines that of the day's `city`. Their
-  shade follows the part of the day: lighter in the morning, darker after sunset.
-- Sunrise and sunset are worked out from the date and the first stop with a position,
-  on the clock of `timezone`. Stops after sunset get a moon in the list; a part of the
+- Each pin has a colour by its `type` (see, eat, be outdoors, buy, sleep), the lines that of
+  the `city` they are in.
+- Sunrise is worked out where you wake up, sunset where you are when the sun sets, on the
+  clock of `timezone`. Stops after sunset get a moon in the list; a part of the
   day shows its own sign instead, the sun on its arc.
 
 <!-- llms.txt: end -->

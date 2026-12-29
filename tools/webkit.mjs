@@ -201,9 +201,9 @@ try{
   await check("a larger or smaller map, dragged or not, and opened or closed, keep the stop read first at its line", async () => {
     await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300)); ${mapTo(2)} await new Promise(r => setTimeout(r, 300));
       document.head.insertAdjacentHTML("beforeend", '<style id="room">.stops{padding-bottom:150vh}</style>');
-      const li = document.querySelectorAll(".stops > li")[1], m = document.querySelector(".mapstage").getBoundingClientRect().bottom;
+      const li = document.querySelectorAll(".stops > .stop")[1], m = document.querySelector(".mapstage").getBoundingClientRect().bottom;
       window.scrollBy(0, li.getBoundingClientRect().top - m + 10); await new Promise(r => setTimeout(r, 200));`);
-    const read = `const st = document.querySelector(".mapstage:not(.sketch)"), m = (st || document.querySelector(".dayrow")).getBoundingClientRect().bottom, li = [...document.querySelectorAll(".stops > li")].find(l => l.getBoundingClientRect().bottom > m + 1); return li && [li.querySelector(".tt").textContent, Math.round(li.getBoundingClientRect().top - m)];`;
+    const read = `const st = document.querySelector(".mapstage:not(.sketch)"), m = (st || document.querySelector(".dayrow")).getBoundingClientRect().bottom, li = [...document.querySelectorAll(".stops > :is(.stop, .group)")].find(l => l.getBoundingClientRect().bottom > m + 1); return li && [li.querySelector(".tt").textContent, Math.round(li.getBoundingClientRect().top - m)];`;
     const before = await run(read);
     for(const size of ["larger", "smaller"]){
       await run(`document.querySelector("[data-map]").dispatchEvent(new KeyboardEvent("keydown", {key: "${size === "larger" ? "ArrowDown" : "ArrowUp"}", bubbles: true})); ${STILL}`);

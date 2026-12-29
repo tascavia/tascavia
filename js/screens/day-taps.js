@@ -88,15 +88,16 @@ export function dayTap(e){
   if(stopMore){ stopMenu(stopMore); return true; }
   const dayMore = e.target.closest("[data-day-more]");
   if(dayMore){ dayMenu(dayMore); return true; }
-  if(e.target.closest("[data-notes]")){
-    S.state.notesOpen = !S.state.notesOpen;
-    if(!S.state.notesOpen) delete S.state.notesOpen;
-    saveState();
+  const notes = e.target.closest("[data-notes]");
+  if(notes){
+    // What to know stays open on this trip; what to act on, until the page is closed.
+    const id = notes.dataset.notes, line = () => $app.querySelector(".dayline." + id), h0 = line().offsetHeight;
+    if(id === "notes"){ if(S.state.notesOpen) delete S.state.notesOpen; else S.state.notesOpen = true; saveState(); }
+    else if(!S.openGroups.delete(id)) S.openGroups.add(id);
     // Opened and closed in place, in one motion (TM6).
-    const h0 = $app.querySelector(".dayline").offsetHeight;
     render();
-    refocus("[data-notes]");
-    fold($app.querySelector(".dayline"), h0);
+    refocus(`[data-notes="${id}"]`);
+    fold(line(), h0);
     return true;
   }
   const findPos = e.target.closest("[data-find-pos]");

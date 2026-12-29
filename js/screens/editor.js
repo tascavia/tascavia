@@ -4,7 +4,7 @@
 // the + button, the Edit link, and a place shared from Google Maps.
 
 import { t, getLang } from "../context/i18n.js";
-import { esc, dateParts, dayName, manyMonths, weekdayName } from "../context/util.js";
+import { esc, dateParts, dayName, newMonth, weekdayName } from "../context/util.js";
 import { parseMapsInput } from "../trip/places/gmaps.js";
 import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/geocode.js";
 import { newMap } from "./livemap.js";
@@ -40,8 +40,8 @@ const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 // the calendar's day; on a trip in two months, the month where it changes. `button` gives a
 // day's attributes: (date, index) → text.
 const dayChips = (dates, lang, button, sign = () => null) => dates.map((date, i) => {
-  const p = dateParts(date, lang), month = manyMonths(dates) && (!i || date.slice(0, 7) !== dates[i - 1].slice(0, 7));
-  return (month ? `<span class="dmonth" aria-hidden="true">${esc(p.month)}</span>` : "") + `<button type="button" ${button(date, i, p)}><small>${esc(p.dow)}</small>${sign(i) || +date.slice(8, 10)}</button>`;
+  const p = dateParts(date, lang);
+  return `<button type="button" ${button(date, i, p)}><small>${esc(p.dow)}</small><span>${sign(i) || +date.slice(8, 10) + newMonth(dates, i, lang)}</span></button>`;
 }).join("");
 
 // The actions at the bottom of a form (ST4): Cancel, and the main one saying what it does.

@@ -8,33 +8,17 @@ import { kmXY, legsOf, midpoint, pinGone, legGone } from "../trip/geo.js";
 // Coordinates written with one decimal: the sketch's SVG stays short.
 const f1 = v => Math.round(v * 10) / 10;
 
-// Colours on the maps. The kind of place gives a pin its hue, the city of the day gives
-// the lines theirs; after sunset a pin is darker (js/context/sun.js). Never lighter: its white
-// number must stay readable. Stops of no kind take the city's hue.
+// Colours on the maps and in the lists. What one does there gives a stop its colour, five for
+// the eight kinds (see, eat, be outdoors, buy, sleep), a grey for none, the same at any hour;
+// the city gives the lines theirs.
 // The same as the "place" tokens (design/tokens.json; test/design.test.mjs checks):
 // white numbers on them are readable (4.5:1).
-export const TYPE_COLORS = {sight: "#9b6a00", museum: "#7a55c7", food: "#c74b29", park: "#378337",
-  view: "#157d9e", shop: "#c23f7e", walk: "#8a6a3a", hotel: "#5166b6"};
+export const TYPE_COLORS = {sight: "#6253d6", museum: "#6253d6", food: "#cf3d2f", park: "#267c0f",
+  view: "#267c0f", walk: "#267c0f", shop: "#ae3a9a", hotel: "#5b6872", none: "#6b6a73"};
+export const kindColor = type => TYPE_COLORS[type] || TYPE_COLORS.none;
 
-export function shade(hex, part){
-  if(!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
-  const k = part === "night" ? -0.45 : 0;
-  return "#" + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-    .map(v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * The colours of a day's maps. `color` is the city's (#rrggbb), `parts[i]` the part of
- * the day of the i-th stop ("morning", "afternoon", "night").
- */
-export function painter(color, parts){
-  const stop = (type, idx) => shade(TYPE_COLORS[type] || color, parts[idx]);
-  return {
-    stop,                                         // a stop of the list: its kind, its index
-    pin: pt => stop(pt.type, pt.items[0].idx),    // a pin: its first stop
-    leg: leg => shade(color, parts[leg.idx])      // a line: the stop it arrives at
-  };
-}
+/** The colours of a day's maps: a pin its kind's; a line its city's, `lineOf(idx)` for the stop it arrives at. */
+export const painter = lineOf => ({pin: pt => kindColor(pt.type), leg: leg => lineOf(leg.idx)});
 
 // `gone(idx)` says whether the stop at that position in the list is done or skipped;
 // `route` false leaves out the lines between the stops and the travel icons on them;

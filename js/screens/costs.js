@@ -326,9 +326,9 @@ export function dayTotal(items){
   const homeText = home.missing.length ? "" : (home.estimate ? "≈ " : "") + money(home.value, S.home, {round: true});
   if(curs.length === 1){
     const own = money(sum, curs[0], {compact: true});
-    return ` · <span class="daycost"><b>${esc(own)}</b>${curs[0] !== S.home && homeText ? " · " + esc(homeText) : ""}</span>`;
+    return `<span class="daycost"><b>${esc(own)}</b>${curs[0] !== S.home && homeText ? " · " + esc(homeText) : ""}</span>`;
   }
-  return homeText ? ` · <span class="daycost"><b>${esc(homeText)}</b></span>` : "";
+  return homeText ? `<span class="daycost"><b>${esc(homeText)}</b></span>` : "";
 }
 
 // A tap on what the trip cost (its view, its money, an expense): true when it was one.
