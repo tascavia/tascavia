@@ -54,9 +54,9 @@ test("every way in: a file, a form, an assistant's changes; a version stays as i
   assert.deepEqual([stops(res.trip).includes(clean), res.trip.title, res.trip.days.at(-1).stops[0].title], [true, clean, clean]);
   const stop = {title: "A", links: [{url: "https://example.com/\u200bx"}]}, plans = [{id: "p", name: "P", stops: [stop]}, {id: "q", name: "Q", stops: [stop]}];
   assert.ok(!JSON.stringify(upgrade({days: [{date: D1, plans}]})).includes("\u200b"), "as deep as a trip goes");
-  // Deeper than any trip: refused in words, never a crash.
+  // Deeper than any trip: left for the checks, never a crash here.
   const deep = JSON.parse('{"a":'.repeat(50_000) + "1" + "}".repeat(50_000));
-  assert.match(applyChanges(demo(), {format: CHANGES, trip: "demo-lisbon", changes: [{setTrip: {set: {title: deep}}}]}).errors.join(), /title: must be a non-empty text/);
+  for(const f of [written, readable]) assert.equal(typeof f({title: deep}).title, "object");
   // Nothing left once clean: refused as an empty name is.
   assert.match(applyChanges(demo(), {format: CHANGES, trip: "demo-lisbon", changes: [{setTrip: {set: {title: "\u200b"}}}]}).errors.join(), /title: must be a non-empty text/);
 });
