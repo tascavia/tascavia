@@ -2039,7 +2039,19 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
     const own = await run(`return [...document.querySelectorAll("dialog.history .own")].map(li => [li.querySelector(".lk").textContent, li.querySelector(".by").textContent, li.querySelector(".sum").textContent, !!li.querySelector("button, details")]);`);
     assert.deepEqual(own, [["Private expense", "in the app", "Azulejo tiles to take home (invented) · May 15 · €24", false], ["Private expense", "in the app", "Castelo de São Jorge · May 14 · $40", false]]);
+    const now = () => run(`return [...document.querySelectorAll("dialog.history .versions > li")].flatMap((li, i) => li.querySelector(".badge-on") ? [[i, li.matches(".own")]] : []);`);
+    assert.deepEqual((await now()).map(x => x[0]), [0], "only the first row is how things are now");
     await run(`document.querySelector("dialog.history [data-close]").click();`);
+    // Written before the last version, or after it: "now" is on the version, or on the expense.
+    for(const [at, onTop] of [["2026-01-01T00:00:00.000Z", false], ["2100-01-01T00:00:00.000Z", true]]){
+      await until("closed", `!document.querySelector("dialog.history")`);
+      await run(`const u = p => import(new URL(p, location.href)), {S} = await u("js/screens/shell.js"), {openHistory} = await u("js/screens/history.js");
+        openHistory({trip: S.rec.trip, versions: {ids: async () => [], get: async () => null}, value: () => "", own: [{title: "Tiles", at: "${at}"}]});`);
+      await until("the history", `document.querySelector("dialog.history .versions:not([aria-busy])")`);
+      assert.deepEqual(await now(), [[0, onTop]]);
+      assert.deepEqual(await run(`const d = document.querySelector("dialog.history details"); return [!!d.querySelector(".chev"), !!d.querySelector("[data-restore]")];`), [onTop, false], "the last version has nothing to restore, and without the mark opens as the others");
+      await run(`document.querySelector("dialog.history [data-close]").click();`);
+    }
     // Saving: without them for someone else (the same version), with them for oneself.
     await run(`location.hash = "#trips";`);
     await until("the trips page", `document.querySelector('[data-act="trip-menu"][data-id="demo-lisbon"]')`);

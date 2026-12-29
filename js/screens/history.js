@@ -137,11 +137,13 @@ export async function openHistory({trip, versions, onRestore, who, value, own = 
   const fmt = new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   const draw = (wait = true) => { if(dialog.open) list.innerHTML = rows.join("") + (wait ? `<li class="foot">${esc(t("mapLoading"))}</li>` : ""); };
   const many = (key, n) => t(n === 1 ? key + "One" : key, {n});
+  // The first row is how things are now, a private expense or a version: only it says so.
+  const mark = (other = "") => rows.length ? other : `<span class="badge-on">${esc(t("historyCurrent"))}</span>`;
   const paid = own.filter(x => x.at).sort((a, b) => a.at < b.at ? 1 : -1);
   const paidSince = time => { while(paid.length && paid[0].at > time){
     const x = paid.shift(), what = [x.title, x.date && short(x.date), value("cost", {stop: x})].filter(Boolean).join(" · ");
     rows.push(`<li class="own"><span class="lk">${LOCK}${esc(t("historyPrivate"))}</span><span class="meta"><span>${esc(fmt.format(new Date(x.at)))}</span>` +
-      `<span class="by${x.via ? " via" : ""}">${esc(madeBy({via: x.via || null}))}</span></span><span class="sum">${esc(what)}</span></li>`);
+      `<span class="by${x.via ? " via" : ""}">${esc(madeBy({via: x.via || null}))}</span></span>${mark()}<span class="sum">${esc(what)}</span></li>`);
   } };
   for await(const {v, by: made, first, from, to, joined, away, older} of timeline(trip, version)){
     if(!dialog.open) return;
@@ -150,16 +152,15 @@ export async function openHistory({trip, versions, onRestore, who, value, own = 
     const id = v.version.id, what = [...(from ? describe(diffTrips(from, to), Infinity, value) : [t(first ? "historyFirst" : "historyUnknown")]),
       ...joined.flatMap(x => [t("historyMerge", {v: shortId(x.id)}), ...describe(diffTrips(x.from, x.to), Infinity, value)])];
     const when = v.version.date ? fmt.format(new Date(v.version.date)) : "";
-    const current = id === trip.version.id;
     const by = known ? byOf(made, known) : `<span data-by="${esc(made)}"></span>`;
     // One line each; a tap opens it: every change, and the way back to it.
-    rows.push(`<li class="${current ? "current" : ""}"><details><summary>` +
+    rows.push(`<li><details><summary>` +
       `<code class="vid">${esc(shortId(id))}</code>` +
       `<span class="sum"><span class="l">${esc(what[0])}</span>${what.length > 1 ? `<span class="n">${esc(t("historyMore", {n: what.length - 1}))}</span>` : ""}</span>` +
-      (current ? `<span class="badge-on">${esc(t("historyCurrent"))}</span>` : `<span class="chev">${CHEVRON}</span>`) +
+      mark(`<span class="chev">${CHEVRON}</span>`) +
       `<span class="meta">${when ? `<span>${esc(when)}</span>` : ""}${by}</span></summary>` +
       `<div class="body"><ul class="what">${what.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` +
-      (current ? "" : `<button type="button" class="btn small" data-restore="${esc(id)}">${esc(t("restore"))}</button>`) + `</div></details></li>`);
+      (id === trip.version.id ? "" : `<button type="button" class="btn small" data-restore="${esc(id)}">${esc(t("restore"))}</button>`) + `</div></details></li>`);
     if(rows.length % 10 === 0) draw();
   }
   paidSince("");

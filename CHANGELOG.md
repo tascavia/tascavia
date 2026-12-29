@@ -10,6 +10,7 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   to what: "Dinner in Cacilhas · 15 May · time: 18:30 → 18:49". What changed has the whole width of the row.
 - **Private expenses are in the history too**, for you only: a row each with a lock, when it was written, and whether a
   linked chat did. They are in no version still, and Restore leaves them alone. Those of before do not say when.
+  "Now" is on the first row, whichever it is.
 - **Alternatives**: "Choose" stands beside the time and the name of an option, and no longer over its words. A group still
   to choose has a circle for each option only, no longer one of its own.
 - **Positions found on a day away**: what is in the day's city comes ticked, though the only other stop with a position is
