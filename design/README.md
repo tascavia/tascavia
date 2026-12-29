@@ -131,11 +131,12 @@ line changes colour at an interchange that shows the means and the times.
 
 - **The circle**: to do (an empty ring), done (a full tick in ink: green means "in
   order", booked), skipped (a dash; the name struck through; the route leaves it out).
-- **Stations**: to do (the kind's colour), done or skipped (empty, grey), to choose
-  (dashed, no number), without a position (crossed, no number; a tap finds it).
+- **Stations**: to do (the kind's colour), done or skipped (empty, grey), without
+  a position (crossed, no number; a tap finds it).
 - **A group of alternatives** is a station like the others: drawn where the day goes to
   it (its chosen option's place, so the numbers stay in order; still to choose, where its
-  first option is), and behind you its line turns to dots too.
+  first option is, open: its line dashed, a circle for each option and none for the group,
+  which is no place), and behind you its line turns to dots too.
 
 **One colour, one meaning, per shape.** Accent: now and the main action. City: the line.
 Kind of place: the station. Ink: text, and done. Yellow, green, red: attention, in
@@ -206,8 +207,8 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
   day has the stop's number in its circle, the others an empty one: the number moves to the
   one looked at, which stays as it was, folded or not (TM12). The numbers, the line, the
   map, "✓ done" and the costs follow it; nothing is
-  saved or sent. "Choose" on it, at the end of its name's line (never inside the name,
-  nothing else beside it), and the one chosen checked ("Chosen"), a tap on which
+  saved or sent. "Choose" on it, beside its time and name and no taller than the two (never inside the
+  name, over nothing), and the one chosen checked ("Chosen"), a tap on which
   goes back. "Choose" asks its reach: on a shared trip Cancel · Only for me · For
   everyone, the safe answer first. A tap on the option's name opens it like any stop
   (R1): its signals, description, cost, Google Maps and Directions, Edit; never Skip, it is not in
@@ -315,7 +316,8 @@ moment (a message that passes, with Undo when there is one).
 
 - **W1** Every warning says what to do, or why it matters.
 - **W2** One fact, one place.
-- **W3** Warnings end: a stop done or skipped, a day gone, a decision taken.
+- **W3** Warnings end: a stop done or skipped, a day gone, a decision taken. A decision is of the stops it was taken on:
+  positions looked for and left out are of those stops, not of the day; the day's menu looks for them again.
 - **W4** The trip's own label (`tag`) stays free text, in "to know", last.
 - **W5** Several signals on one stop: closed, it shows the first (closed, booking
   needed, weather, choice, booking advised, label, booked) and "+N"; opened, all of
@@ -754,6 +756,9 @@ itself (js/trip/merge.js); a question is for the few cases where that is not eno
 - **CF8** The history has a row for each change somebody made, the latest first (js/context/timeline.js). A
   join is not a row of its own: it is read as the later of the two changes, with who made that one, and going back to it is to
   the trip with both. What is not to be had (made on another phone, joined there) is told by what it brought.
+- **CF9** A row of it answers "what was done, and where": the stop with its day (a copy has the same name), and from what
+  to what, where a word is enough (time, name, cost, booking). Private expenses are in no version, and have a row each all
+  the same, with a lock: when it was last written, in the app or with which chat (`at`, `via`). Nothing to restore there.
 
 ## In the cloud, or only on this phone
 
@@ -847,7 +852,7 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
   e2e measures the opening: over 100 ms fails.
 - **SH3** Finding positions: one row, two actions. The tick takes the point found; a tap
   on the row shows it on a small map in the sheet, with the day's other stops around it
-  (no leaving the app). Far from them (over 30 km): unticked, and it says how far.
+  (no leaving the app). Far from the nearest of them (over 30 km), and not in the day's city: unticked, and it says how far.
 - **SH4** One main action that says what it does: "Save 2 positions", or with none
   ticked "Leave as it is"; saved as one version.
 - **SH5** A choice in a sheet is a square box with its line (finding positions, publishing,
@@ -895,7 +900,8 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   the group: who, when), where its position came from, its cost, and on a shared trip who
   it is shared with: a list that opens, scrolling inside itself when long. A line with
   nothing known is not there.
-- **SM9** The day's ⋯ at the right of its title: Edit the day · Add an alternative day · Move the day · Descriptions
+- **SM9** The day's ⋯ at the right of its title: Edit the day · Add an alternative day · Move the day · Find positions
+  (how many, when some stops have none) · Descriptions
   in full (short) · About this day. The row of these at the end of the day went; its room
   stays, empty.
 - **SM10** About this day, the same dialog: its stops, done and skipped; done together;

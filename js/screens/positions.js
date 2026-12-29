@@ -1,35 +1,41 @@
 // The stops of a day without a position, found all at once: each one searched as the
 // stop form searches it (js/trip/places/geocode.js, findStop), one after the other, then shown to be
 // checked before anything is saved: the place found in the service's words, its kind,
-// how far it is from the other stops, and on a tap the point on a small map with the
+// how far it is from the nearest stop, and on a tap the point on a small map with the
 // day's other stops (design/README.md, SH3). A result far from the day comes unticked: a
 // common name ("Taberna") can be in another town. What is ticked is saved by the
 // caller, as one new version.
 
 import { t, getLang } from "../context/i18n.js";
 import { esc } from "../context/util.js";
-import { km, middleOf } from "../context/geo.js";
+import { km } from "../context/geo.js";
+import { fold } from "../trip/search.js";
 import { openSheet } from "../ui/sheet.js";
 import { reshape } from "../ui/motion.js";
 import { placeMap } from "./place-results.js";
 
-// Farther than this from the other stops of the day: probably another place.
+// Farther than this from every other stop of the day: probably another place.
 export const FAR_KM = 30;
 
+// Whether an address is in a city: a part of it is its name, but for the postcode and the
+// province ("30123 Venezia VE"); "Via Padova" is not in Padova.
+const isIn = (address, city) => !!city && String(address || "").split(",").some(p => fold(p.replace(/\d[\d-]*|\b[A-Z]{2}\b/g, "")).trim() === fold(city).trim());
+
 /**
- * How far each result is, and which ones are far: from the stops of the day that have a
- * position; without any, from the middle of the other results (two or more).
- * @param results [{id, hit: {lat, lng}|null}]
+ * How far each result is, and which ones are far: from the nearest stop of the day that has a
+ * position; without any, from the nearest of the other results. In the day's own city none is
+ * far: on a day away, the only stop with a position may be the train back.
+ * @param results [{id, hit: {lat, lng, label?}|null}]
  * @param around  the day's stops with a position
  * @returns Map id → {km, far}
  */
-export function distances(results, around){
+export function distances(results, around, city = ""){
   const out = new Map(), found = results.filter(r => r.hit);
   for(const r of found){
-    const ref = middleOf(around) || (found.length > 1 ? middleOf(found.filter(x => x !== r).map(x => x.hit)) : null);
-    if(!ref) continue;
-    const d = km(ref, r.hit);
-    out.set(r.id, {km: d, far: d > FAR_KM});
+    const others = around.length ? around : found.filter(x => x !== r).map(x => x.hit);
+    if(!others.length) continue;
+    const d = Math.min(...others.map(x => km(x, r.hit)));
+    out.set(r.id, {km: d, far: d > FAR_KM && !isIn(r.hit.label, city)});
   }
   return out;
 }
@@ -51,7 +57,7 @@ export function openFindPositions(o){
     </div>`});
   const results = [], touched = new Set();
   let closed = false, answer = null, mini = null;
-  const fmt = d => new Intl.NumberFormat(lang, {maximumFractionDigits: d < 10 ? 1 : 0}).format(d);
+  const fmt = d => new Intl.NumberFormat(lang, {maximumFractionDigits: d < 10 ? 1 : 0}).format(Math.max(d, .1));   // next door: never "0 km"
   const ticked = () => [...dlg.querySelectorAll("[data-found]:checked")].map(x => x.dataset.found);
   const rowOf = id => dlg.querySelector(`[data-row="${CSS.escape(id)}"]`);
   const count = () => {
@@ -73,7 +79,7 @@ export function openFindPositions(o){
   };
   const draw = () => {
     // A tick the traveller changed stays; the others follow how far the result is.
-    const far = distances(results, o.around), was = new Set(ticked());
+    const far = distances(results, o.around, o.city), was = new Set(ticked());
     for(const r of results){
       const row = rowOf(r.id), s = o.stops.find(x => x.id === r.id);
       if(!r.hit){

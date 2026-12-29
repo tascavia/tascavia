@@ -20,15 +20,15 @@ export const changedGroups = (x, y, groups) => [...new Set(Object.keys({...x, ..
  * @param {{item: string, where: string[], groups: object}} o
  *   item: the name of the item in an entry; where: the fields of an entry that say where it is
  * @returns {{added: object[], removed: object[], changed: object[], moved: object[]}} entries;
- *   changed and moved with `fields` (changedGroups), moved with `from` (where it was): an
- *   item gone from a place and come to another with the same id
+ *   changed and moved with `fields` (changedGroups) and `was` (the item as it was), moved with
+ *   `from` (where it was): an item gone from a place and come to another with the same id
  */
 export function diffItems(from, to, {item, where, groups}){
   const added = [], removed = [], changed = [], moved = [];
   for(const [k, x] of to){
     const y = from.get(k);
     if(!y) added.push(x);
-    else if(!same(x[item], y[item])) changed.push({...x, fields: changedGroups(x[item], y[item], groups)});
+    else if(!same(x[item], y[item])) changed.push({...x, was: y[item], fields: changedGroups(x[item], y[item], groups)});
   }
   for(const [k, y] of from) if(!to.has(k)) removed.push(y);
   for(const r of [...removed]){
@@ -36,7 +36,7 @@ export function diffItems(from, to, {item, where, groups}){
     if(i < 0) continue;
     const [x] = added.splice(i, 1);
     removed.splice(removed.indexOf(r), 1);
-    moved.push({...x, from: Object.fromEntries(where.map(k => [k, r[k]])), fields: changedGroups(x[item], r[item], groups)});
+    moved.push({...x, was: r[item], from: Object.fromEntries(where.map(k => [k, r[k]])), fields: changedGroups(x[item], r[item], groups)});
   }
   return {added, removed, changed, moved};
 }

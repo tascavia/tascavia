@@ -173,14 +173,13 @@ export function costReceipt(items, to, all){
 
 // The currency of a place, when the trip does not say: from where its stops are.
 const REGION_CURRENCY = {jp: "JPY", kr: "KRW", na: "USD", eu: "EUR"};
-function localCurrency(){
-  const tr = trip();
+function localCurrency(tr = trip()){
   if(tr.currency) return tr.currency;
   const here = tr.days.flatMap(d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops).find(s => s.lat !== undefined);
   return REGION_CURRENCY[regionOf(here || {}, tr.timezone)] || S.home;
 }
-// A stop's or an expense's currency.
-export const costCurrency = x => x.currency || localCurrency();
+// A stop's or an expense's currency, in the open trip or in `tr`.
+export const costCurrency = (x, tr) => x.currency || localCurrency(tr);
 export const tripToday = () => todayIn(trip().timezone) || new Date().toISOString().slice(0, 10);
 export const money = (amount, currency, o) => formatMoney(amount, currency, getLang(), o);
 export const shortDay = date => new Intl.DateTimeFormat(getLang(), {day: "numeric", month: "short", timeZone: "UTC"}).format(new Date(date + "T12:00:00Z"));

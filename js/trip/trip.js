@@ -43,6 +43,8 @@ function realDate(s){
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+const realTime = s => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(s) && !Number.isNaN(Date.parse(s));
+
 // A closing day: a day of the week, or a date.
 function closedDay(s){
   return WEEKDAYS.includes(s) || realDate(s);
@@ -130,7 +132,9 @@ export const FIELDS = {
     currency: {unit: "cost", type: "text", pattern: CURRENCY, hint: CURRENCY_HINT, doc: "The currency of `cost`, if not the trip's."},
     date: {type: "text", test: realDate, hint: "a real date as \"YYYY-MM-DD\"", doc: "When it was paid: the day of its rate. Without it, the trip's first day."},
     stop: {type: "text", pattern: ID, hint: "a stop id", inBrief: false, doc: "Private expenses only: the id of the stop it was paid at, on the day in `date`."},
-    id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."}
+    id: {type: "text", pattern: ID, hint: "lowercase letters, digits and dashes", byApp: true, doc: "Written by the app."},
+    at: {type: "text", test: realTime, hint: "a time as \"2027-05-14T10:20:00.000Z\"", byApp: true, inBrief: false, doc: "Private expenses only, written by the app: when its name or cost was last written."},
+    via: {type: "text", byApp: true, inBrief: false, doc: "Private expenses only, written by the app: the linked chat that wrote it. Without it, the traveller."}
   },
   basedOn: {
     url: {type: "text", req: true, pattern: PAGE_URL, hint: "an https:// address", doc: "The page of the trip it was copied from."},
