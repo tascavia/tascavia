@@ -17,6 +17,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   the train back; and how far is from the nearest stop, no longer from the middle of them.
 - **"Stops without a position" is said again**: looking for one stop's and leaving it as it was silenced the whole day,
   its other plan too. Only the stops left out are no longer asked for; the day's ⋯ looks for them all again.
+- **A page that cannot be drawn stops nothing else**: it says so in its own place, with the day's stops in plain words,
+  and the other pages, sync and updates go on. Before, the page of another day stayed there, and the app opened on it
+  looked for no update.
 - **The same answer of an AI pasted twice counts once for private expenses too**: with only those in it, each was added
   again. It says so, with "Apply again".
 - **Characters nobody sees no longer enter a trip** (from a web page, a place's name, an AI's answer), and a name is one

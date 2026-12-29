@@ -372,6 +372,7 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     recvMerged: "Changes joined: {a} new, {c} changed, {r} removed · version {v}",
     shareNeedsTrip: "Load a trip first, then share the place again.",
 
+    pageFailed: "This page cannot be shown", pageFailedText: "It is a fault of the app: your trip stays as it is. The other pages work, and a new version may put it right.",
     importFailed: "This file cannot be used",
     notJson: "The file is not valid JSON.", jsonCutTitle: "The trip is cut short", jsonCutWhy: "It was copied before the assistant finished writing it. Wait until it says the trip is ready, then copy it again.",
     moreProblems: "…and {n} more", copyForAi: "Copy for the assistant",
@@ -863,6 +864,7 @@ fWhat: "Nome", fWhatPh: "Nome, indirizzo o link", fLocalAdd: "Nome sull'insegna"
     recvMerged: "Modifiche unite · tappe nuove {a}, cambiate {c}, tolte {r} · versione {v}",
     shareNeedsTrip: "Prima carica un viaggio, poi condividi di nuovo il luogo.",
 
+    pageFailed: "Questa pagina non si può mostrare", pageFailedText: "È un difetto dell'app: il tuo viaggio resta com'è. Le altre pagine funzionano, e una versione nuova può risolverlo.",
     importFailed: "Questo file non si può usare",
     notJson: "Il file non è un JSON valido.", jsonCutTitle: "Il viaggio è tagliato", jsonCutWhy: "È stato copiato prima che l'assistente finisse di scriverlo. Aspetta che dica che il viaggio è pronto, poi copialo di nuovo.",
     moreProblems: "…e altri {n}", copyForAi: "Copia per l'assistente",
