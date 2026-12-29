@@ -4,6 +4,35 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.12.0
+
+The day
+- **The day is a line, as on a metro map**: it starts at the city you wake up in, changes colour where the day goes to
+  another, and ends where you sleep: a card like a stop's, with its note, its address, Google Maps and Directions. After a day out, the next one starts where you slept, no longer where
+  you had been ("Lisboa → Porto", not "Sintra → Porto").
+- **Weather for each city of the day**, beside its name: a walk in Porto is warned by Porto's rain, no longer by the
+  forecast of the morning's city. Sunrise is where you wake up, sunset where you are when the sun sets.
+- **The hours of light are always in the row of the map**, in place of "Day 1 of 4".
+- **What needs you is over the stops**, tinted: a closure, a booking, the weather, a choice to make. What is only to know,
+  positions missing and notes, is under them, after the day's cost.
+- **Five colours for what you do**, in the list, on the map and in the costs, the same at any hour: see, eat, be outdoors,
+  buy, sleep; grey without a kind. Beside the time, the sign of the kind in the same colour; how you get there in grey. The
+  same signs in the form, in the costs and on the map.
+- **A lighter bar**: under the days one line, each city its colour and its name, a day that moves both; the month beside the
+  first day of a new one, nothing written sideways; a smaller title. The days stay where you scrolled them.
+- **A closed stop says all it has to say**, in a few words, no longer the first and "+1", which is for alternatives only; a
+  booking said by its label too is said once.
+- A group still to choose keeps "To choose" beside its name, its options and prices under it.
+- Directions to an option of a group start from the stop before it, no longer from the hotel.
+- The plans' buttons are as tall as a finger.
+
+Info
+- **On about a screen, however much there is**: tiles with where you sleep, the numbers to call, each a button, and what is said in
+  a few words; the other arguments two by two, their texts whole in a sheet.
+- **Its sign is the pocket of the logo**: buttoned on the days, open on Info with the map, the ticket and the passport out of it.
+- Where you sleep says how many nights, and has its address with Google Maps beside it. The same hotel at the start and at the end of a
+  trip is two stays, no longer one as long as the trip.
+
 ## 5.11.0
 
 History

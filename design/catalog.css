@@ -44,7 +44,7 @@ body.ds{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-base)/1
 .ds-inline{flex:none}
 .ds-done .nb{background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1.6px var(--muted)}
 .ds-bar .tbar,.ds-bar .ds-days{padding:0 var(--sp-1)}
-.ds-days{display:flex;gap:var(--sp-1)}
+.ds-days{display:grid;grid-auto-columns:calc((var(--touch) + var(--sp-2)) / 4);gap:var(--sp-2) 0}
 .ds-h1{font:650 var(--fs-xxl)/1.15 var(--f-display);letter-spacing:-.02em;margin:0}
 .ds-barwrap{position:relative;min-height:100px}
 .nextbar.ds-static{position:static;margin:0}

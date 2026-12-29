@@ -1,40 +1,14 @@
-// The offline sketch of a day's map zones (js/trip/geo.js), and the colours of the maps: what
-// the screens draw from the zones.
+// The offline sketch of a day's map zones (js/trip/geo.js), and what colours a day's maps.
 
 import { esc } from "../context/util.js";
-import { glyph } from "./icons.js";
+import { glyph, kindColor } from "./icons.js";
 import { kmXY, legsOf, midpoint, pinGone, legGone } from "../trip/geo.js";
 
 // Coordinates written with one decimal: the sketch's SVG stays short.
 const f1 = v => Math.round(v * 10) / 10;
 
-// Colours on the maps. The kind of place gives a pin its hue, the city of the day gives
-// the lines theirs; after sunset a pin is darker (js/context/sun.js). Never lighter: its white
-// number must stay readable. Stops of no kind take the city's hue.
-// The same as the "place" tokens (design/tokens.json; test/design.test.mjs checks):
-// white numbers on them are readable (4.5:1).
-export const TYPE_COLORS = {sight: "#9b6a00", museum: "#7a55c7", food: "#c74b29", park: "#378337",
-  view: "#157d9e", shop: "#c23f7e", walk: "#8a6a3a", hotel: "#5166b6"};
-
-export function shade(hex, part){
-  if(!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
-  const k = part === "night" ? -0.45 : 0;
-  return "#" + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-    .map(v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * The colours of a day's maps. `color` is the city's (#rrggbb), `parts[i]` the part of
- * the day of the i-th stop ("morning", "afternoon", "night").
- */
-export function painter(color, parts){
-  const stop = (type, idx) => shade(TYPE_COLORS[type] || color, parts[idx]);
-  return {
-    stop,                                         // a stop of the list: its kind, its index
-    pin: pt => stop(pt.type, pt.items[0].idx),    // a pin: its first stop
-    leg: leg => shade(color, parts[leg.idx])      // a line: the stop it arrives at
-  };
-}
+/** The colours of a day's maps: a pin its kind's; a line its city's, `lineOf(idx)` for the stop it arrives at. */
+export const painter = lineOf => ({pin: pt => kindColor(pt.type), leg: leg => lineOf(leg.idx)});
 
 // `gone(idx)` says whether the stop at that position in the list is done or skipped;
 // `route` false leaves out the lines between the stops and the travel icons on them;
@@ -72,7 +46,7 @@ export function zoneSVG(z, label, gone = () => false, route = true, paint = null
   legs.filter(leg => leg.travel).forEach(leg => {
     const a = P[pts.indexOf(leg.from)], b = P[pts.indexOf(leg.to)];
     const [x, y] = midpoint(a, b), g = legGone(leg, gone) ? " gone" : "";
-    o += `<g class="tv${g}"${paint ? ` style="color:${paint.leg(leg)}"` : ""}><circle class="tvbg"${paint ? ` style="stroke:${paint.leg(leg)}"` : ""} cx="${f1(x)}" cy="${f1(y)}" r="9"/>${glyph(leg.travel, x, y, 12)}</g>`;
+    o += `<g class="tv${g}"><circle class="tvbg"${paint ? ` style="stroke:${paint.leg(leg)}"` : ""} cx="${f1(x)}" cy="${f1(y)}" r="9"/>${glyph(leg.travel, x, y, 12)}</g>`;
   });
   pts.forEach((p, i) => {
     const c = P[i];

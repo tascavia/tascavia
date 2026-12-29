@@ -29,7 +29,7 @@ export function anyTrip(seed){
   const upTo = k => { n = Math.imul(n ^ n >>> 15, 2246822519) + 3266489917 >>> 0; return ((n ^ n >>> 13) >>> 0) % k; }, pick = xs => xs[upTo(xs.length)];
   const some = kind => Object.fromEntries(Object.entries(VALUES[kind]).map(([k, xs]) => [k, pick(xs)]).filter(([, v]) => v !== undefined));
   let ids = 0;
-  const stop = () => ({title: pick(["A", "Miradouro", "A name so long that it takes more than one line of a card"]), id: `s${seed}-${++ids}`, ...some("stop"), ...(upTo(2) ? {lat: 38.7 + upTo(90) / 1000, lng: -9.1 - upTo(90) / 1000} : {})});
+  const stop = () => ({title: pick(["A", "Miradouro", "A name so long that it takes more than one line of a card"]), id: `s${seed}-${++ids}`, ...some("stop"), ...(upTo(2) ? {lat: (upTo(3) ? 38.7 : 41.1) + upTo(90) / 1000, lng: -9.1 - upTo(90) / 1000} : {})});
   // At most four options in a choice, and one chosen: what a file may hold.
   const stops = () => { const out = Array.from({length: 1 + upTo(7)}, stop), had = {};
     for(const s of out){ if(s.currency && s.cost === undefined) delete s.currency; if(!s.choice){ delete s.chosen; continue; } const g = had[s.choice] ||= {n: 0}; if(++g.n > 4){ delete s.choice; delete s.chosen; } else if(s.chosen && g.chosen) delete s.chosen; else if(s.chosen) g.chosen = true; }

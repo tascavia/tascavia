@@ -32,6 +32,9 @@ export function dateParts(iso, lang){
   };
 }
 
+/** The month at `i` among dates, where a new one begins ("Jun"), as the rows of days write it (TM10). */
+export const newMonth = (dates, i, lang) => i && dates[i].slice(0, 7) !== dates[i - 1].slice(0, 7) ? ` <small class="mo">${esc(dateParts(dates[i], lang).month)}</small>` : "";
+
 /** Whether these dates are in more than one month. */
 export const manyMonths = dates => new Set(dates.map(d => d.slice(0, 7))).size > 1;
 

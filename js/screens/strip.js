@@ -5,12 +5,15 @@
 import { $days, $strip, S, scrollTop, scroller } from "./shell.js";
 import { dateRange } from "./trips.js";
 import { drag, dragged, moving } from "./day.js";
-import { esc } from "../context/util.js";
+import { esc, newMonth } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { hasService } from "../context/share.js";
+import { lineOf } from "../trip/stretches.js";
 import { searching } from "./search-sheet.js";
 import { showSync } from "./sync.js";
-import { INFO, PILE, SEARCH } from "./icons.js";
+import { draw } from "../ui/draw.js";
+import { EASE, calm, ms } from "../ui/motion.js";
+import { PILE, POCKET, SEARCH } from "./icons.js";
 import { byCalendar, cityVar, dateParts, todayIndex, trip } from "./shell.js";
 
 export function renderStrip(r){
@@ -38,17 +41,31 @@ export function renderStrip(r){
   // has the whole width.
   $days.setAttribute("aria-label", t("tripDays"));
   // The days as a calendar (TM10): the weekday and the calendar's day, the month written
-  // where it changes; the day of the trip is in the day's row. A published page with its
-  // dates hidden: the day of the trip, as before.
-  const cal = byCalendar();
-  $days.innerHTML = `<a class="dchip info" href="#info"${r.name === "info" ? ' aria-current="page"' : ""}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
-    const dp = dateParts(d.date, lang), cur = r.name === "day" && r.i === i;
-    const m = cal && (i === 0 || d.date.slice(0, 7) !== tr.days[i - 1].date.slice(0, 7)) ? `<span class="dmonth" aria-hidden="true">${esc(dp.month)}</span>` : "";
-    return m + `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="--c:${cityVar(d.city)}"${cur ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? +d.date.slice(8, 10) : i + 1}</span></a>`;
-  }).join("");
-  const active = $days.querySelector('[aria-current="page"]');
-  if(active) $days.scrollLeft = active.offsetLeft - ($days.clientWidth - active.offsetWidth) / 2;
+  // beside the first day of a new one. A published page with its dates hidden: the day of the
+  // trip. Every day is as wide, in four quarters: under them the line of the trip (LD3), a
+  // piece for each city, never on the days.
+  const cal = byCalendar(), dates = tr.days.map(d => d.date);
+  const cur = r.name === "info" ? 0 : r.name === "day" ? r.i + 1 : -1, column = i => i ? `${i * 4 - 2}/span 4` : "1";
+  draw($days, `<a class="dchip info" href="#info" style="grid-column:1"${cur ? "" : ' aria-current="page"'}><span class="w">${esc(t("info"))}</span><span class="n">${POCKET}</span></a>` + tr.days.map((d, i) => {
+    const dp = dateParts(d.date, lang);
+    return `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="grid-column:${column(i + 1)}"${cur === i + 1 ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? `<span>${+d.date.slice(8, 10)}${newMonth(dates, i, lang)}</span>` : i + 1}</span></a>`;
+  }).join("") + lineOf(tr).map(x => `<span class="dline" aria-hidden="true" style="--c:${cityVar(x.city)};grid-column:${x.from + 2}/${x.to + 2}">${x.city && x.to - x.from > 2 ? `<b>${esc(x.city)}</b>` : ""}</span>`).join("") +
+    (cur < 0 ? "" : `<span class="dsel" id="day-sel" aria-hidden="true"${cur ? "" : " data-info"} style="grid-column:${column(cur)}"></span>`));
+  showDay(cur, `${tr.id}|${tr.days.length}`);
   markStrip();
+}
+
+// The day shown comes to the middle when it changes, its box gliding there from the one before;
+// a page drawn again (a tick, a sync) leaves the days where the finger left them.
+let shown = {};
+function showDay(cur, of){
+  const box = document.getElementById("day-sel"), was = shown, wide = $days.clientWidth;
+  if(cur === was.cur && of === was.of && wide === was.wide) return;
+  shown = {cur, of, wide, x: box && box.offsetLeft};
+  if(!box || !wide) return;
+  const known = was.of === of && was.wide === wide;
+  $days.scrollTo({left: box.offsetLeft - (wide - box.offsetWidth) / 2, behavior: known && !calm() ? "smooth" : "instant"});
+  if(known && was.cur > 0 && cur > 0 && ms("enter")) box.animate([{transform: `translateX(${was.x - shown.x}px)`}, {transform: "none"}], {duration: ms("enter"), easing: EASE});
 }
 
 // The circle at the top right: who you are (your initial; a photo, one day), and the

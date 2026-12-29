@@ -4,12 +4,11 @@
 // draws and reads the app's state (js/screens/app.js).
 
 import { TYPES } from "../trip/trip.js";
-import { TYPE_COLORS } from "./mapsketch.js";
 import { convert, formatMoney, formatRate, monthsFor, symbolOf } from "../context/money.js";
 import { esc, todayIn } from "../context/util.js";
 import { fetchMonth, keptRates } from "../context/rates.js";
 import { getLang, t } from "../context/i18n.js";
-import { icon, CHEVRON, LOCK } from "./icons.js";
+import { TYPE_COLORS, signHTML, CHEVRON, LOCK } from "./icons.js";
 import { programOf } from "../program/choices.js";
 import { regionOf } from "../trip/places/places.js";
 
@@ -35,7 +34,7 @@ export function costsSection(){
   const all = sumIn(items, to);
   const approx = all.estimate || all.missing.length ? "≈ " : "";
   // Closed, the total (CO1): "…" while rates are on their way, never a sum short of them.
-  const head = !items.length || (all.missing.length && !S.online) ? "" : `<span class="tot">${esc(all.missing.length ? "…" : approx + money(all.value, to, {round: true}))}</span>`;
+  const head = !items.length || (all.missing.length && !S.online) ? "" : `<span class="v tot">${esc(all.missing.length ? "…" : approx + money(all.value, to, {round: true}))}</span>`;
   let body = "";
   if(S.ui.costsOpen){
     const view = S.ui.costView === "receipt" ? "receipt" : "sum";
@@ -46,7 +45,7 @@ export function costsSection(){
       (all.missing.length ? `<p class="foot warnline">${esc(t(S.online ? "costMissingOnline" : "costMissing", {a: all.missing.map(x => money(x.amount, x.currency)).join(" + ")}))}</p>` : "") +
       `<p class="foot">${esc(t("costNote"))}</p>`;
   }
-  return `<details class="costs" data-costs${S.ui.costsOpen ? " open" : ""}><summary><span class="h">${esc(t("tripCost"))}</span>${head}<span class="chev">${CHEVRON}</span></summary><div class="costsbody">${body}</div></details>`;
+  return `<details class="costs" data-costs${S.ui.costsOpen ? " open" : ""}><summary class="dhead"><span>${esc(t("tripCost"))}</span>${head}</summary><div class="costsbody">${body}</div></details>`;
 }
 
 // Approximate when any rate is an estimate.
@@ -96,7 +95,7 @@ export function costSummary(items, to, all){
   }
   const kindRows = [...kinds].map(([k, list]) => ({k, list, sum: sumIn(list, to)})).filter(x => x.sum.value > 0).sort((a, b) => b.sum.value - a.sum.value);
   const kindName = k => k === "travel" ? t("costTravel") : k && TYPES.includes(k) ? t("type_" + k) : t("type_none");
-  const kindIcon = x => x.k === "travel" ? icon(x.list[0].stop.travel, 16) : x.k && TYPES.includes(x.k) ? icon(x.k, 16) : "";
+  const kindIcon = x => x.k === "travel" ? signHTML("travel", x.list[0].stop.travel) : signHTML("type", x.k);
   const kindsHTML = kindRows.map(x => costGroup("kind|" + x.k, x.list, to, true, `style="--c:${x.k && TYPE_COLORS[x.k] ? TYPE_COLORS[x.k] : "var(--muted)"}"`, `<span class="n ic">${kindIcon(x)}</span>` +
     `<span class="w"><b>${esc(kindName(x.k))}<small>${esc(x.list.length === 1 ? t("stopsOne") : t("stopsCount", {n: x.list.length}))}</small></b></span>` +
     `<span class="a">${esc(approxMoney(x.sum, to, {round: true}))}<small>${inStops.value ? Math.round(x.sum.value / inStops.value * 100) : 0}%</small></span>`)).join("");
@@ -326,9 +325,9 @@ export function dayTotal(items){
   const homeText = home.missing.length ? "" : (home.estimate ? "≈ " : "") + money(home.value, S.home, {round: true});
   if(curs.length === 1){
     const own = money(sum, curs[0], {compact: true});
-    return ` · <span class="daycost"><b>${esc(own)}</b>${curs[0] !== S.home && homeText ? " · " + esc(homeText) : ""}</span>`;
+    return `<span class="daycost"><b>${esc(own)}</b>${curs[0] !== S.home && homeText ? " · " + esc(homeText) : ""}</span>`;
   }
-  return homeText ? ` · <span class="daycost"><b>${esc(homeText)}</b></span>` : "";
+  return homeText ? `<span class="daycost"><b>${esc(homeText)}</b></span>` : "";
 }
 
 // A tap on what the trip cost (its view, its money, an expense): true when it was one.

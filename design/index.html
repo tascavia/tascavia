@@ -62,6 +62,8 @@
       <div class="ds-sw"><i style="background:var(--brand-teal)"></i><span><b>brand-teal</b><small>the icon's ground</small></span></div>
       <div class="ds-sw"><i style="background:var(--brand-pocket)"></i><span><b>brand-pocket</b><small>the pocket</small></span></div>
       <div class="ds-sw"><i style="background:var(--brand-cream)"></i><span><b>brand-cream</b><small>the stitching, the word on dark grounds</small></span></div>
+      <div class="ds-sw"><i style="background:var(--brand-map)"></i><span><b>brand-map</b><small>the map in the pocket</small></span></div>
+      <div class="ds-sw"><i style="background:var(--brand-passport)"></i><span><b>brand-passport</b><small>the passport in the pocket</small></span></div>
     </div>
   </section>
 
@@ -135,12 +137,12 @@
   <section id="stop">
     <h2>A stop</h2>
     <p>A card of its own. Closed: the time, the name on two lines at most, one line of
-    description, one signal and "+N", the circle. Opened: every signal, the description,
+    description, its signals in a few words, the circle. Opened: every signal, the description,
     then two zones, never mixed: <b>Go</b> (out of the app, ↗) and, quieter,
     <b>Change</b>.</p>
     <div class="ds-row">
       <div class="ds-phone"><ol class="stops" style="--c:var(--p0)">
-        <li class="stop"><div class="rail"><span class="nb" style="--pf:var(--t-museum)">5</span></div><div class="body"><p class="when"><span class="tm">15:00</span><span class="cost">€12</span></p><h2 class="tt"><button type="button" class="tap" aria-expanded="false">Museu Exemplo de Arte Antiga e Contemporânea</button></h2><p class="desc clamp">Three floors; the azulejos on the second, the café on the roof.</p><p class="sigline"><span class="sig warn"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M6.3 9.2l3.4 3.1M9.7 9.2l-3.4 3.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Closed on Friday</span></span><span class="plus">+1</span></p></div><button class="tick" type="button" aria-pressed="false" aria-label="Mark as done: Museu Exemplo"></button></li>
+        <li class="stop"><div class="rail"><span class="nb" style="--pf:var(--t-museum)">5</span></div><div class="body"><p class="when"><span class="tm">15:00</span><span class="cost">€12</span></p><h2 class="tt"><button type="button" class="tap" aria-expanded="false">Museu Exemplo de Arte Antiga e Contemporânea</button></h2><p class="desc clamp">Three floors; the azulejos on the second, the café on the roof.</p><p class="sigline"><span class="sig warn"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M6.3 9.2l3.4 3.1M9.7 9.2l-3.4 3.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Closed on Friday</span></span><span class="sig info"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.3v3.4M8 5v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Free on Sundays</span></span></p></div><button class="tick" type="button" aria-pressed="false" aria-label="Mark as done: Museu Exemplo"></button></li>
       </ol></div>
       <div class="ds-phone"><ol class="stops" style="--c:var(--p0)">
         <li class="stop open"><div class="rail"><span class="nb" style="--pf:var(--t-museum)">5</span></div><div class="body"><p class="when"><span class="tm">15:00</span><span class="cost">€12</span></p><h2 class="tt"><button type="button" class="tap" aria-expanded="true">Museu Exemplo de Arte Antiga e Contemporânea</button></h2>
@@ -185,7 +187,7 @@
     <div class="ds-row">
       <div class="ds-phone ds-bar">
         <div class="tbar"><a class="triptitle" href="#day"><span class="tt2"><b>Lisbon in my pocket</b><small>May 14 – 17, 2027</small></span><svg class="sel" viewBox="0 0 10 14" fill="none" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button type="button" class="tsearch" aria-label="Search"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
-        <div class="drow"><nav class="ds-days" aria-label="Days of the trip"><a class="dchip" href="#day" aria-current="page" style="--c:var(--p0)"><span class="w">Fri</span><span class="n">1</span></a><a class="dchip today" href="#day" style="--c:var(--p0)"><span class="w">Today</span><span class="n">2</span></a><a class="dchip" href="#day" style="--c:var(--p1)"><span class="w">Sun</span><span class="n">3</span></a></nav>
+        <div class="drow"><nav class="ds-days" aria-label="Days of the trip"><a class="dchip" href="#day" aria-current="page" style="grid-column:1/span 4"><span class="w">Fri</span><span class="n">14</span></a><a class="dchip today" href="#day" style="grid-column:5/span 4"><span class="w">Today</span><span class="n">15</span></a><a class="dchip" href="#day" style="grid-column:9/span 4"><span class="w">Sun</span><span class="n">16</span></a><span class="dline" aria-hidden="true" style="--c:var(--p0);grid-column:1/10"><b>Lisboa</b></span><span class="dline" aria-hidden="true" style="--c:var(--p1);grid-column:10/13"><b>Porto</b></span><span class="dsel" aria-hidden="true" style="grid-column:1/span 4"></span></nav>
         <svg class="ds-route" viewBox="0 0 300 200" aria-hidden="true"><path d="M40 150 L95 120" stroke="var(--map-p0)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 9"/><path d="M95 120 L160 90 L230 110 L250 50" stroke="var(--map-p0)" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/></svg>
         <span class="live"><span class="pin station gone" style="left:40px;top:150px;--pf:var(--t-sight)">1</span><span class="pin station" style="left:95px;top:120px;--pf:var(--t-sight)">2</span><span class="pin station sel" style="left:160px;top:90px;--pf:var(--t-food)">3</span><span class="pin station" style="left:230px;top:110px;--pf:var(--t-museum)">4</span><span class="pin station" style="left:250px;top:50px;--pf:var(--t-view)">5</span><span class="me-dot" style="position:absolute;left:120px;top:160px"></span></span>
       </div>
@@ -194,9 +196,9 @@
 
   <section id="signals">
     <h2>Signals</h2>
-    <p>Four levels; the level gives the colour, the kind the icon. One per closed stop,
-    the first by importance (closed, booking needed, weather, choice, booking advised,
-    label, booked) and "+N"; all of them, each with its action, in the opened stop.</p>
+    <p>Four levels; the level gives the colour, the kind the icon. On a closed stop
+    all of them, in a few words, by importance (closed, booking needed, weather, choice, booking
+    advised, label, booked); in full, each with its action, in the opened one.</p>
     <p class="ds-sigs">
       <span class="sig err"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="currentColor"/></svg><span>Error</span></span>
       <span class="sig warn"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M6.3 9.2l3.4 3.1M9.7 9.2l-3.4 3.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Attention: closed</span></span>

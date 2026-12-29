@@ -56,6 +56,23 @@ export function glyph(name, x, y, size = 12){
   return `<g class="tvglyph" transform="translate(${(x - size / 2).toFixed(1)} ${(y - size / 2).toFixed(1)}) scale(${k})" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</g>`;
 }
 
+// Colours on the maps and in the lists. What one does there gives a stop its colour, five for
+// the eight kinds (see, eat, be outdoors, buy, sleep), a grey for none, the same at any hour;
+// the city gives the lines theirs.
+// The same as the "place" tokens (design/tokens.json; test/design.test.mjs checks):
+// white numbers on them are readable (4.5:1).
+export const TYPE_COLORS = {sight: "#6253d6", museum: "#6253d6", food: "#cf3d2f", park: "#267c0f",
+  view: "#267c0f", walk: "#267c0f", shop: "#ae3a9a", hotel: "#5b6872", none: "#6b6a73"};
+export const kindColor = type => TYPE_COLORS[type] || TYPE_COLORS.none;
+
+/**
+ * A stop's sign, one look wherever it is (LD5): a card, a form, the costs. `of`: "type", what one
+ * does there, in its colour; "travel", how one gets there, in grey: neither a kind nor a city.
+ * `name`: said by a screen reader, already escaped, when no word beside it says it.
+ */
+export const signHTML = (of, value, size = 16, name = "") => !known(value) ? "" :
+  `<span class="sign"${of === "type" ? ` data-kind style="--k:${kindColor(value)}"` : ""}${name ? ` role="img" aria-label="${name}" title="${name}"` : ` aria-hidden="true"`}>${icon(value, size)}</span>`;
+
 /** Whether `name` has an icon: every value of TRAVEL and TYPES must. */
 export const hasIcon = known;
 
@@ -91,6 +108,13 @@ export const ABOUT = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><r
 
 // Where the number of a stop with a position is: a sign, crossed, for one without.
 export const NO_POS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.6 3.6l8.8 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+// Where a place is, beside its address.
+export const PLACE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.3C5.3 11.3 3.5 9 3.5 6.5a4.5 4.5 0 0 1 9 0c0 2.5-1.8 4.8-4.5 7.8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="6.5" r="1.6" fill="currentColor"/></svg>';
+// A number to call.
+export const PHONE_SIGN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 3.500h2.600l1.6 4.3-2 1.600a12.5 12.5 0 0 0 6.2 6.200l1.6-2 4.3 1.600v2.600a2.2 2.2 0 0 1-2.4 2.200A16.3 16.3 0 0 1 4 5.900a2.2 2.2 0 0 1 2.2-2.400z"/></svg>';
+// Info is the pocket of the logo (BR4): buttoned while one is on the days, a line like the other signs;
+// open on Info, its colours, the map, the ticket and the passport out of it (css: .pocket).
+export const POCKET = '<svg class="pocket" viewBox="0 0 32 32" aria-hidden="true"><g class="things"><rect class="map" x="6.5" y="6.5" width="8" height="14" rx="1.2" transform="rotate(-12 10.5 13)"/><rect class="ticket" x="12.2" y="3.5" width="7.6" height="16" rx="1.2" transform="rotate(4 16 11)"/><path class="band" d="M12.2 4.700A1.2 1.2 0 0 1 13.4 3.500h5.200a1.2 1.2 0 0 1 1.2 1.200V7H12.200z" transform="rotate(4 16 11)"/><rect class="passport" x="17.8" y="6.8" width="7.6" height="13" rx="1.2" transform="rotate(12 21.5 13)"/></g><path class="body" d="M5 12.200Q16 15.2 27 12.200L26.6 23.800Q26.4 26.2 24.4 27C21.5 28.3 18.5 29.5 16.5 30.200H15.500C13.5 29.5 10.5 28.3 7.6 27Q5.6 26.2 5.4 23.800Z"/><path class="sewn" d="M8.2 16.200L8.5 22.900Q8.6 24.3 9.8 24.800C12 25.8 14.2 26.7 16 27.200C17.8 26.7 20 25.8 22.2 24.800Q23.4 24.3 23.5 22.900L23.8 16.2"/><path class="rim" d="M5 12.2Q16 15.2 27 12.2"/><g class="flap"><path d="M5.2 7H26.8Q28.2 7 28.2 8.4V13.6Q28.2 15 26.9 15.6L17.2 20.3Q16 20.9 14.8 20.3L5.1 15.6Q3.8 15 3.8 13.6V8.4Q3.8 7 5.2 7Z"/><circle cx="16" cy="14.3" r="2.3"/></g></svg>';
 export const CHEVRON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const CLIP = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.5" y="4.5" width="13" height="16" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M9 4.5h6v2.5H9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6M9 15.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 export const LOCK = '<svg class="lock" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -123,7 +147,6 @@ export const ROUTE = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><p
 // without its styles filled the bar, 17 December).
 export const PILE = '<svg class="pile" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M6 4.5h9.5a2 2 0 0 1 2 2V14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const FRAME = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg>';
-export const LISTICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="2.5" cy="4" r="1.1" fill="currentColor"/><circle cx="2.5" cy="8" r="1.1" fill="currentColor"/><circle cx="2.5" cy="12" r="1.1" fill="currentColor"/></svg>';
 export const MAPICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5z M5.5 2v10 M10.5 4v10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 export const INFO = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 export const SEARCH = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6l3.4 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';

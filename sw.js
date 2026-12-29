@@ -121,6 +121,7 @@ const FILES = [
   "js/trip/publish.js",
   "js/trip/search.js",
   "js/trip/story.js",
+  "js/trip/stretches.js",
   "js/trip/sync.js",
   "js/trip/trip.js",
   "js/trip/trips.js",
