@@ -13,7 +13,7 @@ import { searching } from "./search-sheet.js";
 import { showSync } from "./sync.js";
 import { draw } from "../ui/draw.js";
 import { EASE, calm, ms } from "../ui/motion.js";
-import { INFO, PILE, SEARCH } from "./icons.js";
+import { PILE, POCKET, SEARCH } from "./icons.js";
 import { byCalendar, cityVar, dateParts, todayIndex, trip } from "./shell.js";
 
 export function renderStrip(r){
@@ -46,7 +46,7 @@ export function renderStrip(r){
   // piece for each city, never on the days.
   const cal = byCalendar(), dates = tr.days.map(d => d.date);
   const cur = r.name === "info" ? 0 : r.name === "day" ? r.i + 1 : -1, column = i => i ? `${i * 4 - 2}/span 4` : "1";
-  draw($days, `<a class="dchip info" href="#info" style="grid-column:1"${cur ? "" : ' aria-current="page"'}><span class="w">${esc(t("info"))}</span><span class="n">${INFO}</span></a>` + tr.days.map((d, i) => {
+  draw($days, `<a class="dchip info" href="#info" style="grid-column:1"${cur ? "" : ' aria-current="page"'}><span class="w">${esc(t("info"))}</span><span class="n">${POCKET}</span></a>` + tr.days.map((d, i) => {
     const dp = dateParts(d.date, lang);
     return `<a class="dchip${i === ti ? " today" : ""}" href="#day-${i + 1}" style="grid-column:${column(i + 1)}"${cur === i + 1 ? ' aria-current="page"' : ""} aria-label="${esc(t("day"))} ${i + 1}, ${esc(dp.long)}${i === ti ? ", " + esc(t("today")) : ""}"><span class="w">${esc(i === ti ? t("today") : dp.dow)}</span><span class="n">${cal ? `<span>${+d.date.slice(8, 10)}${newMonth(dates, i, lang)}</span>` : i + 1}</span></a>`;
   }).join("") + lineOf(tr).map(x => `<span class="dline" aria-hidden="true" style="--c:${cityVar(x.city)};grid-column:${x.from + 2}/${x.to + 2}">${x.city && x.to - x.from > 2 ? `<b>${esc(x.city)}</b>` : ""}</span>`).join("") +

@@ -638,6 +638,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.ok(lines.every(l => l[2] >= box[3] + 2 && l[2] === lines[0][2]), "under the day's box, apart from it");
     assert.ok(lines.every((l, i) => !i || l[0] === lines[i - 1][1]), "no gap between two pieces");
     assert.deepEqual([...new Set(chips.map(c => c[1] - c[0]))], [48], "every day as wide");
+    assert.ok(await run(`return document.querySelector(".dchip.info").getBoundingClientRect().width < 60;`), "a short trip starts at the left, Info no wider for it");
     assert.ok(box[0] > chips[3][0] && box[1] < chips[3][1], "the box on the day shown");
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 200));`);
   });
@@ -678,6 +679,32 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
       S.rec = was; location.hash = "#day-1"; await wait(300); return {middle, drawn, same, other};`);
     assert.ok(out.middle < 1 && out.other < 1, JSON.stringify(out));
     assert.deepEqual([out.drawn, out.same], [30, true], "a sync or a tick moves nothing, and keeps the day under the finger");
+  });
+
+  await step("Info: tiles, what is said at a glance on them, what is to be read in a sheet; its sign, the pocket, open there and buttoned on the days (I1–I3, BR4)", async () => {
+    const LONG = "A word after the other, as a rule on refunds is written by who wants nothing forgotten. ".repeat(6).trim();
+    const page = body => run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), wait = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)]; ${body}`);
+    const pocket = `[".things", ".flap"].map(x => getComputedStyle(q(".pocket " + x)).opacity).concat(getComputedStyle(q(".pocket .body")).fill === "none")`;
+    const shut = await page(`return ${pocket};`);
+    await page(`window.__info = S.rec.trip.info; S.rec.trip.info = [{title: "Money", items: [{label: "Refund", text: ${JSON.stringify(LONG)}}, {label: "Tips", text: "**None**, ever."}]}, {title: "In case of need", items: [{label: "Police", text: "110"}, {label: "Doctor", text: "+351 21 000 0000"}, {label: "Pharmacy", text: "The sign says which one is open at night, not far."}]},
+      {title: "Words", items: [{label: "Thank you", text: "Obrigado"}, {label: "Please", text: "Por favor"}]}, {title: "Habits", items: [{label: "Sunday", text: "Shops are shut: buy by Saturday at six."}, {label: "Tram", text: "Backpacks in front, wallets out of sight."}]}, {title: "Notes", items: [{label: "Note", text: "Only **this** one."}]}]; location.hash = "#info"; await wait(700);`);
+    assert.deepEqual([shut, await page(`return ${pocket};`)], [["0", "1", true], ["1", "0", false]], "on a day buttoned, a line; on Info open, its things out");
+    const tiles = await page(`return all(".tile").map(x => [x.querySelector("h2").textContent, x.classList.contains("wide"), !!x.dataset.tile, [...x.querySelectorAll("p, .calls a")].map(p => [...(p.children.length ? p.children : [p])].map(c => c.textContent).filter(Boolean).join(": ")).join(" | ")]);`);
+    assert.deepEqual(tiles, [
+      ["Where you sleep", true, true, tiles[0][3]],
+      ["In case of need", true, true, "110: Police | +351 21 000 0000: Doctor | Pharmacy"],
+      ["Words", true, false, "Thank you: Obrigado | Please: Por favor"],
+      ["Money", false, true, "Refund, Tips"], ["Habits", false, true, "Sunday, Tram"],
+      ["Notes", true, true, "Only this one."]], "who to call and a few words whole; the others two by two, the last alone as wide as the page");
+    assert.match(tiles[0][3], /^Casa do Exemplo \(invented\): .*14.* → .*16/, "its nights");
+    // A number calls, and opens nothing; the rest of the tile opens its sheet, by its name too.
+    const call = await page(`const a = q(".calls a"); a.addEventListener("click", e => e.preventDefault(), {once: true}); a.click(); await wait(100); const none = !q("dialog[open]"); q('[data-tile="1"] .in').click(); await wait(300); const d = q("dialog.sheet[open]"), out = [a.getAttribute("href"), none, d.querySelector("h2").textContent, [...d.querySelectorAll(".it b")].map(x => x.textContent), d.querySelector(".it a").getAttribute("href")]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
+    assert.deepEqual(call, ["tel:110", true, "In case of need", ["Police", "Doctor", "Pharmacy"], "tel:110"]);
+    const read = await page(`q('[data-tile="0"] .tap').click(); await wait(300); const d = q("dialog.sheet[open]"), t = d.querySelector(".it span"), out = [t.textContent, t.scrollHeight <= t.clientHeight + 1, d.querySelectorAll(".it span b").length]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
+    assert.deepEqual(read, [LONG, true, 1], "the whole text");
+    const sleep = await page(`q('[data-tile="stays"]').click(); await wait(300); const d = q("dialog.sheet[open]"), out = [d.querySelectorAll(".it").length, new URL(d.querySelector(".go a").href).searchParams.get("query")]; d.querySelector("[data-close]").click(); await wait(200); return out;`);
+    assert.deepEqual(sleep, [1, "Baixa, Lisboa"]);
+    await page(`S.rec.trip.info = window.__info; location.hash = "#day-1"; await wait(500);`);
   });
 
   await step("each kind of place has its colour and its sign, in the list and on the map's pins (M1, LD4)", async () => {
@@ -1684,7 +1711,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Nothing floats outside a day (TR5): no Paste, no +.
     assert.equal(await run(`return !document.querySelector(".fab, .fab-paste");`), true, "nothing floats (R3)");
     await run(`location.hash = "#info";`);
-    await until("the Info page", `document.querySelector("#app .sec")`);
+    await until("the Info page", `document.querySelector(".tiles")`);
     assert.equal(await run(`return !document.querySelector(".fab");`), true);
     await run(`location.hash = "#trips";`);
     await until("the Paste button", `document.querySelector('[data-act="paste-any"]')`);

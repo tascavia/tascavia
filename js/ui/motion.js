@@ -51,6 +51,19 @@ export function fold(el, h0){
   return el.animate([{height: h0 + "px", ...kept}, {height: h1 + "px", ...kept}], {duration: ms("expand"), easing: EASE});
 }
 
+/**
+ * A list of rows where one opens and the one open may close (TM6): each goes from where it was
+ * to where it is, over what comes or goes, while the list takes its height: the row tapped
+ * never jumps from under the finger. `list` finds it, before and after `change` (drawn anew).
+ */
+export function foldRows(list, change){
+  const tops = () => [...list().children].map(r => r.getBoundingClientRect().top), was = tops(), h0 = list().offsetHeight;
+  change();
+  const now = tops(), rows = [...list().children];
+  if(!fold(list(), h0) || slow) return;
+  rows.forEach((r, i) => { if(Math.abs(was[i] - now[i]) > 1) r.animate([{transform: `translateY(${was[i] - now[i]}px)`}, {transform: "none"}], {duration: ms("expand"), easing: EASE}); });
+}
+
 // An open sheet never gets shorter, nor scrolls back by itself (TM6): what closed leaves its
 // room, empty at the end above the buttons (a margin under its last part), until something
 // opened fills it. Shorter, it would come down; scrolled, the browser would pull its

@@ -121,6 +121,10 @@ ones). The name: *tasca*, the pocket, and *via*, the way.
 - PNGs: `rsvg-convert -w 512 icons/icon.svg -o icons/icon-512.png` (192, 180 for
   `apple-touch-icon.png`), and `icons/icon-maskable.svg` for `icon-maskable-512.png`. Until
   29 November 2026 the app was TIMP and the word on the pocket was "timp".
+- **BR4** In the app the pocket has one place and one meaning: the sign of Info, in the bar of the days.
+  On the days it is buttoned, flap and button, a line like the other signs (without the flap it reads as a
+  crest); on Info the flap lifts and the map, the ticket and the passport come up out of it, in the logo's
+  colours (`map` and `passport` too; `--dur-expand`, `--dur-enter`). Never a decoration elsewhere.
 
 ## The line of the day
 
@@ -824,6 +828,19 @@ what one signs in to. Without an account nothing of this is said.
   until it is used it can be sent again from the phone that made it, or taken back from any.
 - **IN2** The link opens the sign-up with its code written, and out of the address.
 - **IN3** Used: "Has an account", never whose.
+
+## Info
+
+The trip's practical information (`js/screens/info.js`): what one needs in a hurry, on about a
+screen, nothing that folds.
+
+- **I1** Tiles. First the wide ones, read at a glance: where one sleeps, night by night, with
+  each city's colour; who to call, a button for each number; what is said in a few words. Then,
+  two by two, what is to be read: the argument and the names of its lines. What the trip costs last.
+- **I2** Which one a tile is comes from its lines, never from its name (it is written by who
+  made the trip, in any language): a number to call; five lines at most, of 34 letters each; the rest.
+- **I3** A tile with more to read opens a sheet with its texts whole; one that says everything
+  opens nothing. A place to sleep has there its address, its note and the maps' button.
 
 ## Costs, your AI, devices
 

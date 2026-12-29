@@ -166,15 +166,30 @@ span.costbtn{cursor:auto}
 /* sections and cards */
 .sec{display:grid;gap:10px}
 .sec h2{font:500 .72rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:3px}
-.card .t{font-weight:600}
-.card .s{color:var(--muted);font-size:.88rem}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:7px}
-.rows{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:grid}
-.rows > div{display:grid;grid-template-columns:7.5rem 1fr;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:.9rem}
-.rows > div:first-child{border-top:0}
-.rows .k{font-weight:600;overflow-wrap:anywhere}
-.rows .v{color:var(--muted);min-width:0}
+/* Info (I1–I3): tiles, two by two, the wide ones for what is read at a glance. */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+.tile{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--sp-2);padding:var(--sp-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);font:400 var(--fs-m)/1.45 var(--f-body);color:var(--muted)}
+.tile.wide{grid-column:1/-1}
+.tile[data-tile]{cursor:pointer}
+.tile h2{display:flex;align-items:center;gap:var(--sp-3);margin:0;font:600 var(--fs-base)/1.3 var(--f-body);color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.tile h2 svg{flex:none;color:var(--muted)}
+.tile .tap{min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tile p{margin:0}
+.tile .in{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.tile .pair{display:flex;align-items:baseline;gap:var(--sp-3)}
+.tile .pair > :last-child{margin-left:auto;text-align:right}
+.tile .pair b{color:var(--ink);font-weight:500;min-width:0;overflow-wrap:anywhere}
+.tile .pair span{flex:none;max-width:60%}
+.tile .pair i{flex:none;align-self:center;width:9px;height:9px;border-radius:var(--r-full);background:var(--c)}
+/* Numbers to call: each a button, the number first. */
+.calls{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:var(--sp-3);margin-top:var(--sp-1)}
+.calls a{min-width:0;min-height:var(--touch);display:grid;align-content:center;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-s);background:var(--bg);color:var(--muted);font:500 var(--fs-s)/1.3 var(--f-body);text-decoration:none;overflow-wrap:anywhere}
+.calls b{font:600 var(--fs-l)/1.2 var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums}
+/* Its sheet: a line under the other, its name and what it says. */
+.sheet.read .sheet-form{gap:var(--sp-5)}
+.it{display:grid;gap:var(--sp-1);font:400 var(--fs-base)/1.5 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.it b{color:var(--ink);font-weight:600}
+.it .go{margin-top:var(--sp-3)}
 .num{font:500 .95rem var(--f-mono);color:var(--ink);user-select:all}
 .foot{font-size:.8rem;color:var(--muted);margin:0}
 
@@ -364,16 +379,11 @@ html:has(dialog[open]){overflow:hidden}
 .sheet-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .sheet-actions .grow{flex:1 1 auto}
 /* what the trip costs: folded at the end of Info */
-.costs{margin-top:8px}
-.costs > summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--card);border-radius:20px;padding:14px 16px;min-height:52px}
+/* What the trip costs: a row like Info's others, apart; opened, its cards are under it. */
+.costs > summary{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r-m)}
 .costs > summary::-webkit-details-marker{display:none}
-.costs > summary .h{font:500 .72rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.costs > summary .tot{margin-left:auto;font:700 1.05rem var(--f-mono);font-variant-numeric:tabular-nums}
-.costs > summary .chev{display:block;margin:0;transition:transform .15s}
-.costs > summary .tot + .chev{margin-left:0}
-.costs > summary .h + .chev{margin-left:auto}
-.costs[open] > summary{border-bottom-left-radius:6px;border-bottom-right-radius:6px}
-.costs[open] > summary .chev{transform:rotate(180deg)}
+.costs > summary .tot{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.costs[open] > summary::after{transform:translateY(4px) rotate(225deg)}
 .costsbody{display:grid;gap:10px;padding-top:12px}
 .costtools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 .costtools .seg button{padding:5px 12px;min-height:32px;font-size:.78rem}
@@ -527,7 +537,7 @@ div.hbody{cursor:default}
 .swapsum .arrow{color:var(--muted);font-size:var(--fs-l)}
 .swapsum .foot{grid-column:1 / -1;margin:0}
 .srows{display:grid;grid-template-columns:minmax(0,1fr);border-radius:var(--r-m);background:var(--card);overflow:hidden}
-.srow{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line);background:inherit}
 .srow:first-child{border-top:0}
 .dhead{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:48px;padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--ink);font:600 var(--fs-base) var(--f-body);text-align:start;cursor:pointer}
 .dhead > span:first-child{flex:none}
@@ -769,8 +779,8 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
   #toast .x:hover{opacity:1}
 }
 
-@media (max-width:380px){ .stop{grid-template-columns:3.4rem 1fr auto;gap:10px;padding-left:12px} .rows > div{grid-template-columns:1fr} }
-@media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .costs > summary .chev,.chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
+@media (max-width:380px){ .stop{grid-template-columns:3.4rem 1fr auto;gap:10px;padding-left:12px} }
+@media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
 
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
 main.gutter{gap:var(--sp-4);align-content:start}
@@ -895,7 +905,6 @@ button.nb{padding:0;border:0;cursor:pointer}
 .go{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;background:var(--bg)}
 .go a{display:flex;align-items:center;justify-content:center;min-height:var(--touch);padding:0 var(--sp-2);font:600 var(--fs-m) var(--f-body);color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .go a + a{border-left:1px solid var(--line)}
-.card .go{margin-top:var(--sp-3)}
 
 /* A group of alternatives: one card. Chosen: the option and "+N"; opened or with no
    choice yet: its options as a choice, on the line (R15). */
@@ -990,11 +999,31 @@ button.nb{padding:0;border:0;cursor:pointer}
 .triptitle small{font:500 var(--fs-s)/1.3 var(--f-body);color:var(--muted)}
 .strip .me-btn{width:36px;height:36px;margin-top:0}
 /* Every day as wide, in four quarters: the line under them (LD3) changes colour at one of them. */
-#days{position:relative;display:grid;grid-template:auto auto/auto;grid-auto-columns:calc((var(--touch) + var(--sp-2)) / 4);gap:var(--sp-2) 0;padding:var(--sp-1) 0 26px;margin-bottom:-24px}
+#days{position:relative;display:grid;justify-content:start;grid-template:auto auto/auto;grid-auto-columns:calc((var(--touch) + var(--sp-2)) / 4);gap:var(--sp-2) 0;padding:var(--sp-1) 0 26px;margin-bottom:-24px}
 .dchip{grid-row:1;z-index:1;min-width:0;display:grid;justify-items:center;gap:var(--sp-1);position:relative;padding:var(--sp-2) 0;border-radius:var(--r-s);color:var(--muted);text-decoration:none}
 .dchip .w{font:500 var(--fs-s)/1.2 var(--f-body);letter-spacing:.03em;text-transform:uppercase}
 .dchip .n{display:grid;place-items:center;min-height:20px;font:600 var(--fs-base)/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .dchip .n svg{width:17px;height:17px}
+/* Info, the logo's pocket (BR4): buttoned, a line like the other signs; open, its flap lifts and
+   its things come up. */
+.dchip .n svg.pocket{width:26px;height:26px;margin:-4px 0 -2px;overflow:visible}
+.pocket :is(.body,.sewn,.rim){fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;transition:fill var(--dur-enter) var(--ease),stroke var(--dur-enter) var(--ease)}
+.pocket .body{stroke-width:1.9}
+.pocket .rim{stroke-width:2.2}
+.pocket .sewn{stroke-width:1.1;stroke-dasharray:1.8 1.8;opacity:0}
+.pocket .rim{opacity:0}
+.pocket .flap{transform-origin:16px 9px;transition:transform var(--dur-expand) var(--ease),opacity var(--dur-expand) var(--ease)}
+.pocket .flap path{fill:var(--bg);stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.pocket .flap circle{fill:currentColor}
+.pocket .things{transform:translateY(11px);opacity:0;transition:transform var(--dur-enter) var(--ease),opacity var(--dur-state) var(--ease)}
+.pocket .map{fill:var(--brand-map);stroke:var(--brand-cream);stroke-width:1.2}
+.pocket .ticket{fill:var(--brand-cream)}
+.pocket .band{fill:var(--brand-pocket)}
+.pocket .passport{fill:var(--brand-passport)}
+[aria-current="page"] .pocket .things{transform:none;opacity:1}
+[aria-current="page"] .pocket .body{fill:var(--brand-teal);stroke:var(--brand-teal)}
+[aria-current="page"] .pocket :is(.sewn,.rim){stroke:var(--brand-cream);opacity:1}
+[aria-current="page"] .pocket .flap{transform:scaleY(0);opacity:0}
 /* The day shown: one box, under its number, that goes from day to day. */
 .dsel{grid-row:1;margin-inline:var(--sp-1);border-radius:var(--r-s);background:var(--sel)}
 /* The line of the trip, a piece for each city, under the days and never on them. */

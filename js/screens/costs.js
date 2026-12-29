@@ -34,7 +34,7 @@ export function costsSection(){
   const all = sumIn(items, to);
   const approx = all.estimate || all.missing.length ? "≈ " : "";
   // Closed, the total (CO1): "…" while rates are on their way, never a sum short of them.
-  const head = !items.length || (all.missing.length && !S.online) ? "" : `<span class="tot">${esc(all.missing.length ? "…" : approx + money(all.value, to, {round: true}))}</span>`;
+  const head = !items.length || (all.missing.length && !S.online) ? "" : `<span class="v tot">${esc(all.missing.length ? "…" : approx + money(all.value, to, {round: true}))}</span>`;
   let body = "";
   if(S.ui.costsOpen){
     const view = S.ui.costView === "receipt" ? "receipt" : "sum";
@@ -45,7 +45,7 @@ export function costsSection(){
       (all.missing.length ? `<p class="foot warnline">${esc(t(S.online ? "costMissingOnline" : "costMissing", {a: all.missing.map(x => money(x.amount, x.currency)).join(" + ")}))}</p>` : "") +
       `<p class="foot">${esc(t("costNote"))}</p>`;
   }
-  return `<details class="costs" data-costs${S.ui.costsOpen ? " open" : ""}><summary><span class="h">${esc(t("tripCost"))}</span>${head}<span class="chev">${CHEVRON}</span></summary><div class="costsbody">${body}</div></details>`;
+  return `<details class="costs" data-costs${S.ui.costsOpen ? " open" : ""}><summary class="dhead"><span>${esc(t("tripCost"))}</span>${head}</summary><div class="costsbody">${body}</div></details>`;
 }
 
 // Approximate when any rate is an estimate.
