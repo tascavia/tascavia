@@ -1,5 +1,5 @@
 import { upgrade, FORMAT } from "../trip/trip.js";
-import { readVersion, setupUpdates } from "./updates.js";
+import { readVersion, setupUpdates, updateState } from "./updates.js";
 import * as store from "../context/store.js";
 import { t, LANGS } from "../context/i18n.js";
 import { esc } from "../context/util.js";
@@ -32,7 +32,7 @@ import { setDraft } from "./assistant.js";
 import { renderStrip } from "./strip.js";
 import { editable, importText, openRecord, readOnly } from "./session.js";
 import { PAGE, releaseRoom, roomIsHeld } from "./day-actions.js";
-import { route, saveUi, trip } from "./shell.js";
+import { nameOf, route, saveUi, trip } from "./shell.js";
 import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
 import { meTap, syncThemeColor } from "./me.js";
@@ -56,13 +56,28 @@ for(const [type, kind] of [["pointerdown", "pointer"], ["keydown", "key"]]){
 
 /* ---------- drawing the page ---------- */
 
+// The bar, the page, what is laid over it (the map, the line's tail): one that fails stops neither
+// the others nor what comes after the drawing: at the start, updates and sync (W7).
+const alone = (part, failed = () => {}) => { try{ part(); }catch(e){ console.error(e); failed(e); } };
+
+// A page that cannot be drawn says so in its place: what was there is another page's. Of a day,
+// its stops in plain words, straight from the trip: on the way they are what is needed.
+function cannotDraw(r, e){
+  if(live) live.handle.el.remove();
+  const d = r.name === "day" ? trip().days[r.i] : null, ready = updateState().waiting;
+  $app.innerHTML = `<div class="errbox" role="alert"><b>${esc(t("pageFailed"))}</b><p>${esc(t("pageFailedText"))}</p><ul><li>${esc(String(e && e.message || e))}</li></ul>` +
+    `<div class="actions"><button type="button" class="btn small" data-act="${ready ? "update-now" : "update-look"}">${esc(t(ready ? "reload" : "updateLook"))}</button></div></div>` +
+    (d ? (d.plans || [d]).map(p => `<h2 class="plain-t">${esc(p.name || d.title || d.city || nameOf(d.date))}</h2><ol class="plain">` + (p.stops || []).map(s =>
+      `<li><b>${esc([s.time, s.title].filter(Boolean).join(" · "))}</b>${s.address ? `<small>${esc(s.address)}</small>` : ""}</li>`).join("") + `</ol>`).join("") : "");
+}
+
 function renderPage(){
   // A finger dragging the map's drawer: the page is drawn again once it lets go (the
   // element it touched must stay, TM10); the drawer moving: once it is still.
   if(drawerHolds()) return;
   releaseRoom();
   const r = route();
-  renderStrip(r);
+  alone(() => renderStrip(r));
   // While the page is rebuilt the interactive map is out of it, and the page is shorter
   // by its height: a browser that lays the page out in that moment pulls the scroll up
   // (a tap on ⋯ or Edit under an open map jumped by the map's height). The page keeps
@@ -75,17 +90,15 @@ function renderPage(){
   // drawn in place (draw): the map stays in its slot (data-own).
   if(live && r.name !== "day") live.handle.el.remove();
   let wanted = null, bar = "";
-  if(r.name === "welcome") $app.innerHTML = renderWelcome();
-  else if(r.name === "me") draw($app, renderMe());   // the UI framework's drawing (layer 4)
-  else if(r.name === "trips") $app.innerHTML = renderTrips();
-  else if(r.name === "info") $app.innerHTML = renderInfo();
-  else { const out = renderDay(r.i); draw($app, out.html); wanted = out.wanted; bar = out.bar; }
+  alone(() => {
+    if(r.name === "welcome") $app.innerHTML = renderWelcome();
+    else if(r.name === "me") draw($app, renderMe());   // the UI framework's drawing (layer 4)
+    else if(r.name === "trips") $app.innerHTML = renderTrips();
+    else if(r.name === "info") $app.innerHTML = renderInfo();
+    else { const out = renderDay(r.i); draw($app, out.html); wanted = out.wanted; bar = out.bar; }
+  }, e => cannotDraw(r, e));
   $next.innerHTML = bar;
-  watchNext();
-  syncLive(wanted);
-  markTail();
-  markPlans(true);
-  fitHeadline();
+  alone(() => { watchNext(); syncLive(wanted); markTail(); markPlans(true); fitHeadline(); });
   $app.style.minHeight = room;
   if(scrollTop() !== y) roomIsHeld() ? PAGE.to(y) : scrollToY(y);
   askRates();
@@ -341,7 +354,6 @@ export async function start(){
   render();
   lastRoute = route();
   goToNow();
-  setupUpdates();
   takeSharedPlace();
   if(chat) answerChatApp(chat);
   if(invite) takeInvite(invite);
@@ -353,4 +365,4 @@ export async function start(){
 
 start().catch(e => {
   $app.innerHTML = `<div class="errbox" role="alert"><b>Tascavia</b><ul><li>${esc(String(e && e.message || e))}</li></ul></div>`;
-});
+}).then(setupUpdates);   // started or not: a new version may be what puts it right

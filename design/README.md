@@ -328,6 +328,8 @@ moment (a message that passes, with Undo when there is one).
   focus on it keeps it. What it
   offered is never only there: the history undoes, the trip's card says what is not
   saved.
+- **W7** A page that cannot be drawn says so in its own place, never leaving another's there, and stops nothing else: the
+  other pages, sync, updates. A day keeps its stops in plain words: time, name, address.
 - **UP1** Over an open sheet a message can be touched, not only seen; the sheet closed, it is on
   the page.
 - **UP2** A new version of the app is downloaded by itself and offered when nothing is open and no

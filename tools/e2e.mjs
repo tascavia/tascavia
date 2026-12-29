@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { PHONE, withApp } from "./lib/browser.mjs";
+import { anyTrip } from "./lib/any-trip.mjs";
 import { prepare, historyText } from "../js/trip/trips.js";
 import { commit as commitNow, relation, commonBase, commitMerge } from "../js/context/version.js";
 import { mergeTrips } from "../js/trip/merge.js";
@@ -137,7 +138,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await run(`const out = [];
       gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.querySelectorAll('.smenu [role=menuitem]')[1].click(); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1));
       gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})); await new Promise(r => setTimeout(r, 50)); out.push(gallery.picked.at(-1), !!document.querySelector(".smenu"));
-      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 50)); out.push(!!document.querySelector(".smenu"));
+      gallery.menu("short"); await new Promise(r => requestAnimationFrame(r)); document.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 50)); out.push(!!document.querySelector(".smenu"));
       return out;`), ["group", null, false, false], "picked, a tap outside, a scroll");
     // The tap that closes it does only that (SM5): on what opened it, it does not open again;
     // on another button, it does not press it (here: another menu would open).
@@ -2680,7 +2681,7 @@ function fakeService(){
   return handler;
 }
 
-async function accountSteps({run, until, reload, page, blocked, service, capture}){
+async function accountSteps({run, until, reload, page, blocked, service, capture, failures}){
   // Sync now and what it says are on You: there and back.
   const SYNC = `{ const was = location.hash; location.hash = "#me"; for(let i = 0; i < 60 && !document.querySelector('[data-act="sync"]'); i++) await new Promise(r => setTimeout(r, 50));
     document.querySelector('[data-act="sync"]').click(); location.hash = was; await new Promise(r => setTimeout(r, 200)); }`;
@@ -3978,6 +3979,35 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     const now = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip); }; });`);
     assert.deepEqual(now.version.parents, [kept.version.id], "a version made from the one it had");
     assert.equal(now.version.id, (await prepare(kept)).trip.version.id, "the same version any phone makes");
+  });
+
+  await step("a page that cannot be drawn says so in its place, its stops in plain words; nothing else stops: the other days, a start, updates (W7)", async () => {
+    // Notes no file can bring: the day's page stops on them.
+    const notes = v => run(`const u = p => import(new URL(p, location.href)), {S} = await u("js/screens/shell.js"), d = S.rec.trip.days[3], had = d.notes; d.notes = ${JSON.stringify(v)}; await (await u("js/context/store.js")).putTrip(S.rec); return had;`);
+    const see = () => run(`return {box: (document.querySelector(".errbox b") || {}).textContent || "", plain: document.querySelectorAll(".plain li").length, cards: document.querySelectorAll("#app .stop").length, day: (document.querySelector('.dchip[aria-current="page"] .n') || {}).textContent};`);
+    const go = async h => { await run(`location.hash = "#${h}"; await new Promise(r => setTimeout(r, 400));`); return see(); };
+    const day3 = await go("day-3"), stops = await run(`return (await import(new URL("js/screens/shell.js", location.href))).S.rec.trip.days[3].stops.length;`), had = await notes(5);
+    const failed = {box: "This page cannot be shown", plain: stops, cards: 0, day: "17"};
+    assert.deepEqual(await go("day-4"), failed, "not day 3 left there");
+    assert.deepEqual(await go("day-3"), day3);
+    await go("day-4");
+    await reload();
+    assert.deepEqual(await see(), failed);
+    await until("updates can be looked for", `(document.querySelector('.errbox [data-act="update-look"]') || {click(){}}).click() || /latest|newest|up to date/i.test(document.getElementById("toast").textContent)`);
+    await notes(had);
+    assert.equal((await go("day-3")).box + (await go("day-4")).box, "");
+    const said = failures();
+    assert.ok(said.length >= 3 && said.every(x => /iterable/.test(x)), "told to who looks for it, and nothing else failed: " + said.join("\n"));
+  });
+
+  await step("invented trips, every field of the format there or not: each page is drawn, cards closed and opened", async () => {
+    const out = await run(`const u = p => import(new URL(p, location.href)), {S, render} = await u("js/screens/shell.js"), {rec, state, ui} = S, bad = [];
+      for(const trip of ${JSON.stringify(Array.from({length: 40}, (_, i) => anyTrip(i + 1)))}){
+        S.rec = {...rec, trip}; S.state = {done: {}, skipped: {}, plans: {}};
+        for(const expandAll of [false, true]){ S.ui = {...ui, expandAll};
+          for(const h of ["info", ...trip.days.map((d, i) => "day-" + (i + 1))]){ history.replaceState(null, "", "#" + h); render(); const e = document.querySelector("#app .errbox"); if(e) bad.push(trip.title + " " + h + ": " + e.querySelector("li").textContent); } } }
+      Object.assign(S, {rec, state, ui}); history.replaceState(null, "", "#day-1"); render(); return bad;`);
+    assert.deepEqual([out, failures()], [[], []]);
   });
 
   await step("the day's line: what matters today in one place, the first and +N; opened with a tap and kept so; its stop without a position found, checked, saved as one version", async () => {

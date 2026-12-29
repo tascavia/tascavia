@@ -114,7 +114,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `icons/` | `icon.svg` and `icon-maskable.svg` are the sources; the PNGs are made from them with `rsvg-convert` (192, 512, the maskable 512, and 180 for the iPhone, on a square without rounded corners). |
 | `sw.js` | Service worker: keeps the app available offline. |
 | `worker/` | The link resolver, a separate and optional service on Cloudflare Workers: a Google Maps link in, name, address, position and kind of place out. It keeps nothing. How to put it online: `worker/README.md`. |
-| `tools/` | Command-line checks, the build used for publishing, the browser check and the screenshots; `tools/lib/llms.mjs` builds `llms.txt`. |
+| `tools/` | Command-line checks, the build used for publishing, the browser check and the screenshots; `tools/lib/llms.mjs` builds `llms.txt`. `tools/lib/any-trip.mjs` invents trips for the browser check to draw: a new field of the format gets its values there. |
 | `test/` | Unit tests and the joins' property tests (`node:test`, no dependencies). |
 | `vendor/` | Third-party code, unmodified (MapLibre, with its licence). |
 | `docs/trip-format.md` | The trip file format, for people who write trips. |
