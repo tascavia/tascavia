@@ -10,6 +10,8 @@ The day
 - **The line follows where you go, no longer what the day is called**: a day called Sintra with a plan in Cascais goes to Cascais and back,
   half a day out nobody wrote down shows, and so does a dinner chosen in another city. Nothing to fill in: it is worked out from the
   positions and the addresses the trip already has, for a village as for a metropolis, and without positions too.
+- **Where a city is, say all the stops of the trip with its name**: a stop put elsewhere, on a day called Porto, no longer moves Porto on the other
+  days. A flight is of the nearest city only within 100 km.
 - **An address says its town, country by country**: "00184 Roma RM" is Roma, "Kamakura, Kanagawa 248-0016" is Kamakura, "東京都墨田区押上1丁目"
   is 東京. Every country of Europe and of East Asia, some of the others; one more is a line and an address.
 - **A place found by the search keeps an address with its town**: "00184 Roma, Italia", no longer OpenStreetMap's whole line with the district and

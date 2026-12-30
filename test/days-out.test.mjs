@@ -7,7 +7,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mayBeIn } from "../js/trip/areas.js";
-import { stretchesOf } from "../js/trip/stretches.js";
+import { stretchAt, stretchesOf } from "../js/trip/stretches.js";
+import { km } from "../js/context/geo.js";
+import { upgrade } from "../js/trip/trip.js";
 import nominatim from "../js/trip/places/services/nominatim.js";
 
 const PLACES = JSON.parse(readFileSync(new URL("days-out.json", import.meta.url), "utf8"));
@@ -73,6 +75,35 @@ function measure(way){
 }
 const found = Object.fromEntries(Object.entries(WAYS).map(([k, way]) => [k, measure(way)]));
 
+// Untidy trips, at random: days called by the city of the day before, stops of anywhere copied in, addresses
+// of every kind, positions missing. Counted: the trips with a stop said in a city it is far from, and the stops
+// that lose the town their address says.
+const ALSO = {Lisbona: "Lisboa", Parigi: "Paris", Barcellona: "Barcelona", Londra: "London", Taito: "Tokyo", Shibuya: "Tokyo"};
+function untidy(trips, seed = 17){
+  const r = n => (seed = seed * 48271 % 2147483647) % n, pick = l => l[r(l.length)], where = p => ({lat: +p.nominatim.lat, lng: +p.nominatim.lon});
+  const all = Object.keys(PLACES), at = new Map(all.toReversed().map(q => [PLACES[q].town, where(PLACES[q])])), cities = ["Lisboa", "Roma", "Milano", "Paris", "Kyoto", "Tokyo", "Napoli", "Barcelona", "London", "Sintra", "Coimbra"];
+  const near = Object.fromEntries(cities.map(c => [c, all.filter(q => km(where(PLACES[q]), at.get(c)) < 15)])), out = {far: [], lost: 0, stops: 0};
+  for(let n = 0; n < trips; n++){
+    const strangers = [0, 15, 35][r(3)], days = [];
+    for(let i = 0, len = 2 + r(5), city = pick(cities); i < len; i++, city = r(3) ? city : pick(cities))
+      days.push({date: "2027-05-" + (10 + i), city, ...(r(4) && {stay: "Hotel " + city}), stops: Array.from({length: 1 + r(5)}, () => { const q = r(100) < strangers ? pick(all) : pick(near[city]), way = pick(["google", "google", "search", "town", "form", "before", "none"]); return {title: q.split(",")[0], town: PLACES[q].town, way, address: WAYS[way](q, city), ...(r(6) && where(PLACES[q]))}; })});
+    // Where a city is can be told only if a stop of it on the map says its name.
+    const told = s => ["google", "search", "town"].includes(s.way), known = new Set(days.flatMap(d => d.stops).filter(s => s.lat !== undefined && told(s)).map(s => s.town));
+    let far = null;
+    days.forEach((d, i) => { const x = stretchesOf({days}, i); d.stops.forEach((s, k) => {
+      if(s.lat === undefined) return;
+      const said = stretchAt(x, k).city, c = ALSO[said] || said, right = c === s.town || at.has(c) && km(s, at.get(c)) <= 25;
+      out.stops++;
+      if(told(s) && !right) out.lost++;
+      if(c && !right && known.has(c)) far ||= `${s.title} (${s.way}) said in ${c}, in ${days.map(y => `${y.city}: ${y.stops.map(z => `${z.title} (${z.way}${z.lat === undefined ? ", no position" : ""})`).join(", ")}`).join(" | ")}`;
+    }); });
+    if(far) out.far.push(far);
+  }
+  return out;
+}
+const messy = untidy(3000);
+
+if(!process.env.NODE_TEST_CONTEXT) console.log(`untidy  of 3000 trips, ${messy.far.length} with a stop said in a city it is far from; of ${messy.stops} stops, ${messy.lost} without the town their address says`);
 if(!process.env.NODE_TEST_CONTEXT) for(const [k, r] of Object.entries(found)) console.log(`${k.padEnd(7)} right ${r.right}, by distance ${r.distance}, wrong ${r.wrong.length}${r.wrong.map(x => "\n          " + x).join("")}`);
 
 test("an address that says the town: every day out goes where it goes, every day in the city stays there", () => {
@@ -92,6 +123,44 @@ test("a line with the region in it, whatever the order: at worst the region's na
   const {right, distance, wrong} = found.region;
   assert.ok(right >= 39 && right + distance >= 52, `${right} right, ${distance} by distance`);
   assert.deepEqual(wrong.filter(x => !/Sintra|Cascais|Versailles|New Jersey|Olanda Meridionale/.test(x)), []);
+});
+
+test("where a city is, say all the stops of the trip that name it: one put elsewhere on a day called so does not move it", () => {
+  const trip = upgrade(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))), old = trip.days[2].plans[0].stops.find(s => s.id === "town"), line = i => stretchesOf(trip, i).map(x => `${x.city} ${x.from}`).join(", "), was = line(3);
+  // Two days after the last, called Porto as it is: a stop of Sintra copied there, two written by name and put on the map far away.
+  const guess = (title, time, lat) => ({title, time, address: `${title}, Porto`, lat, lng: 9});
+  trip.days.push({date: "2027-05-18", city: "Porto", stops: [{...old, time: "09:00"}, guess("Example one", "14:10", 38.99), {title: "Dinner", time: "evening"}]}, {date: "2027-05-19", city: "Porto", stops: [guess("Example two", "10:00", 38.98)]});
+  assert.deepEqual([was, line(3), line(4), line(5)], ["Lisboa 0, Porto 1", "Lisboa 0, Porto 1", "Porto 0, Sintra 0,  1", "Porto 0,  0"]);
+});
+
+test("days added after, whatever is in them, do not change the days there were", () => {
+  const demo = upgrade(JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"))), mine = demo.days.flatMap(d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops), all = Object.keys(PLACES);
+  const lines = trip => demo.days.map((_, i) => stretchesOf(trip, i).map(x => `${x.city} ${x.from}`).join(", ")), was = lines(demo);
+  const changed = [];
+  let seed = 23;
+  const r = n => (seed = seed * 48271 % 2147483647) % n, pick = l => l[r(l.length)];
+  for(let n = 0; n < 1500; n++){
+    const more = Array.from({length: 1 + r(4)}, (_, i) => { const city = r(4) ? "Porto" : pick(["Lisboa", "Sintra", "Roma", "Kyoto", ""]);
+      return {date: "2027-05-" + (18 + i), ...(city && {city}), ...(r(3) === 0 && {stay: pick(["Casa do Exemplo (invented)", "Inn"])}), stops: Array.from({length: 1 + r(4)}, () => { if(r(3) === 0) return {...pick(mine)}; const q = pick(all), {lat, lon} = PLACES[q].nominatim; return {title: q.split(",")[0], address: WAYS[pick(["google", "search", "form", "form", "none"])](q, city || "Porto"), ...(r(5) && {lat: +lat, lng: +lon})}; })}; });
+    const now = lines({...demo, days: [...demo.days, ...more]});
+    if(String(now) !== String(was)) changed.push(`${now.join(" | ")}, after ${JSON.stringify(more.map(d => [d.city, d.stay, d.stops.map(s => [s.title, s.address, s.lat])]))}`);
+  }
+  // Two stops of Sintra on a day called Roma, both "name, Roma": two against one, they may still win.
+  assert.ok(changed.length <= 3, `${changed.length} of 1500:\n${changed.slice(0, 3).join("\n")}`);
+});
+
+test("a flight is of the nearest city only when it is near: not of Lisbon from an airport 270 km away", () => {
+  const at = (title, lat, lng, more) => ({title, lat, lng, ...more}), lisboa = [at("Alfama", 38.7139, -9.1295, {address: "Largo do Chafariz de Dentro 1, 1100-139 Lisboa, Portugal"})];
+  const goes = last => stretchesOf({days: [{date: "2027-05-14", city: "Lisboa", stay: "Casa", stops: lisboa}, {date: "2027-05-15", city: "Lisboa", stops: [...lisboa, last]}]}, 1).map(x => x.city);
+  assert.deepEqual(goes(at("Flight home", 41.2371, -8.6705, {travel: "plane"})), ["Lisboa", ""]);
+  assert.deepEqual(goes(at("Flight home", 41.2371, -8.6705, {travel: "plane", address: "4470-558 Maia, Portugal"})), ["Lisboa", "Maia"]);
+  assert.deepEqual(goes(at("Flight home", 38.7742, -9.1342, {travel: "plane"})), ["Lisboa"]);
+});
+
+test("untidy trips: a stop said in a city far from it is rare, and so is a town lost", () => {
+  // Those left are told by nobody: two stops, each with its own idea of where a city is.
+  assert.ok(messy.far.length <= 30, `${messy.far.length} of 3000 trips:\n${messy.far.slice(0, 5).join("\n")}`);
+  assert.ok(messy.lost <= messy.stops * .005, `${messy.lost} of ${messy.stops} stops`);
 });
 
 test("the map wins over an address: far from the city it names, a stop is neither there nor called so", () => {

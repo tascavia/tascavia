@@ -11,8 +11,9 @@ import { fold, readAddress } from "./places/address.js";
 import { programOf } from "../program/choices.js";
 
 // How far, in km, a stop is still in the nearest city: NEAR; FAR, when no address says another
-// town; AIR, an airport, or where the trip begins or ends. A city goes at least LEAST.
-const NEAR = SPLIT_KM, FAR = 20, AIR = 60, LEAST = 4;
+// town; AIR, where its address says it, or where the trip begins or ends; AIRPORT_KM, an airport,
+// often far from the city it is called by. A city goes at least LEAST.
+const NEAR = SPLIT_KM, FAR = 20, AIR = 60, AIRPORT_KM = 100, LEAST = 4;
 
 export const placed = s => s.lat !== undefined;
 export const nightIn = d => (stayOf(d.stay) || {}).name;
@@ -29,7 +30,7 @@ const read = new WeakMap();
 function said(s){
   if(!read.has(s)){
     const {town, towns, postcode, loose} = readAddress(s.address);
-    read.set(s, {town: NOT_TOWN.test(town) ? undefined : town, keys: towns.map(key), whole: !loose && !!(postcode || town && !latin(town))});
+    read.set(s, {town: NOT_TOWN.test(town) ? undefined : town, keys: towns.map(key), loose, whole: !loose && !!(postcode || town && !latin(town))});
   }
   return read.get(s);
 }
@@ -52,6 +53,7 @@ export function wakesIn({days}, i){
 //   towns     the towns that are it, as the addresses write them
 //   said      an address says its name; `most`, the town most of them say instead
 //   like      only another name of this city, where one woke ("Lisbona" after "Lisboa")
+//   weight, sure  how much tells where it is; whether an address does; `only`, a name for its own days
 //   area      a whole area: every stop of its days is in it ("Algarve")
 const known = new WeakMap();
 function atlasOf(trip){
@@ -65,18 +67,37 @@ function atlasOf(trip){
   });
   // First those one wakes in, then those one goes to, told from where one woke.
   for(const c of cities.values()) (c.days.some(d => !d.from) ? out.unshift : out.push).call(out, c);
-  for(const c of out) settle(c, cities);
+  // Every stop on the map by the names its address says; the plans after the first before all, a tie going to the last.
+  const saying = new Map();
+  for(const {stops} of [...trip.days.flatMap(d => (d.plans || []).slice(1)), ...trip.days.map(d => d.plans ? d.plans[0] : d)]) for(const s of stops) if(placed(s) && !airport(s)) for(const t of new Set(said(s).keys)) saying.set(t, [...(saying.get(t) || []), s]);
+  for(const c of out) settle(c, cities, saying.get(key(c.name)) || []);
+  // Told only by its own days, where another is told better: a name for those days, never for the others.
+  const all = [...cities.values()];
+  for(const c of all) c.only = !c.sure && all.some(x => x !== c && x.at && km(x, c.at || {}) <= NEAR && x.weight > c.weight);
   known.set(trip, cities);
   return cities;
 }
-function settle(c, cities){
-  const days = c.days.some(d => !d.from) ? c.days.filter(d => !d.from) : c.days, all = days.flatMap(d => d.stops), here = all.filter(s => placed(s) && says(s, c));
-  c.said = all.some(s => says(s, c));
-  const away = r => days.flatMap(d => { const h = cities.get(d.from); return d.stops.filter(s => placed(s) && !(h?.at && km(h, s) <= r(h))); });
-  const pool = [here, away(() => NEAR), away(h => h.wide), all.every(placed) ? all : []].find(l => l.length) || [];
-  if(pool.length){
-    // The middle of the thickest group; it goes three times as far as its stops usually are.
-    const by = s => pool.filter(x => km({at: s}, x) <= NEAR), core = pool.map(by).reduce((a, l) => l.length >= a.length ? l : a);
+// Where a city is: the thickest group of the stops that tell it. Those with its name in the address, wherever in the
+// trip and whatever their day is called: a whole address most, then a name and a town, then a guess: "name, the
+// day's city", which the form writes by itself. Least a stop of its days that names no other city of the trip.
+function coreOf(c, days, cities, sayIt){
+  const guess = s => said(s).loose || fold(s.address) === fold(`${s.title}, ${c.name}`), votes = new Map(sayIt.map(s => [s, said(s).whole ? 6 : guess(s) ? 2 : 4]));
+  const others = new Set([...cities.values()].filter(x => x !== c).map(x => key(x.name)));
+  // Of its days, only those away from where one woke.
+  const away = r => days.flatMap(d => { const h = cities.get(d.from); return d.stops.filter(s => placed(s) && !others.has(said(s).town && said(s).keys[0]) && !(h?.at && km(h, s) <= r(h))); });
+  for(const s of away(() => NEAR)) if(!votes.has(s)) votes.set(s, said(s).town ? .5 : 1);
+  const all = days.flatMap(d => d.stops), pool = [[...votes.keys()], away(h => h.wide), all.every(placed) ? all : []].find(l => l.length) || [];
+  const weight = l => l.reduce((n, s) => n + (votes.get(s) || 1), 0), groups = pool.map(s => pool.filter(x => km({at: s}, x) <= NEAR));
+  const core = groups.length ? groups.reduce((a, l) => weight(l) >= weight(a) ? l : a) : [];
+  c.weight = weight(core);
+  c.sure = core.some(s => votes.get(s) > 2);
+  return core;
+}
+function settle(c, cities, sayIt){
+  const days = c.days.some(d => !d.from) ? c.days.filter(d => !d.from) : c.days, core = coreOf(c, days, cities, sayIt);
+  c.said = sayIt.length > 0 || days.some(d => d.stops.some(s => says(s, c)));
+  if(core.length){
+    // Its middle; it goes three times as far as its stops usually are.
     c.at = {lat: middle(core, "lat"), lng: middle(core, "lng")};
     c.wide = Math.min(NEAR, Math.max(LEAST, 3 * core.map(s => km(c, s)).sort((a, b) => a - b)[core.length >> 1]));
   }
@@ -117,7 +138,7 @@ function namedAfter(plan, list, isOut){
 export function whereabouts(trip, i, list, plan){
   const day = trip.days[i], cities = atlasOf(trip), O = cities.get(day.city), woke = cities.get(wakesIn(trip, i));
   const H = woke && woke === O.like && !list.some(rides) ? O : woke, back = H !== O && nightIn(day) && nightIn(day) === nightIn(trip.days[i - 1] || {});
-  const others = [...cities.values()].filter(c => ![H, O, woke].includes(c) && !(c.like && [H, O].includes(c.like)));
+  const others = [...cities.values()].filter(c => ![H, O, woke].includes(c) && !c.only && !(c.like && [H, O].includes(c.like)));
   if(!others.some(c => key(c.name) === key(plan?.name))) others.push(...namedAfter(plan, list, p => km(H, p) > NEAR && km(O, p) > (back ? O.wide : NEAR)));
   const goes = list.some(s => placed(s) && km(O, s) <= O.wide || said(s).keys.some(t => O.towns.has(t)));
   const flies = k => airport(list[k]) || list[k - 1]?.travel === "plane" || list[k + 1]?.travel === "plane";
@@ -138,7 +159,7 @@ export function whereabouts(trip, i, list, plan){
     if(within(mine, NEAR) && km(mine, s) <= km(near, s)) return mine.name;
     if(near && within(near, NEAR)) return near.name;
     if(!mine.at || O.area && !flies(k)) return O.name;
-    return flies(k) || within(mine, FAR) || ends(k) && km(mine, s) <= AIR ? mine.name : town || "";
+    return flies(k) && km(mine, s) <= AIRPORT_KM || within(mine, FAR) || ends(k) && km(mine, s) <= AIR ? mine.name : town || "";
   };
   const of = list.map(cityOf), home = H && H.name, legs = [];
   // What says nothing, one leg at a time (a train ends one): as the stop before it, or the next one.
