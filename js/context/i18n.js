@@ -443,7 +443,7 @@ fWhat: "Name", fWhatPh: "Name, address or link", fLocalAdd: "Name on the sign", 
     // The design system's day (design/README.md)
     stopNumber: "Stop {n}", showOnMap: "show it on the map", showOnMapMenu: "Show on the map", goZone: "Go there", changeZone: "Change", sigMore: "and {n} more", sigMoreOne: "and 1 more", sigMove: "Move", sigBook: "Book ↗", sigOpen: "Open ↗", sigSearch: "Search ↗",
     altPendingSig: "To choose", altOptions: "{n} options", altChooseOne: "· choose one",
-    nowNext: "{t} · {s} in {m} min", nowNextNoTime: "{t} · next: {s}", nextIn: "Next, in {m} min", nextLabel: "Next", routeShort: "Directions",
+    nowNext: "{t} · {s} in {d}", nowNextNoTime: "{t} · next: {s}", nextIn: "Next, in {d}", lastsMin: "{m} min", lastsHours: "{h} h", lastsHoursMin: "{h} h {m} min", nextLabel: "Next", routeShort: "Directions",
     search: "Search", searchLabel: "Search the trip", searchPlaceholder: "A place, a note, an address…", searchNone: "Nothing for “{q}”", searchOne: "1 found", searchCount: "{n} found", searchNote: "A note of the day", searchClose: "Close the search",
     mapControls: "The map", mapMe: "My position", mapAll: "The whole day", mapTab: "The map: {s}", mapSize: "The map's size", dayOf: "Day {i} of {n}", mapClosed: "closed", mapSmall: "small", mapHalf: "half", mapMost: "large", mapYou: "You are here", mapNoPosition: "The phone did not say where you are",
     tripsOf: "{s}: your trips", dayView: "View", viewList: "List", viewMap: "Map", tripDays: "Days of the trip",
@@ -935,7 +935,7 @@ fWhat: "Nome", fWhatPh: "Nome, indirizzo o link", fLocalAdd: "Nome sull'insegna"
     // La giornata del design system (design/README.md)
     stopNumber: "Tappa {n}", showOnMap: "mostrala sulla mappa", showOnMapMenu: "Mostra sulla mappa", goZone: "Andarci", changeZone: "Cambiare", sigMore: "e altri {n}", sigMoreOne: "e un altro", sigMove: "Sposta", sigBook: "Prenota ↗", sigOpen: "Apri ↗", sigSearch: "Cerca ↗",
     altPendingSig: "Da scegliere", altOptions: "{n} opzioni", altChooseOne: "· scegline una",
-    nowNext: "{t} · {s} tra {m} min", nowNextNoTime: "{t} · prossima: {s}", nextIn: "Prossima, tra {m} min", nextLabel: "Prossima", routeShort: "Percorso",
+    nowNext: "{t} · {s} tra {d}", nowNextNoTime: "{t} · prossima: {s}", nextIn: "Prossima, tra {d}", lastsMin: "{m} min", lastsHours: "{h} h", lastsHoursMin: "{h} h {m} min", nextLabel: "Prossima", routeShort: "Percorso",
     search: "Cerca", searchLabel: "Cerca nel viaggio", searchPlaceholder: "Un luogo, una nota, un indirizzo…", searchNone: "Niente per «{q}»", searchOne: "1 trovata", searchCount: "{n} trovate", searchNote: "Una nota del giorno", searchClose: "Chiudi la ricerca",
     mapControls: "La mappa", mapMe: "La mia posizione", mapAll: "Tutta la giornata", mapTab: "La mappa: {s}", mapSize: "Grandezza della mappa", dayOf: "Giorno {i} di {n}", mapClosed: "chiusa", mapSmall: "piccola", mapHalf: "media", mapMost: "grande", mapYou: "Sei qui", mapNoPosition: "Il telefono non ha detto dove sei",
     tripsOf: "{s}: i tuoi viaggi", dayView: "Vista", viewList: "Lista", viewMap: "Mappa", tripDays: "Giorni del viaggio",

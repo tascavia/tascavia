@@ -5,6 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { swapDays, moveDayStops, moveWarnings } from "../js/trip/edit.js";
 import { moveMarks } from "../js/program/marks.js";
+import { nextOf } from "../js/program/days.js";
+import { lasting, minutesOf } from "../js/program/parts.js";
 import { validateTrip } from "../js/trip/trip.js";
 
 const trip = () => ({format: "travel-in-my-pocket/2", title: "T", days: [
@@ -54,3 +56,29 @@ test("a day called as the row of days shows it (TM10): the weekday and the date,
   assert.deepEqual([dayName("2027-05-31", two, "en"), dayName("2027-06-01", two, "it")], ["Mon May 31", "mar 1 giu"]);
   assert.equal(dayName("2027-06-01", ["2027-05-31"], "en"), "Tue Jun 1", "a new day in another month");
 });
+
+test("today's next stop: a part of the day is not over while it lasts; an hour, half an hour later (R14)", () => {
+  // Sunset at 16:42, as in the north in December: the evening begins at 17:27.
+  const light = {sunrise: 526, sunset: 1002}, at = (h, m = 0) => h * 60 + m;
+  const says = (times, now, done = []) => { const j = nextOf(times.map(time => ({time})), now, k => done.includes(k), light); return j < 0 ? null : times[j] ?? "no time"; };
+  const day = ["10:00", "Afternoon", "Evening", "Night"];
+  assert.equal(says(day, at(18, 1), [0, 1]), "Evening", "dinner is not behind half an hour into the evening");
+  assert.deepEqual([at(9), at(10, 30), at(10, 31), at(15, 41), at(15, 42), at(22, 59), at(23), at(23, 50)].map(now => says(day, now)), ["10:00", "10:00", "Afternoon", "Afternoon", "Evening", "Evening", "Night", "Night"]);
+  assert.deepEqual([at(20, 40), at(21), at(21, 31)].map(now => says(["Evening", "21:00", "Night"], now)), ["Evening", "21:00", "Night"], "an hour of its own that has come ends the part before it");
+  // Everything behind: what has no time and comes after, else the last, never the first of the day.
+  assert.deepEqual([says(["09:00", "12:00"], at(18)), says(["09:00", undefined, "12:00"], at(18)), says(["09:00", undefined], at(18)), says([undefined, undefined], at(18))], ["12:00", "12:00", "no time", "no time"]);
+  assert.deepEqual([says(["09:00", "12:00"], at(8), [0, 1]), says(["09:00", "12:00", "15:00"], at(8), [1]), says([], at(8))], [null, "15:00", null]);
+});
+
+test("as the hours go by, with nothing ticked, the next stop never goes back", () => {
+  let seed = 5;
+  const r = n => (seed = seed * 48271 % 2147483647) % n, light = {sunrise: 420, sunset: 1150};
+  for(let n = 0; n < 200; n++){
+    const stops = Array.from({length: 1 + r(7)}, () => ["Morning", "midday", "Afternoon", "sunset", "Evening", "Night", undefined, String(7 + r(16)).padStart(2, "0") + ":" + ["00", "30"][r(2)]][r(8)]).map(time => ({time}))
+      .sort((a, b) => (minutesOf(a.time, light) ?? 700) - (minutesOf(b.time, light) ?? 700));
+    let was = 0;
+    for(let now = 0; now < 1440; now += 7){ const j = nextOf(stops, now, () => false, light); assert.ok(j >= was, `${JSON.stringify(stops)} at ${now}: ${was}, then ${j}`); was = j; }
+  }
+});
+
+test("how long, as one says it", () => assert.deepEqual([5, 59, 60, 299].map(lasting), ["5 min", "59 min", "1 h", "4 h 59 min"]));
