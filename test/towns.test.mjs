@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readAddress } from "../js/trip/places/address.js";
+import { readAddress, writeAddress } from "../js/trip/places/address.js";
 import { AIRPORT } from "../js/trip/places/countries.js";
 
 const PLACES = JSON.parse(readFileSync(new URL("towns.json", import.meta.url), "utf8"));
@@ -30,4 +30,19 @@ test("every name that may be the town's is there, the likeliest first; one alone
 test("an airport, in the languages of these countries", () => {
   for(const x of ["Aeroporto di Fiumicino", "Aéroport de Nice", "Aeropuerto", "Charles de Gaulle Airport", "Flughafen", "Lotnisko Chopina", "Αεροδρόμιο", "İstanbul Havalimanı", "成田国際空港", "首都机场", "인천국제공항"]) assert.ok(AIRPORT.test(x), x);
   for(const x of ["Museu do Ar", "Porto", "Portão do Sol"]) assert.ok(!AIRPORT.test(x), x);
+});
+
+test("an address written from its parts says its town again; a service's own long line says every name, and not which is the town", () => {
+  const town = a => readAddress(writeAddress(a)).town;
+  assert.equal(writeAddress({street: "Via Brera", number: "28", postcode: "20121", town: "Milano", region: "Lombardia", country: "Italia", code: "IT"}), "Via Brera 28, 20121 Milano, Italia");
+  assert.equal(writeAddress({town: "Kamakura", region: "Kanagawa", postcode: "248-0016", country: "Japan", code: "JP"}), "Kamakura, Kanagawa 248-0016, Japan");
+  assert.equal(writeAddress({street: "Rua Exemplo", postcode: "1300-085"}), "Rua Exemplo, 1300-085");
+  assert.equal(writeAddress({}), "");
+  assert.equal(town({town: "Sintra (Santa Maria e São Miguel, São Martinho)", postcode: "2710-609", country: "Portogallo", code: "PT"}), "Sintra");
+  assert.equal(town({town: "Princeton", region: "New Jersey", postcode: "08544", country: "Stati Uniti d'America", code: "US"}), "Princeton");
+  for(const [line, names] of [["Celio, Municipio Roma I, Roma, Lazio, 00184, Italia", ["Celio", "Municipio Roma", "Roma", "Lazio"]], ["Gràcia, Barcellona, Barcelonès, Barcelona, Catalogna, Spagna", ["Gràcia", "Barcellona", "Barcelonès", "Barcelona", "Catalogna"]]]){
+    const {town: said, towns, loose} = readAddress(line);
+    assert.deepEqual([said, towns, loose], [undefined, names, true]);
+  }
+  assert.equal(readAddress("雑司町, Nara, Prefettura di Nara, 630-8211, Giappone").town, "Nara");
 });

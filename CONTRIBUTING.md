@@ -89,7 +89,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/places/geocode.js` | Finds where an address or a name is: Google with a key, then the open services, the best for the place first. |
 | `js/trip/places/around.js` | The address of the point the traveller is at, and the likeliest places around it. |
 | `js/trip/places/ask.js` | One request to an open service: spaced, kept, tried again, a failing one left alone. |
-| `js/trip/places/address.js` | An address read into its parts; whether a place found is that address. |
+| `js/trip/places/address.js` | An address read into its parts, and written from them; whether a place found is that address. |
 | `js/trip/places/countries.js` | What changes from country to country in an address: the postal code, where the town is said, the words for an airport (docs/address-services.md: how to add one). |
 | `js/trip/places/services/` | The services that know addresses, one file each, by country or region (docs/address-services.md: how to add one). |
 | `js/context/version.js` | Version ids, like Git's, and how two versions relate. No DOM. |

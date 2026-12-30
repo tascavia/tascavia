@@ -12,6 +12,9 @@ The day
   positions and the addresses the trip already has, for a village as for a metropolis, and without positions too.
 - **An address says its town, country by country**: "00184 Roma RM" is Roma, "Kamakura, Kanagawa 248-0016" is Kamakura, "東京都墨田区押上1丁目"
   is 東京. Every country of Europe and of East Asia, some of the others; one more is a line and an address.
+- **A place found by the search keeps an address with its town**: "00184 Roma, Italia", no longer OpenStreetMap's whole line with the district and
+  the region. Lines saved before are recognised: they say where a stop is only when the map agrees.
+- An address and a position that disagree: the position wins. A stop put on the map far from the day's city no longer gets that city in its address.
 - One city written in two languages ("Lisbona", "Lisboa") is no move, nor is the airport you land at. A place nothing names says how far it is.
 - A city no day is named after has a colour of its own, no longer the first city's.
 - **The weather warns for the place a stop is in**, no longer only for its city: a walk in Sintra on a day in Lisbon.
