@@ -2415,6 +2415,16 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(["now", "night", "stop", "terminus"].filter(k => !all.some(x => x[0] === k)), []);
     assert.equal(new Set(all.map(x => x[1])).size, 1, JSON.stringify(all));
   });
+  await step("the day's line goes where its stops are, whatever the day is called; a place nothing names says how far it is", async () => {
+    const line = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), trip = structuredClone(S.rec.trip), [first] = trip.days[0].stops;
+      trip.days[0].stops = [first, {id: "far", title: "Far", lat: 38.52, lng: -8.9}, {id: "sea", title: "The sea", address: "Av. Dom Carlos I, 2750-310 Cascais, Portugal", lat: 38.6938, lng: -9.4192}];
+      S.rec = {...S.rec, trip}; location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300)); render();
+      return [...document.querySelectorAll(".terminus")].map(x => x.textContent + " " + x.style.getPropertyValue("--c"));`);
+    assert.deepEqual(line, ["Lisboa var(--p0)", "29 km var(--p3)", "Cascais var(--p3)"]);
+    // A plan in another place than its day's name: the day, and the strip.
+    await run(`location.hash = "#day-3"; await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll("[data-plan]")].find(b => b.textContent.startsWith("Cascais")).click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".terminus b")].map(b => b.textContent);`), ["Lisboa", "Cascais", "Lisboa"]);
+  });
 }, {density: 2.625})).then(() => withApp(async ({run, until, blocked}) => {
   // The copy left at the old address (MO1-MO2): where the app went, and how to move what is only here.
   await step("the copy at an old address: says where Tascavia went, on Welcome and Trips; how to move a trip that is only on this phone", async () => {
