@@ -135,18 +135,32 @@ to dots; ahead it stays full; "now" is the accent's dot.
 
 - **LD1** The line starts at the city one wakes in: a ring in its colour, its name, its
   weather (WX1). Where the day goes to another, one more ring, and the line changes colour
-  there. It ends where one sleeps: a card like a stop's, a bed for its number, "Night" for its
+  there; a place nothing names has its distance for a name ("47 km"). It ends where one sleeps: a card like a stop's, a bed for its number, "Night" for its
   time, no circle (nothing to tick). It opens as a stop does (R2): its note, its address, Google
   Maps and Directions from the day's last place, its ⋯ to edit it; a night in words ("Night
   train") has nothing to open. The next day's first Directions leave from it.
-- **LD2** The trip says no more than it did (`js/trip/stretches.js`): one wakes where one
-  slept, in the city of the first day with that place to sleep; a stop is in the city it is
-  nearer to; one without a position stays in the stretch it is in; asleep where one woke up,
-  the day goes back there. All within 12 km: no move, whatever the names. When where it
-  changes cannot be known, both rings are at the top.
+- **LD2** What moves the line is where one is, never a name: a day called Sintra with a plan in
+  Cascais goes to Cascais. No field says it: it is worked out (`js/trip/areas.js`) from what the
+  trip has, the same for a village and for Tokyo, in any country. One wakes where one slept, in
+  the city of the first day with that place to sleep, and goes back there when one sleeps there
+  again. Each stop is where, in this order:
+  1. its address says: a city of the trip, by its name, by the towns said around it (Lisboa for
+     "Lisbona", 鎌倉 for Kamakura), or the plan's name; far from there, the position wins;
+  2. it is nearest to, within 12 km (20 when no address says another town; an airport, and where
+     the trip begins and ends, 60). A city goes as far as its own stops do: 4 km a village, 12
+     Tokyo. A plan's name is a place too, when half its stops say it and are out of the city;
+  3. the town of its address is, one no day names; without an address, a place with no name:
+     none is made up;
+  4. those around it are, when it says nothing: as the stop before it, up to the next train; with
+     nothing known, both rings are at the top.
+
+  Days all far from one middle, and no address with their name ("Algarve"): it is an area, and
+  covers them. What changes with the country is how an address says its town: a line in
+  `js/trip/places/countries.js`, an address in `test/towns.json`. Europe and East Asia are whole
+  there; the rest of the world grows by adding to them.
 - **LD3** Under the days, never on them, one line too, a piece for each city, with its name,
   which stays in sight while the days scroll: under its number a day has the colour of the
-  city it is spent in, for the quarter at its edge that of the one it comes from or goes back
+  city it is spent in (its own if it goes there, else where most of its stops are), for the quarter at its edge that of the one it comes from or goes back
   to. Shorter than three quarters of a day, a piece has no name.
 - **LD4** What one does there has five colours, for eight kinds: see (sight, museum), eat, be
   outdoors (park, view, walk), buy, sleep; grey for no kind. The same at any hour, in the
@@ -382,7 +396,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   (a clock time and the hour after; a part of the day, its window; all day, 9:00 to
   19:00). Storm, rain (1 mm in an hour), strong wind (10 m/s): attention; heat (35°) and
   cold (−5°): to know, with what to do. A museum in the rain says nothing. The forecast is
-  that of the city the stop is in.
+  that of the place the stop is in; without a position, of its city.
 - **WX3** The day's line says the first and how many stops, after closures and bookings;
   with another plan, its action is that plan.
 - **WX4** Only today and the next 3 days. Further away, nothing, not an empty place.

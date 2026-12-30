@@ -30,7 +30,7 @@ const osm = (lat, lon, more) => ({lat: String(lat), lon: String(lon), category: 
 
 test("an address read into its parts, as each country and Google write it", () => {
   const parts = x => { const a = readAddress(x); return [a.country, a.postcode, a.name, a.number, a.town]; };
-  assert.deepEqual(parts("Via Roma, 3, 00184 Roma RM, Italia"), ["IT", "00184", "Via Roma", "3", "Roma RM"]);
+  assert.deepEqual(parts("Via Roma, 3, 00184 Roma RM, Italia"), ["IT", "00184", "Via Roma", "3", "Roma"]);
   assert.deepEqual(parts("109 Rue Oberkampf, 75011 Paris, Francia"), ["FR", "75011", "Rue Oberkampf", "109", "Paris"]);
   assert.deepEqual(parts("10 Downing St, London SW1A 2AA, Regno Unito"), ["GB", "SW1A 2AA", "Downing St", "10", "London"]);
   assert.deepEqual(parts("Damrak 1, 1012 LG Amsterdam, Netherlands"), ["NL", "1012 LG", "Damrak", "1", "Amsterdam"]);

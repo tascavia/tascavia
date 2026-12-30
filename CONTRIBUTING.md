@@ -66,6 +66,8 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/screens/costs.js`, `assistant.js`, `acts.js`, `actions.js` | What the trip costs; your AI; the `[data-act]` buttons; what menus and About say. |
 | `js/trip/trip.js` | The trip file format: `FIELDS`, one table for every field, from which come the checks and the JSON Schema; the conversion of format 1; what the app works out (trip id, cities). No DOM. |
 | `js/trip/geo.js` | Groups stops into map zones, draws the offline sketch, and gives pins and lines their colours (kind of place, part of the day). No DOM. |
+| `js/trip/areas.js` | Where each stop of a day is, among the cities the trip names, learned from the trip's own positions and addresses. No DOM. |
+| `js/trip/stretches.js` | The line of a day and of the trip: the cities it goes through, the nights, the light. No DOM. |
 | `js/context/sun.js` | Sunrise and sunset from the date and the place (the sunrise equation), and the part of the day of each stop. Nothing about it goes in the trip file. No DOM. |
 | `js/context/money.js` | Amounts as people type them, in their currency, and what they make in another at the rate of their own day. No DOM, no network. |
 | `js/context/rates.js` | The exchange rates of a month, from Frankfurter, kept on the phone. No DOM. |
@@ -88,6 +90,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/places/around.js` | The address of the point the traveller is at, and the likeliest places around it. |
 | `js/trip/places/ask.js` | One request to an open service: spaced, kept, tried again, a failing one left alone. |
 | `js/trip/places/address.js` | An address read into its parts; whether a place found is that address. |
+| `js/trip/places/countries.js` | What changes from country to country in an address: the postal code, where the town is said, the words for an airport (docs/address-services.md: how to add one). |
 | `js/trip/places/services/` | The services that know addresses, one file each, by country or region (docs/address-services.md: how to add one). |
 | `js/context/version.js` | Version ids, like Git's, and how two versions relate. No DOM. |
 | `js/context/schema.js` | A document's fields in one table: from it its checks, its JSON Schema and how two versions of it join. |

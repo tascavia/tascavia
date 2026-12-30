@@ -4,6 +4,18 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+The day
+- **The line follows where you go, no longer what the day is called**: a day called Sintra with a plan in Cascais goes to Cascais and back,
+  half a day out nobody wrote down shows, and so does a dinner chosen in another city. Nothing to fill in: it is worked out from the
+  positions and the addresses the trip already has, for a village as for a metropolis, and without positions too.
+- **An address says its town, country by country**: "00184 Roma RM" is Roma, "Kamakura, Kanagawa 248-0016" is Kamakura, "東京都墨田区押上1丁目"
+  is 東京. Every country of Europe and of East Asia, some of the others; one more is a line and an address.
+- One city written in two languages ("Lisbona", "Lisboa") is no move, nor is the airport you land at. A place nothing names says how far it is.
+- A city no day is named after has a colour of its own, no longer the first city's.
+- **The weather warns for the place a stop is in**, no longer only for its city: a walk in Sintra on a day in Lisbon.
+
 ## 5.12.0
 
 The day
