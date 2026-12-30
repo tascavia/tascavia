@@ -796,7 +796,7 @@ export function renderDay(i){
   const dp = dateParts(d.date, lang), city = d.city || "", now = nowOf(d, pid, list);
   // What does not add up between a stop and the next (WT1–WT4): for who can put it right, until the day is gone.
   const ways = canChange() && d.date >= tripToday() ? journeysOf(list, d.date, s => { const k = stopKey(d, pid, s, list.indexOf(s)); return !S.state.done[k] && !!S.state.skipped[k]; }) : null;
-  const notes = dayNotes(d, pid, list, all, hoursOf, ways), urgent = x => x.level === "warn";
+  const notes = dayNotes(d, pid, list, all, hoursOf), urgent = x => x.level === "warn";
   let html = `
   <header class="dayhead">
     <h1>${esc(d.title || city || dp.long)}</h1><button type="button" class="more-at" data-day-more data-all="${S.ui.expandAll ? 1 : 0}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("dayActions"))}">${DOTS}</button>
@@ -856,7 +856,7 @@ export function renderDay(i){
 // What the day has to say (W1–W5). To act on ("warn", over the stops): closures and bookings
 // of the stops still ahead, the weather, choices to make. To know (under them): stops without a
 // position, the lock, the notes.
-function dayNotes(d, pid, list, all, hoursOf, ways){
+function dayNotes(d, pid, list, all, hoursOf){
   const items = [];
   const ended = s => { const j = list.indexOf(s), k = stopKey(d, pid, s, j); return !!(S.state.done[k] || S.state.skipped[k]); };
   for(const s of list){
@@ -864,8 +864,6 @@ function dayNotes(d, pid, list, all, hoursOf, ways){
     const closed = closedOn(s, d.date);
     if(closed) items.push({level: "warn", kind: "closed", text: t("lineClosed", {s: s.title, d: closed.date ? t("closedDate").toLowerCase() : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())}).toLowerCase()}),
       act: s.id && canChange() ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("sigMove"))}</button>` : ""});
-    const way = wayOf(s, ways);
-    if(way && way.level === "warn") items.push({...way, text: t("lineClosed", {s: s.title, d: way.short.toLowerCase()})});
     if(s.booking === "required") items.push({level: "warn", kind: "ticket", text: t("lineBooking", {s: s.title}), act: bookAct(s)});
   }
   // The weather on the stops outdoors (WX3): the first, how many, and the day's other plan.

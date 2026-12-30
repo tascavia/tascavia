@@ -416,12 +416,13 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
 
 - **WT1** Impossible (attention): nothing goes that fast, 950 km/h by plane, 320 by train, less by
   bus or boat, with all the time between the two hours, the visit too. It is a mistake, in an hour or in
-  a position, and nobody can tell which: it says the distance and the time, and Edit. Each hour is
+  a position, and nobody can tell which: the stop says the distance and the time, with Edit, and
+  nothing over the day says it again (W2). Each hour is
   on its country's clock, as the address says it; with no country, only what is impossible
   with two hours more, on a flight or a long way.
 - **WT2** When without one stop the day adds up, and with it one cannot be there and back, that one is
   the mistake: it says so, once, and the day's line does not go there (LD2).
-- **WT3** Little time (to know, on the stop only): not even leaving at once, at a pace that is not a race.
+- **WT3** Little time (to know): not even leaving at once, at a pace that is not a race.
   Never on a train, a plane or a boat, which have their own hours; out of an airport, half an hour
   more. A delay is not guessed.
 - **WT4** Nothing is said inside a city (12 km), of a part of the day, of a stop done or skipped, on a day
