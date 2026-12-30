@@ -121,6 +121,9 @@ A meal is the easiest thing to lose, so food stops get more help:
   (Booking: Done); then it shows Booked.
 - **Closing days**: a stop on a day its place is closed shows a warning, also after you
   move it to another day.
+- **Time**: a stop nobody can get to in time, 9,000 km in an hour, says it is impossible: the
+  time or the position is wrong, and **Edit** is beside it. Where there is little time to get
+  from one stop to the next, it says that too.
 - Without a page of its own (below), a search on the site people use there, by the local
   name or the title: **Tabelog** in Japan, **Naver** in Korea, **Yelp** in the United States
   and Canada. Nothing is fetched: it opens only when you tap it.

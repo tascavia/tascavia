@@ -3,6 +3,7 @@
 
 import { fold } from "./places/address.js";
 import { nightIn, placed, wakesIn, whereabouts } from "./areas.js";
+import { journeysOf } from "./journeys.js";
 import { chosenPlan, programOf } from "../program/choices.js";
 import { minutesOf } from "../program/parts.js";
 import { daylight } from "../context/sun.js";
@@ -20,10 +21,11 @@ const planOf = d => d.plans && chosenPlan(d), programme = d => programOf((planOf
 export function stretchesOf(trip, i, list = programme(trip.days[i]), plan = planOf(trip.days[i])){
   const day = trip.days[i], last = trip.days[i - 1];
   if(!day.city || wakesIn(trip, i) === "") return [{city: day.city || "", from: 0, at: list.find(placed)}];
-  const {home, cities, of} = whereabouts(trip, i, list, plan), out = [];
+  // A stop nobody can have gone to (js/trip/journeys.js) says nothing of where the day goes.
+  const {wrong} = journeysOf(list, day.date), {home, cities, of} = whereabouts(trip, i, wrong.size ? list.map(s => wrong.has(s) ? {title: s.title} : s) : list, plan), out = [];
   const go = (city, from, at = cities.get(city)?.at) => { if(!out.length || fold(city) !== fold(out.at(-1).city)) out.push({city, from, at}); };
   if(home) go(home, 0);
-  of.forEach((city, k) => go(city, out.length ? k : 0, placed(list[k]) ? list[k] : undefined));
+  of.forEach((city, k) => go(city, out.length ? k : 0, placed(list[k]) && !wrong.has(list[k]) ? list[k] : undefined));
   if(!list.length) go(day.city, 0);
   if(last && nightIn(day) && nightIn(day) === nightIn(last)) go(home, list.length);
   return out;

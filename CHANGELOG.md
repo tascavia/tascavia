@@ -15,6 +15,9 @@ The day
 - **A place found by the search keeps an address with its town**: "00184 Roma, Italia", no longer OpenStreetMap's whole line with the district and
   the region. Lines saved before are recognised: they say where a stop is only when the map agrees.
 - An address and a position that disagree: the position wins. A stop put on the map far from the day's city no longer gets that city in its address.
+- **A stop nobody can get to in time says so**: 9,000 km in an hour is a mistake, in the time or in the position, and the stop has Edit beside it.
+  Each time is on its own country's clock, so a flight that lands before it left is right. The day's line does not follow a stop that is the
+  mistake. Where there is little time, 25 km in 20 minutes or a dinner in town 15 minutes after landing, the stop says that too.
 - One city written in two languages ("Lisbona", "Lisboa") is no move, nor is the airport you land at. A place nothing names says how far it is.
 - A city no day is named after has a colour of its own, no longer the first city's.
 - **The weather warns for the place a stop is in**, no longer only for its city: a walk in Sintra on a day in Lisbon.

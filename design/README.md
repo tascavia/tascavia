@@ -365,7 +365,7 @@ signal), the moment (a message that passes, with Undo when there is one).
   positions looked for and left out are of those stops, not of the day; the day's menu looks for them again.
 - **W4** The trip's own label (`tag`) stays free text, in "to know", last.
 - **W5** Several signals on one stop: closed, all of them, each in a few words, the most
-  important first (closed, booking needed, weather, choice, booking advised, label, booked);
+  important first (closed, impossible to reach, booking needed, weather, choice, little time, booking advised, label, booked);
   opened, in full, one per row, each with its action. A label that says it is booked ("Booked,
   12:06") is the sign of the booking, said once (W2). Never "+N", which is for alternatives.
 - **W6** A passing message (at the bottom) goes by itself: four seconds, or the time to read
@@ -409,6 +409,23 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   never a warning.
 - **WX7** Only a place rounded to about 10 km leaves the phone, through the service, which
   asks MET at most once every 3 hours per place: never the trip, the account or who asks.
+
+## The time between two stops
+
+A signal like the others (W1–W5), worked out from the hours and the positions (`js/trip/journeys.js`).
+
+- **WT1** Impossible (attention): nothing goes that fast, 950 km/h by plane, 320 by train, less by
+  bus or boat, with all the time between the two hours, the visit too. It is a mistake, in an hour or in
+  a position, and nobody can tell which: it says the distance and the time, and Edit. Each hour is
+  on its country's clock, as the address says it; with no country, only what is impossible
+  with two hours more, on a flight or a long way.
+- **WT2** When without one stop the day adds up, and with it one cannot be there and back, that one is
+  the mistake: it says so, once, and the day's line does not go there (LD2).
+- **WT3** Little time (to know, on the stop only): not even leaving at once, at a pace that is not a race.
+  Never on a train, a plane or a boat, which have their own hours; out of an airport, half an hour
+  more. A delay is not guessed.
+- **WT4** Nothing is said inside a city (12 km), of a part of the day, of a stop done or skipped, on a day
+  gone, nor to who cannot change the trip.
 
 ## Search
 

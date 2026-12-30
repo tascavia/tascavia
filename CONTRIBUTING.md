@@ -67,6 +67,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/trip/trip.js` | The trip file format: `FIELDS`, one table for every field, from which come the checks and the JSON Schema; the conversion of format 1; what the app works out (trip id, cities). No DOM. |
 | `js/trip/geo.js` | Groups stops into map zones, draws the offline sketch, and gives pins and lines their colours (kind of place, part of the day). No DOM. |
 | `js/trip/areas.js` | Where each stop of a day is, among the cities the trip names, learned from the trip's own positions and addresses. No DOM. |
+| `js/trip/journeys.js` | From a stop to the next in time: what is impossible, and so a mistake, and what there is little time for. No DOM. |
 | `js/trip/stretches.js` | The line of a day and of the trip: the cities it goes through, the nights, the light. No DOM. |
 | `js/context/sun.js` | Sunrise and sunset from the date and the place (the sunrise equation), and the part of the day of each stop. Nothing about it goes in the trip file. No DOM. |
 | `js/context/money.js` | Amounts as people type them, in their currency, and what they make in another at the rate of their own day. No DOM, no network. |
