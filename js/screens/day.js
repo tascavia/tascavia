@@ -16,6 +16,7 @@ import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf } from "../context/sun.js";
 import { lightOf, spentIn, stretchAt, stretchesOf } from "../trip/stretches.js";
+import { journeysOf } from "../trip/journeys.js";
 import { closeSearch, openSearch, searching } from "./search-sheet.js";
 import { closedOn, localLang, regionOf } from "../trip/places/places.js";
 import { pagesOf } from "../trip/links/links.js";
@@ -474,7 +475,7 @@ export const canChange = () => !isLocked(S.rec) && !(S.rec.share && !S.rec.share
 // choice, the chosen option and "+N" for the others; opened, or with no choice yet, its
 // options as a choice to make. `stretches`: the cities it goes through, each a terminus on the
 // line, which takes its colour from there; at its end, where one sleeps.
-function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf){
+function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways){
   const dayIndex = trip().days.indexOf(day);
   const skippedAt = j => { const k = stopKey(day, planId, list[j], j); return !S.state.done[k] && !!S.state.skipped[k]; };
   const change = canChange(), ro = readOnly();
@@ -515,7 +516,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf){
     const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
-    const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped, hoursOf(s, slot));
+    const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped, hoursOf(s, slot), wayOf(s, ways));
     // Closed: its signals in a few words (W5); the description in one line.
     const closedPart = open || compact ? "" :
       (s.text ? `<p class="desc clamp">${rich(s.text)}</p>` : "") +
@@ -654,15 +655,25 @@ function bookAct(s){
   const {book} = pagesOf(s);
   return book ? `<a class="sigact" href="${esc(book.url)}" target="_blank" rel="noopener" aria-label="${esc(t("bookOn", {s: book.name}))}">${esc(t("sigBook"))}</a>` : "";
 }
-function signalsOf(s, day, ended, hours){
+// How one gets to a stop from the one before, when it cannot be or there is little time (WT1–WT4).
+function wayOf(s, ways){
+  const leg = ways && ways.legs.get(s);
+  if(!leg) return null;
+  const no = leg.kind === "impossible", said = {km: new Intl.NumberFormat(getLang(), {maximumFractionDigits: 0, useGrouping: true}).format(leg.km), d: leg.minutes === null ? "" : lasting(leg.minutes), s: leg.from.title};
+  return {level: no ? "warn" : "info", kind: "time", text: t(!no ? leg.airport ? "wayAirport" : "wayTight" : ways.wrong.has(s) || !said.d ? "wayFar" : "wayNo", said),
+    short: t(!no ? "wayLittle" : ways.wrong.has(s) || !said.d ? "wayAway" : "wayIn", said), act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
+}
+function signalsOf(s, day, ended, hours, way){
   if(ended) return [];
   const out = [];
   const closed = closedOn(s, day.date);
   if(closed) out.push({level: "warn", kind: "closed", text: closed.date ? t("closedDate") : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())}),
     act: s.id && canChange() ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("sigMove"))}</button>` : ""});
+  if(way && way.level === "warn") out.push(way);
   if(s.booking === "required") out.push({level: "warn", kind: "ticket", text: t("bookingRequired"), short: t("bookingToDo"), act: bookAct(s)});
   const w = hours && stopWeather(hours, day.date, s, dayLight);
   if(w) out.push({level: w.kind === "heat" || w.kind === "cold" ? "info" : "warn", kind: "weather", text: t("wx_" + w.kind + "At", {t: hhmm(w.at)})});
+  if(way && way.level === "info") out.push(way);
   if(s.booking === "advised") out.push({level: "info", kind: "ticket", text: t("bookingAdvised"), act: bookAct(s)});
   // Booked, and a label that says it already ("Booked, 12:06"; "Prenotata"): once (W2).
   const booked = s.booking === "booked", said = booked && !!s.tag && s.tag.toLowerCase().startsWith(t("booked").toLowerCase().slice(0, -1));
@@ -783,6 +794,8 @@ export function renderDay(i){
   // The colours of this day's pins and lines, where it shows.
   const paint = (where = cityVar) => painter(k => where(stretchAt(stretches, k).city));
   const dp = dateParts(d.date, lang), city = d.city || "", now = nowOf(d, pid, list);
+  // What does not add up between a stop and the next (WT1–WT4): for who can put it right, until the day is gone.
+  const ways = canChange() && d.date >= tripToday() ? journeysOf(list, d.date, s => { const k = stopKey(d, pid, s, list.indexOf(s)); return !S.state.done[k] && !!S.state.skipped[k]; }) : null;
   const notes = dayNotes(d, pid, list, all, hoursOf), urgent = x => x.level === "warn";
   let html = `
   <header class="dayhead">
@@ -815,7 +828,7 @@ export function renderDay(i){
     if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
   stopCtx.clear();
-  html += stopsHTML(d, pid, list, light ? parts : null, all, now, stretches, hoursOf);
+  html += stopsHTML(d, pid, list, light ? parts : null, all, now, stretches, hoursOf, ways);
   dayCtx = {d, i, anyText, light, title: d.title || city || dp.long, sub: [t("dayOf", {i: i + 1, n: tr.days.length}), dp.long, city].filter(Boolean).join(" · "),
     items: all.map(s => ({key: stopKey(d, pid, s, list.indexOf(s)), stop: s})),
     weather: own.sky || own.was ? {now: own.sky || null, was: own.was || null, ...(own.kept && {made: own.kept.forecast.at, asked: new Date(own.kept.at).toISOString(), source: own.kept.forecast.source}),

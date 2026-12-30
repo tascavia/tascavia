@@ -38,3 +38,14 @@ export function eastern(part){
 
 /** The words for an airport, in the languages of these countries. */
 export const AIRPORT = /a[eé]rop(o|ue)rt|airport|flughafen|luchthaven|lufthavn|lufthamn|flygplats|lentoasema|lotnisk|letišt|letisk|letališč|zračna luka|repülőtér|αεροδρ[οό]μι|а[эе]ропорт|летище|аеродром|havaliman|lennujaam|lidost|oro uost|flugvöll|空港|机场|機場|공항|สนามบิน|sân bay/i;
+
+// The clock of each country that has one, by a zone that keeps the same: what time it is there,
+// in every month. Those as wide as several clocks (US, CA, MX, BR, AU, RU, MN) are not here.
+const CLOCKS = {
+  "Europe/London": "FO GB IE PT", "Europe/Paris": "AD AL AT BA BE CH CZ DE DK ES FR GI HR HU IT LI LU MC ME MK MT NL NO PL RS SE SI SK SM VA XK", "Europe/Athens": "BG CY EE FI GR LT LV MD RO UA",
+  "Atlantic/Reykjavik": "IS", "Europe/Istanbul": "BY JO TR", "Asia/Dubai": "AE GE", "Asia/Jerusalem": "IL", "Africa/Cairo": "EG", "Africa/Casablanca": "MA", "Africa/Johannesburg": "ZA",
+  "Asia/Kolkata": "IN", "Asia/Bangkok": "KH TH VN", "Asia/Shanghai": "CN HK MO SG TW", "Asia/Tokyo": "JP KR", "Pacific/Auckland": "NZ", "America/Argentina/Buenos_Aires": "AR", "America/Lima": "PE"
+};
+const CLOCK_OF = new Map(Object.entries(CLOCKS).flatMap(([zone, all]) => all.split(" ").map(c => [c, zone])));
+/** The time zone of a country at a longitude; undefined when it is not one for sure. */
+export const zoneOf = (country, lng) => country === "ES" && lng < -13 ? "Atlantic/Canary" : country === "PT" && lng < -20 ? "Atlantic/Azores" : CLOCK_OF.get(country);

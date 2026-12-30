@@ -2446,6 +2446,19 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`location.hash = "#day-3"; await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll("[data-plan]")].find(b => b.textContent.startsWith("Cascais")).click(); await new Promise(r => setTimeout(r, 300));`);
     assert.deepEqual(await run(`return [...document.querySelectorAll(".terminus b")].map(b => b.textContent);`), ["Lisboa", "Cascais", "Lisboa"]);
   });
+  await step("what does not add up between two stops: impossible, on the stop that is the mistake, or little time; on the stop only, not over the day; gone once skipped, and never for who only reads (WT1–WT4)", async () => {
+    const seen = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), rec = S.rec, trip = structuredClone(rec.trip), [first] = trip.days[0].stops;
+      const at = (id, time, lat, lng) => ({id, title: id, time, lat, lng, address: "Rua Exemplo 1, 1100-001 Lisboa, Portugal"});
+      trip.days[0].stops = [{...first, time: "10:00"}, {...at("Temple", "11:00", 35.68, 139.77), address: "Example 1, Tokyo 111-0032, Japan"}, at("Lunch", "13:00", 38.71, -9.13), {...at("Palace", "13:20", 38.7976, -9.3907), address: "2710-609 Sintra, Portugal"}];
+      const look = () => { render(); return [[...document.querySelectorAll(".stop")].map(x => [...x.querySelectorAll(".sig")].map(y => y.textContent).join()), document.querySelector(".dayline.urgent .tx")?.textContent ?? "", [...document.querySelectorAll(".terminus b")].map(x => x.textContent)]; };
+      location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300)); const state = S.state, out = [];
+      S.rec = {...rec, trip}; out.push(look());
+      S.state = {...state, skipped: {...state.skipped, [trip.days[0].date + "||Temple"]: 1}}; out.push(look());
+      S.state = state; S.rec = {...rec, trip, locked: true}; out.push(look()); S.rec = rec; S.state = state; render(); return out;`);
+    assert.deepEqual(seen[0], [["", "Impossible, 11,148 km away", "", "Little time, 25 km in 20 min"], "", ["Lisboa", "Sintra"]]);
+    assert.deepEqual(seen[1].slice(0, 2), [["", "", "", "Little time, 25 km in 20 min"], ""]);
+    assert.deepEqual(seen[2].slice(0, 2), [["", "", "", ""], ""]);
+  });
 }, {density: 2.625})).then(() => withApp(async ({run, until, blocked}) => {
   // The copy left at the old address (MO1-MO2): where the app went, and how to move what is only here.
   await step("the copy at an old address: says where Tascavia went, on Welcome and Trips; how to move a trip that is only on this phone", async () => {
