@@ -76,7 +76,8 @@ place (the area first). On the left only the number.
 
 **R14. On the day, the list starts from now.** When the day shown is today (in the
 trip's time zone), the list scrolls to the next stop, with the one before just visible;
-a "now" mark on the line says the time and how long until the next; the next stop is
+a "now" mark on the line says the time and how long until the next, when it has an hour
+(a part of the day has none to count to: "next: …"); the next stop is
 open; the stops done today are compact. It scrolls when the app opens and when it comes
 back, never while the traveller scrolls. Other days, and after the trip, every stop has
 the same shape.

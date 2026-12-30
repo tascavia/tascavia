@@ -24,7 +24,8 @@ import { createLiveMap } from "./livemap.js";
 import { dirUrl, esc, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
-import { minutesOf, partOf, partsOfDay, clockMinutes } from "../program/parts.js";
+import { clockMinutes, lasting, partOf, partsOfDay } from "../program/parts.js";
+import { nextOf } from "../program/days.js";
 import { routeUrl, zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
 
@@ -556,8 +557,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf){
   };
   // The mark of now, on the line, before the next stop (R14).
   const nowMark = () => {
-    const s = list[now.next], m = minutesOf(s.time, dayLight), hh = hhmm(now.min);
-    const text = m !== null && m >= now.min ? t("nowNext", {t: hh, s: s.title, m: m - now.min}) : t("nowNextNoTime", {t: hh, s: s.title});
+    const s = list[now.next], text = now.wait !== null ? t("nowNext", {t: hhmm(now.min), s: s.title, d: lasting(now.wait)}) : t("nowNextNoTime", {t: hhmm(now.min), s: s.title});
     return `<li class="now"><span class="nrail" aria-hidden="true"><i></i></span><span class="nt">${esc(text)}</span></li>`;
   };
   // The line (LD1): a terminus where a city begins, its colour from there on.
@@ -683,19 +683,16 @@ function groupRange(options){
   return " · " + (by[0].cost === by.at(-1).cost ? costShort(by[0], []) : `${costShort(by[0], [])}–${costShort(by.at(-1), [])}`);
 }
 
-// Where today is (R14): the next stop to do (the first not done nor skipped from now,
-// by the clock; or after the last done), and the time now, on the trip's clock. Stops
-// left behind stay as they are (V6).
+// Where today is (R14): the next stop to do (js/program/days.js), the time now, on the trip's
+// clock, and how long until it, `wait`: only to an hour, a part of the day has none (null).
+// Stops left behind stay as they are (V6).
 function nowOf(day, planId, list){
   const today = trip().days.indexOf(day) === todayIndex();
-  if(!today) return {today: false, next: -1, min: null};
+  if(!today) return {today: false, next: -1, min: null, wait: null};
   const min = clockOf(new Date(), trip().timezone);
   const ended = j => { const k = stopKey(day, planId, list[j], j); return !!(S.state.done[k] || S.state.skipped[k]); };
-  let last = -1;
-  list.forEach((s, j) => { if(ended(j)) last = j; });
-  const byClock = list.findIndex((s, j) => !ended(j) && j > last && (minutesOf(s.time, dayLight) ?? -1) >= min - 30);
-  const next = byClock >= 0 ? byClock : list.findIndex((s, j) => j > last && !ended(j));
-  return {today: true, next, min};
+  const next = nextOf(list, min, ended, dayLight), at = next < 0 ? null : clockMinutes(list[next].time);
+  return {today: true, next, min, wait: at !== null && at >= min ? at - min : null};
 }
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
@@ -836,8 +833,7 @@ export function renderDay(i){
   // where the traveller is (no origin: the phone's position).
   let bar = "";
   if(now.today && now.next >= 0 && !lookOf(d)){
-    const s = list[now.next], m = minutesOf(s.time, dayLight), q = placeQuery(s);
-    const when = m !== null && m >= now.min ? t("nextIn", {m: m - now.min}) : t("nextLabel");
+    const s = list[now.next], q = placeQuery(s), when = now.wait !== null ? t("nextIn", {d: lasting(now.wait)}) : t("nextLabel");
     bar = `<button type="button" class="nb-t" data-to-next><span class="nb" style="--pf:${kindColor(s.type)}" aria-hidden="true">${s.lat !== undefined ? now.next + 1 : ""}</span><span class="nb-tx"><small>${esc(when)}</small><b>${esc(s.title)}</b>${s.time ? `<small>${esc(timeText(s.time))}</small>` : ""}</span></button>` +
       (q ? `<a class="nb-go" href="${esc(dirUrl(q, ""))}" target="_blank" rel="noopener">${ROUTE}${esc(t("routeShort"))}</a>` : "");
   }
