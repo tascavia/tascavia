@@ -148,13 +148,17 @@ to dots; ahead it stays full; "now" is the accent's dot.
   1. its address says: a city of the trip, by its name, by the towns said around it (Lisboa for
      "Lisbona", 鎌倉 for Kamakura), or the plan's name; far from there, the position wins, and
      the name is not said either: "University, Sintra" put on the map in Coimbra is elsewhere;
-  2. it is nearest to, within 12 km (20 when no address says another town; an airport, and where
-     the trip begins and ends, 60). A city goes as far as its own stops do: 4 km a village, 12
+  2. it is nearest to, within 12 km (20 when no address says another town; where the trip begins
+     and ends, 60; an airport, 100). A city goes as far as its own stops do: 4 km a village, 12
      Tokyo. A plan's name is a place too, when half its stops say it and are out of the city;
   3. the town of its address is, one no day names; without an address, a place with no name:
      none is made up;
   4. those around it are, when it says nothing: as the stop before it, up to the next train; with
      nothing known, both rings are at the top.
+
+  Where a city is, say all the stops of the trip with its name in the address, whatever their day is called: a
+  whole address most, a name and a town less, least the guess the form writes by itself. One stop put elsewhere,
+  on a day called so, does not move the city.
 
   Days all far from one middle, and no address with their name ("Algarve"): it is an area, and
   covers them. What changes with the country is how an address says its town: a line in
