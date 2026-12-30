@@ -3,6 +3,7 @@
 // phone only here, and only when they ask.
 
 import { km } from "../../context/geo.js";
+import { writeAddress } from "./address.js";
 import { ask, found, newSearch } from "./ask.js";
 import { KINDS, POINTS } from "./services/index.js";
 
@@ -36,7 +37,7 @@ export async function around(at, {lang = "en", limit = 12} = {}){
     if(seen.has(name)) continue;   // the same place drawn twice, or its other door
     seen.add(name);
     const p = found(KINDS, {...h, name});
-    places.push({...p, address: [[h.street, h.number].filter(Boolean).join(" "), h.postcode].filter(Boolean).join(", "), ...(local ? {local} : {}), km: km(point, h)});
+    places.push({...p, address: writeAddress({...h, code: h.country, country: ""}), ...(local ? {local} : {}), km: km(point, h)});
   }
   const rank = p => p.km * 1000 + (p.type in FIRST ? FIRST[p.type] : OTHER);
   return {mine: {...point, street: here ? here.street : "", address: here ? here.label : ""}, places: places.sort((a, b) => rank(a) - rank(b)).slice(0, limit)};

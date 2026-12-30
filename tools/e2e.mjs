@@ -1115,8 +1115,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`location.hash = "#day-1";`);
     await until("day 1", `document.querySelector("[data-add-stop]")`);
     await run(`window.__geo2 = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo2.push(String(u)), Promise.resolve(new Response(JSON.stringify([
-      {lat: "38.6975", lon: "-9.2032", category: "amenity", type: "cafe", name: "Pastéis de Belém", display_name: "Pastéis de Belém, Rua de Belém 84, Santa Maria de Belém, Lisboa, 1300-085, Portugal"},
-      {lat: "41.15", lon: "-8.61", category: "shop", type: "bakery", name: "Pastelaria Belém", display_name: "Pastelaria Belém, Rua Exemplo, Porto"}])))) : real(u, o);`);
+      {lat: "38.6975", lon: "-9.2032", category: "amenity", type: "cafe", name: "Pastéis de Belém", display_name: "Pastéis de Belém, 84, Rua de Belém, Belém, Lisboa, 1300-085, Portugal", address: {road: "Rua de Belém", house_number: "84", city_district: "Belém", city: "Lisboa", postcode: "1300-085", country: "Portugal", country_code: "pt"}},
+      {lat: "41.15", lon: "-8.61", category: "shop", type: "bakery", name: "Pastelaria Belém", display_name: "Pastelaria Belém, Rua Exemplo, Porto, Portugal", address: {road: "Rua Exemplo", city: "Porto", country: "Portugal", country_code: "pt"}}])))) : real(u, o);`);
     await run(`document.querySelector("[data-add-stop]").click();`);
     await until("the form", `document.querySelector("dialog.sheet[open] [data-search]")`);
     // The name as on the sign: small, and only if asked (ST1).
@@ -2400,7 +2400,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   await step("the Content-Security-Policy blocked nothing the app needs", async () => {
     assert.deepEqual(blocked(), []);
   });
-}).then(() => { const api = fakeService(); return withApp(ctx => accountSteps({...ctx, service: api.state}), {api, host: "localhost"}); }).then(() => withApp(async ({run, until}) => {
+}).then(() => { const api = fakeService(); return withApp(ctx => accountSteps({...ctx, service: api.state}), {api, host: "localhost"}); }).then(() => withApp(async ({run, until, reload}) => {
   // Borders rounded to whole pixels, as a phone does it: at the density the other steps have, nothing is.
   await step("on a screen of 2.625 pixels to a point the day's line is one: its axis the same in a card, a city, the night, now", async () => {
     await run(`document.querySelector('[data-act="demo"]').click();`);
@@ -2414,6 +2414,21 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     const all = [...day, ...await axes()];
     assert.deepEqual(["now", "night", "stop", "terminus"].filter(k => !all.some(x => x[0] === k)), []);
     assert.equal(new Set(all.map(x => x[1])).size, 1, JSON.stringify(all));
+  });
+  await step("a stop put on the map keeps no address that is a guess: its name in the day's city when it is there, elsewhere its position", async () => {
+    await reload();   // the trip as it is saved
+    await run(`location.hash = "#day-1"; const real = window.__real = window.fetch; window.fetch = (u, o) => /photon\\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? Promise.resolve(new Response(JSON.stringify([window.__at]))) : real(u, o);`);
+    for(const [name, lat, lon, want] of [["Miradouro Exemplo", "38.72", "-9.13", "Miradouro Exemplo, Lisboa"], ["Universidade Exemplo", "40.2073", "-8.4263", null]]){
+      await until("day 1", `!document.querySelector("dialog.sheet[open]") && document.querySelector("[data-add-stop]")`);
+      await run(`window.__at = ${JSON.stringify({lat, lon, category: "tourism", type: "viewpoint", name, display_name: name, address: {}})}; document.querySelector("[data-add-stop]").click();`);
+      await until("the form", `document.querySelector("dialog.sheet[open] [data-find]")`);
+      await run(`const f = document.getElementById("stop-title"); f.value = ${JSON.stringify(name)}; f.dispatchEvent(new Event("input", {bubbles: true})); document.querySelector("[data-find]").click();`);
+      await until("its position", `document.querySelector("[data-pos]").textContent.startsWith("${lat}")`, 10000);
+      await run(`document.querySelector("dialog.sheet[open] [data-go]").click();`);
+      await until("the stop", `[...document.querySelectorAll(".stop .tt")].some(x => x.textContent === ${JSON.stringify(name)})`);
+      assert.equal(await run(`const {S} = await import(new URL("js/screens/shell.js", location.href)); return S.rec.trip.days[0].stops.find(s => s.title === ${JSON.stringify(name)}).address ?? null;`), want);
+    }
+    await run(`window.fetch = window.__real;`);
   });
   await step("the day's line goes where its stops are, whatever the day is called; a place nothing names says how far it is", async () => {
     const line = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), trip = structuredClone(S.rec.trip), [first] = trip.days[0].stops;
@@ -4145,7 +4160,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return [...document.querySelectorAll(".stop")].filter(li => li.querySelector(".nopos-sign")).map(li => li.querySelector(".tt").textContent).join();`), "Lunch in Alfama");
     assert.equal(await run(`return document.querySelector(".stop .nopos-sign").getAttribute("aria-label");`), "Lunch in Alfama: no position. Find it");
     const before = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip.version.id); }; });`);
-    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","display_name":"Taberna Exemplo, Rua dos Remédios, Lisboa"}]'))) : real(u, o);`);
+    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","name":"Taberna Exemplo","display_name":"Taberna Exemplo, Rua dos Remédios, Alfama, Lisboa","address":{"road":"Rua dos Remédios","city":"Lisboa"}}]'))) : real(u, o);`);
     await atOnce(run, `document.querySelector(".nopos-sign").click()`, "finding positions");
     await until("the result", `document.querySelector("dialog.sheet[open] [data-found]")`, 15000);
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");

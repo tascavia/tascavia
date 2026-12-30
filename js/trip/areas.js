@@ -23,10 +23,14 @@ const rides = s => ["train", "bus", "plane", "boat"].includes(s.travel) && !plac
 const airport = s => s.travel === "plane" || AIRPORT.test(`${s.title} ${s.address || ""}`);
 
 // What an address says, read once for each stop: `keys`, the names that may be its town's, the
-// likeliest first; `town`, when it surely says one.
+// likeliest first; `town`, when it says one; `whole`, with its postal code or in one piece: a name
+// and a town alone ("The castle, Sintra") may be a guess, even the app's own.
 const read = new WeakMap();
 function said(s){
-  if(!read.has(s)){ const {town, towns} = readAddress(s.address); read.set(s, {town: NOT_TOWN.test(town) ? undefined : town, keys: towns.map(key)}); }
+  if(!read.has(s)){
+    const {town, towns, postcode, loose} = readAddress(s.address);
+    read.set(s, {town: NOT_TOWN.test(town) ? undefined : town, keys: towns.map(key), whole: !loose && !!(postcode || town && !latin(town))});
+  }
   return read.get(s);
 }
 const says = (s, c) => said(s).keys.includes(key(c.name));
@@ -83,10 +87,16 @@ function settle(c, cities){
   for(const s of told){ const [t] = said(s).keys; if(!named.has(t) && (placed(s) || most.includes(t))) c.towns.add(t); }
   c.most = most;
   // Nothing in it away from where one woke: another name for it, and what is one is the other.
-  c.like = days.every(d => { const h = cities.get(d.from); return h && d.stops.length && d.stops.every(s => said(s).keys.some(t => h.towns.has(t) || h.most.includes(t)) || placed(s) && km(h, s) <= h.wide); }) ? cities.get(days[0].from) : null;
+  c.like = days.every(d => { const h = cities.get(d.from); return h && d.stops.length && d.stops.every(s => placed(s) && km(h, s) <= h.wide || (!placed(s) || km(h, s) <= NEAR) && said(s).keys.some(t => h.towns.has(t) || h.most.includes(t))); }) ? cities.get(days[0].from) : null;
   if(c.like) for(const t of [...c.towns, ...c.like.towns]){ c.towns.add(t); c.like.towns.add(t); }
   // Days all spent far from its middle, and no address with its name: it is a whole area, all of them in it.
   c.area = !c.said && (c.at ? c.days.some(d => { const l = d.stops.filter(placed); return l.length && l.every(s => km(c, s) > FAR); }) : !most.some(Boolean) && told.length > 1);
+}
+
+/** Whether a point may be in a city of the trip, as far as the trip's own stops tell. */
+export function mayBeIn(trip, city, point){
+  const c = atlasOf(trip).get(city);
+  return !c?.at || km(c, point) <= FAR;
 }
 
 // The place a plan is named after, when half of its stops or more say that name and are out of the
@@ -113,12 +123,12 @@ export function whereabouts(trip, i, list, plan){
   const flies = k => airport(list[k]) || list[k - 1]?.travel === "plane" || list[k + 1]?.travel === "plane";
   const ends = k => !i && !k || i === trip.days.length - 1 && !nightIn(day) && k === list.length - 1;   // how one comes, and goes home
   const cityOf = (s, k) => {
-    const {town, keys} = said(s), all = [O, H, ...others].filter(Boolean), nearest = l => l.reduce((a, c) => km(c, s) < km(a, s) ? c : a, l[0]);
-    for(const t of keys){
-      const c = all.find(c => key(c.name) === t) || nearest(all.filter(c => c.towns.has(t)));
-      if(c && (!placed(s) || !c.at || km(c, s) <= AIR)) return c.name;
-      if(plan && t === key(plan.name)) return plan.name;
-    }
+    const {keys, whole} = said(s), all = [O, H, ...others].filter(Boolean), nearest = l => l.reduce((a, c) => km(c, s) < km(a, s) ? c : a, l[0]);
+    // The city its address names; of a stop on the map, the nearest it names, and only if the stop is there.
+    const named = keys.map(t => all.find(c => key(c.name) === t) || nearest(all.filter(c => c.towns.has(t)))).filter(Boolean), c = placed(s) ? nearest(named) : named[0];
+    if(c && (!placed(s) || !c.at || km(c, s) <= (whole || flies(k) ? AIR : FAR))) return c.name;
+    if(plan && keys.includes(key(plan.name))) return plan.name;
+    const town = c && c === named[0] ? undefined : said(s).town;   // the map says it is not there: nor is it called so
     // Another town said; not one in other letters, which may be the same ("광주": Gwangju).
     const other = town && [O.name, ...O.towns, ...(H ? H.towns : [])].some(x => latin(x) === latin(town));
     if(!placed(s)) return other && !O.area && !flies(k) && (O.said || list.some(x => x !== s && said(x).keys[0] === keys[0])) ? town : undefined;

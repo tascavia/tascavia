@@ -29,5 +29,14 @@ way of its own in each country: "00184 Roma RM", "London SW1A 0AA", "Kamakura, K
 country; `test/towns.json` has public addresses of each, as Google Maps writes them, with
 their town. Every country of Europe and of East Asia is there, and some of the others.
 
+What the search finds is written the same way (`writeAddress`): from the parts a service
+answers, the town beside its postal code, never the service's own long line, which goes on
+with the district and the region. Trips saved until 5.12 may have such lines: they are
+recognised, and only confirm where the map says a stop is.
+
+`test/days-out.json` has real places out of real cities, and `node test/days-out.test.mjs`
+says how many days are drawn right, for each way their addresses may be written: run it before
+and after a change to how a town is read or a stop placed.
+
 To add one, or a way of writing it: its address and town in `test/towns.json`, then
 `node --test test/towns.test.mjs`. When it is not read well, a line in `countries.js`.

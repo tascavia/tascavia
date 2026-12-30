@@ -135,9 +135,9 @@ test("not the door: the area, said so; the shop by its name only a few steps fro
 });
 
 test("around the trip first; an address without its town is not taken from far away as sure", async () => {
-  const via = (lat, lon, town) => osm(lat, lon, {address: {house_number: "3", road: "Via Roma"}, display_name: `3, Via Roma, ${town}`});
+  const via = (lat, lon, town) => osm(lat, lon, {address: {house_number: "3", road: "Via Roma", city: town}, display_name: `3, Via Roma, ${town}`});
   const [hit, asked] = await online((id, url) => id === "nominatim" ? url.searchParams.has("bounded") ? [via(41.9, 12.5, "Roma")] : [via(45.07, 7.68, "Torino")] : undefined, () => geocode("Via Roma, 3", {near: ROME}));
-  assert.deepEqual([hit.label, asked.filter(x => x === "nominatim").length], ["3, Via Roma, Roma", 1]);
+  assert.deepEqual([hit.label, asked.filter(x => x === "nominatim").length], ["Via Roma 3, Roma", 1]);
   // A name: OpenStreetMap's places around the trip, up to three.
   const [names] = await online((id, url) => id === "nominatim" && url.searchParams.has("bounded") ? [osm(38.7, -9.2, {name: "A"}), osm(38.71, -9.13, {name: "B"})] : undefined, () => searchPlaces("pasteis", {near: LISBON}));
   assert.deepEqual(names.map(h => [h.name, h.type]), [["A", "shop"], ["B", "shop"]]);

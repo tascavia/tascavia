@@ -145,7 +145,8 @@ to dots; ahead it stays full; "now" is the accent's dot.
   the city of the first day with that place to sleep, and goes back there when one sleeps there
   again. Each stop is where, in this order:
   1. its address says: a city of the trip, by its name, by the towns said around it (Lisboa for
-     "Lisbona", 鎌倉 for Kamakura), or the plan's name; far from there, the position wins;
+     "Lisbona", 鎌倉 for Kamakura), or the plan's name; far from there, the position wins, and
+     the name is not said either: "University, Sintra" put on the map in Coimbra is elsewhere;
   2. it is nearest to, within 12 km (20 when no address says another town; an airport, and where
      the trip begins and ends, 60). A city goes as far as its own stops do: 4 km a village, 12
      Tokyo. A plan's name is a place too, when half its stops say it and are out of the city;

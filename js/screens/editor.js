@@ -11,6 +11,7 @@ import { newMap } from "./livemap.js";
 import { placeResults } from "./place-results.js";
 import { TYPE_COLORS, signHTML } from "./icons.js";
 import { TRAVEL, TYPES } from "../trip/trip.js";
+import { mayBeIn } from "../trip/areas.js";
 import { copyOf, dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts.js";
 import { groupOf, groupsIn, programOf } from "../program/choices.js";
@@ -672,8 +673,9 @@ export function openStopEditor(o){
     const cost = costs.find(c => !c.private && c.cost !== undefined) || {};
     const priv = costs.find(c => c.private && c.cost !== undefined);
     const day = days[+$("#stop-day").value];
-    // What Google Maps and Directions search for: the address, or else the name in its town.
-    const address = st.address || (day.city ? `${title}, ${day.city}` : undefined);
+    // What Google Maps and Directions search for: the address, or else the name in its town; put on
+    // the map elsewhere, its position.
+    const address = st.address || (day.city && (st.lat === undefined || mayBeIn(o.trip, day.city, st)) ? `${title}, ${day.city}` : undefined);
     const stop = {
       ...s0,
       time: timeValue() || timeNow(o.timezone),
