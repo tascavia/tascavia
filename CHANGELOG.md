@@ -18,6 +18,8 @@ The day
 - One city written in two languages ("Lisbona", "Lisboa") is no move, nor is the airport you land at. A place nothing names says how far it is.
 - A city no day is named after has a colour of its own, no longer the first city's.
 - **The weather warns for the place a stop is in**, no longer only for its city: a walk in Sintra on a day in Lisbon.
+- **Today's next stop, when it is in the evening and not at an hour**: it is next as long as the evening lasts. It was behind after half an hour,
+  and the night came next. How long until it is said only to an hour, "in 4 h 59 min"; with every stop behind, the last one stays, not the first.
 
 ## 5.12.0
 

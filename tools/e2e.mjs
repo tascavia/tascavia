@@ -2341,6 +2341,12 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`return document.querySelector(".stops .now + .stop").classList.contains("next");`), true, "now, then the next stop");
     assert.match(await text(".stops .now .nt"), /^\d\d:\d\d · .+ in \d+ min$/);
     assert.equal(await run(`return document.querySelector(".stop.next [data-open]").getAttribute("aria-expanded");`), "true", "the next stop is open");
+    // How long only until an hour, in hours when it is; a part of the day has none to count to.
+    const mark = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), rec = S.rec;
+      const says = time => { const trip = structuredClone(rec.trip); trip.days[0].stops = trip.days[0].stops.slice(0, 3).map((s, i) => i === 2 ? {...s, title: "Fado", time} : s); S.rec = {...rec, trip}; render(); return [document.querySelector(".stops .now .nt").textContent.split(" · ")[1], document.querySelector(".nextbar small").textContent]; };
+      const out = [says("night"), says(${JSON.stringify(at(75))})]; S.rec = rec; render(); return out;`);
+    assert.deepEqual(mark[0], ["next: Fado", "Next"]);
+    if(min < 1360) assert.match(mark[1].join(), /^Fado in 1 h 1\d min,Next, in 1 h 1\d min$/);
     assert.equal(await run(`return !document.querySelector(".fab");`), true, "nothing floats (R3)");
     assert.equal(await count(".addrow [data-add-stop]"), 1, "adding is the last row");
     // The next stop's bar: hidden while its card shows; there when it leaves the screen.
