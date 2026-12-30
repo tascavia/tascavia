@@ -661,7 +661,7 @@ function wayOf(s, ways){
   if(!leg) return null;
   const no = leg.kind === "impossible", said = {km: new Intl.NumberFormat(getLang(), {maximumFractionDigits: 0, useGrouping: true}).format(leg.km), d: leg.minutes === null ? "" : lasting(leg.minutes), s: leg.from.title};
   return {level: no ? "warn" : "info", kind: "time", text: t(!no ? leg.airport ? "wayAirport" : "wayTight" : ways.wrong.has(s) || !said.d ? "wayFar" : "wayNo", said),
-    short: t(!no ? "wayLittle" : said.d ? "wayIn" : "wayAway", said), act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
+    short: t(!no ? "wayLittle" : ways.wrong.has(s) || !said.d ? "wayAway" : "wayIn", said), act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
 }
 function signalsOf(s, day, ended, hours, way){
   if(ended) return [];
