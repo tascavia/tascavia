@@ -961,6 +961,9 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
   the keyboard open that is what stays between the top of an iPhone and the sheet's buttons.
   Longer, it scrolls, and a thumb at its side says so and where one is (the only scroll bar of the
   app). It ends above the buttons, whatever is written. No corner to pull: an iPhone has none.
+- **SH11** A description or a note holds 2,000 characters. From nine tenths on a line under it
+  counts them; past them the line is red, and Save leads to the field instead of saving. Nothing is
+  cut unseen, and one that was longer already may stay. What is on one line stops at 300.
 - **SH3** Finding positions: one row, two actions. The tick takes the point found; a tap
   on the row shows it on a small map in the sheet, with the day's other stops around it
   (no leaving the app). Far from the nearest of them (over 30 km), and not in the day's city: unticked, and it says how far.

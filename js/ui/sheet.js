@@ -2,7 +2,7 @@
 // open on the tap in its final shape; what is slow arrives inside it. A tap on the dim
 // backdrop, × (or any [data-close]) or Escape closes it; closed, it leaves the page.
 
-import { t } from "../context/i18n.js";
+import { getLang, t } from "../context/i18n.js";
 import { esc } from "../context/util.js";
 import { reshape } from "./motion.js";
 
@@ -52,6 +52,14 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   dlg.addEventListener("scroll", () => dlg.classList.toggle("scrolled", dlg.scrollTop > 2), {passive: true});
   dlg.addEventListener("scroll", e => { if(e.target !== dlg && e.target.matches("textarea")) thumb(e.target); }, {capture: true, passive: true});
   dlg.addEventListener("input", e => { if(e.target.matches("textarea")) fitTexts(dlg); aboveButtons(dlg); });
+  dlg.addEventListener("submit", e => {
+    const el = [...dlg.querySelectorAll("textarea[data-max]")].find(tooLong);
+    if(!el) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const head = el.closest(".srow") && el.closest(".srow").querySelector('.dhead[aria-expanded="false"]');
+    if(head) openRow(dlg, head);
+    el.focus();
+  }, true);
   // The field tapped, and the keyboard that comes for it.
   const screen = globalThis.visualViewport, above = () => aboveButtons(dlg);
   dlg.addEventListener("focusin", above);
@@ -86,7 +94,19 @@ export function fitTexts(dlg){
     dlg.scrollTop = y;   // measured, a text is short for a moment: the form stays where it is
   }
   texts.forEach(thumb);
+  texts.filter(el => el.dataset.max).forEach(count);
 }
+// A text with a limit (data-max): near its end a line under it says where one is, past it the line is red and Save leads there. Nothing is cut;
+// one that was longer already may stay, and get shorter.
+function count(el){
+  const max = +el.dataset.max, n = el.value.length, line = el.nextElementSibling && el.nextElementSibling.matches(".count") ? el.nextElementSibling : null;
+  if(n < max * .9){ if(line) line.remove(); return; }
+  const p = line || document.createElement("p"), over = n > max, shown = x => x.toLocaleString(getLang());
+  if(!line){ p.className = "count"; p.id = el.id + "-count"; p.setAttribute("role", "status"); el.after(p); el.setAttribute("aria-describedby", p.id); }
+  p.classList.toggle("over", over);
+  p.textContent = t(tooLong(el) ? "textOver" : "textLeft", {n: shown(n), max: shown(max)});
+}
+const tooLong = el => el.value.length > Math.max(+el.dataset.max, el.defaultValue.length);
 // A text longer than its field: a thumb at its side says that it scrolls, and where one is. A phone's own shows only while it moves.
 function thumb(el){
   const seen = el.clientHeight, all = el.scrollHeight, track = seen - 12, size = all > seen + 1 ? Math.max(24, track * seen / all) : 0;
@@ -97,7 +117,8 @@ function thumb(el){
 function aboveButtons(dlg){
   const el = document.activeElement, bar = dlg.querySelector(".sheet-actions.fixed,.sheet-form > .sheet-actions:last-child");
   if(!bar || !dlg.contains(el) || !el.matches("textarea,input,select") || bar.contains(el)) return;
-  const under = el.getBoundingClientRect().bottom + 8 - bar.getBoundingClientRect().top;
+  const last = el.nextElementSibling && el.nextElementSibling.matches(".count") ? el.nextElementSibling : el;
+  const under = last.getBoundingClientRect().bottom + 8 - bar.getBoundingClientRect().top;
   if(under > 0) dlg.scrollTop += under;
 }
 // One row open at a time: the one opened fades in, nothing moves (js/ui/motion.js, reshape).

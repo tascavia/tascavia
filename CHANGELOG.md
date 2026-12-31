@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut;
+  one that was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning.
+- A trip too big for the cloud says so in the app's language.
+
 ## 5.13.3
 
 - A text being written stays above the buttons of its window: on an iPhone a new line went under them.

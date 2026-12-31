@@ -27,6 +27,10 @@ const BOOKING = ["required", "advised", "booked"];
 // The days a place is closed: days of the week, as in `closed`.
 export const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
+// How much a text of a trip holds: a description, a note (about a page), and what is written on one line. A longer one from a file or a chat
+// is kept, with a warning; the app's forms take no more.
+export const TEXT_MAX = 2000, LINE_MAX = 300;
+
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const HASH = /^[0-9a-f]{16}$/;
 const HTTPS = /^https:\/\/[^\s<>"]+$/;
@@ -91,7 +95,7 @@ export const FIELDS = {
     city: {type: "text", doc: "Where the day is spent: a city or an area."},
     title: {type: "text", doc: "What the day is about, in a few words."},
     stay: {type: "stay", orText: true, doc: "Where the night is spent: a name, or an object with name, address and note."},
-    notes: {type: "list", of: "text", join: {optional: true}, doc: "Things to remember that day, shown at the top."},
+    notes: {type: "list", of: "text", item: {type: "text", max: TEXT_MAX, hint: `texts, at most ${TEXT_MAX} characters each`}, join: {optional: true}, doc: "Things to remember that day, shown at the top."},
     stops: {type: "list", of: "stop", min: 1, join: {key: "id", keep: true}, doc: "The stops, in order. A day has `stops` or `plans`."},
     plans: {type: "list", of: "plan", min: 2, join: {key: "id", keep: true}, doc: "Alternative plans for the day, each with its own stops."}
   },
@@ -108,7 +112,7 @@ export const FIELDS = {
       doc: "When: a clock time, or a part of the day (sunrise and sunset at their real time where the day is). For all day, no time."},
     type: {type: "text", values: TYPES, soft: true, doc: "What kind of place it is; it gives the stop its icon and pin."},
     travel: {type: "text", values: TRAVEL, soft: true, doc: "How you get there from the stop before. On foot when it says nothing."},
-    text: {type: "text", doc: "What to know: what to see, what to order, tickets. **bold** is allowed."},
+    text: {type: "text", max: TEXT_MAX, doc: "What to know: what to see, what to order, tickets. **bold** is allowed."},
     tag: {type: "text", doc: "A short label shown on the stop, like \"Booked 19:30\" or \"Optional\"."},
     booking: {type: "text", values: BOOKING, soft: true, doc: "\"required\": no entry without it (the app warns); \"advised\": better booked; \"booked\": done."},
     cost: {unit: "cost", type: "number", min: 0, max: 1e12, doc: "What the traveller pays. 0: free."},
@@ -149,7 +153,7 @@ export const FIELDS = {
   stay: {
     name: {type: "text", req: true, doc: "The name of the hotel or flat."},
     address: {type: "text", doc: "Its address."},
-    note: {type: "text", doc: "Check-in, booking, how to get in."}
+    note: {type: "text", max: TEXT_MAX, doc: "Check-in, booking, how to get in."}
   },
   section: {
     title: {type: "text", req: true, doc: "The title of the section."},
@@ -157,7 +161,7 @@ export const FIELDS = {
   },
   item: {
     label: {type: "text", req: true, doc: "What the line is about."},
-    text: {type: "text", req: true, doc: "The line itself. Phone numbers become a link to call."}
+    text: {type: "text", req: true, max: TEXT_MAX, doc: "The line itself. Phone numbers become a link to call."}
   }
 };
 
@@ -271,7 +275,7 @@ export function formatBrief(o = {}){
     const f = FIELDS[k][name];
     if(f.type === "fixed") return `  ${name} (required): ${JSON.stringify(f.value)}`;
     const what = f.type === "list" ? `list of ${f.item ? f.item.hint : f.of}` : f.orText ? `text or ${f.type}`
-      : f.type === "number" ? (f.max >= 1e9 ? `number, ${f.min} or more` : `number from ${f.min} to ${f.max}`) : f.values ? f.values.join("|") : f.hint || f.type;
+      : f.type === "number" ? (f.max >= 1e9 ? `number, ${f.min} or more` : `number from ${f.min} to ${f.max}`) : f.values ? f.values.join("|") : (f.hint || f.type) + (f.max ? `, at most ${f.max} characters` : "");
     return `  ${name}${f.req ? " (required)" : ""}: ${what}. ${f.doc}`;
   };
   const shown = ([, f]) => !f.byApp && f.inBrief !== false;

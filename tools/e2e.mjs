@@ -2547,6 +2547,36 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     finally{ await page("Emulation.setDeviceMetricsOverride", PHONE); await run(`await new Promise(r => setTimeout(r, 300));`);
     }
   });
+  await step("a text holds 2,000 characters (SH11): counted near the end, red past it; Save leads there and nothing is cut; one longer already stays; a day's notes too", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500));`);
+    const write = (id, n) => run(`const f = document.getElementById("${id}"); f.value = "x".repeat(${n}); f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 50)); const c = document.getElementById("${id}-count"); return c ? [c.textContent, c.classList.contains("over"), f.getAttribute("aria-describedby") === c.id] : null;`);
+    const open = k => run(`document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-${k}"][aria-expanded="false"]')?.click(); await new Promise(r => setTimeout(r, 400));`);
+    const save = () => run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 500)); const d = document.querySelector("dialog.sheet[open]"); return d ? document.activeElement.id : "saved";`);
+    await open("text");
+    assert.equal(await write("stop-text", 1799), null, "nothing said while there is room");
+    assert.deepEqual(await write("stop-text", 1800), ["1,800 of 2,000 characters", false, true]);
+    assert.deepEqual(await write("stop-text", 2001), ["2,001 of 2,000 characters: shorten it to save", true, true]);
+    // Its row closed, Save opens it and goes to the text; the count is seen, above the buttons.
+    await run(`document.getElementById("stop-title").value = "A long story"; document.querySelector('.dhead[aria-controls="row-text"]').click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await save(), "stop-text");
+    assert.deepEqual(await run(`const c = document.getElementById("stop-text-count").getBoundingClientRect(); return [document.getElementById("stop-text").value.length, c.height > 0 && c.bottom <= document.querySelector("dialog.sheet[open] .sheet-actions.fixed").getBoundingClientRect().top];`), [2001, true]);
+    assert.deepEqual(await write("stop-text", 2000), ["2,000 of 2,000 characters", false, true]);
+    assert.equal(await save(), "saved");
+    // One longer than that already, written in the form as it opens: saved as it is or shorter, not longer. A day's notes, each with its own count.
+    await run(`document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); document.getElementById("stop-title").value = "From a file"; document.getElementById("stop-text").textContent = "x".repeat(2500);`);
+    await open("text");
+    assert.deepEqual(await write("stop-text", 2501), ["2,501 of 2,000 characters: shorten it to save", true, true]);
+    assert.equal(await save(), "stop-text");
+    assert.deepEqual(await write("stop-text", 2500), ["2,500 of 2,000 characters", true, true]);
+    assert.equal(await save(), "saved");
+    await run(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('.smenu [data-do="edit"], .smenu button').click(); await new Promise(r => setTimeout(r, 500));`);
+    await open("notes");
+    const id = await run(`document.querySelector("[data-note-add]").click(); await new Promise(r => setTimeout(r, 100)); return [...document.querySelectorAll("#day-notes textarea")].at(-1).id;`);
+    assert.deepEqual(await write(id, 2100), ["2,100 of 2,000 characters: shorten it to save", true, true]);
+    assert.deepEqual(await run(`const li = document.getElementById("${id}").parentElement, y = e => e.getBoundingClientRect(), [f, c, x] = [li.querySelector("textarea"), li.querySelector(".count"), li.querySelector(".iconbtn")].map(y); return [c.top >= f.bottom, Math.abs(x.top - f.top) < 6, x.left >= f.right];`), [true, true, true], "the count under its note, the note's × beside it");
+    assert.equal(await save(), id);
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 300));`);
+  });
   await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     const titles = () => run(`return [...document.querySelectorAll(".stop .tt")].map(x => x.textContent);`), was = await titles();

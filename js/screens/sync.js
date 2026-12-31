@@ -285,7 +285,7 @@ export function syncNow(scope = "all"){
           if(!e || e.status === 0 || e.status === 401) throw e;   // offline, or signed out: all of it waits
           // The last place taken by another phone a moment ago: it stays here, as said (CL6).
           if((e.limit === "trips" || e.limit === "stops") && !rec.share){ await stayHere([{rec, why: e.limit}]); await freshLimits(); return; }
-          errors.set(rec.id, (e.limit ? accountError(e) : String(e.message || e)).slice(0, 160));
+          errors.set(rec.id, (e.limit || e.status === 413 ? accountError(e) : String(e.message || e)).slice(0, 160));
         }
       };
       // Four at a time: a sync of many trips no longer waits for each in turn.
