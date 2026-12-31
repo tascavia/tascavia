@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.13.0
 
 The day
 - **The line follows where you go, no longer what the day is called**: a day called Sintra with a plan in Cascais goes to Cascais and back,
@@ -13,8 +13,8 @@ The day
 - **A place is found the same from the stop and from the day's "Find"**: by its name, around the trip, then in the day's city, then anywhere. "Find"
   put the day's city in the name, and a village elsewhere came back as something else. A name with a word missing, "San Pietro" for "Borgo San
   Pietro", comes after the right one, to be checked.
-- **Where a city is, say all the stops of the trip with its name**: a stop put elsewhere, on a day called Porto, no longer moves Porto on the other
-  days. A flight is of the nearest city only within 100 km.
+- **Where a city is, say all the stops of the trip with its name**: one stop put elsewhere, on a day called Porto, does not move Porto on the
+  other days. A flight is of the nearest city only within 100 km.
 - **An address says its town, country by country**: "00184 Roma RM" is Roma, "Kamakura, Kanagawa 248-0016" is Kamakura, "東京都墨田区押上1丁目"
   is 東京. Every country of Europe and of East Asia, some of the others; one more is a line and an address.
 - **A place found by the search keeps an address with its town**: "00184 Roma, Italia", no longer OpenStreetMap's whole line with the district and
