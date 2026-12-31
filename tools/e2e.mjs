@@ -4193,7 +4193,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await run(`document.querySelector("dialog.sheet[open] [data-show]").click();`);
     assert.equal(await run(`return document.querySelectorAll("dialog.sheet[open] .live.mini").length;`), 0, "a tap again closes it");
     assert.equal(await run(`return document.querySelector("[data-found]").checked;`), true, "near: ticked");
-    assert.match(await run(`return window.__geo[0];`), /q=Lunch\+in\+Alfama%2C\+Lisboa/, "its name and the day's city");
+    assert.match(await run(`return window.__geo[0];`), /q=Lunch\+in\+Alfama&.*&bounded=1/, "its name, around the day's stops, as the stop form looks for it");
     await run(`document.querySelector("dialog.sheet[open] [data-save]").click();`);
     await until("saved", `/^1 position saved$/.test(document.getElementById("toast").textContent)`);
     const now = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip); }; });`);
