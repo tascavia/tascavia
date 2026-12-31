@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.13.3
 
 - A text being written stays above the buttons of its window: on an iPhone a new line went under them.
 - **A description or a note grows up to eight lines**, no longer to half the screen. Longer, a thumb at its side says that it scrolls, and where one is.
