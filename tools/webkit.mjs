@@ -12,10 +12,11 @@
 // purpose: a text kept on one line must never make a page wider than the screen.
 
 import { spawn } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./lib/app-files.mjs";
 import { serve } from "./lib/browser.mjs";
+import { miniBrowser } from "./lib/minibrowser.mjs";
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PORT = 4444 + Math.floor(Math.random() * 1000);
@@ -27,13 +28,7 @@ driver.on("error", e => { console.error(`${DRIVER}: ${e.message}`); process.exit
 // What to drive: Safari on a Mac; elsewhere WebKitGTK's own small browser.
 function capabilities(){
   if(MAC) return {browserName: "safari"};
-  const binary = process.env.WEBKIT_BROWSER || [
-    "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser", "/usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/MiniBrowser",
-    "/usr/lib/x86_64-linux-gnu/webkitgtk-6.0/MiniBrowser", "/usr/lib/webkitgtk-6.0/MiniBrowser", "/usr/lib/webkit2gtk-4.1/MiniBrowser",
-    "/usr/libexec/webkit2gtk-4.1/MiniBrowser", "/usr/libexec/webkitgtk-6.0/MiniBrowser"
-  ].find(p => existsSync(p));
-  if(!binary) throw new Error("WebKitGTK's MiniBrowser not found: set WEBKIT_BROWSER");
-  return {browserName: "MiniBrowser", "webkitgtk:browserOptions": {binary, args: ["--automation"]}};
+  return {browserName: "MiniBrowser", "webkitgtk:browserOptions": {binary: miniBrowser(), args: ["--automation"]}};
 }
 const base = `http://127.0.0.1:${PORT}`;
 

@@ -50,6 +50,7 @@ npm run check                    # example trip, offline file list, contract, no
 npm test                         # unit and property tests (node:test, no dependencies)
 npm run e2e                      # the app in headless Chrome, with the example trip
 npm run webkit                   # the layout in WebKit: Safari on a Mac, WebKitGTK on Linux (the CI runs it)
+npm run look                     # pictures and measures as an iPhone draws the app, on Linux (tools/webkit-look.mjs)
 node tools/check-precache.mjs --fix   # after adding or removing a file of the app
 npm run screenshots              # retake the README picture
 ```

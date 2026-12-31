@@ -18,8 +18,10 @@ const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 // share: the address of a sharing service, put in js/context/config.js and in the page's
 // Content-Security-Policy the way tools/build.mjs does it; "self" for `api`, a fake of
 // the service answering /v1/ on this very server: (method, path, body) → {status, body}.
-export function serve({share, api, moved = ""} = {}){
+// first: (req, res) → true when it answered by itself (tools/webkit-look.mjs).
+export function serve({share, api, moved = "", first} = {}){
   const server = createServer(async (req, res) => {
+    if(first && await first(req, res)) return;
     if(api && req.url.startsWith("/v1/")){
       let raw = "";
       for await(const chunk of req) raw += chunk;

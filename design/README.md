@@ -953,10 +953,14 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
   days, which stays in sight, with the day one is on. Its title (two lines at most) and × stay at
   the top, with an edge once something goes under them; its buttons at the bottom; the rest
   scrolls between. Lying down, almost the whole screen. In the middle of a wide screen, as tall as
-  what it holds, but for one with rows to open or whose content comes from far. Its colour goes on
-  under it: an iPhone lifts it for the keyboard. A text is as tall as what is written in it, as it
-  is written, up to half the screen: no corner to pull, an iPhone has none. A question, the
-  time, About and the small menus are not sheets: as big as what they say.
+  what it holds, but for one with rows to open or whose content comes from far. While one writes
+  in it the page takes its colour and is not drawn: an iPhone lifts the sheet for the keyboard and
+  shows the page under it. A question, the time, About and the small menus are not sheets: as big
+  as what they say.
+- **SH10** A text to write is as tall as what is in it, as it is written, up to eight lines: with
+  the keyboard open that is what stays between the top of an iPhone and the sheet's buttons.
+  Longer, it scrolls, and a thumb at its side says so and where one is (the only scroll bar of the
+  app). It ends above the buttons, whatever is written. No corner to pull: an iPhone has none.
 - **SH3** Finding positions: one row, two actions. The tick takes the point found; a tap
   on the row shows it on a small map in the sheet, with the day's other stops around it
   (no leaving the app). Far from the nearest of them (over 30 km), and not in the day's city: unticked, and it says how far.
