@@ -208,7 +208,7 @@ export function openStopEditor(o){
         `<input type="url" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
       ${row("cost", t("fCost"), `${money.kindHtml}${money.html}${money2.kindHtml}${money2.html}<div class="addcost"${both ? " hidden" : ""}><button type="button" class="tbtn" data-add-cost>${esc(t(first === "trip" ? "addPrivateCost" : "addTripCost"))}</button></div>`)}
       ${row("closed", t("fClosed"), `<div class="picks seven" role="group" aria-label="${esc(t("fClosed"))}">${WEEK.map(d => `<button type="button" data-closed="${d}" aria-pressed="${closed0.includes(d)}">${esc(weekdayName(d, lang, "short"))}</button>`).join("")}</div>`)}
-      ${row("text", t("fText"), `<textarea id="stop-text" rows="3" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
+      ${row("text", t("fText"), `<textarea id="stop-text" class="grows" rows="3" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
       ${row("pos", t("fPosition"), `<p class="pos" data-pos></p>
         <div class="actions">
           <button type="button" class="btn small" data-find>${esc(t("posSearch"))}</button>
@@ -808,7 +808,7 @@ export function openMoveDay(o){
 let noteN = 0;
 function noteRow(text){
   const id = "note-" + (++noteN);
-  return `<li><label class="sr" for="${id}">${esc(t("fNote"))}</label><textarea id="${id}" rows="2">${esc(text)}</textarea>` +
+  return `<li><label class="sr" for="${id}">${esc(t("fNote"))}</label><textarea id="${id}" class="grows" rows="2">${esc(text)}</textarea>` +
     `<button type="button" class="iconbtn" data-note-remove aria-label="${esc(t("fNoteRemove"))}" title="${esc(t("fNoteRemove"))}">×</button></li>`;
 }
 const stayOf = s => typeof s === "string" ? {name: s} : (s || {});
@@ -838,7 +838,7 @@ export function openDayEditor(o){
     <div class="srows">
       ${row("stay", t("fStay"), `${field("day-stay", t("fStayName"), stay.name, t("fStayPh"))}
         ${field("day-stay-address", t("fStayAddress"), stay.address, t("fStayAddress"))}
-        <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
+        <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" class="grows" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
         ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {d: o.beforeName, s: before.name}))}</button>` : ""}`)}
       ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<div class="field" data-plan-row="${esc(pl.id)}"><label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><div class="row"><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}"><button type="button" class="iconbtn" data-plan-remove="${esc(pl.id)}" aria-label="${esc(t("planRemove", {p: pl.name}))}">×</button></div></div>`).join("") +
         `<p class="foot" data-plan-last hidden>${esc(t("planLast"))}</p><button type="button" class="tbtn" data-plan-more>+ ${esc(t("addPlan"))}</button>`) : ""}

@@ -100,8 +100,9 @@ export const barBottom = () => $strip.getBoundingClientRect().bottom;
 
 function markStrip(){
   $strip.classList.toggle("scrolled", scrollTop() > 4);
-  // The map stays right under the bar (M2).
-  document.documentElement.style.setProperty("--strip-h", $strip.offsetHeight + "px");
+  // The map's row stays right under the bar (M2), never a hair below it: 131.58 px tall, a bar said to be 132 left a
+  // line on an iPhone where the page was seen going by.
+  document.documentElement.style.setProperty("--strip-h", Math.floor($strip.getBoundingClientRect().height) + "px");
   const max = $days.scrollWidth - $days.clientWidth;
   $days.classList.toggle("more-l", $days.scrollLeft > 2);
   $days.classList.toggle("more-r", $days.scrollLeft < max - 2);
