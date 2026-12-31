@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **A description or a note grows as it is written**, up to half the screen, then scrolls. It had a corner to pull, which an iPhone does not show.
+- On an iPhone, the page was seen going by in a hair between the bar of days and the row of the map, and under a window lifted by the keyboard.
+
 ## 5.13.1
 
 - The ⋯ of a stop, of a day and of a night opens without a title: it was the name beside it.

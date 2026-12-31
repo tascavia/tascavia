@@ -265,6 +265,10 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`window.scrollTo(0, 300); await new Promise(r => setTimeout(r, 200));`);
     assert.equal(await run(`return document.querySelector(".strip").classList.contains("scrolled");`), true);
     await run(`window.scrollTo(0, 0); await new Promise(r => setTimeout(r, 200));`);
+    // The map's row right under the bar, never a hair below it: an iPhone draws it, and the page was seen going by.
+    const [under, tall] = await run(`scrollTo(0, 150); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector(".strip").getBoundingClientRect(), t = document.querySelector(".dayrow").getBoundingClientRect().top; scrollTo(0, 0); return [b.bottom - t, b.height];`);
+    assert.ok(tall % 1 > .5, `a bar not of whole pixels, or this says nothing: ${tall}`);
+    assert.ok(under >= 0 && under < 1, `the map's row ${-under} under the bar of days`);
   });
 
   await step("a closed stop shows its time, name, one line of description and its circle; nothing else to tap (R1, R13)", async () => {
@@ -2514,6 +2518,21 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
       assert.deepEqual({...o, top, under: !!o.under}, {top, bottom: 0, edge: false, head: 0, close: true, bar: 0, edgeThen: true, under: false}, name);
     }
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+  });
+  await step("on an iPhone too: nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, there is no corner to pull", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    // Under a window, its own colour, for as far as the keyboard may lift it; a text field as tall as its words, both by the browser and by the app.
+    for(const own of [true, false]){
+      const o = JSON.parse(await run(`const real = CSS.supports; if(${!own}) CSS.supports = (...a) => a[0] === "field-sizing" ? false : real.apply(CSS, a); try{ document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); const d = document.querySelector("dialog.sheet[open]"); if(${!own}){ const st = document.createElement("style"); st.textContent = "textarea.grows{field-sizing:fixed !important}"; d.append(st); }
+        d.querySelector('.dhead[aria-controls="row-text"]').click(); await new Promise(r => setTimeout(r, 400)); const f = document.getElementById("stop-text"), h = [], write = async v => { f.value = v; f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 60)); h.push([f.offsetHeight, f.scrollHeight <= f.clientHeight + 1]); };
+        await write(""); await write("One\\ntwo\\nthree"); await write(Array(9).fill("A line of the description").join("\\n")); await write(Array(80).fill("Too long to be all in sight").join("\\n")); await write("One"); const {boxShadow, backgroundColor, height} = getComputedStyle(d), css = {boxShadow, backgroundColor, height}, resize = getComputedStyle(f).resize; document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));
+        return JSON.stringify({h, resize, under: parseFloat(css.boxShadow.split(css.backgroundColor + " 0px ")[1]) / innerHeight, tall: parseFloat(css.height) / innerHeight}); }finally{ CSS.supports = real; }`));
+      const [empty, three, nine, eighty, one] = o.h, how = own ? "the browser" : "the app";
+      assert.ok(empty[0] >= 80 && Math.abs(three[0] - empty[0]) <= 6 && nine[0] > three[0] + 100 && nine[1], `${how}: ${JSON.stringify(o.h)}`);
+      assert.ok(eighty[0] < 844 * .5 && !eighty[1], `${how}: a very long one scrolls in itself, ${eighty}`);
+      assert.ok(Math.abs(one[0] - empty[0]) <= 2, `${how}: shorter again, ${one}`);
+      assert.ok(o.under > .45 && o.under <= o.tall, `its colour goes on for ${o.under} of the screen under a window tall ${o.tall}, from where it ends`);
+    }
   });
   await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
