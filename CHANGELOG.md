@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.13.1
 
 - The ⋯ of a stop, of a day and of a night opens without a title: it was the name beside it.
 - **The windows are all as tall, on a phone**: up to the bar of days, which stays in sight. Opening a row in one moves nothing: the window grew,
