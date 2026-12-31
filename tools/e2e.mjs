@@ -2499,7 +2499,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual([chosen.says, chosen.focus, await run(`return document.querySelectorAll(".opts").length;`)], ["", "Option B", 0], "chosen: the group closes on it");
     assert.ok(Math.abs(await top() - at) <= 1, `chosen: where it was, ${at}, now ${await top()}`);
   });
-  await step("the windows (SH1, SH9): each as tall as the others, under the bar of days; the title and × stay at the top, the buttons at the bottom, the rest scrolls between, a field never under them; lower than half a screen on no phone", async () => {
+  await step("the windows (SH1, SH9): each as tall as the others, under the bar of days; the title and × stay at the top, the buttons at the bottom, the rest scrolls between, a field never under them", async () => {
     const top = await run(`return Math.round(document.querySelector(".strip").getBoundingClientRect().bottom);`), menu = id => `document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 200)); document.querySelector('.smenu [data-id="${id}"]').click();`;
     const windows = {"a new stop": `document.querySelector("[data-add-stop]").click();`, "paste": `document.querySelector("[data-add-paste]").click();`, "the day": menu("edit-day"), "another plan": menu("add-plan"), "moving the day": menu("move-day"),
       "the trip": `location.hash = "#trips"; await new Promise(r => setTimeout(r, 500)); document.querySelector('[data-act="trip-menu"]').click();`, "its history": `document.querySelector('[data-act="trip-menu"]').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('dialog[open] [data-act="history"]').click();`};
