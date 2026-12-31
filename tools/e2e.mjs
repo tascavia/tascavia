@@ -3865,7 +3865,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Skip, the same two ways, in the stop's ⋯ (T9): skipped by the group reaches the group;
     // not skipped by the group, said with Undo, mine stays skipped.
     const fourth = stops.filter(s => !s.choice)[3], skips = () => service.groups.get("t-ugo").marks.skipped;
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["map", "edit", "skip", "skip-group", "alt", "copy", "about"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["map", "edit", "skip", "skip-group", "alt", "copy", "about", "delete"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "skip-group");`);
     assert.equal(await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`), true);
     for(let i = 0; i < 6 && !skips()[key(fourth)]; i++) await syncHere();
