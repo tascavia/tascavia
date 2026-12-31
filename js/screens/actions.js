@@ -48,13 +48,14 @@ export function tickMenu({tick, who}){
   };
 }
 
-/** The day's menu (SM9). `can`: {edit, expand}; `unplaced`: how many stops have no position; `expanded`: every description in full. */
+/** The day's menu (SM9). `can`: {edit, expand, remove: not the trip's only day}; `unplaced`: how many stops have no position; `expanded`: every description in full. */
 export function dayMenuItems({can, unplaced = 0, expanded}){
   return [
     ...(can.edit ? [{id: "edit-day", label: t("editDay"), icon: EDIT}, {id: "add-plan", label: t("addPlan"), icon: PLUS}, {id: "move-day", label: t("moveDay"), icon: SWAP}] : []),
     ...(can.edit && unplaced ? [{id: "find-pos", label: t("posFindAll", {n: unplaced}), icon: MAPICON}] : []),
     ...(can.expand ? [{id: "expand", label: t(expanded ? "collapseAllMenu" : "expandAllMenu"), icon: expanded ? FOLD : UNFOLD}] : []),
-    {id: "about-day", label: t("aboutDay"), icon: ABOUT}
+    {id: "about-day", label: t("aboutDay"), icon: ABOUT},
+    ...(can.edit && can.remove ? [{id: "delete-day", label: t("deleteDay"), icon: BIN, danger: true}] : [])
   ];
 }
 

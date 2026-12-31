@@ -13,7 +13,7 @@ import { askClashes, noteClashes } from "./clashes.js";
 import { atTime } from "../program/parts.js";
 import { canonical, contentOf, shortId } from "../context/version.js";
 import { counts, diffTrips } from "../trip/diff.js";
-import { cutShort, weekdayName } from "../context/util.js";
+import { cutShort, dateParts, weekdayName } from "../context/util.js";
 import { describe, openHistory } from "./history.js";
 import { addedAgain, emptySet, signed, followIds as followIdsPrivate, followStops, join as joinPrivate, marksInto, newOwner, onLoad as privateOnLoad, setAtStop, splitPrivate, unlinkStop, withMarks } from "../trip/private.js";
 import { followNewIds, keepSynced, syncSoon } from "./sync.js";
@@ -431,16 +431,12 @@ export function newStop(prefill, newDay = false){
       .catch(err => toast(String(err.message || err)))});
 }
 
-// The day on screen: its city, title, night and notes, or deleted with its stops (DY1–DY4);
-// the private expenses paid there stay, no longer at a stop.
+// The day on screen: its city, title, night and notes (DY1–DY4).
 export const stopsOfDay = d => d.plans ? d.plans.flatMap(p => p.stops) : d.stops;
 export function editDay(open){
   if(!editable()) return;
   const on = trip(), i = currentPlace().dayIndex, d = on.days[i];
-  const ids = stopsOfDay(d).map(s => s.id), priv = privOf();
-  const goes = {stops: ids.length, done: Object.keys(S.state.done || {}).filter(k => k.startsWith(d.date + "|")).length,
-    priv: priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0};
-  openDayEditor({day: d, number: i + 1, total: on.days.length, beforeName: i ? nameOf(on.days[i - 1].date) : "", canDelete: on.days.length > 1, goes, open,
+  openDayEditor({day: d, number: i + 1, total: on.days.length, beforeName: i ? nameOf(on.days[i - 1].date) : "", open,
     cities: [...new Set(on.days.map(x => x.city).filter(Boolean))], before: i ? on.days[i - 1].stay : undefined,
     onAddPlan: addPlanHere,
     // Its plans renamed, or taken away with their stops (PA4); what was paid there stays.
@@ -453,10 +449,23 @@ export function editDay(open){
         out.marks.push(...res.marks);
       }
       return out;
-    }, "daySaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err))),
-    onDelete: () => applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
-      .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
-      .catch(err => toast(String(err.message || err)))});
+    }, "daySaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err)))});
+}
+
+// The day on screen deleted with its stops, asking with what goes counted (DY5); the private
+// expenses paid there stay, no longer at a stop.
+export async function deleteDay(){
+  if(!editable()) return;
+  const i = currentPlace().dayIndex, d = trip().days[i], ids = stopsOfDay(d).map(s => s.id), priv = privOf();
+  const done = Object.keys(S.state.done || {}).filter(k => k.startsWith(d.date + "|")).length, paid = priv ? priv.expenses.filter(x => x.date === d.date && ids.includes(x.stop)).length : 0;
+  const count = (n, one, many) => t(n === 1 ? one : many, {n});
+  const what = count(ids.length, "stopsOne", "stopsMany") + (done ? ` (${count(done, "tickedOne", "tickedMany")})` : "");
+  const answer = await ask({title: t("deleteDayTitle"), text: t("deleteDayText", {d: dateParts(d.date, getLang()).long, what}) + (paid ? " " + count(paid, "deleteDayPrivOne", "deleteDayPrivMany") : ""),
+    actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteDay"), kind: "danger"}]});
+  if(answer !== "yes") return;
+  await applyEdit(tr => ({trip: removeDay(tr, d.date), priv: ids.reduce((p, id) => unlinkStop(p, d.date, id), privOf())}), "dayDeleted")
+    .then(() => { location.hash = "#day-" + Math.max(1, Math.min(i + 1, trip().days.length)); })
+    .catch(err => toast(String(err.message || err)));
 }
 
 // The day on screen moved (MV1–MV5): swapped with another, or its stops joined to another.

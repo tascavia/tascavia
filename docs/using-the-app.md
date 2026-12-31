@@ -50,10 +50,11 @@ brings its stop; **Google Maps** and **Directions**, in a stop opened, leave the
 from the stop before it straight to the one after. Moving a stop says first what to know
 there: closed that day, already booked, a time already taken.
 
-At the end of a day: **Edit day** changes what it is about, its city (the trip's cities
+The ⋯ beside a day's title: **Edit day** changes what it is about, its city (the trip's cities
 are chips), where you sleep (with its note, and the night before in one tap) and its
-notes, or deletes it; **Move day** swaps it with another day (each date keeps its night)
-or moves its stops into another, saying first what to know. The day's notes are one line
+notes; **Move day** swaps it with another day (each date keeps its night)
+or moves its stops into another, saying first what to know; **Delete day**, the last, says what
+goes with it and asks. The day's notes are one line
 at the top ("3 notes · …"): a tap opens them all, another closes them; the app remembers
 which, for each trip.
 

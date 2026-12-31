@@ -6,7 +6,7 @@
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
-import { addPlanHere, applyEdit, currentPlace, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
+import { addPlanHere, applyEdit, currentPlace, deleteDay, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
 import { canChange, dayCtx, isUnplaced, lookOf, planOf, stopCtx } from "./day.js";
 import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
@@ -17,7 +17,7 @@ import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } fr
 import { esc, namesShort } from "../context/util.js";
 import { keepPlace } from "../ui/motion.js";
 import { localCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
-import { askDeleteStop, openExpenseEditor, openStopEditor } from "./editor.js";
+import { openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
 import { peopleOf, storyIn, versionList } from "./past.js";
 import { tripMembers } from "../context/share.js";
@@ -122,17 +122,18 @@ export async function nightMenu(btn){
   if(pick === "edit") editDay("stay");
 }
 
-// The day's ⋯ (SM9): Edit the day · Add an alternative day · Move the day · All descriptions in full · About this day.
+// The day's ⋯ (SM9): Edit the day · Add an alternative day · Move the day · All descriptions in full · About this day · Delete.
 export async function dayMenu(btn){
   const c = dayCtx;
   if(!c) return;
   const pick = await openMenu({anchor: btn, title: c.title, label: t("dayActions"),
-    items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText}, unplaced: hereList().list.filter(s => isUnplaced(s, true)).length, expanded: !!S.ui.expandAll})});
+    items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText, remove: trip().days.length > 1}, unplaced: hereList().list.filter(s => isUnplaced(s, true)).length, expanded: !!S.ui.expandAll})});
   if(pick === "edit-day") return editDay();
   if(pick === "add-plan") return addPlanHere();
   if(pick === "move-day") return moveDay();
   if(pick === "find-pos") return findPositions(null, true);
   if(pick === "about-day") return aboutDay();
+  if(pick === "delete-day") return deleteDay();
   if(pick === "expand"){
     S.ui.expandAll = !S.ui.expandAll;
     S.openStops.clear();
@@ -403,16 +404,15 @@ export function editStop(stopId){
         const priv = setAtStop(followStops(privOf(), marks), trip1, cost ? ownerNow() : "", {date, stop: out.ref.id, title: next.title}, cost, paid && paid.id);
         return {trip: trip1, marks, priv};
       }, "stopSaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err)));
-    },
-    onDelete: () => takeOut(ref)});
+    }});
 }
 
-// A stop out of the trip; what was paid there privately stays, under its own name.
-const takeOut = ref => applyEdit(tr => ({trip: removeStop(tr, ref), priv: unlinkStop(privOf(), ref.date, ref.id)}), "stopDeleted").catch(err => toast(String(err.message || err)));
-// From its ⋯, asking as its form does.
+// A stop out of the trip, asking first; what was paid there privately stays, under its own name.
 async function deleteHere(s){
   const ref = {...hereList().ref, id: s.id};
-  if(await askDeleteStop(s.title)) await takeOut(ref);
+  const answer = await ask({title: t("deleteStopTitle"), text: t("deleteStopText", {t: s.title}),
+    actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteStop"), kind: "danger"}]});
+  if(answer === "yes") await applyEdit(tr => ({trip: removeStop(tr, ref), priv: unlinkStop(privOf(), ref.date, ref.id)}), "stopDeleted").catch(err => toast(String(err.message || err)));
 }
 
 // An expense outside the stops, of the trip or private: a new one, or the one with
