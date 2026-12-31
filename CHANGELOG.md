@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is
+  above, out of sight. What opens is brought up until it is all read, and no empty room is left at the end.
+
 ## 5.13.3
 
 - A text being written stays above the buttons of its window: on an iPhone a new line went under them.
