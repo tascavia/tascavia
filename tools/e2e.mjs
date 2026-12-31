@@ -4584,7 +4584,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await until("the day", `document.querySelectorAll(".stop").length === 3`);
     if(await run(`return document.querySelector("[data-map]").getAttribute("aria-pressed") === "true";`)) await run(`document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 900));`);
     await run(`scrollTo(0, 0); await new Promise(r => setTimeout(r, 600));`);
-    const see = () => run(`const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll(".stops .stop")], m = document.querySelector(".mapstage"); return {tops: s.map(x => Math.round(r(x).top)), heights: s.map(x => Math.round(r(x).height)), map: m ? Math.round(r(m).bottom) : 0, picked: s.findIndex(x => x.classList.contains("picked")), row: Math.round(r(document.querySelector(".dayrow")).top)};`);
+    const see = () => run(`const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll(".stops .stop")], m = document.querySelector(".mapstage"); return {tops: s.map(x => Math.round(r(x).top)), heights: s.map(x => Math.round(r(x).height)), map: m ? Math.round(r(m).bottom) : 0, picked: s.findIndex(x => x.classList.contains("picked")), row: Math.floor(r(document.querySelector(".dayrow")).top)};`);   // the bar is not of whole pixels: held under it, the row begins where the last whole one does
     const before = await see(), near = (a, b) => Math.abs(a - b) <= 1;
     for(const i of [1, 2, 0]){
       await run(`document.querySelector('.stops .nb[data-pin="${i}"]').click(); await new Promise(r => setTimeout(r, 900));`);
