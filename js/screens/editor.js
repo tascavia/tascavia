@@ -493,7 +493,7 @@ export function openStopEditor(o){
     if(isSource(text)){ readSource(text); return; }
     if(navigator.onLine === false){ note(t("posOffline")); return; }
     note(t("posSearching"));
-    const hits = await searchPlaces(text, {googleKey: o.googleKey, lang, near: area()});
+    const hits = await searchPlaces(text, {googleKey: o.googleKey, lang, near: area(), city: days[+$("#stop-day").value].city});
     if(!dlg.open) return;
     note(hits.length ? "" : t("whatNotFound"));
     offer(hits.map(h => ({...h, address: shortLabel(h), ...(h.about ? {state: "about"} : {})})), text);

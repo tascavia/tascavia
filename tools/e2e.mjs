@@ -2437,7 +2437,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`window.fetch = window.__real;`);
   });
   await step("the day's line goes where its stops are, whatever the day is called; a place nothing names says how far it is", async () => {
-    const line = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), trip = structuredClone(S.rec.trip), [first] = trip.days[0].stops;
+    const line = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), trip = structuredClone(S.rec.trip), first = trip.days[0].stops.find(x => x.title === "Praça do Comércio");
       trip.days[0].stops = [first, {id: "far", title: "Far", lat: 38.52, lng: -8.9}, {id: "sea", title: "The sea", address: "Av. Dom Carlos I, 2750-310 Cascais, Portugal", lat: 38.6938, lng: -9.4192}];
       S.rec = {...S.rec, trip}; location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300)); render();
       return [...document.querySelectorAll(".terminus")].map(x => x.textContent + " " + x.style.getPropertyValue("--c"));`);
@@ -2447,7 +2447,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await run(`return [...document.querySelectorAll(".terminus b")].map(b => b.textContent);`), ["Lisboa", "Cascais", "Lisboa"]);
   });
   await step("what does not add up between two stops: impossible, on the stop that is the mistake, or little time; on the stop only, not over the day; gone once skipped, and never for who only reads (WT1–WT4)", async () => {
-    const seen = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), rec = S.rec, trip = structuredClone(rec.trip), [first] = trip.days[0].stops;
+    const seen = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), rec = S.rec, trip = structuredClone(rec.trip), first = trip.days[0].stops.find(x => x.title === "Praça do Comércio");
       const at = (id, time, lat, lng) => ({id, title: id, time, lat, lng, address: "Rua Exemplo 1, 1100-001 Lisboa, Portugal"});
       trip.days[0].stops = [{...first, time: "10:00"}, {...at("Temple", "11:00", 35.68, 139.77), address: "Example 1, Tokyo 111-0032, Japan"}, at("Lunch", "13:00", 38.71, -9.13), {...at("Palace", "13:20", 38.7976, -9.3907), address: "2710-609 Sintra, Portugal"}];
       const look = () => { render(); return [[...document.querySelectorAll(".stop")].map(x => [...x.querySelectorAll(".sig")].map(y => y.textContent).join()), document.querySelector(".dayline.urgent .tx")?.textContent ?? "", [...document.querySelectorAll(".terminus b")].map(x => x.textContent)]; };
@@ -4179,11 +4179,11 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     assert.equal(await run(`return [...document.querySelectorAll(".stop")].filter(li => li.querySelector(".nopos-sign")).map(li => li.querySelector(".tt").textContent).join();`), "Lunch in Alfama");
     assert.equal(await run(`return document.querySelector(".stop .nopos-sign").getAttribute("aria-label");`), "Lunch in Alfama: no position. Find it");
     const before = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip.version.id); }; });`);
-    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","name":"Taberna Exemplo","display_name":"Taberna Exemplo, Rua dos Remédios, Alfama, Lisboa","address":{"road":"Rua dos Remédios","city":"Lisboa"}}]'))) : real(u, o);`);
+    await run(`window.__geo = []; const real = window.fetch; window.fetch = (u, o) => /photon\.komoot|cartociudad/.test(String(u)) ? Promise.resolve(new Response("{}")) : String(u).includes("nominatim") ? (window.__geo.push(String(u)), Promise.resolve(new Response('[{"lat":"38.7115","lon":"-9.1305","category":"amenity","type":"restaurant","name":"Lunch in Alfama (Exemplo)","display_name":"Lunch in Alfama (Exemplo), Rua dos Remédios, Alfama, Lisboa","address":{"road":"Rua dos Remédios","city":"Lisboa"}}]'))) : real(u, o);`);
     await atOnce(run, `document.querySelector(".nopos-sign").click()`, "finding positions");
     await until("the result", `document.querySelector("dialog.sheet[open] [data-found]")`, 15000);
     assert.equal(await run(`return document.querySelector("#pos-title").textContent;`), "Positions found");
-    assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaTaberna Exemplo, Rua dos Remédios, LisboaFood · 0\.\d km from the nearest stop/);
+    assert.match(await run(`return document.querySelector("dialog.sheet[open] .found").textContent;`), /Lunch in AlfamaLunch in Alfama \(Exemplo\), Rua dos Remédios, LisboaFood · 0\.\d km from the nearest stop/);
     // A tap on the row shows the point on a small map in the sheet, with the day's stops (SH3).
     assert.equal(await run(`document.querySelector("dialog.sheet[open] [data-show]").click(); return document.querySelector("dialog.sheet[open] .live.mini").getAnimations().length;`), 1, "it fades in, as a sheet's row");
     await until("the small map", `document.querySelector("dialog.sheet[open] .live.mini.maplibregl-map") && document.querySelector("dialog.sheet[open] .mini-here")`, 15000);
@@ -4193,7 +4193,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     await run(`document.querySelector("dialog.sheet[open] [data-show]").click();`);
     assert.equal(await run(`return document.querySelectorAll("dialog.sheet[open] .live.mini").length;`), 0, "a tap again closes it");
     assert.equal(await run(`return document.querySelector("[data-found]").checked;`), true, "near: ticked");
-    assert.match(await run(`return window.__geo[0];`), /q=Lunch\+in\+Alfama%2C\+Lisboa/, "its name and the day's city");
+    assert.match(await run(`return window.__geo[0];`), /q=Lunch\+in\+Alfama&.*&bounded=1/, "its name, around the day's stops, as the stop form looks for it");
     await run(`document.querySelector("dialog.sheet[open] [data-save]").click();`);
     await until("saved", `/^1 position saved$/.test(document.getElementById("toast").textContent)`);
     const now = await run(`return await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => { const g = q.result.transaction("trips").objectStore("trips").get("kept-before"); g.onsuccess = () => r(g.result.trip); }; });`);

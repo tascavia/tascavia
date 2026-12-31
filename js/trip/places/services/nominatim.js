@@ -18,7 +18,7 @@ export default {
     if(box){ q.set("viewbox", [box.west, box.north, box.east, box.south].join(",")); q.set("bounded", "1"); }
     const r = await get("https://nominatim.openstreetmap.org/search?" + q);
     return (Array.isArray(r) ? r : []).map(x => { const d = parts(x.address || {}); return {lat: +x.lat, lng: +x.lon, matched: true, number: d.number, street: d.street, postcode: d.postcode, country: d.code,
-      name: x.name, names: Object.values(x.namedetails || {}), kinds: [x.category, x.type], label: [x.name, writeAddress(d)].filter(Boolean).join(", ")}; });
+      name: x.name, names: Object.values(x.namedetails || {}), kinds: [x.category, x.type], where: [d.town, d.region, d.country].filter(Boolean).join(" "), label: [x.name, writeAddress(d)].filter(Boolean).join(", ")}; });
   },
   async at({lat, lng}, get, {lang = "en"} = {}){
     const r = await get("https://nominatim.openstreetmap.org/reverse?" + new URLSearchParams({lat, lon: lng, zoom: "18", format: "jsonv2", addressdetails: "1", "accept-language": lang}));
