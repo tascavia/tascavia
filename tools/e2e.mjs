@@ -1779,17 +1779,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Edit day: a new title and a note, the stops untouched.
     await run(`${A} await __acts.day("edit-day");`);
     await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
-    // A shorter sheet: a row opened, it takes its new shape at once and moves up to it from
-    // where its top was (a move only), its bar of buttons still at the bottom of the screen;
-    // closed, nothing moves: an open sheet never gets shorter (TM6).
-    const move = `await new Promise(r => setTimeout(r, 350)); const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-notes"]').click();
-      const dy = a => a ? parseFloat(/translateY\\((-?[\\d.]+)px/.exec(a.effect.getKeyframes()[0].transform)[1]) : NaN;
-      const a = d.getAnimations().find(a => /translateY/.test(a.effect.getKeyframes()[0].transform || "")), bar = d.querySelector(".sheet-actions").getAnimations()[0];
-      return a ? [a.effect.getKeyframes()[0].transform.startsWith("translateY(-"), / 0px [0-9]+px 0px 0px/.test(a.effect.getKeyframes()[0].boxShadow), dy(a) + dy(bar)] : null;`;
-    assert.deepEqual(await run(move), [false, false, 0], "opened: from lower down, the buttons still");
-    const top = `await new Promise(r => setTimeout(r, 350)); return Math.round(document.querySelector("dialog.sheet[open]").getBoundingClientRect().top);`, top0 = await run(top);
-    assert.equal(await run(move), null, "closed: nothing moves");
-    assert.equal(await run(top), top0, "closed: the sheet as tall as it was");
+    // A row opened, then closed: neither the sheet, its title, its buttons nor the row itself move, at any frame (TM6, SH9).
+    const still = `await new Promise(r => setTimeout(r, 350)); const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-notes"]'), at = () => [d, h, d.querySelector(".sheet-head"), d.querySelector(".sheet-actions")].map(e => e.getBoundingClientRect().top.toFixed(1)).join();
+      const seen = new Set([at()]); h.click(); for(let t0 = performance.now(); performance.now() - t0 < 350; await new Promise(r => requestAnimationFrame(r))) seen.add(at()); return [seen.size, h.getAttribute("aria-expanded")];`;
+    assert.deepEqual(await run(still), [1, "true"], "opened: nothing moves");
+    assert.deepEqual(await run(still), [1, "false"], "closed: nothing moves");
     await run(`await new Promise(r => setTimeout(r, 350));`);
     assert.equal(await run(`return document.getElementById("day-city").value;`), "Lisboa");
     // The trip's cities as chips, the day's own pressed (DY1); the night as the day before's: nothing to offer (DY3).
@@ -2504,6 +2498,22 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     const chosen = await seen(`document.querySelector("[data-look-choose]").click()`);
     assert.deepEqual([chosen.says, chosen.focus, await run(`return document.querySelectorAll(".opts").length;`)], ["", "Option B", 0], "chosen: the group closes on it");
     assert.ok(Math.abs(await top() - at) <= 1, `chosen: where it was, ${at}, now ${await top()}`);
+  });
+  await step("the windows (SH1, SH9): each as tall as the others, under the bar of days; the title and × stay at the top, the buttons at the bottom, the rest scrolls between, a field never under them", async () => {
+    const top = await run(`return Math.round(document.querySelector(".strip").getBoundingClientRect().bottom);`), menu = id => `document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 200)); document.querySelector('.smenu [data-id="${id}"]').click();`;
+    const windows = {"a new stop": `document.querySelector("[data-add-stop]").click();`, "paste": `document.querySelector("[data-add-paste]").click();`, "the day": menu("edit-day"), "another plan": menu("add-plan"), "moving the day": menu("move-day"),
+      "the trip": `location.hash = "#trips"; await new Promise(r => setTimeout(r, 500)); document.querySelector('[data-act="trip-menu"]').click();`, "its history": `document.querySelector('[data-act="trip-menu"]').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('dialog[open] [data-act="history"]').click();`};
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0);`);
+    for(const [name, open] of Object.entries(windows)){
+      const o = await run(`${open} await new Promise(r => setTimeout(r, 600)); const d = document.querySelector("dialog.sheet[open]"), r = e => e.getBoundingClientRect(), f = d.firstElementChild, bar = f.querySelector(":scope > .sheet-actions:last-child"), head = f.querySelector(".sheet-head"), out = {top: Math.round(r(d).top), bottom: Math.round(r(d).bottom - innerHeight), edge: d.classList.contains("scrolled")};
+        const more = document.createElement("div"); more.style.cssText = "flex:none;height:900px"; (bar || f).insertAdjacentElement(bar ? "beforebegin" : "beforeend", more); d.scrollTop = 400; await new Promise(r => setTimeout(r, 120));
+        out.head = Math.round(r(head).top - r(d).top); out.close = document.elementFromPoint(r(head.querySelector("[data-close]")).left + 20, r(head).top + 30)?.closest("[data-close]") !== null; out.bar = bar ? Math.round(r(d).bottom - r(bar).bottom) : 0; out.edgeThen = d.classList.contains("scrolled");
+        const field = f.querySelector("input:not([type=checkbox]):not([hidden]), textarea"); if(field && field.offsetHeight){ field.scrollIntoView({block: "nearest"}); await new Promise(r => setTimeout(r, 60)); out.under = r(field).top < r(head).bottom - 1; }
+        document.querySelectorAll("dialog[open]").forEach(x => x.close()); await new Promise(r => setTimeout(r, 150)); return out;`);
+      assert.ok(Math.abs(o.top - top) <= 1, `${name}: from ${o.top}, the bar of days ends at ${top}`);   // to the phone's own pixel
+      assert.deepEqual({...o, top, under: !!o.under}, {top, bottom: 0, edge: false, head: 0, close: true, bar: 0, edgeThen: true, under: false}, name);
+    }
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
   });
   await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);

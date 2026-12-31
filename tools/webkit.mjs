@@ -237,7 +237,7 @@ try{
       await run(`document.querySelector('[data-act="trip-menu"]').click();`);
       const o = await run(`const t0 = performance.now(); document.querySelector('dialog.tripmenu[open] [data-act="history"]').click(); await new Promise(r => requestAnimationFrame(r));
         const d = document.querySelector("dialog.sheet[open]"); if(!d) return null; const r = d.getBoundingClientRect();
-        return {ms: Math.round(performance.now() - t0), right: Math.round(r.right), h: Math.round(r.height), tall: Math.round(Math.min(innerHeight * .92, innerHeight))};`);
+        return {ms: Math.round(performance.now() - t0), right: Math.round(r.right), h: Math.round(r.height), tall: Math.round(innerWidth < 600 ? innerHeight - 132 : Math.min(720, innerHeight * .92))};`);
       ok(o, "no sheet on the first frame");
       if(!out || o.ms < out.ms) out = o;
     }
@@ -271,17 +271,16 @@ try{
     await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300));`);
   });
 
-  await check("a sheet's row opened and closed: its buttons still at the bottom of the screen meanwhile, the sheet never shorter (TM6)", async () => {
+  await check("a sheet's row opened and closed: neither the sheet nor its buttons move, the row only fades in (TM6, SH9)", async () => {
     await run(`const m = document.querySelector("[data-day-more]"); m.click(); await new Promise(r => setTimeout(r, 120)); document.querySelector('.smenu [data-id="edit-day"]').click(); await new Promise(r => setTimeout(r, 400));`);
     for(const way of ["opened", "closed"]){
-      // Halfway through the motion, held there. Closed, nothing moves: an open sheet never
-      // gets shorter.
+      // Halfway through the motion, held there.
       const out = await run(`const d = document.querySelector("dialog.sheet[open]"), top = Math.round(d.getBoundingClientRect().top); d.querySelector('.dhead[aria-controls="row-stay"]').click();
         const all = d.getAnimations({subtree: true}); all.forEach(a => { a.pause(); a.currentTime = 70; });
         const r = {bar: Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().bottom), h: innerHeight, moving: all.length, top: Math.round(d.getBoundingClientRect().top) - top};
         all.forEach(a => a.finish()); await new Promise(r => setTimeout(r, 100)); return r;`);
-      if(way === "opened") ok(out.moving > 1, `${way}: the sheet did not move`);
-      else ok(out.top === 0, `${way}: the sheet's top moved by ${out.top}`);
+      if(way === "opened") ok(out.moving > 0, `${way}: the row did not fade in`);
+      ok(out.top === 0, `${way}: the sheet's top moved by ${out.top}`);
       ok(Math.abs(out.bar - out.h) <= 2, `${way}: the buttons end at ${out.bar}, the screen at ${out.h}`);
     }
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
