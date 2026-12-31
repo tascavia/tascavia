@@ -2,8 +2,8 @@ name: WebKit
 
 # The app in WebKit, Safari's engine (tools/webkit.mjs): the layout checks Chrome does not
 # catch, such as a page wider than an iPhone's screen. On Ubuntu, with WebKitGTK and its
-# WebDriver: GitHub gives this repository no macOS runner. Not yet required for a deploy:
-# it will be once it has proved steady.
+# WebDriver: a minute, where a Mac may take ten to come (iphone.yml, by hand). Not yet required
+# for a deploy: it will be once it has proved steady.
 on:
   push:
     branches: [develop]

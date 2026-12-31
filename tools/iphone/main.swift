@@ -1,0 +1,50 @@
+// A page on the whole screen of an iPhone, as an app added to the Home Screen has it, with the phone's keyboard: for tools/iphone-look.mjs, which
+// builds it. What to do is in the page's script; from here it gets the finger on a field and the keyboard only.
+import UIKit
+import WebKit
+
+// The keyboard comes for a field the page focuses by itself, as for one tapped: WebKit keeps the two apart, and a script has no finger.
+func keyboardForAnyFocus(){
+  let sel = sel_getUid("_elementDidFocus:userIsInteracting:blurPreviousNode:activityStateChanges:userObject:")
+  guard let cls = NSClassFromString("WKContentView"), let m = class_getInstanceMethod(cls, sel) else { return print("this WebKit focuses in another way: no keyboard") }
+  typealias Focus = @convention(c) (AnyObject, Selector, UnsafeRawPointer, Bool, Bool, UInt, AnyObject?) -> Void
+  let original = unsafeBitCast(method_getImplementation(m), to: Focus.self)
+  let tapped: @convention(block) (AnyObject, UnsafeRawPointer, Bool, Bool, UInt, AnyObject?) -> Void = { view, element, _, blur, changes, object in original(view, sel, element, true, blur, changes, object) }
+  method_setImplementation(m, imp_implementationWithBlock(tapped))
+}
+
+final class Page: UIViewController, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+  var web: WKWebView!
+  override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+  override func viewDidLoad(){
+    super.viewDidLoad()
+    let config = WKWebViewConfiguration()
+    config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "phone")
+    web = WKWebView(frame: view.bounds, configuration: config)
+    web.autoresizingMask = [.flexibleWidth, .flexibleHeight]; web.navigationDelegate = self; web.scrollView.contentInsetAdjustmentBehavior = .never
+    view.addSubview(web)
+    web.load(URLRequest(url: URL(string: ProcessInfo.processInfo.environment["PAGE"]!)!))
+  }
+  func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error){ print("the page did not open: \(e)"); exit(1) }
+  // focus("#field") and type("…") in the page's script (tools/lib/look.js). A field focused from here counts as tapped: the keyboard comes, which for the
+  // page's own focus() does not. Each letter is written as the keyboard gives it.
+  @MainActor func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) async -> (Any?, String?) {
+    if let ask = m.body as? [String: String], let field = ask["focus"] {
+      do { _ = try await web.callAsyncJavaScript("document.querySelector(field).focus()", arguments: ["field": field], in: nil, contentWorld: .page); return (true, nil) } catch { return (nil, "\(error)") }
+    }
+    guard let ask = m.body as? [String: String], let text = ask["type"], let keys = web.scrollView.subviews.first(where: { String(describing: type(of: $0)) == "WKContentView" }) as? UIKeyInput else { return (nil, "nothing to write in") }
+    for letter in text { keys.insertText(String(letter)); try? await Task.sleep(nanoseconds: 80_000_000) }
+    return (true, nil)
+  }
+}
+
+final class Delegate: UIResponder, UIApplicationDelegate {
+  var window: UIWindow?
+  func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    keyboardForAnyFocus()
+    window = UIWindow(frame: UIScreen.main.bounds); window!.rootViewController = Page(); window!.makeKeyAndVisible()
+    return true
+  }
+}
+setlinebuf(stdout)
+UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
