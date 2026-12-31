@@ -64,10 +64,9 @@ export function foldRows(list, change){
   rows.forEach((r, i) => { if(Math.abs(was[i] - now[i]) > 1) r.animate([{transform: `translateY(${was[i] - now[i]}px)`}, {transform: "none"}], {duration: ms("expand"), easing: EASE}); });
 }
 
-// An open sheet never gets shorter, nor scrolls back by itself (TM6): what closed leaves its
-// room, empty at the end above the buttons (a margin under its last part), until something
-// opened fills it. Shorter, it would come down; scrolled, the browser would pull its
-// content down to its new end.
+// An open sheet never scrolls back by itself (TM6): what closed leaves its room, empty at the
+// end above the buttons (a margin under its last part), until something opened fills it.
+// Without, the browser would pull its content down to its new end.
 const rooms = new WeakMap();
 function keepRoom(dlg, bottom){
   const form = dlg.firstElementChild, bar = form && form.querySelector(":scope > .sheet-actions.fixed");
@@ -83,34 +82,16 @@ function keepRoom(dlg, bottom){
 }
 
 /**
- * A sheet that changes height (a row opened or closed, TM6): its new shape at once, then it
- * moves from where its top was to where it is; what opened fades in. A move and a fade,
- * drawn by the graphics chip: nothing laid out again while it moves (a height that changes
- * at every frame made a sheet stutter on an iPhone). Only a sheet at the bottom of the
- * screen moves (a phone); in the middle (a wide screen), scrolling inside, or light, the
- * part opened only fades in.
+ * A row opened or closed in a sheet (TM6): what opened fades in, nothing else moves. The sheet is as tall as it was
+ * (SH9), and what closed leaves its room when the reader had scrolled down to it.
  * @param change the change itself; returns what it opened, if anything
  */
 export function reshape(dlg, change){
-  const r0 = dlg.getBoundingClientRect(), y0 = dlg.scrollTop, h0 = dlg.clientHeight;
-  const shown = change();
-  keepRoom(dlg, y0 + h0);
-  if(!ms("expand")) return;
+  const bottom = dlg.scrollTop + dlg.clientHeight, shown = change();
+  keepRoom(dlg, bottom);
+  if(!shown || !ms("expand")) return;
   watch();
-  if(shown) shown.animate([{opacity: 0}, {opacity: 1}], {duration: ms(slow ? "state" : "expand"), easing: EASE});
-  const r1 = dlg.getBoundingClientRect(), dy = Math.round(r0.top - r1.top);
-  if(slow || !dy || Math.abs(r1.bottom - innerHeight) > 2) return;
-  // Shorter, it starts where its top was: the strip under it is filled with its own colour
-  // (a shadow, the sheet's copy below it), never the page showing through.
-  const cs = getComputedStyle(dlg), own = cs.boxShadow === "none" ? [] : [cs.boxShadow];
-  const shadow = (dy < 0 ? [...own, `0 ${-dy}px 0 0 ${cs.backgroundColor}`] : own).join(", ") || "none";
-  // Its bar of buttons stays at the bottom of the screen meanwhile, never pushed off it nor
-  // coming down with it: shorter, the sheet lets it show past its edge (it no longer
-  // scrolls, nothing else is there).
-  const how = {duration: ms("expand"), easing: EASE}, bar = dlg.querySelector(".sheet-actions.fixed");
-  const frame = dy < 0 ? {boxShadow: shadow, overflow: "visible"} : {boxShadow: shadow};
-  dlg.animate([{transform: `translateY(${dy}px)`, ...frame}, {transform: "none", ...frame}], how);
-  if(bar) bar.animate([{transform: `translateY(${-dy}px)`}, {transform: "none"}], how);
+  shown.animate([{opacity: 0}, {opacity: 1}], {duration: ms(slow ? "state" : "expand"), easing: EASE});
 }
 
 /**

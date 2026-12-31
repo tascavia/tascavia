@@ -12,7 +12,7 @@ const MENUS = {
   long: {title: "Dinner: Restaurante Exemplo da Mouraria, o tasco antigo do Largo dos Trigueiros", items: [{id: "me", label: "Only for me"}, {id: "group", label: "For the group", note: SIX}]},
   italian: {title: "Fatta con il gruppo, da te", items: [{id: "me", label: "Non fatta da me", mark: "○"}, {id: "group", label: "Non fatta dal gruppo", mark: "✓", note: SIX}]},
   // An opened stop's, on a trip with others: the longest, what takes away last.
-  stop: {title: "Miradouro Exemplo", items: [{id: "map", label: "Show on the map"}, {id: "edit", label: "Edit"}, {id: "skip", label: "Skip, only me"}, {id: "skip-group", label: "Skipped by the group", note: SIX}, {id: "alt", label: "Add an alternative"},
+  stop: {label: "What to do with Miradouro Exemplo", items: [{id: "map", label: "Show on the map"}, {id: "edit", label: "Edit"}, {id: "skip", label: "Skip, only me"}, {id: "skip-group", label: "Skipped by the group", note: SIX}, {id: "alt", label: "Add an alternative"},
     {id: "copy", label: "Copy to…"}, {id: "about", label: "About this stop"}, {id: "delete", label: "Delete stop", danger: true}]},
   bottom: {title: "Miradouro Exemplo", items: [{id: "me", label: "Skip, only me"}, {id: "group", label: "Skipped by the group", note: SIX}]}
 };

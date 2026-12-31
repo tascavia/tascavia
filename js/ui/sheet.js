@@ -48,6 +48,8 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
     if(head) openRow(dlg, head.getAttribute("aria-expanded") === "true" ? null : head);
   });
   dlg.addEventListener("close", () => { dlg.remove(); if(dismissed && back) back(); });
+  // Its title stays at the top, with an edge once something goes under it (SH9).
+  dlg.addEventListener("scroll", () => dlg.classList.toggle("scrolled", dlg.scrollTop > 2), {passive: true});
   dlg.showModal();
   // A row of chips wider than the sheet fades at the edge it goes on past (ST2).
   const edges = el => { el.classList.toggle("edge-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); el.classList.toggle("edge-l", el.scrollLeft > 1); };
@@ -67,8 +69,7 @@ export function focusFirst(el){
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
-// One row open at a time: the sheet takes its new shape and moves to it, the row opened
-// fades in (js/ui/motion.js, reshape).
+// One row open at a time: the one opened fades in, nothing moves (js/ui/motion.js, reshape).
 export function openRow(dlg, head){
   reshape(dlg, () => {
     let shown = null;

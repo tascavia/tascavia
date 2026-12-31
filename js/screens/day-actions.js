@@ -94,7 +94,7 @@ export async function stopMenu(btn){
   if(!c) return;
   const me = S.account && S.account.handle, shared = groupMarks();
   const groupSkipped = c.skipped && tickOf(key, S.state, S.rec.group, me, "skipped").mark === "group";
-  const pick = await openMenu({anchor: btn, title: c.s.title, label: t("actionsOf", {s: c.s.title}),
+  const pick = await openMenu({anchor: btn, label: t("actionsOf", {s: c.s.title}),
     items: stopMenuItems({can: c.can, skipped: c.skipped, groupSkipped, shared, who: shared ? othersShort() : ""})});
   if(!pick) return;
   const sel = `[data-stop-more="${CSS.escape(key)}"]`;
@@ -118,7 +118,7 @@ export async function stopMenu(btn){
 
 // The night's ⋯: Edit, in the day's form, where one sleeps already open.
 export async function nightMenu(btn){
-  const pick = await openMenu({anchor: btn, title: t("fStay"), label: btn.getAttribute("aria-label"), items: [{id: "edit", label: t("editStop"), icon: EDIT}]});
+  const pick = await openMenu({anchor: btn, label: btn.getAttribute("aria-label"), items: [{id: "edit", label: t("editStop"), icon: EDIT}]});
   if(pick === "edit") editDay("stay");
 }
 
@@ -126,7 +126,7 @@ export async function nightMenu(btn){
 export async function dayMenu(btn){
   const c = dayCtx;
   if(!c) return;
-  const pick = await openMenu({anchor: btn, title: c.title, label: t("dayActions"),
+  const pick = await openMenu({anchor: btn, label: t("dayActions"),
     items: dayMenuItems({can: {edit: !isLocked(S.rec) && !readOnly(), expand: c.anyText, remove: trip().days.length > 1}, unplaced: hereList().list.filter(s => isUnplaced(s, true)).length, expanded: !!S.ui.expandAll})});
   if(pick === "edit-day") return editDay();
   if(pick === "add-plan") return addPlanHere();

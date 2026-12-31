@@ -759,10 +759,10 @@ Every motion of the app, in one place (the rules after it say why):
   description at the same place folded and unfolded, its colour changing along. What the trip
   costs, at the end of Info, the day's line (its notes), a group of alternatives, the rows of
   You, a cost in your own currency and a sheet's rows, the same: on a page, everything that
-  opens in place moves its height; in a sheet, opened, the sheet moves up and what opened
-  fades in, the buttons at its bottom never moving; closed, nothing moves: an open sheet
-  never gets shorter nor scrolls back by itself, the room left empty at its end until
-  something opened fills it (scrolled, closing a row pulled the form down, 5.2.4).
+  opens in place moves its height; in a sheet, what opened fades in and nothing else moves,
+  opened or closed: the sheet keeps its height (SH9) and never scrolls back by itself, the
+  room left empty at its end until something opened fills it (scrolled, closing a row pulled
+  the form down, 5.2.4; growing, it took the row tapped up with it, 5.13.0).
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,
@@ -947,8 +947,14 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
   outside, × or Escape closes it; the focus stays inside (A4).
 - **SH2** At once (R6): open on the first frame after the tap, in its final shape. What
   comes from far (the history, the people of a trip, passkeys, linked chats) arrives
-  inside it; such a sheet is tall from the start, so nothing moves when it comes. The
+  inside it; the sheet is as tall as ever (SH9), so nothing moves when it comes. The
   e2e measures the opening: over 100 ms fails.
+- **SH9** On a phone every sheet is as tall as the others, whatever it holds: up to the bar of
+  days, which stays in sight, with the day one is on. Its title (two lines at most) and × stay at
+  the top, with an edge once something goes under them; its buttons at the bottom; the rest
+  scrolls between. Lying down, almost the whole screen. In the middle of a wide screen, as tall as
+  what it holds, but for one with rows to open or whose content comes from far. A question, the
+  time, About and the small menus are not sheets: as big as what they say.
 - **SH3** Finding positions: one row, two actions. The tick takes the point found; a tap
   on the row shows it on a small map in the sheet, with the day's other stops around it
   (no leaving the app). Far from the nearest of them (over 30 km), and not in the day's city: unticked, and it says how far.
@@ -979,8 +985,9 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   the screen, 8 px from its edges, scrolling when taller than it; it floats, never cut by
   what scrolls.
 - **SM2** At most 232 px wide, at least 160: on a phone it never covers the day.
-- **SM3** On top, the name of what it is about (a stop, an option, a plan), muted, in two
-  lines at most: a longer one ends with "…".
+- **SM3** On top, the name of what is chosen (an option, a plan) or what a tick says, muted, in two
+  lines at most: a longer one ends with "…". The ⋯ of a stop, a day, a night has none: it sits
+  beside its name; a screen reader hears it.
 - **SM4** A line is what it does in a few words, on one line; under it, small, who it
   reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○). What
   takes away for good is the last, red, a line between it and the rest; it is only there, not
