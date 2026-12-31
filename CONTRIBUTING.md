@@ -43,6 +43,13 @@ All three run on every pull request. `npm run e2e` needs Chrome or Chromium; set
 `CHROME=/path/to/chrome` if it is not found. When you change what a traveller sees or
 taps, add a check to `tools/e2e.mjs`.
 
+**Without an iPhone.** Safari draws what Chrome hides: it does not put boxes on whole pixels, so two bars that touch
+in Chrome may have a hair between them on an iPhone, with the page going by. `npm run webkit` checks the layout in
+Safari's engine (Safari on a Mac, WebKitGTK on Linux) and runs on every pull request. On Linux, `npm run look` lets you
+see it: the app in WebKit on a hidden screen, as wide and as dense as a phone's, with pictures in `dist/look/` and the
+measures you ask for. Give it a script of yours, starting from `tools/lib/look-example.js`. What it needs is said at the
+top of `tools/webkit-look.mjs`. A phone's keyboard, its notch and Safari's bars are not there: a phone has the last word.
+
 ## How it is organised
 
 The modules are in five layers, each a folder of `js/`: `context/` (versions, sharing, the
