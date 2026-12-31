@@ -284,6 +284,9 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Changing it: its ⋯ under the circle, in the circle's column (SM7).
     assert.equal(await run(`const li = document.querySelector(".stop.open"), a = li.querySelector(".tick").getBoundingClientRect(), b = li.querySelector("[data-stop-more]").getBoundingClientRect();
       return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 1 && b.top >= a.bottom;`), true, "the ⋯ under the circle");
+    // No title in it, nor in the day's: the name is beside the ⋯ (SM3); a screen reader hears it.
+    assert.deepEqual(await run(`${A} const out = []; for(const open of [() => __acts.openStop(document.querySelector(".stop.open")), () => __acts.openDay()]){ await open(); const m = document.querySelector(".smenu"); out.push([m.querySelectorAll(".cur").length, m.firstElementChild.getAttribute("role"), m.getAttribute("aria-label")]); document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 100)); } return out;`),
+      [[0, "menuitem", `What to do with ${await text(".stop.open .tt")}`], [0, "menuitem", "Day actions"]]);
     assert.deepEqual((await menuOf(".stop.open")).labels, ["Show on the map", "Edit", "Skip", "Add an alternative", "Copy to…", "About this stop", "Delete stop"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.

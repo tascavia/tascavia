@@ -979,8 +979,9 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   the screen, 8 px from its edges, scrolling when taller than it; it floats, never cut by
   what scrolls.
 - **SM2** At most 232 px wide, at least 160: on a phone it never covers the day.
-- **SM3** On top, the name of what it is about (a stop, an option, a plan), muted, in two
-  lines at most: a longer one ends with "…".
+- **SM3** On top, the name of what is chosen (an option, a plan) or what a tick says, muted, in two
+  lines at most: a longer one ends with "…". The ⋯ of a stop, a day, a night has none: it sits
+  beside its name; a screen reader hears it.
 - **SM4** A line is what it does in a few words, on one line; under it, small, who it
   reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○). What
   takes away for good is the last, red, a line between it and the rest; it is only there, not

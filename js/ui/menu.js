@@ -19,7 +19,7 @@ let open = null;   // the menu showing: one at a time
 /**
  * @param {object} o
  *   anchor  the element tapped: the menu sits by it, its aria-expanded follows
- *   title   the name on top (an option, a stop, a plan)
+ *   title   the name on top (an option, a plan), when what was tapped does not say it
  *   label   what a screen reader is told it is
  *   items   [{id, label, note?, mark?, icon?, danger?}]: a line each; `icon`, an svg of the
  *           app's (trusted), before the label; `danger`, what takes away: red, a line over it
