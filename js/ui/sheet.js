@@ -51,7 +51,12 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   // Its title stays at the top, with an edge once something goes under it (SH9).
   let rest = 0;
   dlg.addEventListener("scroll", () => { dlg.classList.toggle("scrolled", dlg.scrollTop > 2); clearTimeout(rest); rest = setTimeout(() => trimRoom(dlg), 150); }, {passive: true});
-  dlg.addEventListener("input", e => { if(e.target.matches("textarea.grows")) fitTexts(dlg); });
+  dlg.addEventListener("scroll", e => { if(e.target !== dlg && e.target.matches("textarea")) thumb(e.target); }, {capture: true, passive: true});
+  dlg.addEventListener("input", e => { if(e.target.matches("textarea")) fitTexts(dlg); aboveButtons(dlg); });
+  // The field tapped, and the keyboard that comes for it.
+  const screen = globalThis.visualViewport, above = () => aboveButtons(dlg);
+  dlg.addEventListener("focusin", above);
+  if(screen){ screen.addEventListener("resize", above); dlg.addEventListener("close", () => screen.removeEventListener("resize", above)); }
   dlg.showModal();
   fitTexts(dlg);
   // A row of chips wider than the sheet fades at the edge it goes on past (ST2).
@@ -72,13 +77,29 @@ export function focusFirst(el){
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
-// A text as tall as what is written in it (css: .grows), where the browser does not do it by itself (Safari before 26.2).
+// A text as tall as what is written in it, up to eight lines (css: .grows); by hand where the browser does not do it by itself (Safari before 26.2).
 const grows = () => !!(globalThis.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
 export function fitTexts(dlg){
-  if(grows()) return;
-  const y = dlg.scrollTop;
-  for(const el of dlg.querySelectorAll("textarea.grows")) if(el.offsetParent){ el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; }
-  dlg.scrollTop = y;   // measured, a text is short for a moment: the form stays where it is
+  const texts = [...dlg.querySelectorAll("textarea")].filter(el => el.offsetParent);
+  if(!grows()){
+    const y = dlg.scrollTop;
+    for(const el of texts) if(el.matches(".grows")){ el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; }
+    dlg.scrollTop = y;   // measured, a text is short for a moment: the form stays where it is
+  }
+  texts.forEach(thumb);
+}
+// A text longer than its field: a thumb at its side says that it scrolls, and where one is. A phone's own shows only while it moves.
+function thumb(el){
+  const seen = el.clientHeight, all = el.scrollHeight, track = seen - 12, size = all > seen + 1 ? Math.max(24, track * seen / all) : 0;
+  el.style.setProperty("--thumb", size + "px");
+  el.style.setProperty("--thumb-at", 6 + (size ? (track - size) * Math.min(1, Math.max(0, el.scrollTop / (all - seen))) : 0) + "px");
+}
+// What is being written ends above the buttons, not under them: Safari brings the line into sight without counting what stays over it.
+function aboveButtons(dlg){
+  const el = document.activeElement, bar = dlg.querySelector(".sheet-actions.fixed,.sheet-form > .sheet-actions:last-child");
+  if(!bar || !dlg.contains(el) || !el.matches("textarea,input,select") || bar.contains(el)) return;
+  const under = el.getBoundingClientRect().bottom + 8 - bar.getBoundingClientRect().top;
+  if(under > 0) dlg.scrollTop += under;
 }
 // A row opened stays open until it is tapped again, but for the ones left above, out of sight: they close, and the row
 // tapped stays under the finger. What opens and does not fit slides up until it is read, its name never past the title.

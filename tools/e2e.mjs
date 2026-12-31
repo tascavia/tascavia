@@ -2425,7 +2425,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   await step("the Content-Security-Policy blocked nothing the app needs", async () => {
     assert.deepEqual(blocked(), []);
   });
-}).then(() => { const api = fakeService(); return withApp(ctx => accountSteps({...ctx, service: api.state}), {api, host: "localhost"}); }).then(() => withApp(async ({run, until, reload}) => {
+}).then(() => { const api = fakeService(); return withApp(ctx => accountSteps({...ctx, service: api.state}), {api, host: "localhost"}); }).then(() => withApp(async ({run, until, reload, page}) => {
   // Borders rounded to whole pixels, as a phone does it: at the density the other steps have, nothing is.
   await step("on a screen of 2.625 pixels to a point the day's line is one: its axis the same in a card, a city, the night, now", async () => {
     await run(`document.querySelector('[data-act="demo"]').click();`);
@@ -2535,21 +2535,34 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.ok(await run(`const d = document.querySelector("dialog.sheet[open]"); d.scrollTop = 0; await new Promise(r => setTimeout(r, 400)); d.scrollTop = 1e6; await new Promise(r => setTimeout(r, 400)); return Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().top - [...d.querySelectorAll(".srow")].at(-1).getBoundingClientRect().bottom);`) <= 20, "no empty room");
     await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
-  await step("on an iPhone too: nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, and one already long is all in sight when its row opens; there is no corner to pull", async () => {
+  await step("on an iPhone too (SH9, SH10): nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, up to eight lines, then a thumb at its side says it scrolls; one already long is all in sight when its row opens; what is written stays above the buttons", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     // Under a window, its own colour, for as far as the keyboard may lift it; a text field as tall as its words, both by the browser and by the app.
     for(const own of [true, false]){
       const o = JSON.parse(await run(`const real = CSS.supports; if(${!own}) CSS.supports = (...a) => a[0] === "field-sizing" ? false : real.apply(CSS, a); try{ document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); const d = document.querySelector("dialog.sheet[open]"); if(${!own}){ const st = document.createElement("style"); st.textContent = "textarea.grows{field-sizing:fixed !important}"; d.append(st); }
-        const f = document.getElementById("stop-text"), y = e => e.getBoundingClientRect(), head = d.querySelector('.dhead[aria-controls="row-text"]'), was = y(head).top; f.value = Array(80).fill("Written before").join("\\n"); head.click(); const first = Math.round(y(head).top - was); await new Promise(r => setTimeout(r, 900));
-         const opened = {first, tall: f.offsetHeight, up: Math.round(was - y(head).top), whole: y(d.querySelector("#row-text")).bottom <= y(d.querySelector(".sheet-actions.fixed")).top + 1 && y(head).top >= y(d.querySelector(".sheet-head")).bottom - 1}; const h = [], write = async v => { f.value = v; f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 60)); h.push([f.offsetHeight, f.scrollHeight <= f.clientHeight + 1]); };
-        await write(""); await write("One\\ntwo\\nthree"); await write(Array(9).fill("A line of the description").join("\\n")); await write(Array(80).fill("Too long to be all in sight").join("\\n")); await write("One"); const {boxShadow, backgroundColor, height} = getComputedStyle(d), css = {boxShadow, backgroundColor, height}, resize = getComputedStyle(f).resize; document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));
-        return JSON.stringify({opened, h, resize, under: parseFloat(css.boxShadow.split(css.backgroundColor + " 0px ")[1]) / innerHeight, tall: parseFloat(css.height) / innerHeight}); }finally{ CSS.supports = real; }`));
-      const [empty, three, nine, eighty, one] = o.h, how = own ? "the browser" : "the app";
-      assert.ok(o.opened.first === 0 && Math.abs(o.opened.tall - eighty[0]) <= 2 && o.opened.whole, `${how}: a long one there already, its row opened: as tall as it gets, all in sight, ${JSON.stringify(o.opened)}`);
-      assert.ok(empty[0] >= 80 && Math.abs(three[0] - empty[0]) <= 6 && nine[0] > three[0] + 100 && nine[1], `${how}: ${JSON.stringify(o.h)}`);
-      assert.ok(eighty[0] < 844 * .5 && !eighty[1], `${how}: a very long one scrolls in itself, ${eighty}`);
-      assert.ok(Math.abs(one[0] - empty[0]) <= 2, `${how}: shorter again, ${one}`);
-      assert.ok(o.under > .45 && o.under <= o.tall, `its colour goes on for ${o.under} of the screen under a window tall ${o.tall}, from where it ends`);
+        const f = document.getElementById("stop-text"), bar = d.querySelector(".sheet-actions.fixed"), y = e => e.getBoundingClientRect(), head = d.querySelector('.dhead[aria-controls="row-text"]'), was = y(head).top; f.value = Array(40).fill("Written before").join("\\n"); head.click(); const first = Math.round(y(head).top - was); await new Promise(r => setTimeout(r, 900));
+        const opened = {first, tall: f.offsetHeight, thumb: f.style.getPropertyValue("--thumb"), whole: y(d.querySelector("#row-text")).bottom <= y(bar).top + 1 && y(head).top >= y(d.querySelector(".sheet-head")).bottom - 1}; const h = [], px = n => parseFloat(f.style.getPropertyValue(n)) || 0;
+        // Written with the end of the field under the buttons, as Safari leaves it: the app brings it above them. Measured: its height, whether all is in sight, the room to the buttons, its thumb.
+        const write = async v => { f.focus({preventScroll: true}); f.value = v; d.scrollTop = Math.max(0, d.scrollTop - 150); f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 60)); h.push({tall: f.offsetHeight, all: f.scrollHeight <= f.clientHeight + 1, over: Math.round(bar.getBoundingClientRect().top - f.getBoundingClientRect().bottom), thumb: px("--thumb"), at: px("--thumb-at")}); };
+        const lines = n => Array(n).fill("A line of it").join("\\n");
+        for(const n of [0, 3, 8, 9, 40]) await write(lines(n));
+        f.scrollTop = 1e6; await new Promise(r => setTimeout(r, 100)); const end = px("--thumb-at") + px("--thumb"), inside = f.clientHeight, drawn = getComputedStyle(f).backgroundSize; await write(lines(1));
+        const what = document.getElementById("stop-title"), marked = []; for(const v of ["A name", "A long name, ".repeat(30)]){ what.value = v; what.dispatchEvent(new Event("input", {bubbles: true})); marked.push(parseFloat(what.style.getPropertyValue("--thumb")) > 0 && what.scrollHeight > what.clientHeight + 1); } what.value = ""; what.dispatchEvent(new Event("input", {bubbles: true}));
+        const page = () => [getComputedStyle(document.body).backgroundColor === getComputedStyle(d).backgroundColor, getComputedStyle(document.querySelector("main")).visibility].join(), writing = page(); f.blur(); const read = page(); f.focus(); document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200)); const {backgroundColor} = getComputedStyle(document.body), closed = [backgroundColor !== "rgba(0, 0, 0, 0)", getComputedStyle(document.querySelector("main")).visibility].join();
+        return JSON.stringify({opened, h, end, inside, drawn, marked, writing, read, closed}); }finally{ CSS.supports = real; }`));
+      const [empty, three, eight, nine, forty, one] = o.h, how = (own ? "the browser: " : "the app: ") + JSON.stringify(o);
+      assert.ok(empty.tall >= 80 && Math.abs(three.tall - empty.tall) <= 6 && eight.tall > three.tall + 100 && Math.abs(one.tall - empty.tall) <= 2, how);
+      assert.ok(eight.all && eight.thumb === 0 && !nine.all && Math.abs(nine.tall - eight.tall) <= 1 && forty.tall === nine.tall, `eight lines whole, no more: ${how}`);
+      assert.ok(nine.thumb > forty.thumb && forty.thumb >= 24 && forty.at < 10 && o.end > o.inside - 10 && o.end <= o.inside && /^3px (?!0px)/.test(o.drawn), `the thumb, shorter the longer the text, at its end at the end: ${how}`);
+      assert.ok(o.h.every(x => x.over >= 7), `above the buttons: ${how}`);
+      assert.ok(o.opened.first === 0 && Math.abs(o.opened.tall - forty.tall) <= 1 && parseFloat(o.opened.thumb) === forty.thumb && o.opened.whole, `a long one there already, its row opened: as tall as it gets, all in sight: ${how}`);
+      assert.deepEqual(o.marked, [false, true], "the name of a stop, longer than its three lines: the same thumb");
+      assert.deepEqual([o.writing, o.read, o.closed], ["true,hidden", "false,visible", "true,visible"], "the page under it, which an iPhone shows: of its colour and not drawn, only while one writes");
+    }
+    // In the middle of a wide screen the page is seen around the window: it stays.
+    await page("Emulation.setDeviceMetricsOverride", {...PHONE, width: 1000, height: 800});
+    try{ assert.equal(await run(`document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); document.getElementById("stop-title").focus(); const is = document.activeElement.id + " " + getComputedStyle(document.querySelector("main")).visibility; document.querySelector("dialog.sheet[open] [data-close]").click(); return is;`), "stop-title visible"); }
+    finally{ await page("Emulation.setDeviceMetricsOverride", PHONE); await run(`await new Promise(r => setTimeout(r, 300));`);
     }
   });
   await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
