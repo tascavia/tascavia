@@ -324,19 +324,23 @@ span.costbtn{cursor:auto}
 .plain small{display:block;color:var(--muted)}
 
 
-/* the stop form, a sheet over the page */
-.sheet{border:0;padding:0;background:var(--surface);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:min(92vh,100%);margin:auto auto 0;border-radius:16px 16px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
-@media (min-width:600px){ .sheet{margin:auto;border-radius:16px} }
-/* a sheet whose content comes from far is tall from the start: it arrives inside (SH2) */
-.sheet.tall{height:min(92vh,100%)}
+/* A sheet over the page (SH1, SH9): on a phone every one is as tall, up to the bar of days, which stays in sight; what it
+   holds never changes its height. Its title and × stay at the top, its buttons at the bottom, the rest scrolls between. */
+.sheet{border:0;padding:0;background:var(--surface);color:var(--ink);width:min(560px,100vw);max-width:100vw;height:calc(100% - 132px - env(safe-area-inset-top,0px));max-height:none;margin:auto auto 0;border-radius:16px 16px 0 0;scroll-padding:72px 0 88px;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
+/* A phone lying down: no room for both. */
+@media (max-height:520px){ .sheet{height:calc(100% - 8px)} }
+/* In the middle of a wide screen, as tall as what it holds; one with rows to open, or whose content comes from far (SH2), is tall from the start. */
+@media (min-width:600px) and (min-height:521px){ .sheet{height:fit-content;max-height:min(92vh,100%);margin:auto;border-radius:16px} .sheet:is(.tall,:has(.dhead[aria-controls])){height:min(720px,92vh)} }
 .sheet::backdrop{background:rgba(10,12,14,.45)}
 .sheet-form > *{min-width:0}
 /* a sheet's section: its parts related (R17), never touching */
 .sheet-form > section{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap-related)}
 .sheet-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
-/* A long title wraps beside the ×; the × keeps its size, at the top. */
-.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.sheet-head h2{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font:700 1.2rem/1.2 var(--f-display);margin:0;padding-top:6px}
+/* A long title wraps beside the ×, two lines at most; the × keeps its size, at the top. An edge once something is under them. */
+.sheet > .sheet-form{display:flex;flex-direction:column;min-height:100%}
+.sheet-head{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:-16px -16px 0;padding:16px 16px var(--sp-3);background:var(--surface);border-bottom:1px solid transparent}
+.sheet.scrolled .sheet-head{border-bottom-color:var(--line)}
+.sheet-head h2{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font:700 1.2rem/1.2 var(--f-display);margin:0;padding-top:6px}
 .sheet-head .iconbtn{margin-left:0;font-size:1.4rem;line-height:1}
 .sheet .field{display:grid;gap:6px;min-width:0}
 .sheet .field.two{grid-template-columns:1.4fr 1fr;gap:10px;align-items:start}
@@ -561,7 +565,7 @@ div.hbody{cursor:default}
 .warns p::before{content:"!";flex:none;width:18px;height:18px;border-radius:var(--r-full);background:var(--warn);color:var(--bg);font:700 var(--fs-xs)/18px var(--f-body);text-align:center}
 .warns p.h{font-weight:600;color:var(--warn)}
 .warns p.h::before{content:none}
-.sheet-actions.fixed{position:sticky;bottom:0;z-index:1;margin:0 calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5) - env(safe-area-inset-bottom,0px));padding:var(--sp-4) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+:is(.sheet-actions.fixed,.sheet-form > .sheet-actions:last-child){position:sticky;bottom:0;z-index:1;margin:auto calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5) - env(safe-area-inset-bottom,0px));padding:var(--sp-4) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
 .sheet .addcost{margin:-6px 0 4px}
 .crow .n .lock{width:13px;height:13px}
 .receipt .ln .t .lock{margin-right:5px;color:var(--muted)}

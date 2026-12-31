@@ -52,6 +52,7 @@ export function openFindPositions(o){
     <p class="foot">${esc(t("posFindHelp"))}</p>
     <div class="founds" data-founds aria-busy="true">${o.stops.map(s => `<div class="found wait" data-row="${esc(s.id)}"><span class="tickph" aria-hidden="true"></span><span class="what"><b>${esc(s.title)}</b><small>${esc(t("posSearching"))}</small><small>&nbsp;</small></span></div>`).join("")}</div>
     <div class="sheet-actions">
+      <span class="grow"></span>
       <button type="button" class="btn" data-close>${esc(t("notNow"))}</button>
       <button type="button" class="btn primary" data-save disabled>${esc(t("posSave"))}</button>
     </div>`});

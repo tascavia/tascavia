@@ -7,6 +7,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 ## Unreleased
 
 - The ⋯ of a stop, of a day and of a night opens without a title: it was the name beside it.
+- **The windows are all as tall, on a phone**: up to the bar of days, which stays in sight. Opening a row in one moves nothing: the window grew,
+  took the row up from under the finger, and stayed tall and half empty once it was closed.
+- **The title of a window and its × stay at the top** while it scrolls, as its buttons do at the bottom.
 
 ## 5.13.0
 
