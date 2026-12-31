@@ -326,11 +326,14 @@ span.costbtn{cursor:auto}
 
 /* A sheet over the page (SH1, SH9): on a phone every one is as tall, up to the bar of days, which stays in sight; what it
    holds never changes its height. Its title and × stay at the top, its buttons at the bottom, the rest scrolls between. */
-.sheet{border:0;padding:0;background:var(--surface);color:var(--ink);width:min(560px,100vw);max-width:100vw;height:calc(100% - 132px - env(safe-area-inset-top,0px));max-height:none;margin:auto auto 0;border-radius:16px 16px 0 0;scroll-padding:72px 0 88px;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
+.sheet{border:0;padding:0;background:var(--surface);color:var(--ink);width:min(560px,100vw);max-width:100vw;height:calc(100% - 132px - env(safe-area-inset-top,0px));max-height:none;margin:auto auto 0;border-radius:16px 16px 0 0;scroll-padding:72px 0 88px;
+  /* Its own colour goes on under it, half a screen (never more than it is tall, or a strip is left between): an iPhone lifts
+     the page for the keyboard, past the sheet's end, and the day showed there. */
+  --under:0 50vh 0 0 var(--surface);box-shadow:var(--under),0 -6px 30px rgba(0,0,0,.3)}
 /* A phone lying down: no room for both. */
 @media (max-height:520px){ .sheet{height:calc(100% - 8px)} }
 /* In the middle of a wide screen, as tall as what it holds; one with rows to open, or whose content comes from far (SH2), is tall from the start. */
-@media (min-width:600px) and (min-height:521px){ .sheet{height:fit-content;max-height:min(92vh,100%);margin:auto;border-radius:16px} .sheet:is(.tall,:has(.dhead[aria-controls])){height:min(720px,92vh)} }
+@media (min-width:600px) and (min-height:521px){ .sheet{height:fit-content;max-height:min(92vh,100%);margin:auto;border-radius:16px;--under:0 0 transparent} .sheet:is(.tall,:has(.dhead[aria-controls])){height:min(720px,92vh)} }
 .sheet::backdrop{background:rgba(10,12,14,.45)}
 .sheet-form > *{min-width:0}
 /* a sheet's section: its parts related (R17), never touching */
@@ -349,7 +352,10 @@ span.costbtn{cursor:auto}
 .sheet input,.sheet select,.sheet textarea{font:500 1rem var(--f-body);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:44px;min-width:0}
 /* lists drawn the same on every phone: same height as the fields, one arrow */
 .sheet select{-webkit-appearance:none;appearance:none;height:44px;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238a9199' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:14px;text-overflow:ellipsis}
-.sheet textarea{resize:vertical;min-height:72px;line-height:1.45}
+.sheet textarea{resize:none;min-height:72px;line-height:1.45}
+/* A text as tall as what is written in it, as it is written: an iPhone has no corner to pull. Where the browser does not do
+   it by itself, js/ui/sheet.js does (fitTexts). */
+.sheet textarea.grows{field-sizing:content;min-height:calc(3 * 1.45em + 22px);max-height:max(160px,45vh);overflow-y:auto}
 .sheet #stop-title{resize:none;min-height:44px;line-height:1.4;overflow-y:auto}
 /* the map in the stop form, to put the pin by hand */
 .pickwrap{display:grid;gap:8px;min-width:0}

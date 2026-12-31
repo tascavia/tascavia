@@ -9,6 +9,11 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is
   above, out of sight. What opens is brought up until it is all read, and no empty room is left at the end.
 
+## 5.13.2
+
+- **A description or a note grows as it is written**, up to half the screen, then scrolls. It had a corner to pull, which an iPhone does not show.
+- On an iPhone, the page was seen going by in a hair between the bar of days and the row of the map, and under a window lifted by the keyboard.
+
 ## 5.13.1
 
 - The ⋯ of a stop, of a day and of a night opens without a title: it was the name beside it.

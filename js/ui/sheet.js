@@ -51,7 +51,9 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   // Its title stays at the top, with an edge once something goes under it (SH9).
   let rest = 0;
   dlg.addEventListener("scroll", () => { dlg.classList.toggle("scrolled", dlg.scrollTop > 2); clearTimeout(rest); rest = setTimeout(() => trimRoom(dlg), 150); }, {passive: true});
+  dlg.addEventListener("input", e => { if(e.target.matches("textarea.grows")) fitTexts(dlg); });
   dlg.showModal();
+  fitTexts(dlg);
   // A row of chips wider than the sheet fades at the edge it goes on past (ST2).
   const edges = el => { el.classList.toggle("edge-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); el.classList.toggle("edge-l", el.scrollLeft > 1); };
   for(const el of dlg.querySelectorAll(".daychips")){ edges(el); el.addEventListener("scroll", () => edges(el), {passive: true}); }
@@ -70,6 +72,14 @@ export function focusFirst(el){
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
+// A text as tall as what is written in it (css: .grows), where the browser does not do it by itself (Safari before 26.2).
+const grows = () => !!(globalThis.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+export function fitTexts(dlg){
+  if(grows()) return;
+  const y = dlg.scrollTop;
+  for(const el of dlg.querySelectorAll("textarea.grows")) if(el.offsetParent){ el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; }
+  dlg.scrollTop = y;   // measured, a text is short for a moment: the form stays where it is
+}
 // A row opened stays open until it is tapped again, but for the ones left above, out of sight: they close, and the row
 // tapped stays under the finger. What opens and does not fit slides up until it is read, its name never past the title.
 export function openRow(dlg, head, on = true){
@@ -78,6 +88,7 @@ export function openRow(dlg, head, on = true){
   reshape(dlg, () => {
     if(on) for(const h of dlg.querySelectorAll('.dhead[aria-controls][aria-expanded="true"]')) if(box(body(h)).bottom <= title) set(h, false);
     set(head, on);
+    fitTexts(dlg);   // as tall as they are before what opens is measured
     return on ? body(head) : null;
   }, head);
   if(!on) return;

@@ -957,7 +957,9 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
   days, which stays in sight, with the day one is on. Its title (two lines at most) and × stay at
   the top, with an edge once something goes under them; its buttons at the bottom; the rest
   scrolls between. Lying down, almost the whole screen. In the middle of a wide screen, as tall as
-  what it holds, but for one with rows to open or whose content comes from far. A question, the
+  what it holds, but for one with rows to open or whose content comes from far. Its colour goes on
+  under it: an iPhone lifts it for the keyboard. A text is as tall as what is written in it, as it
+  is written, up to half the screen: no corner to pull, an iPhone has none. A question, the
   time, About and the small menus are not sheets: as big as what they say.
 - **SH3** Finding positions: one row, two actions. The tick takes the point found; a tap
   on the row shows it on a small map in the sheet, with the day's other stops around it

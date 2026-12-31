@@ -101,7 +101,7 @@ export function setDraft(key, value){
 // label, only when there is something to clear.
 const requestBox = (id, key, label, hint) => `<div class="field ask-box"><div class="lrow"><label for="${id}">${esc(label)}</label>` +
   `<button type="button" class="btn small" data-act="clear-draft" data-key="${esc(key)}" data-stay${S.drafts[key] ? "" : " hidden"}>${esc(t("clearDraft"))}</button></div>` +
-  `<textarea id="${id}" rows="3" data-draft="${esc(key)}" placeholder="${esc(hint)}">${esc(S.drafts[key] || "")}</textarea></div>`;
+  `<textarea id="${id}" class="grows" rows="3" data-draft="${esc(key)}" placeholder="${esc(hint)}">${esc(S.drafts[key] || "")}</textarea></div>`;
 
 // Copies a message for an assistant. Without a clipboard a short one is shown to copy
 // by hand; a long one (a whole trip) cannot be, so the file is the way instead.
