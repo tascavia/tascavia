@@ -1014,8 +1014,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-type"]').click(); return d.querySelector("#row-type").getAnimations().length;`), 1, "it fades in");
     assert.equal(await run(`return document.querySelector("dialog.sheet[open]").getAnimations().every(a => !a.effect.getKeyframes().some(k => k.height));`), true, "no height moves");
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
-    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [true, false], "one row at a time");
-    // Taller than the screen, the form scrolls inside: it does not move, the row fades in.
+    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [false, false], "the one before, in sight, stays open");
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
@@ -2519,12 +2518,30 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     }
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
   });
-  await step("on an iPhone too (SH9, SH10): nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, up to eight lines, then a thumb at its side says it scrolls; what is written stays above the buttons", async () => {
+  await step("a window's rows (TM6, ST3): the one tapped stays under the finger; one left open closes only above, out of sight; what opens is read whole; no room left empty once scrolled; its value not said twice", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 600));`);
+    // Each row tapped where it is, as with a finger: where it goes in the first frame, what is open, whether what opened is all in sight at the end.
+    const tap = k => run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-${k}"]'), body = d.querySelector("#row-${k}"), y = e => e.getBoundingClientRect(), title = d.querySelector(".sheet-head"), bar = d.querySelector(".sheet-actions.fixed");
+      if(y(h).bottom > y(bar).top){ d.scrollTop += y(h).bottom - y(bar).top + 10; await new Promise(r => setTimeout(r, 250)); } const was = y(h).top; h.click(); const first = Math.round(y(h).top - was); await new Promise(r => setTimeout(r, 900));
+      return {first, open: [...d.querySelectorAll('.dhead[aria-expanded="true"]')].map(x => x.getAttribute("aria-controls").slice(4)).join(), whole: body.hidden ? null : y(body).bottom <= y(bar).top + 1 && y(h).top >= y(title).bottom - 1, value: getComputedStyle(h.querySelector(".v")).visibility};`);
+    assert.deepEqual(await tap("type"), {first: 0, open: "type", whole: true, value: "hidden"});
+    assert.deepEqual(await tap("booking"), {first: 0, open: "type,booking", whole: true, value: "hidden"}, "both in sight: both open");
+    assert.deepEqual(await tap("cost"), {first: 0, open: "type,booking,cost", whole: true, value: "hidden"});
+    // Scrolled past the first one, a row further down: it closes, out of sight, the others in sight do not, and the row tapped does not move.
+    await run(`const d = document.querySelector("dialog.sheet[open]"), y = e => e.getBoundingClientRect(); d.scrollTop += y(d.querySelector("#row-type")).bottom - y(d.querySelector(".sheet-head")).bottom + 5; await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await tap("pos"), {first: 0, open: "booking,cost,pos", whole: true, value: "hidden"}, "the one above, out of sight, closed");
+    // Shut at the end of the form: nothing moves; scrolled up a little, the room kept for it goes, and the form ends where its last row does.
+    assert.deepEqual(await tap("pos"), {first: 0, open: "booking,cost", whole: null, value: "visible"});
+    assert.ok(await run(`const d = document.querySelector("dialog.sheet[open]"); d.scrollTop = 0; await new Promise(r => setTimeout(r, 400)); d.scrollTop = 1e6; await new Promise(r => setTimeout(r, 400)); return Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().top - [...d.querySelectorAll(".srow")].at(-1).getBoundingClientRect().bottom);`) <= 20, "no empty room");
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
+  });
+  await step("on an iPhone too (SH9, SH10): nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, up to eight lines, then a thumb at its side says it scrolls; one already long is all in sight when its row opens; what is written stays above the buttons", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     // Under a window, its own colour, for as far as the keyboard may lift it; a text field as tall as its words, both by the browser and by the app.
     for(const own of [true, false]){
       const o = JSON.parse(await run(`const real = CSS.supports; if(${!own}) CSS.supports = (...a) => a[0] === "field-sizing" ? false : real.apply(CSS, a); try{ document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); const d = document.querySelector("dialog.sheet[open]"); if(${!own}){ const st = document.createElement("style"); st.textContent = "textarea.grows{field-sizing:fixed !important}"; d.append(st); }
-        d.querySelector('.dhead[aria-controls="row-text"]').click(); await new Promise(r => setTimeout(r, 400)); const f = document.getElementById("stop-text"), bar = d.querySelector(".sheet-actions.fixed"), h = [], px = n => parseFloat(f.style.getPropertyValue(n)) || 0;
+        const f = document.getElementById("stop-text"), bar = d.querySelector(".sheet-actions.fixed"), y = e => e.getBoundingClientRect(), head = d.querySelector('.dhead[aria-controls="row-text"]'), was = y(head).top; f.value = Array(40).fill("Written before").join("\\n"); head.click(); const first = Math.round(y(head).top - was); await new Promise(r => setTimeout(r, 900));
+        const opened = {first, tall: f.offsetHeight, thumb: f.style.getPropertyValue("--thumb"), whole: y(d.querySelector("#row-text")).bottom <= y(bar).top + 1 && y(head).top >= y(d.querySelector(".sheet-head")).bottom - 1}; const h = [], px = n => parseFloat(f.style.getPropertyValue(n)) || 0;
         // Written with the end of the field under the buttons, as Safari leaves it: the app brings it above them. Measured: its height, whether all is in sight, the room to the buttons, its thumb.
         const write = async v => { f.focus({preventScroll: true}); f.value = v; d.scrollTop = Math.max(0, d.scrollTop - 150); f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 60)); h.push({tall: f.offsetHeight, all: f.scrollHeight <= f.clientHeight + 1, over: Math.round(bar.getBoundingClientRect().top - f.getBoundingClientRect().bottom), thumb: px("--thumb"), at: px("--thumb-at")}); };
         const lines = n => Array(n).fill("A line of it").join("\\n");
@@ -2532,12 +2549,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
         f.scrollTop = 1e6; await new Promise(r => setTimeout(r, 100)); const end = px("--thumb-at") + px("--thumb"), inside = f.clientHeight, drawn = getComputedStyle(f).backgroundSize; await write(lines(1));
         const what = document.getElementById("stop-title"), marked = []; for(const v of ["A name", "A long name, ".repeat(30)]){ what.value = v; what.dispatchEvent(new Event("input", {bubbles: true})); marked.push(parseFloat(what.style.getPropertyValue("--thumb")) > 0 && what.scrollHeight > what.clientHeight + 1); } what.value = ""; what.dispatchEvent(new Event("input", {bubbles: true}));
         const page = () => [getComputedStyle(document.body).backgroundColor === getComputedStyle(d).backgroundColor, getComputedStyle(document.querySelector("main")).visibility].join(), writing = page(); f.blur(); const read = page(); f.focus(); document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200)); const {backgroundColor} = getComputedStyle(document.body), closed = [backgroundColor !== "rgba(0, 0, 0, 0)", getComputedStyle(document.querySelector("main")).visibility].join();
-        return JSON.stringify({h, end, inside, drawn, marked, writing, read, closed}); }finally{ CSS.supports = real; }`));
+        return JSON.stringify({opened, h, end, inside, drawn, marked, writing, read, closed}); }finally{ CSS.supports = real; }`));
       const [empty, three, eight, nine, forty, one] = o.h, how = (own ? "the browser: " : "the app: ") + JSON.stringify(o);
       assert.ok(empty.tall >= 80 && Math.abs(three.tall - empty.tall) <= 6 && eight.tall > three.tall + 100 && Math.abs(one.tall - empty.tall) <= 2, how);
       assert.ok(eight.all && eight.thumb === 0 && !nine.all && Math.abs(nine.tall - eight.tall) <= 1 && forty.tall === nine.tall, `eight lines whole, no more: ${how}`);
       assert.ok(nine.thumb > forty.thumb && forty.thumb >= 24 && forty.at < 10 && o.end > o.inside - 10 && o.end <= o.inside && /^3px (?!0px)/.test(o.drawn), `the thumb, shorter the longer the text, at its end at the end: ${how}`);
       assert.ok(o.h.every(x => x.over >= 7), `above the buttons: ${how}`);
+      assert.ok(o.opened.first === 0 && Math.abs(o.opened.tall - forty.tall) <= 1 && parseFloat(o.opened.thumb) === forty.thumb && o.opened.whole, `a long one there already, its row opened: as tall as it gets, all in sight: ${how}`);
       assert.deepEqual(o.marked, [false, true], "the name of a stop, longer than its three lines: the same thumb");
       assert.deepEqual([o.writing, o.read, o.closed], ["true,hidden", "false,visible", "true,visible"], "the page under it, which an iPhone shows: of its colour and not drawn, only while one writes");
     }

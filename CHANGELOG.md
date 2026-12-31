@@ -9,6 +9,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 - **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut;
   one that was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning.
 - A trip too big for the cloud says so in the app's language.
+- **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is
+  above, out of sight. What opens is brought up until it is all read, and no empty room is left at the end.
 
 ## 5.13.3
 
