@@ -59,9 +59,10 @@ export const $toast = document.getElementById("toast");
 
 export const trip = () => S.rec && S.rec.trip;
 // Each city of the trip gets a colour of the palette in css/app.css (--p0…--p7), in
-// the order the cities first appear: the file says nothing about colours.
+// the order the cities first appear, a place no day names the next one: the file says nothing
+// about colours.
 const PALETTE = 8;
-const cityIndex = city => Math.max(0, citiesOf(trip()).indexOf(city || "")) % PALETTE;
+const cityIndex = city => { const all = citiesOf(trip()), i = all.indexOf(city || ""); return (i < 0 ? all.length : i) % PALETTE; };
 export const cityVar = city => `var(--p${cityIndex(city)})`;
 // The same as a value, for the map, which is always light (R11): the light colour in both themes.
 export const mapColor = city => getComputedStyle(document.documentElement).getPropertyValue(`--map-p${cityIndex(city)}`).trim();

@@ -2,20 +2,21 @@
 // know addresses (js/trip/places/services/); and whether what one of them found is that
 // address, or only something like it. No network, no page here.
 
+import { ALSO, ANY, APART, CITIES, NOT_TOWN, POSTCODES, REGIONS, eastern } from "./countries.js";
+
 // The names of the countries, in the languages an address may be shared in: made once, from
 // the phone's own tables. "Giappone", "Japan" and "日本" are JP.
 const LANGS = ["en", "it", "fr", "de", "es", "pt", "nl", "ja", "pl", "cs"];
-const ALSO = {uk: "GB", "great britain": "GB", england: "GB", scotland: "GB", wales: "GB", usa: "US", "czech republic": "CZ", "repubblica ceca": "CZ", "republique tcheque": "CZ", "tschechische republik": "CZ", "republica checa": "CZ", holland: "NL", olanda: "NL"};
 const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 let names = null;
 function countryNames(){
   if(names) return names;
-  names = new Map(Object.entries(ALSO));
+  names = new Map(Object.entries(ALSO).map(([n, c]) => [fold(n), c]));
   try{
-    const codes = LETTERS.flatMap(a => LETTERS.map(b => a + b));
+    let codes = LETTERS.flatMap(a => LETTERS.map(b => a + b));
     for(const lang of LANGS){
       const says = new Intl.DisplayNames([lang], {type: "region", fallback: "none"});
-      for(const c of codes){ const n = says.of(c); if(n && !names.has(fold(n))) names.set(fold(n), c); }
+      codes = codes.filter(c => { const n = says.of(c); if(n && !names.has(fold(n))) names.set(fold(n), c); return n; });
     }
   }catch(e){}   // an old browser: the names above only
   return names;
@@ -24,40 +25,59 @@ function countryNames(){
 /** Lower case, without accents: what two spellings of a name have in common. */
 export const fold = s => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[đł]/gi, c => c.toLowerCase() === "đ" ? "d" : "l").replace(/ı/g, "i").replace(/ß/g, "ss").toLowerCase().trim();
 
-// How postal codes are written; elsewhere, four to six digits.
-const POSTCODES = {
-  GB: /\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/i, NL: /\b\d{4} ?[A-Z]{2}\b/i, JP: /\b\d{3}-\d{4}\b/, PL: /\b\d{2}-\d{3}\b/, PT: /\b\d{4}-\d{3}\b/,
-  CZ: /\b\d{3} ?\d{2}\b/, SK: /\b\d{3} ?\d{2}\b/, SE: /\b\d{3} ?\d{2}\b/, GR: /\b\d{3} ?\d{2}\b/, CA: /\b[A-Z]\d[A-Z] ?\d[A-Z]\d\b/i, IE: /\b[A-Z]\d[\dW] ?[A-Z\d]{4}\b/i
-};
-const ANY = /\b\d{4,6}(?:-\d{3,4})?\b/;
+const alone = /^\d+\s*[\/-]?\s*[a-z\d]{0,3}$/i;   // a number by itself
+// The names in an address that may be its town's, the likeliest first: beside the postal code (its
+// part is `at`) or after it, then going back; what is no town (countries.js) comes last.
+function townsIn(parts, at, beside, country){
+  // Without what is written after a name: "Marseille 03", "Roma RM", "Rio de Janeiro - RJ", "København V".
+  const bare = (x, re) => { const y = x.replace(re, ""); return /\p{Ll}/u.test(y) ? y : x; };
+  const near = at < 0 ? "" : beside || parts[at + 1] || country === "IE" && parts[at - 1] || "";
+  const before = parts.slice(0, at < 0 ? undefined : at).filter((x, k) => k + 1 === at || !alone.test(parts[k + 1] || ""));   // not "Via Roma" of "Via Roma, 3"
+  const all = [bare(near, / \d{1,2}(-.*)?$/), ...before.reverse()].flatMap(x => x.split("/")).map(x => bare(x, /( Governorate|[ -]+[A-ZØ]{1,3})$/)).filter(x => x && !/\d/.test(x));
+  const no = x => NOT_TOWN.test(x) || /^[A-Z]{2,3}$/.test(x) || REGIONS.has(country) && (x === beside || country === "JP" && / city$/i.test(x));
+  return [...all.filter(x => !no(x)), ...all.filter(no)];
+}
 
 /**
  * @param {string} text      "FamilyMart" is not here: only the address
  * @param {string} [country] when known from elsewhere, its code
- * @returns {{text, country?, postcode?, town?, street, number?}}  text: without the country's
- *   name; street: the line with the street, its number in it; number: as written ("12", "3/A")
+ * @returns {{text, country?, postcode?, town?, towns, street, number?}}  text: without the country's
+ *   name; street: the line with the street, its number in it; number: as written ("12", "3/A");
+ *   towns: every name in it that may be its town's, the likeliest first (`town`, when it says one).
+ *   `loose`: a line with the quarter, the province and the region too, in no order one can tell the town by
+ *   (OpenStreetMap's own, as the search kept it until 5.12): no `town`, the smallest name first
  */
 export function readAddress(text, country){
   // Wide digits, as Japan writes them, are digits ("４－３３" is 4-33).
-  const parts = String(text || "").normalize("NFKC").split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
-  const said = parts.length > 1 && countryNames().get(fold(parts[parts.length - 1]));
-  if(said){ country = said; parts.pop(); }
+  const whole = String(text || "").normalize("NFKC"), cut = re => whole.split(re).map(s => s.trim()).filter(Boolean);
+  const parts = cut(/[,、\n]+/).length > 1 ? cut(/[,、\n]+/) : cut(/ - /);   // "Downtown - Dubai - United Arab Emirates"
+  // The country is said last, or before its postal code ("Ukraine, 02000"), or beside it ("Taiwan 110").
+  const end = parts.length - 1, k = end > 1 && /^\d{4,7}$/.test(parts[end]) ? end - 1 : end, [, name] = /^(?:\d{4} )?(.*?)( \d{3,6})?$/.exec(parts[k] || "");
+  const named = s => end > 0 && countryNames().get(fold(s)), said = named(parts[k]) || named(name);
+  let codeByCountry = false;   // "Taiwan 110"
+  if(said){ country = said; const left = parts[k].replace(name, "").trim(); parts.splice(k, 1, ...(left ? [left] : [])); codeByCountry = !!left; }
   const out = {text: parts.join(", "), street: ""};
   if(country) out.country = country;
   const re = POSTCODES[country] || ANY;
-  const alone = /^\d+\s*[\/-]?\s*[a-z\d]{0,3}$/i;   // a number by itself
   // The postal code is in the last part that has one; never the only part's street number.
   let at = -1;
   for(let i = parts.length - 1; i > 0 && at < 0; i--) if(re.test(parts[i])) at = i;
   if(at < 0 && parts.length === 1 && re.test(parts[0])) at = 0;
+  let beside = "";
   if(at >= 0){
     out.postcode = re.exec(parts[at])[0].toUpperCase();
-    const town = parts[at].replace(re, " ").replace(/\s+/g, " ").trim();
-    out.town = at > 0 ? town || parts[at + 1] || "" : "";
-  } else if(parts.length > 1 && !alone.test(parts[parts.length - 1])) out.town = parts[parts.length - 1];
+    beside = parts[at].replace(re, " ").replace(/\s+/g, " ").trim();
+  }
+  const names = parts.slice(0, at > 0 ? at : undefined).filter(x => !/^\d/.test(x)), last = at > 0 && !beside && at === parts.length - 1 && !codeByCountry;
+  if(names.length >= (last && country && !APART.has(country) ? 2 : 4) && (last || at < 0)) out.loose = true;
+  const east = !out.loose && eastern(parts.findLast(x => !/\d/.test(x) || eastern(x)) || "");
+  out.towns = east ? [east] : CITIES.has(country) && said ? [name || parts[k]] : townsIn(parts, at, beside, country);
+  if(out.loose) out.towns.reverse();
+  // One name alone ("Lisboa") may be a place as well as a town: only its postal code and country make it one.
+  if(!out.loose && (east || at > 0 || said && (at === 0 || CITIES.has(country)) || parts.length > 1 && !alone.test(parts.at(-1)))) out.town = out.towns[0];
   // The street: the part just before the town that has a number, or the number after it
   // ("Via Roma, 3"); a floor or a building said first is left out.
-  const lines = at > 0 ? parts.slice(0, at) : at === 0 ? [parts[0].replace(re, " ")] : out.town ? parts.slice(0, -1) : parts;
+  const lines = at > 0 ? parts.slice(0, at) : at === 0 ? [parts[0].replace(re, " ")] : out.town && !/\d/.test(parts.at(-1)) ? parts.slice(0, -1) : parts;
   for(let i = lines.length - 1; i >= 0 && !out.street; i--){
     if(alone.test(lines[i]) && i > 0){ out.street = `${lines[i - 1]} ${lines[i]}`; out.number = lines[i]; }
     else if(/\d/.test(lines[i]) && /\p{L}{2}/u.test(lines[i])) out.street = lines[i];
@@ -72,6 +92,18 @@ export function readAddress(text, country){
   }
   out.name = out.number ? out.street.replace(out.number, " ").replace(/\s+/g, " ").trim() : out.street;
   return out;
+}
+
+/**
+ * An address as its country writes it, from the parts a service answers: the town beside its
+ * postal code, where readAddress looks for it. Never a service's own long line, which goes on
+ * with the district, the province, the region: "Roma, Lazio, 00184" is not in Lazio.
+ * @param {{street?, number?, postcode?, town?, region?, country?, code?}} a  code: the country's; region: said where the
+ *   country says it, or for a place in no town
+ */
+export function writeAddress({street, number, postcode, town, region, country, code}){
+  const line = (...x) => x.filter(Boolean).join(" "), name = String(town || "").replace(/ \(.*$/, "");   // "Sintra (Santa Maria e São Miguel, …)"
+  return [line(street, number), ...(name && REGIONS.has(code) ? [name, line(region, postcode)] : [line(postcode, name || region)]), country].filter(Boolean).join(", ");
 }
 
 const digits = s => String(s || "").match(/\d+/g) || [];
@@ -104,6 +136,20 @@ export function isAddress(a, hit){
   if(!mine.length || !digits(hit.number).some(n => mine.includes(n))) return false;
   if(a.postcode && hit.postcode && plain(a.postcode).slice(0, 2) !== plain(hit.postcode).slice(0, 2)) return false;
   return sameStreet(a, hit);
+}
+
+/**
+ * How well a place found answers a name asked: 3, called just so, in one of its languages; 2, every word that
+ * tells is in its name, or some there and the rest in its town or region (`where`: "Colosseo Roma"); 1, a word
+ * is missing, "San Pietro" for "Borgo San Pietro", or it is only a street called after it, "Rua de Cascais",
+ * its bus stop, its exit on a motorway; 0, nothing of it.
+ */
+export function matches(asked, hit){
+  const names = [hit.name, ...(hit.names || [])].filter(Boolean), flat = s => fold(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim(), all = words(asked);
+  const [kind, sort] = hit.kinds || [], road = kind === "highway" && /stop|junction/.test(sort), exact = names.some(n => flat(n) === flat(asked));
+  if(exact && !road) return 3;
+  const inName = all.filter(w => names.some(n => fold(n).includes(w))), street = kind === "highway" && !fold(asked).split(/[^\p{L}]+/u).some(w => STREET.test(w));
+  return !road && !street && inName.length && all.every(w => inName.includes(w) || fold(hit.where).includes(w)) ? 2 : inName.length ? 1 : 0;
 }
 
 /** The place found is called so, in one of its languages (`names`): every word of the shorter name is in the other. */

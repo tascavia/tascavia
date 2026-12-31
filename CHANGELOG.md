@@ -4,6 +4,35 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.13.0
+
+The day
+- **The line follows where you go, no longer what the day is called**: a day called Sintra with a plan in Cascais goes to Cascais and back,
+  half a day out nobody wrote down shows, and so does a dinner chosen in another city. Nothing to fill in: it is worked out from the
+  positions and the addresses the trip already has, for a village as for a metropolis, and without positions too.
+- **A place is found the same from the stop and from the day's "Find"**: by its name, around the trip, then in the day's city, then anywhere. "Find"
+  put the day's city in the name, and a village elsewhere came back as something else. A name with a word missing, "San Pietro" for "Borgo San
+  Pietro", comes after the right one, to be checked.
+- **Where a city is, say all the stops of the trip with its name**: one stop put elsewhere, on a day called Porto, does not move Porto on the
+  other days. A flight is of the nearest city only within 100 km.
+- **An address says its town, country by country**: "00184 Roma RM" is Roma, "Kamakura, Kanagawa 248-0016" is Kamakura, "東京都墨田区押上1丁目"
+  is 東京. Every country of Europe and of East Asia, some of the others; one more is a line and an address.
+- **A place found by the search keeps an address with its town**: "00184 Roma, Italia", no longer OpenStreetMap's whole line with the district and
+  the region. Lines saved before are recognised: they say where a stop is only when the map agrees.
+- An address and a position that disagree: the position wins. A stop put on the map far from the day's city no longer gets that city in its address.
+- **A stop nobody can get to in time says so**: 9,000 km in an hour is a mistake, in the time or in the position, and the stop has Edit beside it.
+  Each time is on its own country's clock, so a flight that lands before it left is right. The day's line does not follow a stop that is the
+  mistake. Where there is little time, 25 km in 20 minutes or a dinner in town 15 minutes after landing, the stop says that too.
+- One city written in two languages ("Lisbona", "Lisboa") is no move, nor is the airport you land at. A place nothing names says how far it is.
+- A city no day is named after has a colour of its own, no longer the first city's.
+- **The weather warns for the place a stop is in**, no longer only for its city: a walk in Sintra on a day in Lisbon.
+- **Today's next stop, when it is in the evening and not at an hour**: it is next as long as the evening lasts. It was behind after half an hour,
+  and the night came next. How long until it is said only to an hour, "in 4 h 59 min"; with every stop behind, the last one stays, not the first.
+- **Delete is in the ⋯ of the stop and of the day**, last, in red, and asks first. It was at the end of their forms, and is no longer there.
+- **Options still to choose stay put**: looking at one, at another, then Close moves nothing on the screen. The group's title went from two
+  lines to one and back, and pushed the options down. The option chosen stays where it was, too.
+- A small menu taller than the room above and below it is whole on the screen, its last line too.
+
 ## 5.12.0
 
 The day

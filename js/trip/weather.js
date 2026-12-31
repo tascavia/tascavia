@@ -8,6 +8,7 @@ import { minutesOf, partOf, windowOf } from "../program/parts.js";
 export const AHEAD = 3;
 /** Kinds of places outdoors, where the weather changes something (WX2). */
 const OUTDOORS = new Set(["park", "view", "walk"]);
+export const outdoors = stop => OUTDOORS.has(stop.type);
 
 /** The place to ask: about 10 km, enough for the weather and nothing more (WX7). */
 export const placeOf = (lat, lng) => `${(+lat).toFixed(1)},${(+lng).toFixed(1)}`;
@@ -44,7 +45,7 @@ const WARN = [["storm", x => /thunder/.test(x.sky)], ["rain", x => x.rain / x.h 
  * (minutes) or null.
  */
 export function stopWeather(hours, date, stop, light){
-  if(!OUTDOORS.has(stop.type)) return null;
+  if(!outdoors(stop)) return null;
   const c = minutesOf(stop.time, light), p = partOf(stop.time);
   const [a, b] = p ? windowOf(p, light) : c !== null ? [c, c + 60] : [540, 1140];
   const xs = hours.filter(x => x.date === date && x.to > a && x.from < b);

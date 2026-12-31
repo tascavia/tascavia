@@ -1,61 +1,59 @@
 // The cities a day goes through (design/README.md, "The line of the day"): the one where one
-// wakes, the day's own, the way back. The trip says no more than it did: worked out from the
-// nights and from the stops' positions. No DOM here.
+// wakes, those its stops are in (js/trip/areas.js), the way back. No DOM here.
 
-import { distKm, SPLIT_KM } from "./geo.js";
-import { stayOf } from "./trip.js";
+import { fold } from "./places/address.js";
+import { nightIn, placed, wakesIn, whereabouts } from "./areas.js";
+import { journeysOf } from "./journeys.js";
 import { chosenPlan, programOf } from "../program/choices.js";
 import { minutesOf } from "../program/parts.js";
 import { daylight } from "../context/sun.js";
 
-const placed = s => s.lat !== undefined;
-const programme = d => programOf(d.plans ? chosenPlan(d).stops : d.stops);
-const km = (a, b) => distKm([a.lat, a.lng], [b.lat, b.lng]);
+const planOf = d => d.plans && chosenPlan(d), programme = d => programOf((planOf(d) || d).stops);
 
 /**
  * A day's stretches, in order: {city, from, at}: `from` the index in `list` of its first stop
- * (what the day goes through), `at` a place in it ({lat, lng}), undefined when none is known.
+ * (what the day goes through, with `plan`), `at` a place in it ({lat, lng}), undefined when none is
+ * known; `city` "" a place nothing names.
  *
- * One wakes where one slept: the city of the first day with that same place to sleep (a day
- * out in Sintra, slept in Lisbon, starts the next in Lisbon). A stop is in the city it is
- * nearer to: where that city's last day ended, or the farthest place the day goes to. All near
- * the first: no move, whatever the names. A stop without a position stays in the stretch it is
- * in. Asleep where one woke up, the day ends there: a last stretch, after the last stop.
+ * One wakes where one slept; then each stop is where js/trip/areas.js says. Asleep where one
+ * woke up, the day ends there: a last stretch, after the last stop.
  */
-export function stretchesOf(trip, i, list = programme(trip.days[i])){
-  const day = trip.days[i], before = trip.days.slice(0, i), stops = list.filter(placed);
-  const whole = [{city: day.city || "", from: 0, at: stops[0]}];
-  if(!i) return whole;
-  const name = d => (stayOf(d.stay) || {}).name, last = before[i - 1];
-  const {city} = name(last) ? before.find(d => name(d) === name(last)) : last;
-  if(!city || !day.city || city === day.city) return whole;
-  const home = programme(before.findLast(d => d.city === city)).findLast(placed);
-  if(!home || !stops.length) return [{city, from: 0, at: home}, ...whole];
-  const far = stops.reduce((a, s) => km(s, home) > km(a, home) ? s : a);
-  if(km(far, home) <= SPLIT_KM) return whole;
-  const out = [{city, from: 0, at: home}];
-  list.forEach((s, from) => {
-    const there = placed(s) && (km(s, far) < km(s, home) ? day.city : city);
-    if(there && there !== out.at(-1).city) out.push({city: there, from, at: s});
-  });
-  if(name(day) && name(day) === name(last) && out.at(-1).city !== city) out.push({city, from: list.length, at: home});
+export function stretchesOf(trip, i, list = programme(trip.days[i]), plan = planOf(trip.days[i])){
+  const day = trip.days[i], last = trip.days[i - 1];
+  if(!day.city || wakesIn(trip, i) === "") return [{city: day.city || "", from: 0, at: list.find(placed)}];
+  // A stop nobody can have gone to (js/trip/journeys.js) says nothing of where the day goes.
+  const {wrong} = journeysOf(list, day.date), {home, cities, of} = whereabouts(trip, i, wrong.size ? list.map(s => wrong.has(s) ? {title: s.title} : s) : list, plan), out = [];
+  const go = (city, from, at = cities.get(city)?.at) => { if(!out.length || fold(city) !== fold(out.at(-1).city)) out.push({city, from, at}); };
+  if(home) go(home, 0);
+  of.forEach((city, k) => go(city, out.length ? k : 0, placed(list[k]) && !wrong.has(list[k]) ? list[k] : undefined));
+  if(!list.length) go(day.city, 0);
+  if(last && nightIn(day) && nightIn(day) === nightIn(last)) go(home, list.length);
   return out;
 }
 
+/** The stretch a day of `n` stops is spent in: its own city's, if it goes there; else where most stops are. */
+export function spentIn(stretches, n, own){
+  const stops = stretches.map((x, k) => (stretches[k + 1] ? stretches[k + 1].from : n) - x.from), most = Math.max(...stops);
+  return stretches.findLast((x, k) => x.city === own && (stops[k] || !most)) || stretches[stops.indexOf(most)];
+}
+
+const lines = new WeakMap();   // drawn with every page: worked out once for each version of the trip
 /**
  * The line of the whole trip (LD3), in quarters of a day: {city, from, to}, one for each city it
- * goes through, in order. A day is spent in its own city, its two middle quarters; its first
- * is of the city one wakes in, its last of the one where one sleeps.
+ * goes through, in order. The two middle quarters are of the city the day is spent in, the first
+ * of the one where one wakes, the last of the one where one sleeps.
  */
 export function lineOf(trip){
+  if(lines.has(trip)) return lines.get(trip);
   const out = [];
   trip.days.forEach((d, i) => {
-    const x = stretchesOf(trip, i), own = d.city || "";
-    [x[0].city, own, own, x.at(-1).city].forEach((city, q) => {
+    const x = stretchesOf(trip, i), {city: main} = spentIn(x, programme(d).length, d.city || "");
+    [x[0].city, main, main, x.at(-1).city].forEach((city, q) => {
       if(out.length && out.at(-1).city === city) out.at(-1).to++;
       else out.push({city, from: i * 4 + q, to: i * 4 + q + 1});
     });
   });
+  lines.set(trip, out);
   return out;
 }
 

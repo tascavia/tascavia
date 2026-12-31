@@ -73,6 +73,9 @@ export function minutesOf(time, light){
   return p ? windowOf(p, light)[0] : null;
 }
 
+/** How long, as one says it: "45 min", "2 h", "4 h 59 min". */
+export const lasting = m => m < 60 ? t("lastsMin", {m}) : m % 60 ? t("lastsHoursMin", {h: Math.floor(m / 60), m: m % 60}) : t("lastsHours", {h: m / 60});
+
 // A clock time ("09:30", "21.05") in minutes from midnight; null for anything else.
 export function clockMinutes(time){
   const m = /^\s*(\d{1,2})[:.](\d{2})\s*$/.exec(String(time));

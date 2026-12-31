@@ -4,7 +4,8 @@
 // it. A screen module: it draws and reads the app's state (js/screens/app.js).
 
 import { $app, $strip, S, scrollToY, scrollTop, scroller, refocus, render, renderKeepingFocus } from "./shell.js";
-import { AHEAD, dayWeather, localHours, placeOf, stopWeather } from "../trip/weather.js";
+import { AHEAD, dayWeather, localHours, outdoors, placeOf, stopWeather } from "../trip/weather.js";
+import { km } from "../context/geo.js";
 import { CHECK, DOTS, PLUS, TYPE_COLORS, icon, kindColor, partSign, signHTML } from "./icons.js";
 import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
@@ -14,7 +15,8 @@ import { painter, zoneSVG } from "./mapsketch.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf } from "../context/sun.js";
-import { lightOf, stretchAt, stretchesOf } from "../trip/stretches.js";
+import { lightOf, spentIn, stretchAt, stretchesOf } from "../trip/stretches.js";
+import { journeysOf } from "../trip/journeys.js";
 import { closeSearch, openSearch, searching } from "./search-sheet.js";
 import { closedOn, localLang, regionOf } from "../trip/places/places.js";
 import { pagesOf } from "../trip/links/links.js";
@@ -23,7 +25,8 @@ import { createLiveMap } from "./livemap.js";
 import { dirUrl, esc, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
-import { minutesOf, partOf, partsOfDay, clockMinutes } from "../program/parts.js";
+import { clockMinutes, lasting, partOf, partsOfDay } from "../program/parts.js";
+import { nextOf } from "../program/days.js";
 import { routeUrl, zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
 
@@ -458,6 +461,8 @@ export const mineIn = (stops, d) => {
   const g = groupOf(o);
   return mine.map(s => groupOf(s) !== g ? s : s === o ? {...s, chosen: true, looking: true} : s.chosen === true ? {...s, chosen: false, going: true} : s);
 };
+// Still to choose: an option looked at is no choice yet.
+const undecided = options => { const c = chosenIn(options); return !c || (!!c.looking && !options.some(o => o.going)); };
 
 // Whether the open trip can be changed here: not locked, not someone else's page, not
 // shared with this account to read only.
@@ -472,7 +477,7 @@ export const canChange = () => !isLocked(S.rec) && !(S.rec.share && !S.rec.share
 // choice, the chosen option and "+N" for the others; opened, or with no choice yet, its
 // options as a choice to make. `stretches`: the cities it goes through, each a terminus on the
 // line, which takes its colour from there; at its end, where one sleeps.
-function stopsHTML(day, planId, list, parts, all, now, stretches){
+function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways){
   const dayIndex = trip().days.indexOf(day);
   const skippedAt = j => { const k = stopKey(day, planId, list[j], j); return !S.state.done[k] && !!S.state.skipped[k]; };
   const change = canChange(), ro = readOnly();
@@ -513,7 +518,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
     const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
-    const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped, stretchAt(stretches, slot).hours);
+    const sigs = compact ? [] : signalsOf(s, day, isDone || isSkipped, hoursOf(s, slot), wayOf(s, ways));
     // Closed: its signals in a few words (W5); the description in one line.
     const closedPart = open || compact ? "" :
       (s.text ? `<p class="desc clamp">${rich(s.text)}</p>` : "") +
@@ -555,8 +560,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
   };
   // The mark of now, on the line, before the next stop (R14).
   const nowMark = () => {
-    const s = list[now.next], m = minutesOf(s.time, dayLight), hh = hhmm(now.min);
-    const text = m !== null && m >= now.min ? t("nowNext", {t: hh, s: s.title, m: m - now.min}) : t("nowNextNoTime", {t: hh, s: s.title});
+    const s = list[now.next], text = now.wait !== null ? t("nowNext", {t: hhmm(now.min), s: s.title, d: lasting(now.wait)}) : t("nowNextNoTime", {t: hhmm(now.min), s: s.title});
     return `<li class="now"><span class="nrail" aria-hidden="true"><i></i></span><span class="nt">${esc(text)}</span></li>`;
   };
   // The line (LD1): a terminus where a city begins, its colour from there on.
@@ -601,15 +605,17 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
       stopEl(o, -1, {group: g, slot, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o), goers: at_(o).length && !o.mine ? t(at_(o).length === 1 ? "altGoes" : "altGo", {who: at_(o).join(", ")}) : "",
         act: o.looking && !ro ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>` : ""}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
+    // Still to choose, its head is the same looked at or not, but for its last word: as tall, so
+    // nothing under it moves (TM12).
+    const unset = undecided(options), head = end => `<p class="gh${unset ? " unset" : ""}"><b>${esc(g)}</b><span>${unset ? esc(t("altOptions", {n: options.length})) + groupRange(options) : esc(t("altChooseOne"))}</span>${end}</p>`;
     if(chosen) html += terminiTo(slot);
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
       // costs leave it out until one is chosen.
-      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"${line}><p class="gh"><b>${esc(g)}</b><span>${esc(t("altOptions", {n: options.length}))}${groupRange(options)}</span>` +
-        `${sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")})}</p>${options_}</li>`;
+      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"${line}>${head(sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")}))}${options_}</li>`;
     }else if(opened){
-      html += `<li class="group open${behind}" data-key="${esc("group|" + key)}"${line}><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
+      html += `<li class="group open${behind}" data-key="${esc("group|" + key)}"${line}>${head(`<button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button>`)}${options_}</li>`;
     }else{
       html += `<li class="group${slot === now.next ? " next" : ""}${behind}" data-key="${esc("group|" + key)}"${line}><p class="gh"><b>${esc(g)}</b>${mark(chosen)}</p>${stopEl(chosen, slot, {group: g, chosen: true}, "div")}` +
         (chosen.mine ? `<p class="theirs">${esc(t("altTheirsLine", {s: theirs ? optionLabel(theirs) : t("altPendingSig")}))}${theirs && at_(theirs).length ? " · " + esc(namesShort(at_(theirs))) : ""}</p>` : "") +
@@ -621,9 +627,11 @@ function stopsHTML(day, planId, list, parts, all, now, stretches){
 }
 // A terminus: the city the line enters, and its weather (WX1), once for each city.
 function terminusHTML(stretches, k, now){
-  const x = stretches[k], was = k ? stretches[k - 1].city : "", sky = stretches.findIndex(y => y.city === x.city) === k ? skyHTML(x) : "";
-  if(!x.city && !sky) return "";
-  return `<li class="terminus${k ? " change" : ""}${now.today && (now.next < 0 || x.from < now.next) ? " past" : ""}" data-key="${esc("city|" + k)}" style="--c:${cityVar(x.city)}${k ? ";--was:" + cityVar(was) : ""}"><div class="rail"><span class="ring"></span></div><b>${esc(x.city)}</b>${sky}</li>`;
+  const x = stretches[k], before = stretches[k - 1], sky = stretches.findIndex(y => y.city === x.city) === k ? skyHTML(x) : "";
+  // A place nothing names: how far it is.
+  const name = x.city || (before && before.at && x.at ? t("kmAway", {d: Math.round(km(before.at, x.at))}) : "");
+  if(!name && !sky) return "";
+  return `<li class="terminus${k ? " change" : ""}${now.today && (now.next < 0 || x.from < now.next) ? " past" : ""}" data-key="${esc("city|" + k)}" style="--c:${cityVar(x.city)}${k ? ";--was:" + cityVar(before.city) : ""}"><div class="rail"><span class="ring"></span></div><b>${esc(name)}</b>${sky}</li>`;
 }
 const skyHTML = ({sky, was}) => sky ? `<span class="wx" role="img" aria-label="${esc(t("wxHead", {k: t("wx_" + sky.kind), a: sky.min, b: sky.max}))}">${WX_ICON[sky.kind]}${sky.min}–${sky.max}°</span>`
   : was ? `<span class="wx was" role="img" aria-label="${esc(t("wxWas", {b: was.max, k: t("wx_" + was.kind).toLowerCase()}))}">${WX_ICON[was.kind] || ""}${was.max}°</span>` : "";
@@ -651,15 +659,25 @@ function bookAct(s){
   const {book} = pagesOf(s);
   return book ? `<a class="sigact" href="${esc(book.url)}" target="_blank" rel="noopener" aria-label="${esc(t("bookOn", {s: book.name}))}">${esc(t("sigBook"))}</a>` : "";
 }
-function signalsOf(s, day, ended, hours){
+// How one gets to a stop from the one before, when it cannot be or there is little time (WT1–WT4).
+function wayOf(s, ways){
+  const leg = ways && ways.legs.get(s);
+  if(!leg) return null;
+  const no = leg.kind === "impossible", said = {km: new Intl.NumberFormat(getLang(), {maximumFractionDigits: 0, useGrouping: true}).format(leg.km), d: leg.minutes === null ? "" : lasting(leg.minutes), s: leg.from.title};
+  return {level: no ? "warn" : "info", kind: "time", text: t(!no ? leg.airport ? "wayAirport" : "wayTight" : ways.wrong.has(s) || !said.d ? "wayFar" : "wayNo", said),
+    short: t(!no ? "wayLittle" : ways.wrong.has(s) || !said.d ? "wayAway" : "wayIn", said), act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
+}
+function signalsOf(s, day, ended, hours, way){
   if(ended) return [];
   const out = [];
   const closed = closedOn(s, day.date);
   if(closed) out.push({level: "warn", kind: "closed", text: closed.date ? t("closedDate") : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())}),
     act: s.id && canChange() ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("sigMove"))}</button>` : ""});
+  if(way && way.level === "warn") out.push(way);
   if(s.booking === "required") out.push({level: "warn", kind: "ticket", text: t("bookingRequired"), short: t("bookingToDo"), act: bookAct(s)});
   const w = hours && stopWeather(hours, day.date, s, dayLight);
   if(w) out.push({level: w.kind === "heat" || w.kind === "cold" ? "info" : "warn", kind: "weather", text: t("wx_" + w.kind + "At", {t: hhmm(w.at)})});
+  if(way && way.level === "info") out.push(way);
   if(s.booking === "advised") out.push({level: "info", kind: "ticket", text: t("bookingAdvised"), act: bookAct(s)});
   // Booked, and a label that says it already ("Booked, 12:06"; "Prenotata"): once (W2).
   const booked = s.booking === "booked", said = booked && !!s.tag && s.tag.toLowerCase().startsWith(t("booked").toLowerCase().slice(0, -1));
@@ -680,19 +698,16 @@ function groupRange(options){
   return " · " + (by[0].cost === by.at(-1).cost ? costShort(by[0], []) : `${costShort(by[0], [])}–${costShort(by.at(-1), [])}`);
 }
 
-// Where today is (R14): the next stop to do (the first not done nor skipped from now,
-// by the clock; or after the last done), and the time now, on the trip's clock. Stops
-// left behind stay as they are (V6).
+// Where today is (R14): the next stop to do (js/program/days.js), the time now, on the trip's
+// clock, and how long until it, `wait`: only to an hour, a part of the day has none (null).
+// Stops left behind stay as they are (V6).
 function nowOf(day, planId, list){
   const today = trip().days.indexOf(day) === todayIndex();
-  if(!today) return {today: false, next: -1, min: null};
+  if(!today) return {today: false, next: -1, min: null, wait: null};
   const min = clockOf(new Date(), trip().timezone);
   const ended = j => { const k = stopKey(day, planId, list[j], j); return !!(S.state.done[k] || S.state.skipped[k]); };
-  let last = -1;
-  list.forEach((s, j) => { if(ended(j)) last = j; });
-  const byClock = list.findIndex((s, j) => !ended(j) && j > last && (minutesOf(s.time, dayLight) ?? -1) >= min - 30);
-  const next = byClock >= 0 ? byClock : list.findIndex((s, j) => j > last && !ended(j));
-  return {today: true, next, min};
+  const next = nextOf(list, min, ended, dayLight), at = next < 0 ? null : clockMinutes(list[next].time);
+  return {today: true, next, min, wait: at !== null && at >= min ? at - min : null};
 }
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
@@ -760,26 +775,32 @@ export function renderDay(i){
   const view = effectiveView();
   // The cities the day goes through; its light, and so the part of the day of each stop, which
   // marks those after dark.
-  const stretches = stretchesOf(tr, i, list), own = stretches.findLast(x => x.city === (d.city || ""));
+  const stretches = stretchesOf(tr, i, list, plan), own = spentIn(stretches, list.length, d.city || "");
   const light = lightOf(stretches, list, d.date, tr.timezone), parts = partsOfDay(list, light, clockMinutes);
   dayLight = light;
-  // The weather (WX1, WX4, WX6): today to 3 days ahead, the forecast of each city's place; a
-  // day gone, the last one it had where it was spent.
-  const ahead = (Date.parse(d.date) - Date.parse(tripToday())) / 864e5;
-  for(const x of stretches){
-    const place = ahead >= 0 && ahead <= AHEAD && x.at && placeOf(x.at.lat, x.at.lng), kept = place && wx.get(place);
-    if(place) wantWeather(place);
-    if(!kept || Date.now() - kept.at >= 12 * 3600_000) continue;
-    x.kept = kept;
-    x.hours = localHours(kept.forecast, tr.timezone);
-    x.sky = dayWeather(x.hours, d.date);
-  }
+  // The weather (WX1, WX4, WX6): today to 3 days ahead, the forecast of each city's place, and
+  // where a stop outdoors is (WX2); a day gone, the last one it had where it was spent.
+  const ahead = (Date.parse(d.date) - Date.parse(tripToday())) / 864e5, asked = new Map();
+  const weatherAt = p => {
+    const place = ahead >= 0 && ahead <= AHEAD && p && p.lat !== undefined && placeOf(p.lat, p.lng);
+    if(!place) return {};
+    if(!asked.has(place)){
+      wantWeather(place);
+      const kept = wx.get(place);
+      asked.set(place, kept && Date.now() - kept.at < 12 * 3600_000 ? {kept, hours: localHours(kept.forecast, tr.timezone)} : {});
+    }
+    return asked.get(place);
+  };
+  for(const x of stretches){ Object.assign(x, weatherAt(x.at)); if(x.hours) x.sky = dayWeather(x.hours, d.date); }
+  const hoursOf = (s, k) => (outdoors(s) && weatherAt(s).hours) || stretchAt(stretches, k).hours;
   if(own.sky) keepWeather(d.date, own.sky);
   own.was = ahead < 0 && S.wxLog[d.date];
   // The colours of this day's pins and lines, where it shows.
   const paint = (where = cityVar) => painter(k => where(stretchAt(stretches, k).city));
   const dp = dateParts(d.date, lang), city = d.city || "", now = nowOf(d, pid, list);
-  const notes = dayNotes(d, pid, list, all, stretches), urgent = x => x.level === "warn";
+  // What does not add up between a stop and the next (WT1–WT4): for who can put it right, until the day is gone.
+  const ways = canChange() && d.date >= tripToday() ? journeysOf(list, d.date, s => { const k = stopKey(d, pid, s, list.indexOf(s)); return !S.state.done[k] && !!S.state.skipped[k]; }) : null;
+  const notes = dayNotes(d, pid, list, all, hoursOf), urgent = x => x.level === "warn";
   let html = `
   <header class="dayhead">
     <h1>${esc(d.title || city || dp.long)}</h1><button type="button" class="more-at" data-day-more data-all="${S.ui.expandAll ? 1 : 0}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("dayActions"))}">${DOTS}</button>
@@ -811,7 +832,7 @@ export function renderDay(i){
     if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
   stopCtx.clear();
-  html += stopsHTML(d, pid, list, light ? parts : null, all, now, stretches);
+  html += stopsHTML(d, pid, list, light ? parts : null, all, now, stretches, hoursOf, ways);
   dayCtx = {d, i, anyText, light, title: d.title || city || dp.long, sub: [t("dayOf", {i: i + 1, n: tr.days.length}), dp.long, city].filter(Boolean).join(" · "),
     items: all.map(s => ({key: stopKey(d, pid, s, list.indexOf(s)), stop: s})),
     weather: own.sky || own.was ? {now: own.sky || null, was: own.was || null, ...(own.kept && {made: own.kept.forecast.at, asked: new Date(own.kept.at).toISOString(), source: own.kept.forecast.source}),
@@ -829,8 +850,7 @@ export function renderDay(i){
   // where the traveller is (no origin: the phone's position).
   let bar = "";
   if(now.today && now.next >= 0 && !lookOf(d)){
-    const s = list[now.next], m = minutesOf(s.time, dayLight), q = placeQuery(s);
-    const when = m !== null && m >= now.min ? t("nextIn", {m: m - now.min}) : t("nextLabel");
+    const s = list[now.next], q = placeQuery(s), when = now.wait !== null ? t("nextIn", {d: lasting(now.wait)}) : t("nextLabel");
     bar = `<button type="button" class="nb-t" data-to-next><span class="nb" style="--pf:${kindColor(s.type)}" aria-hidden="true">${s.lat !== undefined ? now.next + 1 : ""}</span><span class="nb-tx"><small>${esc(when)}</small><b>${esc(s.title)}</b>${s.time ? `<small>${esc(timeText(s.time))}</small>` : ""}</span></button>` +
       (q ? `<a class="nb-go" href="${esc(dirUrl(q, ""))}" target="_blank" rel="noopener">${ROUTE}${esc(t("routeShort"))}</a>` : "");
   }
@@ -840,7 +860,7 @@ export function renderDay(i){
 // What the day has to say (W1–W5). To act on ("warn", over the stops): closures and bookings
 // of the stops still ahead, the weather, choices to make. To know (under them): stops without a
 // position, the lock, the notes.
-function dayNotes(d, pid, list, all, stretches){
+function dayNotes(d, pid, list, all, hoursOf){
   const items = [];
   const ended = s => { const j = list.indexOf(s), k = stopKey(d, pid, s, j); return !!(S.state.done[k] || S.state.skipped[k]); };
   for(const s of list){
@@ -851,13 +871,13 @@ function dayNotes(d, pid, list, all, stretches){
     if(s.booking === "required") items.push({level: "warn", kind: "ticket", text: t("lineBooking", {s: s.title}), act: bookAct(s)});
   }
   // The weather on the stops outdoors (WX3): the first, how many, and the day's other plan.
-  const wet = list.map((s, k) => { const {hours} = stretchAt(stretches, k); return [s, hours && !ended(s) && stopWeather(hours, d.date, s, dayLight)]; }).filter(([, w]) => w);
+  const wet = list.map((s, k) => { const hours = hoursOf(s, k); return [s, hours && !ended(s) && stopWeather(hours, d.date, s, dayLight)]; }).filter(([, w]) => w);
   if(wet.length){
     const [[s, w]] = wet, what = t("wx_" + w.kind + "At", {t: hhmm(w.at)}), other = d.plans && d.plans.find(p => p.id !== pid);
     items.push({level: "warn", kind: "weather", text: wet.length === 1 ? t("wxLineOne", {w: what, s: s.title}) : t("wxLineMany", {w: what, n: wet.length}),
       act: other ? `<button type="button" class="sigact" data-plan="${esc(other.id)}">${esc(t("wxPlan", {p: other.name}))}</button>` : ""});
   }
-  for(const [g, xs] of groupsIn(all)) if(!chosenIn(xs)) items.push({level: "warn", kind: "choice", text: t("lineChoose", {g})});
+  for(const [g, xs] of groupsIn(all)) if(undecided(xs)) items.push({level: "warn", kind: "choice", text: t("lineChoose", {g})});
   const missing = canChange() ? all.filter(s => isUnplaced(s)).length : 0;
   if(missing) items.push({level: "info", kind: "nopos", text: t(missing === 1 ? "posMissingOne" : "posMissing", {n: missing}),
     act: `<button type="button" class="sigact" data-find-pos>${esc(t("posFind"))}</button>`});

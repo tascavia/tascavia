@@ -43,17 +43,18 @@ one not used comes back to you.
 **+ Add a stop** is the last row of every day. The form takes a name, an address or a
 link (a name is searched around the day), the day as a chip ("+" for a new day after the
 last) and the time, chosen on two wheels in a small window that shows where it falls in the day;
-the rest is a row each, opened in place. A stop opened shows **Edit**
-(change it, move it to another day, delete it), **Skip** (a stop you leave out) and
-**+ Alternative**. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
+the rest is a row each, opened in place. The ⋯ of a stop opened has **Edit**
+(change it, move it to another day), **Skip** (a stop you leave out), **Add an alternative**,
+**Copy to…** and, last, **Delete stop**, which asks first. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
 brings its stop; **Google Maps** and **Directions**, in a stop opened, leave the app. On the map a skipped stop keeps its pin, greyed, and the route goes
 from the stop before it straight to the one after. Moving a stop says first what to know
 there: closed that day, already booked, a time already taken.
 
-At the end of a day: **Edit day** changes what it is about, its city (the trip's cities
+The ⋯ beside a day's title: **Edit day** changes what it is about, its city (the trip's cities
 are chips), where you sleep (with its note, and the night before in one tap) and its
-notes, or deletes it; **Move day** swaps it with another day (each date keeps its night)
-or moves its stops into another, saying first what to know. The day's notes are one line
+notes; **Move day** swaps it with another day (each date keeps its night)
+or moves its stops into another, saying first what to know; **Delete day**, the last, says what
+goes with it and asks. The day's notes are one line
 at the top ("3 notes · …"): a tap opens them all, another closes them; the app remembers
 which, for each trip.
 
@@ -121,6 +122,9 @@ A meal is the easiest thing to lose, so food stops get more help:
   (Booking: Done); then it shows Booked.
 - **Closing days**: a stop on a day its place is closed shows a warning, also after you
   move it to another day.
+- **Time**: a stop nobody can get to in time, 9,000 km in an hour, says it is impossible: the
+  time or the position is wrong, and **Edit** is beside it. Where there is little time to get
+  from one stop to the next, it says that too.
 - Without a page of its own (below), a search on the site people use there, by the local
   name or the title: **Tabelog** in Japan, **Naver** in Korea, **Yelp** in the United States
   and Canada. Nothing is fetched: it opens only when you tap it.

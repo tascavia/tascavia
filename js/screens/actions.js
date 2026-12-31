@@ -7,10 +7,10 @@
 import { t, getLang } from "../context/i18n.js";
 import { namesShort } from "../context/util.js";
 import { openAbout } from "../ui/about.js";
-import { COPY, MAPICON, EDIT, SKIP, PLUS, SWAP, UNFOLD, FOLD, ABOUT } from "./icons.js";
+import { COPY, MAPICON, EDIT, SKIP, PLUS, SWAP, UNFOLD, FOLD, ABOUT, BIN } from "./icons.js";
 
 /**
- * An opened stop's menu (SM7, T9). `can`: {map, edit, skip, alt} (who may edit it may copy it); `skipped`: skipped by me;
+ * An opened stop's menu (SM7, T9). `can`: {map, edit, skip, alt} (who may edit it may copy it and delete it); `skipped`: skipped by me;
  * `groupSkipped`: and with the group; `shared`: with others, and I may change it; `who`:
  * whom the group reaches ("ugo, ana +3").
  */
@@ -30,6 +30,7 @@ export function stopMenuItems({can, skipped, groupSkipped, shared, who}){
   if(can.alt) items.push({id: "alt", label: t("altAddMenu"), icon: PLUS});
   if(can.edit) items.push({id: "copy", label: t("copyStop"), icon: COPY});
   items.push({id: "about", label: t("aboutStop"), icon: ABOUT});
+  if(can.edit) items.push({id: "delete", label: t("deleteStop"), icon: BIN, danger: true});
   return items;
 }
 
@@ -47,13 +48,14 @@ export function tickMenu({tick, who}){
   };
 }
 
-/** The day's menu (SM9). `can`: {edit, expand}; `unplaced`: how many stops have no position; `expanded`: every description in full. */
+/** The day's menu (SM9). `can`: {edit, expand, remove: not the trip's only day}; `unplaced`: how many stops have no position; `expanded`: every description in full. */
 export function dayMenuItems({can, unplaced = 0, expanded}){
   return [
     ...(can.edit ? [{id: "edit-day", label: t("editDay"), icon: EDIT}, {id: "add-plan", label: t("addPlan"), icon: PLUS}, {id: "move-day", label: t("moveDay"), icon: SWAP}] : []),
     ...(can.edit && unplaced ? [{id: "find-pos", label: t("posFindAll", {n: unplaced}), icon: MAPICON}] : []),
     ...(can.expand ? [{id: "expand", label: t(expanded ? "collapseAllMenu" : "expandAllMenu"), icon: expanded ? FOLD : UNFOLD}] : []),
-    {id: "about-day", label: t("aboutDay"), icon: ABOUT}
+    {id: "about-day", label: t("aboutDay"), icon: ABOUT},
+    ...(can.edit && can.remove ? [{id: "delete-day", label: t("deleteDay"), icon: BIN, danger: true}] : [])
   ];
 }
 

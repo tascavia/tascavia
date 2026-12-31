@@ -1,7 +1,7 @@
 // The days of a programme and the lists of stops in them: the plain stops of a day, or the
 // stops of each of its plans. No DOM here.
 
-import { minutesOf } from "./parts.js";
+import { clockOfTime, minutesOf, partOf, windowOf } from "./parts.js";
 
 const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -38,4 +38,29 @@ export function insertIndex(stops, time){
   if(at >= 0) return at + 1;
   const firstLater = stops.findIndex(s => { const c = minutesOf(s.time); return c !== null && c > t; });
   return firstLater >= 0 ? firstLater : stops.length;
+}
+
+// How long after its hour a stop is still the next one: one is late, or just there.
+const LATE = 30;
+
+/**
+ * The stop one is going to, or at (R14): the index in `stops`, -1 when nothing is left to do.
+ * After the last one done or skipped, the first not yet over: a clock time is, half an hour
+ * later; a part of the day ("Evening"), when the part ends or a stop after it, at an hour of its
+ * own, has come. All of them over: what has no time and comes after them, else the last one.
+ * @param now    minutes after midnight, on the trip's clock
+ * @param ended  (index) => whether it is done or skipped
+ * @param light  {sunrise, sunset} of the day, when known
+ */
+export function nextOf(stops, now, ended, light){
+  const left = stops.map((_, j) => j).slice(stops.findLastIndex((_, j) => ended(j)) + 1);
+  const over = j => {
+    const {time} = stops[j], clock = clockOfTime(time), part = partOf(time);
+    if(clock !== null) return now > clock + LATE;
+    return !!part && (now >= windowOf(part, light)[1] || left.some(k => k > j && clockOfTime(stops[k].time) !== null && clockOfTime(stops[k].time) <= now));
+  };
+  const timed = left.filter(j => minutesOf(stops[j].time, light) !== null), ahead = timed.find(j => !over(j));
+  if(ahead !== undefined) return ahead;
+  const last = timed.at(-1) ?? -1;
+  return left.find(j => j > last) ?? last;
 }

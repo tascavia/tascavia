@@ -76,7 +76,8 @@ place (the area first). On the left only the number.
 
 **R14. On the day, the list starts from now.** When the day shown is today (in the
 trip's time zone), the list scrolls to the next stop, with the one before just visible;
-a "now" mark on the line says the time and how long until the next; the next stop is
+a "now" mark on the line says the time and how long until the next, when it has an hour
+(a part of the day has none to count to: "next: …"); the next stop is
 open; the stops done today are compact. It scrolls when the app opens and when it comes
 back, never while the traveller scrolls. Other days, and after the trip, every stop has
 the same shape.
@@ -135,18 +136,37 @@ to dots; ahead it stays full; "now" is the accent's dot.
 
 - **LD1** The line starts at the city one wakes in: a ring in its colour, its name, its
   weather (WX1). Where the day goes to another, one more ring, and the line changes colour
-  there. It ends where one sleeps: a card like a stop's, a bed for its number, "Night" for its
+  there; a place nothing names has its distance for a name ("47 km"). It ends where one sleeps: a card like a stop's, a bed for its number, "Night" for its
   time, no circle (nothing to tick). It opens as a stop does (R2): its note, its address, Google
   Maps and Directions from the day's last place, its ⋯ to edit it; a night in words ("Night
   train") has nothing to open. The next day's first Directions leave from it.
-- **LD2** The trip says no more than it did (`js/trip/stretches.js`): one wakes where one
-  slept, in the city of the first day with that place to sleep; a stop is in the city it is
-  nearer to; one without a position stays in the stretch it is in; asleep where one woke up,
-  the day goes back there. All within 12 km: no move, whatever the names. When where it
-  changes cannot be known, both rings are at the top.
+- **LD2** What moves the line is where one is, never a name: a day called Sintra with a plan in
+  Cascais goes to Cascais. No field says it: it is worked out (`js/trip/areas.js`) from what the
+  trip has, the same for a village and for Tokyo, in any country. One wakes where one slept, in
+  the city of the first day with that place to sleep, and goes back there when one sleeps there
+  again. Each stop is where, in this order:
+  1. its address says: a city of the trip, by its name, by the towns said around it (Lisboa for
+     "Lisbona", 鎌倉 for Kamakura), or the plan's name; far from there, the position wins, and
+     the name is not said either: "University, Sintra" put on the map in Coimbra is elsewhere;
+  2. it is nearest to, within 12 km (20 when no address says another town; where the trip begins
+     and ends, 60; an airport, 100). A city goes as far as its own stops do: 4 km a village, 12
+     Tokyo. A plan's name is a place too, when half its stops say it and are out of the city;
+  3. the town of its address is, one no day names; without an address, a place with no name:
+     none is made up;
+  4. those around it are, when it says nothing: as the stop before it, up to the next train; with
+     nothing known, both rings are at the top.
+
+  Where a city is, say all the stops of the trip with its name in the address, whatever their day is called: a
+  whole address most, a name and a town less, least the guess the form writes by itself. One stop put elsewhere,
+  on a day called so, does not move the city.
+
+  Days all far from one middle, and no address with their name ("Algarve"): it is an area, and
+  covers them. What changes with the country is how an address says its town: a line in
+  `js/trip/places/countries.js`, an address in `test/towns.json`. Europe and East Asia are whole
+  there; the rest of the world grows by adding to them.
 - **LD3** Under the days, never on them, one line too, a piece for each city, with its name,
   which stays in sight while the days scroll: under its number a day has the colour of the
-  city it is spent in, for the quarter at its edge that of the one it comes from or goes back
+  city it is spent in (its own if it goes there, else where most of its stops are), for the quarter at its edge that of the one it comes from or goes back
   to. Shorter than three quarters of a day, a piece has no name.
 - **LD4** What one does there has five colours, for eight kinds: see (sight, museum), eat, be
   outdoors (park, view, walk), buy, sleep; grey for no kind. The same at any hour, in the
@@ -349,7 +369,7 @@ signal), the moment (a message that passes, with Undo when there is one).
   positions looked for and left out are of those stops, not of the day; the day's menu looks for them again.
 - **W4** The trip's own label (`tag`) stays free text, in "to know", last.
 - **W5** Several signals on one stop: closed, all of them, each in a few words, the most
-  important first (closed, booking needed, weather, choice, booking advised, label, booked);
+  important first (closed, impossible to reach, booking needed, weather, choice, little time, booking advised, label, booked);
   opened, in full, one per row, each with its action. A label that says it is booked ("Booked,
   12:06") is the sign of the booking, said once (W2). Never "+N", which is for alternatives.
 - **W6** A passing message (at the bottom) goes by itself: four seconds, or the time to read
@@ -382,7 +402,7 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   (a clock time and the hour after; a part of the day, its window; all day, 9:00 to
   19:00). Storm, rain (1 mm in an hour), strong wind (10 m/s): attention; heat (35°) and
   cold (−5°): to know, with what to do. A museum in the rain says nothing. The forecast is
-  that of the city the stop is in.
+  that of the place the stop is in; without a position, of its city.
 - **WX3** The day's line says the first and how many stops, after closures and bookings;
   with another plan, its action is that plan.
 - **WX4** Only today and the next 3 days. Further away, nothing, not an empty place.
@@ -393,6 +413,24 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   never a warning.
 - **WX7** Only a place rounded to about 10 km leaves the phone, through the service, which
   asks MET at most once every 3 hours per place: never the trip, the account or who asks.
+
+## The time between two stops
+
+A signal like the others (W1–W5), worked out from the hours and the positions (`js/trip/journeys.js`).
+
+- **WT1** Impossible (attention), only from 100 km on: nothing goes that fast, a train at 320 km/h, a plane at 950 and
+  its 25 minutes from gate to gate, with all the time between the two hours, the visit too. It is a mistake, in an
+  hour or in a position, and nobody can tell which: the stop says the distance and the time, with Edit, and nothing
+  over the day says it again (W2). Each hour is on its country's clock, as the address says it.
+- **WT2** When one cannot be there and back, and the day adds up without that stop, that one is the
+  mistake: it says so, once, and the day's line does not go there (LD2).
+- **WT3** Little time (to know), only nearer: less than a minute for each km, up to half an hour; out of an airport,
+  twenty minutes more. Never on a train or a boat, which have their own hours. A delay is not guessed.
+- **WT4** Knowing less never says more. How one goes, a country, a stop in between not said: the quickest it may be is
+  taken, a flight, a border with its hour, a landing the day after. Nothing is said inside a city (12 km), of a part of
+  the day, of two stops at the same hour or a little out of order, of a stop done or skipped, on a day gone, nor to
+  who cannot change the trip. Better a mistake not seen than an alarm for nothing: `test/journeys.test.mjs` tries it on
+  thousands of right days, with things taken away at random.
 
 ## Search
 
@@ -499,7 +537,8 @@ A signal like the others (W1–W5), from MET Norway through Tascavia's service (
   looked at is not unfolded by it (it jumped, 5.2.4). A group opened or closed keeps its
   top, also when closing takes it back to its chosen option's place in the day (an option
   looked at, at another time, had moved it: closed, it went down out of sight, 5.2.5).
-  Looking changes no height: an option's mark ("✓ Chosen", "Only you") is the last of its
+  Looking changes no height: a group still to choose keeps its two lines and the day its "to
+  choose", an option looked at is no choice yet (closed, it went down, 5.12.0); an option's mark ("✓ Chosen", "Only you") is the last of its
   time's line, a little apart; the line, which an option always has, stays one line
   whatever it holds (short of room, the cost gives way first, then the way there, the time
   never); "Choose" is no taller than the name's line.
@@ -523,6 +562,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   (docs/address-services.md). Which one is never asked, nor a setting.
 - **PL2** Around the trip first: "Via Roma, 3" is the one of the trip's town. An address that
   says its town and country is where it says.
+- **PL6** A name is looked for the same way from the stop's form and from the day's "Find": around the day's stops, then in
+  the day's city, then anywhere (the city first when the stops are far apart). One called just so, anywhere, comes before one
+  with a word missing near by, which is to be checked (PL3); one with nothing of the name is not an answer.
 - **PL3** A position is sure when the number and the street are those asked; else it is offered
   as "About here: check it on the map", never as the place.
 - **PL4** A shop of a chain is taken by its name only a few steps from its address: the next
@@ -535,8 +577,8 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
-  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
-  last, red, asking. One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
+  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position. To
+  delete it is in its ⋯, not here (SM7). One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
   name when it has one: the columns are fixed, so no language leaves a tile alone on a row (a word too
   long takes two lines in its own), and each is as big as a finger. A kind or a way chosen goes with another
   tap: no tile for "none".
@@ -619,9 +661,10 @@ A day's own sheet (`openDayEditor`, `js/screens/editor.js`), on the stop form's 
   note" a text button).
 - **DY3** The night of the day before, in one tap, when this day's is empty or different:
   "Same as day 3: Casa do Exemplo".
-- **DY4** Cancel and Save at the bottom; Delete the last row, red, asking what goes with
-  it, counted (its stops, the ticked ones); private expenses paid there stay, no longer at
-  a stop; the days after it keep their dates.
+- **DY4** Cancel and Save at the bottom.
+- **DY5** Delete the day is in its ⋯ (SM9), not in its form, and not there for the only day of
+  a trip: it asks with what goes with it, counted (its stops, the ticked ones); private
+  expenses paid there stay, no longer at a stop; the days after it keep their dates.
 
 ## An expense's form
 
@@ -932,13 +975,16 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 (`js/ui/menu.js`), seen in its states in `tools/gallery/`.
 
 - **SM1** By what opened it: under it, its right edge with it; above it when there is no
-  room under it. Always inside the screen, 8 px from its edges; it floats, never cut by
+  room under it; with none on either side, as low as the screen takes it whole. Always inside
+  the screen, 8 px from its edges, scrolling when taller than it; it floats, never cut by
   what scrolls.
 - **SM2** At most 232 px wide, at least 160: on a phone it never covers the day.
 - **SM3** On top, the name of what it is about (a stop, an option, a plan), muted, in two
   lines at most: a longer one ends with "…".
 - **SM4** A line is what it does in a few words, on one line; under it, small, who it
-  reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○).
+  reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○). What
+  takes away for good is the last, red, a line between it and the rest; it is only there, not
+  in the form too (an expense has no ⋯: there it is in its form, EX4).
 - **SM5** A line picked closes it and is done (with Undo where it takes something away);
   a tap outside, Escape or a scroll of the page close it with nothing done.
 - **SM6** The focus goes to its first line and back to what opened it; arrows move
@@ -948,7 +994,8 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
   apart); closed, nothing more. Its menu: Show on the map (a stop with a position) · Edit · Skip (on a trip shared with others that I
   may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
-  Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop. Read only:
+  Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop · Delete stop, apart,
+  red, asking first. Read only:
   Show on the map and About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
   closes it: added and last changed (who, when, what, and how it was: "time, was 10:00", "moved
@@ -958,7 +1005,7 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   nothing known is not there.
 - **SM9** The day's ⋯ at the right of its title: Edit the day · Add an alternative day · Move the day · Find positions
   (how many, when some stops have none) · Descriptions
-  in full (short) · About this day. The row of these at the end of the day went; its room
+  in full (short) · About this day · Delete day, apart, red (DY5). The row of these at the end of the day went; its room
   stays, empty.
 - **SM10** About this day, the same dialog: its stops, done and skipped; done together;
   the alternatives and the option each goes to; who goes elsewhere; the weather (who made

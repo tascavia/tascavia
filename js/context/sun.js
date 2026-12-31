@@ -39,6 +39,14 @@ export function clockOf(when, timezone){
   return get("hour") * 60 + get("minute");
 }
 
+const zoned = new Map();
+/** How many hours a time zone is ahead of UTC at a moment (ms, or a Date). */
+export function hoursAhead(timezone, when){
+  if(!zoned.has(timezone)) zoned.set(timezone, new Intl.DateTimeFormat("en-GB", {timeZone: timezone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23"}));
+  const p = Object.fromEntries(zoned.get(timezone).formatToParts(when).map(x => [x.type, +x.value]));
+  return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(when / 6e4) * 6e4) / 36e5;
+}
+
 /**
  * Sunrise and sunset on the local clock of the trip, as minutes after midnight.
  * @returns {{sunrise: number, sunset: number} | null}

@@ -17,7 +17,7 @@ import { typeFrom, TYPES } from "../trip.js";
 import { RESOLVER_URL } from "../../context/config.js";
 import { km, middleOf } from "../../context/geo.js";
 import { queryOf } from "./gmaps.js";
-import { readAddress, isAddress, isNamed, sameStreet } from "./address.js";
+import { fold, isAddress, isNamed, matches, readAddress, sameStreet } from "./address.js";
 import { ask, found, newSearch, timeout } from "./ask.js";
 import { KINDS, NAMES, servicesFor } from "./services/index.js";
 
@@ -36,7 +36,7 @@ async function viaGoogle(address, key, near){
   const {Geocoder} = await gm.importLibrary("geocoding");
   const {results} = await new Geocoder().geocode(near ? {address, bounds: near} : {address});
   return (results || []).map(r => ({lat: round(r.geometry.location.lat()), lng: round(r.geometry.location.lng()), source: "google", type: typeFrom(r.types || []),
-    name: String(r.formatted_address || "").split(",")[0].trim(), ...(r.formatted_address ? {label: String(r.formatted_address).slice(0, 200)} : {})})).filter(h => inside(h, near));
+    name: String(r.formatted_address || "").split(",")[0].trim(), ...(r.partial_match ? {partial: true} : {}), ...(r.formatted_address ? {label: String(r.formatted_address).slice(0, 200)} : {})})).filter(h => inside(h, near));
 }
 
 // Google's answers for a text, [] without a key or an answer.
@@ -87,6 +87,41 @@ async function named(text, area, {lang, near, limit, name}){
     if(hits.length) return hits.slice(0, limit).map(h => found(s, h, !!said.number && sameStreet(said, h) && !isAddress(said, h)));
   }
   return [];
+}
+
+/**
+ * A place by its name, the same for every button that looks for one: around the trip; in the day's
+ * city; anywhere. The first of these with a place that answers to the whole name. With none, in this
+ * order: called just so, anywhere; some of its words, around the trip, then anywhere. The city is asked
+ * for only there, and never excuses a name: "Borgo San Pietro, Milano" is not Via Milano.
+ * `only`: there is nobody to choose, so those with nothing to do with the name are left out, and
+ * those with some of its words are to be checked (`about`).
+ */
+const WIDE_KM = 100;
+async function called(name, city, {googleKey, lang, near, limit, only}){
+  const wide = near && km({lat: near.south, lng: near.west}, {lat: near.north, lng: near.east}) > WIDE_KM;
+  const around = near && {text: name, area: near}, there = city && !fold(name).includes(fold(city)) && {text: `${name}, ${city}`, area: null, city}, left = [];
+  let best = [];
+  const all = more => [...best, ...more.filter(h => !best.some(b => km(b, h) < CLOSE_KM))].slice(0, limit);
+  // Stops far apart say little of where it is: the day's city first.
+  for(const step of [...(wide ? [there, around] : [around, there]), {text: name, area: null}].filter(Boolean)){
+    const hits = await google(step.text, googleKey, step.area), sure = hits.filter(h => !h.partial);
+    if(sure.length) return all(sure);
+    if(!step.city) left.push(...hits.map(h => ({hit: {...h, about: true}, rank: 1, named: true, step})));
+    // With a city, Nominatim only, which answers what matches every word, in any language: Photon always guesses.
+    for(const s of step.city ? NAMES.slice(0, 1) : NAMES){
+      const got = (await ask(s, get => s.find({text: step.text}, get, {here: middle(near), lang, box: step.area}))).filter(h => s === NAMES[0] || inside(h, step.area))   // Nominatim keeps to the box by itself
+        .map(h => ({hit: found(s, h), rank: matches(name, h), named: isNamed(name, h), step})).filter(x => x.named || x.rank > 1 || s === NAMES[0] && (x.rank && (step.area || step.city) || !only && !step.city)).sort((a, b) => b.rank - a.rank);
+      if(got.length && got[0].rank > (step.area || step.city ? 1 : 2)){
+        if(only || !step.city) return all(got.map(x => x.hit));
+        best = got.filter(x => x.rank > 1).map(x => x.hit);   // someone chooses: what is called so elsewhere is shown too
+        break;
+      }
+      left.push(...got);
+    }
+  }
+  const order = x => x.rank === 2 ? 1 : x.named ? x.step.area ? 0 : 2 : x.rank ? 3 : 4;
+  return all(left.sort((a, b) => order(a) - order(b)).map(x => only && x.rank < 2 ? {...x.hit, about: true} : x.hit));
 }
 
 // The kind of the place called `name` at that very point, or null.
@@ -149,9 +184,10 @@ export async function searchPlaces(text, o = {}){
   newSearch();
   return search(text, o);
 }
-async function search(text, {googleKey = "", lang = "en", near = null, limit = 3} = {}){
+async function search(text, {googleKey = "", lang = "en", near = null, limit = 3, city = "", only = false} = {}){
   const q = String(text || "").trim(), a = readAddress(q), o = {lang, near, limit};
   if(!q || offline()) return [];
+  if(!a.number && !complete(a)) return called(q, city, {googleKey, only, ...o});
   const hits = await inTurn(q, {googleKey, near}, async area => {
     // Said whole, it is looked for where it is at once (after Google's own turns, with a key).
     const exact = a.number ? await address(a, complete(a) && !googleKey ? null : area, o) : [];
@@ -162,15 +198,15 @@ async function search(text, {googleKey = "", lang = "en", near = null, limit = 3
 }
 
 /**
- * A stop's position, searched the way the stop form searches it: with an address, the
- * address alone first (the more reliable), then the place by its name there; without one,
- * its name and the day's city.
+ * A stop's position. With an address, the address alone first (the more reliable), then the place
+ * by its name there. Without one, or with the form's own guess ("name, the day's city"), its
+ * name, as the stop form searches it: the two buttons find the same place.
  * @param stop {title, address?}
  * @returns the same as geocode
  */
 export async function findStop({title, address: line}, city, o = {}){
   newSearch();
-  if(!line) return one([title, city].filter(Boolean).join(", "), o);
+  if(title && (!line || fold(line) === fold(`${title}, ${city}`))) return one(readAddress(title).number ? [title, city].filter(Boolean).join(", ") : title, {...o, city, only: true});
   const hit = await one(line, o);
   if(!title || offline()) return hit;
   // A register of addresses does not say what is there.
