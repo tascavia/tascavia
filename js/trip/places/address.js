@@ -138,6 +138,20 @@ export function isAddress(a, hit){
   return sameStreet(a, hit);
 }
 
+/**
+ * How well a place found answers a name asked: 3, called just so, in one of its languages; 2, every word that
+ * tells is in its name, or some there and the rest in its town or region (`where`: "Colosseo Roma"); 1, a word
+ * is missing, "San Pietro" for "Borgo San Pietro", or it is only a street called after it, "Rua de Cascais",
+ * its bus stop, its exit on a motorway; 0, nothing of it.
+ */
+export function matches(asked, hit){
+  const names = [hit.name, ...(hit.names || [])].filter(Boolean), flat = s => fold(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim(), all = words(asked);
+  const [kind, sort] = hit.kinds || [], road = kind === "highway" && /stop|junction/.test(sort), exact = names.some(n => flat(n) === flat(asked));
+  if(exact && !road) return 3;
+  const inName = all.filter(w => names.some(n => fold(n).includes(w))), street = kind === "highway" && !fold(asked).split(/[^\p{L}]+/u).some(w => STREET.test(w));
+  return !road && !street && inName.length && all.every(w => inName.includes(w) || fold(hit.where).includes(w)) ? 2 : inName.length ? 1 : 0;
+}
+
 /** The place found is called so, in one of its languages (`names`): every word of the shorter name is in the other. */
 export function isNamed(name, hit){
   const of = s => fold(s).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 1), x = of(name);

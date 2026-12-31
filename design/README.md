@@ -561,6 +561,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   (docs/address-services.md). Which one is never asked, nor a setting.
 - **PL2** Around the trip first: "Via Roma, 3" is the one of the trip's town. An address that
   says its town and country is where it says.
+- **PL6** A name is looked for the same way from the stop's form and from the day's "Find": around the day's stops, then in
+  the day's city, then anywhere (the city first when the stops are far apart). One called just so, anywhere, comes before one
+  with a word missing near by, which is to be checked (PL3); one with nothing of the name is not an answer.
 - **PL3** A position is sure when the number and the street are those asked; else it is offered
   as "About here: check it on the map", never as the place.
 - **PL4** A shop of a chain is taken by its name only a few steps from its address: the next

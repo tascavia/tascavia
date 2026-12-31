@@ -10,6 +10,9 @@ The day
 - **The line follows where you go, no longer what the day is called**: a day called Sintra with a plan in Cascais goes to Cascais and back,
   half a day out nobody wrote down shows, and so does a dinner chosen in another city. Nothing to fill in: it is worked out from the
   positions and the addresses the trip already has, for a village as for a metropolis, and without positions too.
+- **A place is found the same from the stop and from the day's "Find"**: by its name, around the trip, then in the day's city, then anywhere. "Find"
+  put the day's city in the name, and a village elsewhere came back as something else. A name with a word missing, "San Pietro" for "Borgo San
+  Pietro", comes after the right one, to be checked.
 - **Where a city is, say all the stops of the trip with its name**: a stop put elsewhere, on a day called Porto, no longer moves Porto on the other
   days. A flight is of the nearest city only within 100 km.
 - **An address says its town, country by country**: "00184 Roma RM" is Roma, "Kamakura, Kanagawa 248-0016" is Kamakura, "東京都墨田区押上1丁目"
