@@ -4,7 +4,7 @@
 
 import { t } from "../context/i18n.js";
 import { esc } from "../context/util.js";
-import { reshape } from "./motion.js";
+import { calm, reshape, trimRoom } from "./motion.js";
 
 let n = 0;
 
@@ -45,11 +45,12 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   dlg.addEventListener("click", e => {
     if(e.target === dlg || e.target.closest("[data-close]")){ dismissed = true; return dlg.close(); }
     const head = e.target.closest(".dhead[aria-controls]");
-    if(head) openRow(dlg, head.getAttribute("aria-expanded") === "true" ? null : head);
+    if(head) openRow(dlg, head, head.getAttribute("aria-expanded") !== "true");
   });
   dlg.addEventListener("close", () => { dlg.remove(); if(dismissed && back) back(); });
   // Its title stays at the top, with an edge once something goes under it (SH9).
-  dlg.addEventListener("scroll", () => dlg.classList.toggle("scrolled", dlg.scrollTop > 2), {passive: true});
+  let rest = 0;
+  dlg.addEventListener("scroll", () => { dlg.classList.toggle("scrolled", dlg.scrollTop > 2); clearTimeout(rest); rest = setTimeout(() => trimRoom(dlg), 150); }, {passive: true});
   dlg.showModal();
   // A row of chips wider than the sheet fades at the edge it goes on past (ST2).
   const edges = el => { el.classList.toggle("edge-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1); el.classList.toggle("edge-l", el.scrollLeft > 1); };
@@ -65,22 +66,23 @@ export function focusFirst(el){
 }
 
 // A sheet's rows (ST3, DV1, AI2): a label, its value at the right ("+" when empty), its
-// content opened in place, one row at a time (the sheet opens and closes them); Delete
+// content opened in place (the sheet opens and closes them); Delete
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
-// One row open at a time: the one opened fades in, nothing moves (js/ui/motion.js, reshape).
-export function openRow(dlg, head){
+// A row opened stays open until it is tapped again, but for the ones left above, out of sight: they close, and the row
+// tapped stays under the finger. What opens and does not fit slides up until it is read, its name never past the title.
+export function openRow(dlg, head, on = true){
+  const body = h => dlg.querySelector("#" + h.getAttribute("aria-controls")), box = e => e.getBoundingClientRect(), title = box(dlg.querySelector(".sheet-head")).bottom;
+  const set = (h, is) => { h.setAttribute("aria-expanded", String(is)); body(h).hidden = !is; };
   reshape(dlg, () => {
-    let shown = null;
-    dlg.querySelectorAll(".dhead[aria-controls]").forEach(h => {
-      const on = h === head, body = dlg.querySelector("#" + h.getAttribute("aria-controls"));
-      if(on && body.hidden) shown = body;
-      h.setAttribute("aria-expanded", String(on));
-      body.hidden = !on;
-    });
-    return shown;
-  });
+    if(on) for(const h of dlg.querySelectorAll('.dhead[aria-controls][aria-expanded="true"]')) if(box(body(h)).bottom <= title) set(h, false);
+    set(head, on);
+    return on ? body(head) : null;
+  }, head);
+  if(!on) return;
+  const bar = dlg.querySelector(".sheet-form > .sheet-actions:last-child"), under = box(body(head)).bottom + 8 - (bar ? box(bar).top : box(dlg).bottom), free = box(head).top - title - 8;
+  if(under > 0 && free > 0) dlg.scrollBy({top: Math.min(under, free), behavior: calm() ? "auto" : "smooth"});
 }
 export function rowValue(dlg, k, text){
   const el = dlg.querySelector(`[data-v="${k}"]`);

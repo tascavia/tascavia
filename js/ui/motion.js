@@ -81,14 +81,25 @@ function keepRoom(dlg, bottom){
   if(need) dlg.scrollTop = bottom - dlg.clientHeight;
 }
 
+/** The room kept at the end of a sheet, let go as far as nobody sees it: once it has been scrolled, at rest. */
+export function trimRoom(dlg){
+  const last = rooms.get(dlg), now = last ? parseFloat(last.style.marginBottom) || 0 : 0;
+  if(!now) return;
+  const need = Math.max(0, Math.ceil(dlg.scrollTop + dlg.clientHeight - (dlg.scrollHeight - now)));
+  if(need < now) last.style.marginBottom = need ? need + "px" : "";
+}
+
 /**
- * A row opened or closed in a sheet (TM6): what opened fades in, nothing else moves. The sheet is as tall as it was
- * (SH9), and what closed leaves its room when the reader had scrolled down to it.
+ * A part opened or closed in a sheet (TM6): it fades in, nothing else moves. The sheet is as tall as it was (SH9), and
+ * what closed leaves its room when the reader had scrolled down to it.
  * @param change the change itself; returns what it opened, if anything
+ * @param still  what was tapped, which stays under the finger, whatever closes above it
  */
-export function reshape(dlg, change){
-  const bottom = dlg.scrollTop + dlg.clientHeight, shown = change();
-  keepRoom(dlg, bottom);
+export function reshape(dlg, change, still = null){
+  const top = () => still.getBoundingClientRect().top, y0 = dlg.scrollTop, at = still && top(), shown = change();
+  const y = still ? dlg.scrollTop + top() - at : y0;
+  keepRoom(dlg, y + dlg.clientHeight);
+  dlg.scrollTop = y;
   if(!shown || !ms("expand")) return;
   watch();
   shown.animate([{opacity: 0}, {opacity: 1}], {duration: ms(slow ? "state" : "expand"), easing: EASE});

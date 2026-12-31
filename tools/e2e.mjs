@@ -1010,8 +1010,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-type"]').click(); return d.querySelector("#row-type").getAnimations().length;`), 1, "it fades in");
     assert.equal(await run(`return document.querySelector("dialog.sheet[open]").getAnimations().every(a => !a.effect.getKeyframes().some(k => k.height));`), true, "no height moves");
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
-    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [true, false], "one row at a time");
-    // Taller than the screen, the form scrolls inside: it does not move, the row fades in.
+    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [false, false], "the one before, in sight, stays open");
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
@@ -2514,6 +2513,23 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
       assert.deepEqual({...o, top, under: !!o.under}, {top, bottom: 0, edge: false, head: 0, close: true, bar: 0, edgeThen: true, under: false}, name);
     }
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+  });
+  await step("a window's rows (TM6, ST3): the one tapped stays under the finger; one left open closes only above, out of sight; what opens is read whole; no room left empty once scrolled; its value not said twice", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 600));`);
+    // Each row tapped where it is, as with a finger: where it goes in the first frame, what is open, whether what opened is all in sight at the end.
+    const tap = k => run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-${k}"]'), body = d.querySelector("#row-${k}"), y = e => e.getBoundingClientRect(), title = d.querySelector(".sheet-head"), bar = d.querySelector(".sheet-actions.fixed");
+      if(y(h).bottom > y(bar).top){ d.scrollTop += y(h).bottom - y(bar).top + 10; await new Promise(r => setTimeout(r, 250)); } const was = y(h).top; h.click(); const first = Math.round(y(h).top - was); await new Promise(r => setTimeout(r, 900));
+      return {first, open: [...d.querySelectorAll('.dhead[aria-expanded="true"]')].map(x => x.getAttribute("aria-controls").slice(4)).join(), whole: body.hidden ? null : y(body).bottom <= y(bar).top + 1 && y(h).top >= y(title).bottom - 1, value: getComputedStyle(h.querySelector(".v")).visibility};`);
+    assert.deepEqual(await tap("type"), {first: 0, open: "type", whole: true, value: "hidden"});
+    assert.deepEqual(await tap("booking"), {first: 0, open: "type,booking", whole: true, value: "hidden"}, "both in sight: both open");
+    assert.deepEqual(await tap("cost"), {first: 0, open: "type,booking,cost", whole: true, value: "hidden"});
+    // Scrolled past the first one, a row further down: it closes, out of sight, the others in sight do not, and the row tapped does not move.
+    await run(`const d = document.querySelector("dialog.sheet[open]"), y = e => e.getBoundingClientRect(); d.scrollTop += y(d.querySelector("#row-type")).bottom - y(d.querySelector(".sheet-head")).bottom + 5; await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await tap("pos"), {first: 0, open: "booking,cost,pos", whole: true, value: "hidden"}, "the one above, out of sight, closed");
+    // Shut at the end of the form: nothing moves; scrolled up a little, the room kept for it goes, and the form ends where its last row does.
+    assert.deepEqual(await tap("pos"), {first: 0, open: "booking,cost", whole: null, value: "visible"});
+    assert.ok(await run(`const d = document.querySelector("dialog.sheet[open]"); d.scrollTop = 0; await new Promise(r => setTimeout(r, 400)); d.scrollTop = 1e6; await new Promise(r => setTimeout(r, 400)); return Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().top - [...d.querySelectorAll(".srow")].at(-1).getBoundingClientRect().bottom);`) <= 20, "no empty room");
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
   });
   await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);

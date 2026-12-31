@@ -577,7 +577,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
-  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position. To
+  place; one opened stays so until it is tapped again, but for those left above, out of sight, which close: the form
+  stays short and nothing seen moves (of 279 taps tried on three phones, one at a time moved the row tapped 134 times,
+  up to 331 px). Its value is not said while it is open. Kind, how you get there, booking, link, cost, closed on, description, position. To
   delete it is in its ⋯, not here (SM7). One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
   name when it has one: the columns are fixed, so no language leaves a tile alone on a row (a word too
   long takes two lines in its own), and each is as big as a finger. A kind or a way chosen goes with another
@@ -759,10 +761,12 @@ Every motion of the app, in one place (the rules after it say why):
   description at the same place folded and unfolded, its colour changing along. What the trip
   costs, at the end of Info, the day's line (its notes), a group of alternatives, the rows of
   You, a cost in your own currency and a sheet's rows, the same: on a page, everything that
-  opens in place moves its height; in a sheet, what opened fades in and nothing else moves,
-  opened or closed: the sheet keeps its height (SH9) and never scrolls back by itself, the
-  room left empty at its end until something opened fills it (scrolled, closing a row pulled
-  the form down, 5.2.4; growing, it took the row tapped up with it, 5.13.0).
+  opens in place moves its height; in a sheet, what opened fades in and the row tapped stays
+  under the finger, whatever closes above it: the sheet keeps its height (SH9) and never scrolls
+  back by itself. The room a row leaves at the end when it closes goes as soon as it is scrolled
+  out of sight (closing a row pulled the form down, 5.2.4; growing, it took the row tapped up
+  with it, 5.13.0). What opens and does not fit then slides up until it is read whole, its name
+  never past the title.
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,

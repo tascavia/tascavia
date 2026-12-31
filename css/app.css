@@ -555,6 +555,8 @@ div.hbody{cursor:default}
 .dhead .v{flex:1 1 0;text-align:right;margin-left:auto;min-width:0;color:var(--muted);font-weight:400;font-size:var(--fs-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Its chevron, as the history's and the costs': down, turned over when the row is open. */
 .dhead::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 4px;border:solid var(--muted);border-width:0 1.8px 1.8px 0;border-radius:1px;transform:rotate(45deg);transition:transform var(--dur-state) var(--ease)}
+/* Open, what it holds is right under it: its value is not said twice. */
+.dhead[aria-expanded="true"] .v{visibility:hidden}
 .dhead[aria-expanded="true"]::after{transform:translateY(4px) rotate(225deg)}
 .dhead.danger{color:var(--err)}
 .dhead.danger::after{content:none}
