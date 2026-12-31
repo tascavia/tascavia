@@ -28,6 +28,10 @@ The day
 - **The weather warns for the place a stop is in**, no longer only for its city: a walk in Sintra on a day in Lisbon.
 - **Today's next stop, when it is in the evening and not at an hour**: it is next as long as the evening lasts. It was behind after half an hour,
   and the night came next. How long until it is said only to an hour, "in 4 h 59 min"; with every stop behind, the last one stays, not the first.
+- **Delete stop is in the stop's ⋯**, last, in red, and asks first. It was only at the end of the stop's form.
+- **Options still to choose stay put**: looking at one, at another, then Close moves nothing on the screen. The group's title went from two
+  lines to one and back, and pushed the options down. The option chosen stays where it was, too.
+- A small menu taller than the room above and below it is whole on the screen, its last line too.
 
 ## 5.12.0
 

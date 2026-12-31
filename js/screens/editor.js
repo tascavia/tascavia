@@ -48,6 +48,10 @@ const dayChips = (dates, lang, button, sign = () => null) => dates.map((date, i)
 const formActions = go => `<div class="sheet-actions fixed"><span class="grow"></span><button type="button" class="btn" data-close>${esc(t("cancel"))}</button><button type="submit" class="btn primary" data-go>${esc(go)}</button></div>`;
 
 
+// Before a stop goes from the trip, from its form or its menu: the same question, the safe answer first.
+export const askDeleteStop = async title => await ask({title: t("deleteStopTitle"), text: t("deleteStopText", {t: title}),
+  actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteStop"), kind: "danger"}]}) === "yes";
+
 /**
  * Opens the form.
  * @param {object} o
@@ -608,10 +612,7 @@ export function openStopEditor(o){
     if(e.target.closest("[data-pick]")){ openPicker(); return; }
     if(e.target.closest("[data-clear-pos]")){ st.lat = st.lng = undefined; st.source = ""; showPos(); refresh(); return; }
     if(e.target.closest("[data-delete]")){
-      const title = $("#stop-title").value.trim() || s0.title;
-      const answer = await ask({title: t("deleteStopTitle"), text: t("deleteStopText", {t: title}),
-        actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteStop"), kind: "danger"}]});
-      if(answer !== "yes") return;
+      if(!await askDeleteStop($("#stop-title").value.trim() || s0.title)) return;
       dlg.close();
       o.onDelete();
     }
