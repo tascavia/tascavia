@@ -1059,15 +1059,16 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await until("day 2", `[...document.querySelectorAll(".stop .tt")].some(h => h.textContent === "Pastelaria Exemplo")`);
     assert.equal(await run(`return ${liOf("Pastelaria Exemplo")}.classList.contains("done");`), true, "the tick moved with it");
     await stopAct(liOf("Pastelaria Exemplo"), "edit");
-    await until("the form", `document.querySelector("dialog.sheet[open] [data-delete]")`);
-    // Delete asks first: Cancel keeps the stop and the form.
-    await run(`document.querySelector("[data-delete]").click();`);
+    await until("the form", `document.querySelector("dialog.sheet[open] #stop-title")`);
+    // To delete is in its ⋯, not in its form (SM7): asked first, and Cancel keeps it.
+    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"), n = d.querySelectorAll("[data-delete], .danger").length; d.querySelector("[data-close]").click(); await new Promise(r => setTimeout(r, 300)); return n;`), 0);
+    await stopAct(liOf("Pastelaria Exemplo"), "delete");
     await until("the question", `document.querySelector("dialog.ask[open]")`);
     assert.equal(await run(`return document.querySelector("dialog.ask h2").textContent;`), "Delete this stop?");
     assert.equal(await run(`return document.activeElement.dataset.answer;`), "no", "the safe button has the focus");
-    await run(`document.querySelector('dialog.ask [data-answer="no"]').click(); await new Promise(r => setTimeout(r, 100));`);
-    assert.equal(await run(`return !document.querySelector("dialog.ask") && document.querySelector("dialog.sheet").open;`), true);
-    await run(`document.querySelector("[data-delete]").click();`);
+    await run(`document.querySelector('dialog.ask [data-answer="no"]').click(); await new Promise(r => setTimeout(r, 200));`);
+    assert.ok(!(await run(`return !!document.querySelector("dialog[open]");`)) && (await stopTitles()).includes("Pastelaria Exemplo"));
+    await stopAct(liOf("Pastelaria Exemplo"), "delete");
     await until("the question", `document.querySelector("dialog.ask[open]")`);
     await run(`document.querySelector('dialog.ask [data-answer="yes"]').click(); await new Promise(r => setTimeout(r, 400));`);
     assert.ok(!(await stopTitles()).includes("Pastelaria Exemplo"));
@@ -1834,10 +1835,17 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`const m = await import(new URL("js/screens/shell.js", location.href)); return m.trip().days[4].stops[0].link;`), PLACE, "saved without touching its box: its name and its link");
     assert.equal(await count(".dchip:not(.info)"), 5);
     assert.match(await run(`return document.getElementById("toast").textContent;`), /^New day added: Tue 18$/);
-    // Delete it: asked first, then gone with its stop.
+    // Delete it, from its ⋯, not from its form (SM9): asked first, Cancel keeps it, then gone with its stop.
     await run(`${A} await __acts.day("edit-day");`);
-    await until("the day form", `document.querySelector("dialog.sheet[open] [data-delete]")`);
-    await run(`document.querySelector("[data-delete]").click();`);
+    await until("the day form", `document.querySelector("dialog.sheet[open] #day-title")`);
+    assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"), n = d.querySelectorAll("[data-delete], .danger").length; d.querySelector("[data-close]").click(); await new Promise(r => setTimeout(r, 300)); return n;`), 0);
+    assert.equal(await run(`${A} await __acts.openDay(); const last = [...document.querySelectorAll(".smenu [role=menuitem]")].at(-1); return last.textContent + " " + last.className;`), "Delete day danger");
+    await run(`document.querySelector('.smenu [data-id="delete-day"]').click();`);
+    await until("the question", `document.querySelector("dialog.ask[open]")`);
+    assert.equal(await run(`return document.activeElement.dataset.answer;`), "no", "the safe button has the focus");
+    await run(`document.querySelector('dialog.ask [data-answer="no"]').click(); await new Promise(r => setTimeout(r, 200));`);
+    assert.equal(await count(".dchip:not(.info)"), 5);
+    await run(`${A} await __acts.day("delete-day");`);
     await until("the question", `document.querySelector("dialog.ask[open]")`);
     assert.match(await run(`return document.querySelector("dialog.ask p").textContent;`), /^Tuesday, May 18 goes with 1 stop\. The days after it keep their dates/);
     await run(`document.querySelector('dialog.ask [data-answer="yes"]').click(); await new Promise(r => setTimeout(r, 500));`);
@@ -2494,7 +2502,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual([chosen.says, chosen.focus, await run(`return document.querySelectorAll(".opts").length;`)], ["", "Option B", 0], "chosen: the group closes on it");
     assert.ok(Math.abs(await top() - at) <= 1, `chosen: where it was, ${at}, now ${await top()}`);
   });
-  await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks as the form does; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
+  await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     const titles = () => run(`return [...document.querySelectorAll(".stop .tt")].map(x => x.textContent);`), was = await titles();
     const ask = async title => {
@@ -2525,6 +2533,10 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     const [last, asked, said] = await menu({locked: true});
     assert.deepEqual([last, asked], ["Delete stop", false]); assert.match(said, /locked/i);
     assert.equal((await menu({share: {id: "t", role: "read"}}))[0], "About this stop");
+    // The day's: there with two days; not when it is locked or read only, nor for the only day of a trip.
+    const day = (rec, only = false) => run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), was = S.rec; S.rec = {...was, ...${JSON.stringify(rec)}}; if(${only}) S.rec.trip = {...was.trip, days: was.trip.days.slice(0, 1)}; render();
+      document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 200)); const out = !!document.querySelector('.smenu [data-id="delete-day"]'); document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); S.rec = was; render(); return out;`);
+    assert.deepEqual([await day({}), await day({locked: true}), await day({share: {id: "t", role: "read"}}), await day({}, true)], [true, false, false, false]);
     assert.deepEqual(await titles(), left);
   });
 }, {density: 2.625})).then(() => withApp(async ({run, until, blocked}) => {

@@ -577,8 +577,8 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
-  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position; Delete
-  last, red, asking. One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
+  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position. To
+  delete it is in its ⋯, not here (SM7). One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
   name when it has one: the columns are fixed, so no language leaves a tile alone on a row (a word too
   long takes two lines in its own), and each is as big as a finger. A kind or a way chosen goes with another
   tap: no tile for "none".
@@ -661,9 +661,10 @@ A day's own sheet (`openDayEditor`, `js/screens/editor.js`), on the stop form's 
   note" a text button).
 - **DY3** The night of the day before, in one tap, when this day's is empty or different:
   "Same as day 3: Casa do Exemplo".
-- **DY4** Cancel and Save at the bottom; Delete the last row, red, asking what goes with
-  it, counted (its stops, the ticked ones); private expenses paid there stay, no longer at
-  a stop; the days after it keep their dates.
+- **DY4** Cancel and Save at the bottom.
+- **DY5** Delete the day is in its ⋯ (SM9), not in its form, and not there for the only day of
+  a trip: it asks with what goes with it, counted (its stops, the ticked ones); private
+  expenses paid there stay, no longer at a stop; the days after it keep their dates.
 
 ## An expense's form
 
@@ -982,7 +983,8 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   lines at most: a longer one ends with "…".
 - **SM4** A line is what it does in a few words, on one line; under it, small, who it
   reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○). What
-  takes away for good is the last, red, a line between it and the rest.
+  takes away for good is the last, red, a line between it and the rest; it is only there, not
+  in the form too (an expense has no ⋯: there it is in its form, EX4).
 - **SM5** A line picked closes it and is done (with Undo where it takes something away);
   a tap outside, Escape or a scroll of the page close it with nothing done.
 - **SM6** The focus goes to its first line and back to what opened it; arrows move
@@ -993,7 +995,7 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   apart); closed, nothing more. Its menu: Show on the map (a stop with a position) · Edit · Skip (on a trip shared with others that I
   may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
   Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop · Delete stop, apart,
-  red, asking as its form does. Read only:
+  red, asking first. Read only:
   Show on the map and About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
   closes it: added and last changed (who, when, what, and how it was: "time, was 10:00", "moved
@@ -1003,7 +1005,7 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
   nothing known is not there.
 - **SM9** The day's ⋯ at the right of its title: Edit the day · Add an alternative day · Move the day · Find positions
   (how many, when some stops have none) · Descriptions
-  in full (short) · About this day. The row of these at the end of the day went; its room
+  in full (short) · About this day · Delete day, apart, red (DY5). The row of these at the end of the day went; its room
   stays, empty.
 - **SM10** About this day, the same dialog: its stops, done and skipped; done together;
   the alternatives and the option each goes to; who goes elsewhere; the weather (who made

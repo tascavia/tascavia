@@ -48,10 +48,6 @@ const dayChips = (dates, lang, button, sign = () => null) => dates.map((date, i)
 const formActions = go => `<div class="sheet-actions fixed"><span class="grow"></span><button type="button" class="btn" data-close>${esc(t("cancel"))}</button><button type="submit" class="btn primary" data-go>${esc(go)}</button></div>`;
 
 
-// Before a stop goes from the trip, from its form or its menu: the same question, the safe answer first.
-export const askDeleteStop = async title => await ask({title: t("deleteStopTitle"), text: t("deleteStopText", {t: title}),
-  actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteStop"), kind: "danger"}]}) === "yes";
-
 /**
  * Opens the form.
  * @param {object} o
@@ -71,7 +67,6 @@ export const askDeleteStop = async title => await ask({title: t("deleteStopTitle
  *   onSave({stop, date, plan, newDay, priv})  the stop as filled in, and where it goes;
  *                               newDay ({date, city}) when that day is still to be made;
  *                               priv: the private cost {cost, currency}, or null
- *   onDelete()                  remove the stop being changed
  *   alternative                 {group, fixed, of, others}: a new option for the stop `of`
  *                               (its title), in the group `group` (`fixed`: the group exists,
  *                               with the options `others`; else a new name, to change);
@@ -224,7 +219,6 @@ export function openStopEditor(o){
           <p class="foot">${esc(t("posPickHelp"))}</p>
           <div class="live pick"><div class="msg">${esc(t("mapLoading"))}</div></div>
         </div>`)}
-      ${editing ? dangerRow(t("deleteStop")) : ""}
     </div>
 
     <p class="errbox" data-error role="alert" hidden></p>
@@ -611,11 +605,6 @@ export function openStopEditor(o){
     if(e.target.closest("[data-find]")){ findPosition(); return; }
     if(e.target.closest("[data-pick]")){ openPicker(); return; }
     if(e.target.closest("[data-clear-pos]")){ st.lat = st.lng = undefined; st.source = ""; showPos(); refresh(); return; }
-    if(e.target.closest("[data-delete]")){
-      if(!await askDeleteStop($("#stop-title").value.trim() || s0.title)) return;
-      dlg.close();
-      o.onDelete();
-    }
   };
 
   // What was pasted or shared (a link, coordinates, a place from Google Maps) is read at
@@ -803,20 +792,17 @@ export function openMoveDay(o){
 
 /**
  * The form to change a day (DY1–DY4): what it is about and its city, open; where the
- * night is spent and the notes, a row each; Delete last, asked. The date and the stops
- * stay: stops are changed one by one, with their own form.
+ * night is spent and the notes, a row each. The date and the stops stay: stops are changed
+ * one by one, with their own form; to delete the day is in its menu (SM9).
  * @param {object} o
  *   day                  the day as it is
  *   number, total        its number in the trip, and how many days it has
  *   beforeName           what the day before is called ("Fri 14")
  *   cities               the trip's cities, offered as chips when two or more (DY1)
  *   before               the night of the day before, offered when this one differs (DY3)
- *   goes                 {stops, done, priv}: what deleting it takes, for the question
- *   canDelete            false for the only day of a trip
  *   open                 the row to open with it ("stay"), if one was asked for
  *   onSave(set, plans)   the fields as filled in; an empty one is removed. plans: on a day
  *                        with alternative plans, {id: name} of those renamed (P8)
- *   onDelete()           remove the day and its stops
  */
 // A note of the day in the form: its text, and ✕ to take it away.
 let noteN = 0;
@@ -858,7 +844,6 @@ export function openDayEditor(o){
         `<p class="foot" data-plan-last hidden>${esc(t("planLast"))}</p><button type="button" class="tbtn" data-plan-more>+ ${esc(t("addPlan"))}</button>`) : ""}
       ${row("notes", t("fNotes"), `<ol class="notes-l" id="day-notes">${(d.notes || []).map(noteRow).join("")}</ol>
         <button type="button" class="tbtn" data-note-add>${esc(t("fNoteAdd"))}</button>`)}
-      ${o.canDelete ? dangerRow(t("deleteDay")) : ""}
     </div>
     ${formActions(t("save"))}`});
 
@@ -917,17 +902,6 @@ export function openDayEditor(o){
       $("#day-notes").insertAdjacentHTML("beforeend", noteRow(""));
       $("#day-notes li:last-child textarea").focus();
       return;
-    }
-    if(e.target.closest("[data-delete]")){
-      // What goes with it, counted (DY4); private expenses paid there stay, unlinked.
-      const g = {stops: 0, done: 0, priv: 0, ...o.goes};
-      const what = count(g.stops, "stopsOne", "stopsMany") + (g.done ? ` (${count(g.done, "tickedOne", "tickedMany")})` : "");
-      const text = t("deleteDayText", {d: p.long, what}) + (g.priv ? " " + count(g.priv, "deleteDayPrivOne", "deleteDayPrivMany") : "");
-      const answer = await ask({title: t("deleteDayTitle"), text,
-        actions: [{id: "no", label: t("cancel")}, {id: "yes", label: t("deleteDay"), kind: "danger"}]});
-      if(answer !== "yes") return;
-      dlg.close();
-      o.onDelete();
     }
   };
   $("form").addEventListener("submit", e => {
