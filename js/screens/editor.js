@@ -22,7 +22,7 @@ import { CLOCK, EDIT, LOCATE } from "./icons.js";
 import { around } from "../trip/places/around.js";
 import { whereAmI } from "../ui/where.js";
 import { PAGES, linksOf, pageName, readPage } from "../trip/links/links.js";
-import { openSheet, row, dangerRow, openRow, rowValue, focusFirst } from "../ui/sheet.js";
+import { openSheet, row, dangerRow, openRow, rowValue, focusFirst, fitTexts } from "../ui/sheet.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
 // "14:05" in the trip's time zone, for a stop added now: five minutes are precise enough.
@@ -307,6 +307,7 @@ export function openStopEditor(o){
     const el = $("#stop-title");
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight + 2, 104) + "px";   // about three lines, then it scrolls
+    fitTexts(dlg);
     // Nothing written: the traveller may be there now (ST9).
     const b = $("[data-search]"), here = !el.value.trim();
     if(b.dataset.here !== String(here)){ b.dataset.here = String(here); b.innerHTML = here ? LOCATE + esc(t("here")) : esc(t("search")); }
