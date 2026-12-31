@@ -2437,7 +2437,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await run(`window.fetch = window.__real;`);
   });
   await step("the day's line goes where its stops are, whatever the day is called; a place nothing names says how far it is", async () => {
-    const line = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), trip = structuredClone(S.rec.trip), [first] = trip.days[0].stops;
+    const line = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), trip = structuredClone(S.rec.trip), first = trip.days[0].stops.find(x => x.title === "Praça do Comércio");
       trip.days[0].stops = [first, {id: "far", title: "Far", lat: 38.52, lng: -8.9}, {id: "sea", title: "The sea", address: "Av. Dom Carlos I, 2750-310 Cascais, Portugal", lat: 38.6938, lng: -9.4192}];
       S.rec = {...S.rec, trip}; location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300)); render();
       return [...document.querySelectorAll(".terminus")].map(x => x.textContent + " " + x.style.getPropertyValue("--c"));`);
@@ -2447,7 +2447,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(await run(`return [...document.querySelectorAll(".terminus b")].map(b => b.textContent);`), ["Lisboa", "Cascais", "Lisboa"]);
   });
   await step("what does not add up between two stops: impossible, on the stop that is the mistake, or little time; on the stop only, not over the day; gone once skipped, and never for who only reads (WT1–WT4)", async () => {
-    const seen = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), rec = S.rec, trip = structuredClone(rec.trip), [first] = trip.days[0].stops;
+    const seen = await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), rec = S.rec, trip = structuredClone(rec.trip), first = trip.days[0].stops.find(x => x.title === "Praça do Comércio");
       const at = (id, time, lat, lng) => ({id, title: id, time, lat, lng, address: "Rua Exemplo 1, 1100-001 Lisboa, Portugal"});
       trip.days[0].stops = [{...first, time: "10:00"}, {...at("Temple", "11:00", 35.68, 139.77), address: "Example 1, Tokyo 111-0032, Japan"}, at("Lunch", "13:00", 38.71, -9.13), {...at("Palace", "13:20", 38.7976, -9.3907), address: "2710-609 Sintra, Portugal"}];
       const look = () => { render(); return [[...document.querySelectorAll(".stop")].map(x => [...x.querySelectorAll(".sig")].map(y => y.textContent).join()), document.querySelector(".dayline.urgent .tx")?.textContent ?? "", [...document.querySelectorAll(".terminus b")].map(x => x.textContent)]; };
