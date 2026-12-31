@@ -925,10 +925,13 @@ button.nb{padding:0;border:0;cursor:pointer}
 .group .gh{display:flex;align-items:baseline;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) 0 calc(var(--sp-3) + var(--rail) + var(--sp-4));font:600 var(--fs-m)/1.3 var(--f-body);color:var(--ink)}
 .group .gh > :is(span:not([class]),.gtag){color:var(--muted);font-weight:500}
 .group .gh .sig{margin-left:auto}
-/* Still to choose: its name and the sign; under them, how many and what they may cost. */
-.group.pending .gh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--sp-3)}
-.group.pending .gh > span:not([class]){grid-row:2}
-.gclose{margin-left:auto;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-m) var(--f-body);cursor:pointer}
+/* Still to choose: its name and the sign, or Close; under them, how many and what they may cost.
+   Two lines of text and no more: neither the sign nor Close makes the first one taller. */
+.group .gh.unset{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--sp-3)}
+.gh.unset > span:not([class]){grid-row:2}
+.gh.unset > :is(.sig,.gclose){grid-row:1 / span 2;align-self:start}
+.gh.unset > .sig{margin-top:calc((var(--fs-m) * 1.3 - var(--fs-s) * 1.35) / 2 - var(--sp-1))}
+.gclose{margin-left:auto;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-m)/1.3 var(--f-body);cursor:pointer}
 .group .stop + .alts-line{margin-top:calc(-1 * var(--sp-3))}
 .alts-line{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--touch);padding:0 var(--sp-4) var(--sp-1) calc(var(--sp-3) + var(--rail) + var(--sp-4));border:0;background:none;color:var(--muted);font:400 var(--fs-m) var(--f-body);text-align:left;cursor:pointer}
 .alts-line .names{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -940,7 +943,6 @@ button.nb{padding:0;border:0;cursor:pointer}
 .opts > .stop{border-top:1px solid var(--line);border-radius:0}
 .addopt{display:block;width:100%;min-height:var(--touch);padding:0 var(--sp-4) 0 calc(var(--sp-3) + var(--rail) + var(--sp-4));border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:600 var(--fs-m) var(--f-body);text-align:left;cursor:pointer}
 .group:is(.open,.pending) .gh{padding-bottom:var(--sp-3)}
-.group.pending .gh{flex-wrap:wrap}
 /* chosen only for me (design/README.md, P3): the circle of you and the words; the group's named */
 .you{display:inline-flex;align-items:center;gap:var(--sp-1);margin-left:var(--sp-2);padding:2px var(--sp-2) 2px 2px;border:1px solid var(--line-strong);border-radius:var(--r-full);font:600 var(--fs-xs)/1 var(--f-body);color:var(--ink);vertical-align:1px;white-space:nowrap}
 .group .gh .you{color:var(--ink);font-weight:600}
@@ -964,7 +966,9 @@ button.nb{padding:0;border:0;cursor:pointer}
 .stop.in-group .when > .you{margin-block:-2px}
 .gtag{margin-left:var(--sp-2);font:600 var(--fs-xs) var(--f-body);color:var(--muted)}
 .group .theirs{margin:0;padding:0 var(--sp-4) var(--sp-3) calc(var(--sp-3) + var(--rail) + var(--sp-4));font-size:var(--fs-s);color:var(--muted)}
-.group.pending{border:1.5px dashed var(--line-strong)}
+/* Its dashes over its border, not in its place: thicker, they moved what is in it. */
+.group.pending{border-color:transparent}
+.group.pending::after{content:"";position:absolute;inset:-1px;border:1.5px dashed var(--line-strong);border-radius:inherit;pointer-events:none}
 .group.pending::before{background:repeating-linear-gradient(to bottom,var(--c) 0 6px,transparent 6px 11px);opacity:.6}
 .stops > .group.past::before{background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.8px) center top/var(--line-w) 7px repeat-y;opacity:1}
 
@@ -1194,7 +1198,7 @@ html{touch-action:pan-x pan-y}
 
 /* The small menu (js/ui/menu.js; SM1–SM6): by what opened it, at most 232 px, its name in two
    lines at most, a note under each line, a mark at its right. */
-.smenu{position:fixed;z-index:30;display:grid;width:max-content;min-width:160px;max-width:232px;padding:var(--sp-2);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 8px 24px rgba(0,0,0,.28);transform-origin:top right}
+.smenu{position:fixed;z-index:30;display:grid;width:max-content;min-width:160px;max-width:232px;max-height:calc(100% - 16px);overflow-y:auto;padding:var(--sp-2);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 8px 24px rgba(0,0,0,.28);transform-origin:top right}
 .smenu.up{transform-origin:bottom right}
 .smenu .cur{margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4) 0;font:500 .78rem/1.35 var(--f-body);color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .smenu button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-4);border:0;background:none;color:var(--ink);font:500 .92rem var(--f-body);text-align:left;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-s);cursor:pointer;min-height:44px}
@@ -1204,6 +1208,10 @@ html{touch-action:pan-x pan-y}
 .smenu button:has(.ic) small{margin-left:calc(16px + var(--sp-3))}
 .smenu button .mk{color:var(--muted);font-weight:600}
 .smenu button small{grid-column:1 / -1;font:400 .78rem var(--f-body);color:var(--muted);margin-top:var(--sp-1)}
+/* What takes away: last, red, a line between it and the rest (SM4). */
+.smenu .danger{position:relative;margin-top:calc(2 * var(--sp-2) + 1px)}
+.smenu .danger,.smenu .danger .ic{color:var(--err)}
+.smenu .danger::before{content:"";position:absolute;inset:calc(-1 * var(--sp-2) - 1px) 0 auto;border-top:1px solid var(--line)}
 .smenu button:focus-visible{background:var(--bg);outline:none}
 @media (hover: hover){ .smenu button:hover{background:var(--bg)} }
 

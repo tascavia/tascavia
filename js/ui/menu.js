@@ -21,8 +21,8 @@ let open = null;   // the menu showing: one at a time
  *   anchor  the element tapped: the menu sits by it, its aria-expanded follows
  *   title   the name on top (an option, a stop, a plan)
  *   label   what a screen reader is told it is
- *   items   [{id, label, note?, mark?, icon?}]: a line each; `icon`, an svg of the app's
- *           (trusted), before the label
+ *   items   [{id, label, note?, mark?, icon?, danger?}]: a line each; `icon`, an svg of the
+ *           app's (trusted), before the label; `danger`, what takes away: red, a line over it
  * @returns {Promise<string|null>} the id of the line picked, null when closed without one
  */
 export function openMenu({anchor, title = "", label = "", items}){
@@ -34,7 +34,7 @@ export function openMenu({anchor, title = "", label = "", items}){
     m.setAttribute("role", "menu");
     if(label || title) m.setAttribute("aria-label", label || title);
     m.innerHTML = (title ? `<p class="cur">${esc(title)}</p>` : "") + items.map(it =>
-      `<button type="button" role="menuitem" data-id="${esc(it.id)}"><span class="l">${it.icon ? `<span class="ic">${it.icon}</span>` : ""}${esc(it.label)}</span>${it.mark ? `<span class="mk" aria-hidden="true">${esc(it.mark)}</span>` : ""}${it.note ? `<small>${esc(it.note)}</small>` : ""}</button>`).join("");
+      `<button type="button" role="menuitem"${it.danger ? ' class="danger"' : ""} data-id="${esc(it.id)}"><span class="l">${it.icon ? `<span class="ic">${it.icon}</span>` : ""}${esc(it.label)}</span>${it.mark ? `<span class="mk" aria-hidden="true">${esc(it.mark)}</span>` : ""}${it.note ? `<small>${esc(it.note)}</small>` : ""}</button>`).join("");
     doc.body.appendChild(m);
     place(m, anchor, win);
     anchor.setAttribute("aria-expanded", "true");
@@ -83,14 +83,15 @@ function swallowClick(doc){
 }
 
 // Under the anchor, its right edge with the anchor's, inside the screen; above it when
-// there is no room under it (near the bottom of the screen).
+// there is no room under it (near the bottom of the screen); with no room on either side,
+// as low as the screen takes it whole: its last line is never off it.
 function place(m, anchor, win){
   const a = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   const vw = win.innerWidth, vh = win.innerHeight;
   const left = Math.max(EDGE, Math.min(vw - EDGE - w, a.right - w));
   const below = a.bottom + GAP, above = a.top - GAP - h;
-  const top = below + h <= vh - EDGE || above < EDGE ? below : above;
+  const top = below + h <= vh - EDGE ? below : above >= EDGE ? above : vh - EDGE - h;
   m.style.left = Math.round(left) + "px";
   m.style.top = Math.round(Math.max(EDGE, top)) + "px";
-  m.classList.toggle("up", top !== below);
+  m.classList.toggle("up", top === above);
 }

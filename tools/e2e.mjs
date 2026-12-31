@@ -149,6 +149,17 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
       tap(document.querySelector('[data-demo="long"]')); await new Promise(r => setTimeout(r, 80)); out.push(!!document.querySelector(".smenu"));
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); await new Promise(r => setTimeout(r, 50));
       return out;`), [false, false, true], "closed by a tap on what opened it, or on another button, without pressing it; the next tap works");
+    // A stop's whole menu, what takes away last (SM4): on a small phone, opened anywhere, whole on the screen, its last line under
+    // a finger; on one lying down it scrolls.
+    for(const [height, at] of [[568, 60], [568, 284], [568, 500], [320, 160]]){
+      await page("Emulation.setDeviceMetricsOverride", {...PHONE, width: 320, height});
+      const full = await run(`const a = document.querySelector('[data-demo="stop"]'); Object.assign(a.style, {position: "fixed", right: "16px", top: "${at}px"}); gallery.menu("stop"); await new Promise(r => requestAnimationFrame(r));
+        const m = document.querySelector(".smenu"); await Promise.all(m.getAnimations().map(x => x.finished)); const last = m.querySelector("[role=menuitem]:last-of-type"), r = m.getBoundingClientRect(); last.scrollIntoView({block: "nearest"});
+        const l = last.getBoundingClientRect(), hit = document.elementFromPoint((l.left + l.right) / 2, (l.top + l.bottom) / 2), out = {inside: r.top >= 8 && r.bottom <= innerHeight - 8, last: !!hit && last.contains(hit), danger: last.className, scrolls: m.scrollHeight > m.clientHeight + 1};
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true})); a.removeAttribute("style"); return out;`);
+      assert.deepEqual(full, {inside: true, last: true, danger: "danger", scrolls: height === 320}, `a screen ${height} high, opened at ${at}`);
+    }
+    await page("Emulation.setDeviceMetricsOverride", PHONE);
     // Cards and ticks (TK1–TK4, CD1–CD3): the circles in one column, 24 px, whatever they show;
     // ✓✓ drawn inside its circle; the ⋯ under its tick, their touch areas (44) apart.
     const cards = await run(`const ts = [...document.querySelectorAll("#cards .tick")], r = e => e.getBoundingClientRect();
@@ -273,7 +284,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // Changing it: its ⋯ under the circle, in the circle's column (SM7).
     assert.equal(await run(`const li = document.querySelector(".stop.open"), a = li.querySelector(".tick").getBoundingClientRect(), b = li.querySelector("[data-stop-more]").getBoundingClientRect();
       return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 1 && b.top >= a.bottom;`), true, "the ⋯ under the circle");
-    assert.deepEqual((await menuOf(".stop.open")).labels, ["Show on the map", "Edit", "Skip", "Add an alternative", "Copy to…", "About this stop"]);
+    assert.deepEqual((await menuOf(".stop.open")).labels, ["Show on the map", "Edit", "Skip", "Add an alternative", "Copy to…", "About this stop", "Delete stop"]);
     assert.equal(await count(".desc.clamp"), all - 1);
     // A tap anywhere on the card closes it again, as on its name.
     await run(`document.querySelector(".stop.open .when").click();`);
@@ -2459,6 +2470,63 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual(seen[1].slice(0, 2), [["", "", "", "Little time, 25 km in 20 min"], ""]);
     assert.deepEqual(seen[2].slice(0, 2), [["", "", "", ""], ""]);
   });
+  await step("a choice still to make: an option looked at, another, Close, all without a pixel moving; it stays to choose until one is chosen, and the one chosen stays where it was (TM12, P1)", async () => {
+    const stop = (title, time, more) => ({title, time, type: "food", ...more}), some = ["10:00", "11:00", "12:00", "13:00", "14:00"].map((x, i) => stop("Stop " + (i + 1), x));
+    const options = ["A", "B", "C"].map((x, i) => stop("Option " + x, "20:00", {choice: "Dinner", cost: 24 + i, currency: "EUR", text: "What it says."}));
+    const trip = {format: "travel-in-my-pocket/2", id: "choice-check", title: "Choice check", timezone: "Europe/Lisbon", days: [{date: "2027-05-14", city: "Lisboa", stops: [...some, ...options, stop("After", "22:00")]}, {date: "2027-05-15", city: "Lisboa", stops: [...some, ...options]}]};
+    await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(trip))}], "choice.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change", {bubbles: true}));`);
+    await until("the trip", `document.title.includes("Choice check")`);
+    // Where everything of the day is on the screen, to a hundredth of a pixel, at every frame until all is still; and the focus.
+    const seen = tap => run(`const all = () => [...document.querySelectorAll(".stops > li, .opts > .stop, .rd, .gh b, .gh > span:not([class])")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.height].map(x => x.toFixed(2)).join(" "); }).join("|");
+      const was = all(); ${tap}; const frames = new Set(); for(let t0 = performance.now(); performance.now() - t0 < 450; await new Promise(r => requestAnimationFrame(r))) frames.add(all());
+      return {still: frames.size === 1 && frames.has(was), says: document.querySelector(".dayline.urgent .tx")?.textContent ?? "", head: document.querySelector(".group .gh").textContent, focus: document.activeElement.closest(".stop")?.querySelector(".tt").textContent ?? ""};`);
+    const option = x => `[...document.querySelectorAll(".opts > .stop, .group > .stop")].find(e => e.querySelector(".tt").textContent === "Option ${x}")`, look = x => seen(option(x) + `.querySelector(".rd").click()`);
+    const open = {still: true, says: "Dinner: to choose", head: "Dinner3 options · €24–€26Close"};
+    for(const day of [1, 2]){   // the group in the middle of a day, and at its end
+      await run(`location.hash = "#day-${day}"; await new Promise(r => setTimeout(r, 400)); document.querySelector(".group").scrollIntoView({block: "${day === 1 ? "center" : "end"}"}); await new Promise(r => setTimeout(r, 200));`);
+      assert.deepEqual(await look("A"), {...open, focus: "Option A"}, `day ${day}: looked at`);
+      assert.deepEqual(await look("C"), {...open, focus: "Option C"}, `day ${day}: another`);
+      assert.deepEqual(await seen(`document.querySelector(".gclose").click()`), {...open, head: "Dinner3 options · €24–€26To choose", focus: "Option C"}, `day ${day}: closed`);
+    }
+    await look("B");
+    const top = () => run(`return Math.round(${option("B")}.querySelector(".tt").getBoundingClientRect().top);`), at = await top();
+    const chosen = await seen(`document.querySelector("[data-look-choose]").click()`);
+    assert.deepEqual([chosen.says, chosen.focus, await run(`return document.querySelectorAll(".opts").length;`)], ["", "Option B", 0], "chosen: the group closes on it");
+    assert.ok(Math.abs(await top() - at) <= 1, `chosen: where it was, ${at}, now ${await top()}`);
+  });
+  await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks as the form does; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    const titles = () => run(`return [...document.querySelectorAll(".stop .tt")].map(x => x.textContent);`), was = await titles();
+    const ask = async title => {
+      await run(`${A} const li = [...document.querySelectorAll(".stop")].find(x => x.querySelector(".tt").textContent === "${title}"), sid = li.dataset.sid, now = () => document.querySelector('.stop[data-sid="' + sid + '"]');
+        if(!now().querySelector("[data-stop-more]")){ now().querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300)); } now().querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 200)); [...document.querySelectorAll(".smenu [role=menuitem]")].at(-1).click();`);
+      await until("the question", `document.querySelector("dialog.ask[open]")`);
+      return run(`const d = document.querySelector("dialog.ask"); return [d.querySelector("h2").textContent, d.textContent.includes("«${title}»"), document.activeElement.dataset.answer];`);
+    };
+    const answer = x => run(`document.querySelector('dialog.ask [data-answer="${x}"]').click(); await new Promise(r => setTimeout(r, 500));`);
+    assert.deepEqual(await ask("Stop 2"), ["Delete this stop?", true, "no"]);
+    await answer("no");
+    assert.deepEqual(await titles(), was, "cancelled: nothing gone");
+    await ask("Stop 2"); await answer("yes");
+    assert.match(await run(`return document.getElementById("toast").textContent;`), /Stop deleted/);
+    assert.deepEqual(await titles(), was.filter(x => x !== "Stop 2"));
+    // Options, the group still to choose: one of three, two are left; one of two, a plain stop.
+    await ask("Option A"); await answer("yes");
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".opts .tt")].map(x => x.textContent);`), ["Option B", "Option C"]);
+    await ask("Option C"); await answer("yes");
+    assert.deepEqual([await run(`return document.querySelectorAll(".group").length;`), (await titles()).filter(x => x.startsWith("Option"))], [0, ["Option B"]]);
+    const left = await titles();
+    await reload(); await until("the day", `document.querySelectorAll(".stop").length > 3`);
+    assert.deepEqual(await titles(), left, "saved");
+    // Locked, the menu is the same and says so at the tap, without a question; read only, there is nothing to change it with.
+    const menu = rec => run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), was = S.rec; S.rec = {...was, ...${JSON.stringify(rec)}}; render(); if(!document.querySelector("[data-stop-more]")){ document.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300)); }
+      document.querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 200)); const lines = [...document.querySelectorAll(".smenu [role=menuitem]")], out = lines.map(x => x.textContent); lines.at(-1).click(); await new Promise(r => setTimeout(r, 300));
+      const asked = !!document.querySelector("dialog.ask, dialog.about"), said = document.getElementById("toast").textContent; document.querySelectorAll("dialog[open]").forEach(d => d.close()); S.rec = was; render(); return [out.at(-1), asked, said];`);
+    const [last, asked, said] = await menu({locked: true});
+    assert.deepEqual([last, asked], ["Delete stop", false]); assert.match(said, /locked/i);
+    assert.equal((await menu({share: {id: "t", role: "read"}}))[0], "About this stop");
+    assert.deepEqual(await titles(), left);
+  });
 }, {density: 2.625})).then(() => withApp(async ({run, until, blocked}) => {
   // The copy left at the old address (MO1-MO2): where the app went, and how to move what is only here.
   await step("the copy at an old address: says where Tascavia went, on Welcome and Trips; how to move a trip that is only on this phone", async () => {
@@ -3797,7 +3865,7 @@ async function accountSteps({run, until, reload, page, blocked, service, capture
     // Skip, the same two ways, in the stop's ⋯ (T9): skipped by the group reaches the group;
     // not skipped by the group, said with Undo, mine stays skipped.
     const fourth = stops.filter(s => !s.choice)[3], skips = () => service.groups.get("t-ugo").marks.skipped;
-    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["map", "edit", "skip", "skip-group", "alt", "copy", "about"]);
+    assert.deepEqual((await run(`${A} return await __acts.menu(__acts.sid("${fourth.id}"));`)).ids, ["map", "edit", "skip", "skip-group", "alt", "copy", "about", "delete"]);
     await run(`${A} await __acts.stop(__acts.sid("${fourth.id}"), "skip-group");`);
     assert.equal(await run(`return __acts.sid("${fourth.id}").classList.contains("skipped");`), true);
     for(let i = 0; i < 6 && !skips()[key(fourth)]; i++) await syncHere();

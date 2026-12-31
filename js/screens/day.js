@@ -461,6 +461,8 @@ export const mineIn = (stops, d) => {
   const g = groupOf(o);
   return mine.map(s => groupOf(s) !== g ? s : s === o ? {...s, chosen: true, looking: true} : s.chosen === true ? {...s, chosen: false, going: true} : s);
 };
+// Still to choose: an option looked at is no choice yet.
+const undecided = options => { const c = chosenIn(options); return !c || (!!c.looking && !options.some(o => o.going)); };
 
 // Whether the open trip can be changed here: not locked, not someone else's page, not
 // shared with this account to read only.
@@ -603,15 +605,17 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     const options_ = `<div class="opts" id="${gid}" role="radiogroup" aria-label="${esc(g)}">` + options.map(o =>
       stopEl(o, -1, {group: g, slot, choose: o === chosen, num: o === chosen && o.lat !== undefined ? slot : -1, mark: mark(o), goers: at_(o).length && !o.mine ? t(at_(o).length === 1 ? "altGoes" : "altGo", {who: at_(o).join(", ")}) : "",
         act: o.looking && !ro ? `<button type="button" class="btn small primary" data-look-choose="${esc(o.id)}">${esc(t("altChoose"))}</button>` : ""}, "div")).join("") + `</div>` + (change ? `<button type="button" class="addopt" data-alt-add="${esc(options[0].id)}">${esc(t("altAdd"))}</button>` : "");
+    // Still to choose, its head is the same looked at or not, but for its last word: as tall, so
+    // nothing under it moves (TM12).
+    const unset = undecided(options), head = end => `<p class="gh${unset ? " unset" : ""}"><b>${esc(g)}</b><span>${unset ? esc(t("altOptions", {n: options.length})) + groupRange(options) : esc(t("altChooseOne"))}</span>${end}</p>`;
     if(chosen) html += terminiTo(slot);
     if(chosen && slot === now.next) html += nowMark();
     if(!chosen){
       // No choice yet: dashed, like everything not there yet (R15); the route and the
       // costs leave it out until one is chosen.
-      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"${line}><p class="gh"><b>${esc(g)}</b><span>${esc(t("altOptions", {n: options.length}))}${groupRange(options)}</span>` +
-        `${sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")})}</p>${options_}</li>`;
+      html += `<li class="group pending${behind}" data-key="${esc("group|" + key)}"${line}>${head(sigHTML({level: "warn", kind: "choice", text: t("altPendingSig")}))}${options_}</li>`;
     }else if(opened){
-      html += `<li class="group open${behind}" data-key="${esc("group|" + key)}"${line}><p class="gh"><b>${esc(g)}</b><span>${esc(t("altChooseOne"))}</span><button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button></p>${options_}</li>`;
+      html += `<li class="group open${behind}" data-key="${esc("group|" + key)}"${line}>${head(`<button type="button" class="gclose" data-group="${esc(key)}" aria-expanded="true" aria-controls="${gid}">${esc(t("close"))}</button>`)}${options_}</li>`;
     }else{
       html += `<li class="group${slot === now.next ? " next" : ""}${behind}" data-key="${esc("group|" + key)}"${line}><p class="gh"><b>${esc(g)}</b>${mark(chosen)}</p>${stopEl(chosen, slot, {group: g, chosen: true}, "div")}` +
         (chosen.mine ? `<p class="theirs">${esc(t("altTheirsLine", {s: theirs ? optionLabel(theirs) : t("altPendingSig")}))}${theirs && at_(theirs).length ? " · " + esc(namesShort(at_(theirs))) : ""}</p>` : "") +
@@ -873,7 +877,7 @@ function dayNotes(d, pid, list, all, hoursOf){
     items.push({level: "warn", kind: "weather", text: wet.length === 1 ? t("wxLineOne", {w: what, s: s.title}) : t("wxLineMany", {w: what, n: wet.length}),
       act: other ? `<button type="button" class="sigact" data-plan="${esc(other.id)}">${esc(t("wxPlan", {p: other.name}))}</button>` : ""});
   }
-  for(const [g, xs] of groupsIn(all)) if(!chosenIn(xs)) items.push({level: "warn", kind: "choice", text: t("lineChoose", {g})});
+  for(const [g, xs] of groupsIn(all)) if(undecided(xs)) items.push({level: "warn", kind: "choice", text: t("lineChoose", {g})});
   const missing = canChange() ? all.filter(s => isUnplaced(s)).length : 0;
   if(missing) items.push({level: "info", kind: "nopos", text: t(missing === 1 ? "posMissingOne" : "posMissing", {n: missing}),
     act: `<button type="button" class="sigact" data-find-pos>${esc(t("posFind"))}</button>`});

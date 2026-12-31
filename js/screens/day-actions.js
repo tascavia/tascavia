@@ -17,7 +17,7 @@ import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } fr
 import { esc, namesShort } from "../context/util.js";
 import { keepPlace } from "../ui/motion.js";
 import { localCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
-import { openExpenseEditor, openStopEditor } from "./editor.js";
+import { askDeleteStop, openExpenseEditor, openStopEditor } from "./editor.js";
 import { openMenu } from "../ui/menu.js";
 import { peopleOf, storyIn, versionList } from "./past.js";
 import { tripMembers } from "../context/share.js";
@@ -88,7 +88,7 @@ export async function tickMenuAt(btn, id){
   }
 }
 
-// An opened stop's ⋯ (SM7, T9): Show on the map · Edit · Skip (only me · by the group) · Add an alternative · Copy to… · About.
+// An opened stop's ⋯ (SM7, T9): Show on the map · Edit · Skip (only me · by the group) · Add an alternative · Copy to… · About · Delete.
 export async function stopMenu(btn){
   const key = btn.dataset.stopMore, c = stopCtx.get(key);
   if(!c) return;
@@ -104,6 +104,7 @@ export async function stopMenu(btn){
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
   if(pick === "copy") return copyHere(c.s.id);
+  if(pick === "delete") return deleteHere(c.s);
   if(pick === "skip" || pick === "skip-group"){ S.state = setSkipped(S.state, key, true); saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
   if(pick === "unskip"){ S.state = setSkipped(S.state, key, false); saveState(); }
   if(pick === "unskip-group"){
@@ -272,8 +273,9 @@ export async function choosePlanHere(pid, anchor){
   }
   return !!reach;
 }
-// "Choose" on what is looked at: done, the look ends (cancelled, it stays). `sel`: what
-// was looked at, kept where it was on the screen, the focus on it.
+// "Choose" on what is looked at: done, the look ends (cancelled, it stays). `sel`: the card of
+// what was looked at, kept where it was on the screen, the focus on its circle, or on its name
+// when its group closed on it.
 export let choosing = Promise.resolve();
 export function chooseLooked(fn, id, sel, anchor){
   const back = keepPlace(() => cardOf(sel), PAGE);
@@ -282,7 +284,7 @@ export function chooseLooked(fn, id, sel, anchor){
     catch(e){ toast(String(e && e.message || e)); }
     render();
     back();
-    if(sel) refocus(sel);
+    if(sel) refocus(`${sel} :is([data-choose], [data-open])`);
   });
 }
 // The page's scroll, for what keeps its place on the screen (js/ui/motion.js, keepPlace).
@@ -402,8 +404,15 @@ export function editStop(stopId){
         return {trip: trip1, marks, priv};
       }, "stopSaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err)));
     },
-    // What was paid there privately stays, under its own name.
-    onDelete: () => applyEdit(tr => ({trip: removeStop(tr, ref), priv: unlinkStop(privOf(), ref.date, ref.id)}), "stopDeleted").catch(err => toast(String(err.message || err)))});
+    onDelete: () => takeOut(ref)});
+}
+
+// A stop out of the trip; what was paid there privately stays, under its own name.
+const takeOut = ref => applyEdit(tr => ({trip: removeStop(tr, ref), priv: unlinkStop(privOf(), ref.date, ref.id)}), "stopDeleted").catch(err => toast(String(err.message || err)));
+// From its ⋯, asking as its form does.
+async function deleteHere(s){
+  const ref = {...hereList().ref, id: s.id};
+  if(await askDeleteStop(s.title)) await takeOut(ref);
 }
 
 // An expense outside the stops, of the trip or private: a new one, or the one with

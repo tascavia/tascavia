@@ -43,9 +43,9 @@ one not used comes back to you.
 **+ Add a stop** is the last row of every day. The form takes a name, an address or a
 link (a name is searched around the day), the day as a chip ("+" for a new day after the
 last) and the time, chosen on two wheels in a small window that shows where it falls in the day;
-the rest is a row each, opened in place. A stop opened shows **Edit**
-(change it, move it to another day, delete it), **Skip** (a stop you leave out) and
-**+ Alternative**. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
+the rest is a row each, opened in place. The ⋯ of a stop opened has **Edit**
+(change it, move it to another day), **Skip** (a stop you leave out), **Add an alternative**,
+**Copy to…** and, last, **Delete stop**, which asks first. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
 brings its stop; **Google Maps** and **Directions**, in a stop opened, leave the app. On the map a skipped stop keeps its pin, greyed, and the route goes
 from the stop before it straight to the one after. Moving a stop says first what to know
 there: closed that day, already booked, a time already taken.

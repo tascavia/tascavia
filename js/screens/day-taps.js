@@ -21,24 +21,25 @@ export function dayTap(e){
   if(group){
     const k = group.dataset.group;
     // Closed while one of its options is looked at: back to the one chosen.
-    const looked = S.look && S.look.opt && group.closest(".group.open");
+    const looked = group.closest(".group.open") && S.look && S.look.opt;
     if(looked) S.look = {...S.look, opt: null};
     if(S.openGroups.has(k)) S.openGroups.delete(k); else if(!looked) S.openGroups.add(k);
     // Opened and closed in place, in one motion (TM6). The group keeps its top on the
     // screen, also when closing it moves it in the day (an option looked at, at another
     // time, had it at that option's place): the page scrolls by as much (TM12).
-    const card = () => { const b = $app.querySelector(`[data-group="${CSS.escape(k)}"]`); return b && b.closest(".stops > li"); };
+    const card = () => $app.querySelector(`.stops > li[data-key="${CSS.escape("group|" + k)}"]`);
     const was = card(), h0 = was ? was.offsetHeight : 0, back = keepPlace(card, PAGE);
     render();
     back();
-    refocus(`[data-group="${CSS.escape(k)}"]`);
+    // Still to choose, it has nothing to open or close: the focus on the option looked at.
+    refocus(`[data-group="${CSS.escape(k)}"]` + (looked ? `, [data-choose="${CSS.escape(looked)}"]` : ""));
     if(h0) fold(card(), h0);
     return true;
   }
   const choose = e.target.closest("[data-choose]");
   if(choose){ const sel = `[data-choose="${CSS.escape(choose.dataset.choose)}"]`, back = keepPlace(() => cardOf(sel), PAGE); lookAt({opt: choose.dataset.choose}); back(); refocus(sel); return true; }
   const lookChoose = e.target.closest("[data-look-choose]");
-  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `[data-choose="${CSS.escape(id)}"]`, lookChoose); return true; }
+  if(lookChoose){ const id = lookChoose.dataset.lookChoose; chooseLooked(chooseHere, id, `.stop[data-sid="${CSS.escape(id)}"]`, lookChoose); return true; }
   const planAll = e.target.closest("[data-plan-choose]");
   if(planAll){ chooseLooked(choosePlanHere, planAll.dataset.planChoose, null, planAll); return true; }
   const tick = e.target.closest("[data-tick]");

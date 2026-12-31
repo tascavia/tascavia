@@ -537,7 +537,8 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   looked at is not unfolded by it (it jumped, 5.2.4). A group opened or closed keeps its
   top, also when closing takes it back to its chosen option's place in the day (an option
   looked at, at another time, had moved it: closed, it went down out of sight, 5.2.5).
-  Looking changes no height: an option's mark ("✓ Chosen", "Only you") is the last of its
+  Looking changes no height: a group still to choose keeps its two lines and the day its "to
+  choose", an option looked at is no choice yet (closed, it went down, 5.12.0); an option's mark ("✓ Chosen", "Only you") is the last of its
   time's line, a little apart; the line, which an option always has, stays one line
   whatever it holds (short of room, the cost gives way first, then the way there, the time
   never); "Choose" is no taller than the name's line.
@@ -973,13 +974,15 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 (`js/ui/menu.js`), seen in its states in `tools/gallery/`.
 
 - **SM1** By what opened it: under it, its right edge with it; above it when there is no
-  room under it. Always inside the screen, 8 px from its edges; it floats, never cut by
+  room under it; with none on either side, as low as the screen takes it whole. Always inside
+  the screen, 8 px from its edges, scrolling when taller than it; it floats, never cut by
   what scrolls.
 - **SM2** At most 232 px wide, at least 160: on a phone it never covers the day.
 - **SM3** On top, the name of what it is about (a stop, an option, a plan), muted, in two
   lines at most: a longer one ends with "…".
 - **SM4** A line is what it does in a few words, on one line; under it, small, who it
-  reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○).
+  reaches ("ugo, ana +3"), with no brackets; at its right, the mark it leaves (✓, ○). What
+  takes away for good is the last, red, a line between it and the rest.
 - **SM5** A line picked closes it and is done (with Undo where it takes something away);
   a tap outside, Escape or a scroll of the page close it with nothing done.
 - **SM6** The focus goes to its first line and back to what opened it; arrows move
@@ -989,7 +992,8 @@ A small menu opens by what was tapped, for a choice with two or three ways to ta
 - **SM7** An opened stop shows one ⋯ under its circle, in its column (their touch areas
   apart); closed, nothing more. Its menu: Show on the map (a stop with a position) · Edit · Skip (on a trip shared with others that I
   may change: Skip, only me · Skipped by the group; skipped: Restore, or Not skipped by me ·
-  Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop. Read only:
+  Not skipped by the group, with Undo) · Add an alternative · Copy to… · About this stop · Delete stop, apart,
+  red, asking as its form does. Read only:
   Show on the map and About only.
 - **SM8** About this stop, in a dialog in the middle (as a question), × or a tap outside
   closes it: added and last changed (who, when, what, and how it was: "time, was 10:00", "moved
