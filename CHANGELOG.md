@@ -7,8 +7,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 ## 5.14.0
 
 - **An offline map**: without a connection a day's stops have water, green, the main streets, the rails and the quarters' names under them, one place at a time. It is made by itself while there is
-  a connection, for the trip that is open, and kept on the phone, compressed, 5 to 30 KB a place; another trip opened, it goes. The arrow on your circle says it is on its way, and a day it has not
-  reached says so. Its pins are tapped, and it is pulled and shut as the map.
+  a connection, for the trip that is open, and kept on the phone, compressed, 3 to 40 KB a place; another trip opened, it goes. The arrow on your circle says it is on its way, and a day it has not
+  reached says so. Stops changed without a connection keep the map of before, which says so too, until there is one. Moved with a finger and made larger with two (or two taps), as the map: from near, the small streets within half a km of each stop. Its pins are tapped, and it is pulled and
+  shut as the map.
 - **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. A phone that says it is
   connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the offline one within three seconds, and the other as soon as it can be had.
 - **The places of a day's map have their city's name**, as in the list: it was the name of the first stop there. Of two in the same city (an airport, a place out of town) the smaller keeps

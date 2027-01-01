@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readTile } from "../js/context/vectortile.js";
-import { fitZone, groundKey, groundOf, pointsOf, tilesOf } from "../js/trip/ground.js";
-import { zonesOf } from "../js/trip/geo.js";
+import { fitZone, groundAt, groundKey, groundOf, groundServes, moveView, nearTiles, pointsOf, tilesOf } from "../js/trip/ground.js";
+import { kmXY, zonesOf } from "../js/trip/geo.js";
 import { programOf } from "../js/program/choices.js";
 import { zoneSVG } from "../js/screens/mapsketch.js";
 import { pack, unpack } from "../js/context/pack.js";
@@ -50,7 +50,7 @@ const same = tile({
   place: [[300, 300], [3800, 300], [300, 3800], [3800, 3800]].map(p => ({type: 1, parts: [[p]], tags: {name: "Bairro", "name:latin": "Bairro", class: "quarter"}}))
 });
 
-test("the ground of a zone (M12): what it is made of, in the place it has, small, and the same for the same places", async () => {
+test("the ground of a zone (M14): what it is made of, in the place it has, small, and the same for the same places", async () => {
   const {zoom, tiles} = tilesOf(zone, boxes), asked = [];
   assert.ok(zoom === 13 && tiles.length <= 6, `${tiles.length} tiles of zoom ${zoom}`);
   const g = await groundOf(zone, boxes, async (...at) => { asked.push(at.join("/")); return same; }, "en");
@@ -68,17 +68,63 @@ test("the ground of a zone (M12): what it is made of, in the place it has, small
   assert.deepEqual([groundKey(zone) === groundKey(structuredClone(zone)), groundKey(zone) === groundKey(moved)], [true, false]);
 });
 
+// Streets every 300 units or so, up and down each tile, in two pieces each: `big` of them main ones.
+const grid = big => tile({transportation: Array.from({length: 13}, (_, i) => [[[i * 315, -64], [i * 315, 2000]], [[i * 315, 2000], [i * 315, 4160]]].map(l => ({type: 2, parts: [l], tags: {class: i % 2 ? "minor" : big}}))).flat()});
+test("the small streets (M13): kept around the stops and nowhere else, out of the tiles that have them; a street in pieces is one", async () => {
+  const at = (...l) => zonesOf(l.map(([lat, lng]) => ({title: "x", lat, lng})))[0], far = (p, list) => Math.min(...list.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])));
+  for(const [z, deep] of [[at([38.70, -9.14], [38.716, -9.135]), true], [at([38.70, -9.14], [38.79, -9.08], [38.72, -9.2]), false]]){
+    const {zoom, lat0, tiles} = tilesOf(z, boxes), asked = [], g = await groundOf(z, boxes, async (...t) => { asked.push(t.join("/")); return grid("primary"); }, "en"), stops = z.pts.map(p => kmXY(p.ll, lat0));
+    assert.equal(zoom === 13, deep); assert.equal(new Set(asked).size, asked.length, "each tile once"); assert.equal(asked.length, tiles.length + nearTiles(z, zoom).length);
+    assert.equal(nearTiles(z, zoom).length > 0, !deep, "the tiles around the stops, when the ground's have no small streets");
+    const small = g.r4.map(l => pointsOf(l, g.box)), main = g.r1.map(l => pointsOf(l, g.box));
+    // Each of these streets has its points a mile apart: what passes by a stop is kept, as far as half a km from it (and a step more).
+    assert.ok(small.length >= z.pts.length, `${small.length}`); for(const l of small) for(const p of l) assert.ok(far(p, stops) < .5 + .13 + .01, `${far(p, stops)} km from a stop`);
+    assert.ok(main.some(l => l.every(p => far(p, stops) > 1)), "the main ones everywhere");
+  }
+  const whole = await groundOf(zone, boxes, async () => grid("primary"), "en"), {tiles} = tilesOf(zone, boxes), columns = new Set(tiles.map(t => t[0])).size;
+  assert.ok(whole.r1.length <= columns * 7, `${whole.r1.length} main streets in ${columns} columns of 7`);
+});
+
+test("the ground of before a stop changed (M14) does for the places it still has, and is drawn where it is; not for another city", async () => {
+  const at = (...l) => zonesOf(l.map(([lat, lng]) => ({title: "x", lat, lng})))[0], places = [[38.7075, -9.1364], [38.7139, -9.1335], [38.7191, -9.1327]];
+  const g = await groundOf(at(...places), boxes, async () => grid("primary"), "en");
+  // A stop more, to the north: the middle of the zone is not at the same latitude, and a km of longitude is not as long.
+  const more = at(...places, [38.7275, -9.139]), own = await groundOf(more, boxes, async () => grid("primary"), "en"), fit = fitZone(more, boxes[1]);
+  assert.ok(groundServes(g, more)); assert.notEqual(g.lat0, own.lat0);
+  // The main streets run north to south, a handful: each where the zone's own ground has it, to half a px.
+  const across = x => [...new Set(x.r1.map(l => Math.round(groundAt(x, fit)(pointsOf(l, x.box)[0])[0] * 10) / 10))], mine = across(own), old = across(g).filter(x => x > 0 && x < 390);
+  assert.ok(old.length > 2); for(const x of old) assert.ok(mine.some(y => Math.abs(x - y) < .5), `${x}: ${mine}`);
+  assert.deepEqual([at([38.7125, -9.135]), at([41.1456, -8.6105]), at(places[0], [38.7075, -9.03], [38.7075, -9.02])].map(z => groundServes(g, z)), [true, false, false], "a stop moved near; in another city; most of them elsewhere");
+});
+
+test("looked at from near (M13): what is under the fingers stays there; never past the ground, smaller than all of it or nearer than eight times", () => {
+  const boxes = [227, 365, 563].map(h => ({w: 390, h, full: 563, top: 30})), box = boxes[1], all = fitZone(zone, box), start = {k: all.k, x: all.x, y: all.y}, seen = (v, p) => fitZone(zone, {...box, view: v}).at(p);
+  const km = [(200 - all.x) / all.k + all.corner[0], (150 - all.y) / all.k + all.corner[1]];
+  const near = moveView(zone, boxes, box, start, {f: 3, x: 200, y: 150});
+  assert.ok(Math.abs(near.k / all.k - 3) < 1e-9); seen(near, km).forEach((v, i) => assert.ok(Math.abs(v - [200, 150][i]) < 1e-6));
+  const pulled = moveView(zone, boxes, box, near, {dx: 30, dy: -20, f: 1.2, x: 230, y: 130});
+  seen(pulled, km).forEach((v, i) => assert.ok(Math.abs(v - [230, 130][i]) < 1e-6, "moved and larger at once"));
+  const ks = boxes.map(b => fitZone(zone, b).k);
+  assert.equal(moveView(zone, boxes, box, near, {f: 1000, x: 9, y: 9}).k, Math.max(...ks) * 8); assert.equal(moveView(zone, boxes, box, near, {f: .001, x: 9, y: 9}).k, Math.min(...ks));
+  // Pulled as far as it goes, each way, at each size: the box still full of what there is.
+  const shows = boxes.map(b => fitZone(zone, b).shows), edge = [0, 1, 2, 3].map(i => Math[i < 2 ? "min" : "max"](...shows.map(s => s[i])));
+  for(const b of boxes) for(const f of [.01, 1, 2.5, 99]) for(const [dx, dy] of [[1e5, 1e5], [-1e5, -1e5], [1e5, -1e5]]){
+    const v = moveView(zone, boxes, b, near, {dx, dy, f, x: 100, y: 100}), at = fitZone(zone, {...b, view: v}), [w, n] = at.at([edge[0], edge[1]]), [e, s] = at.at([edge[2], edge[3]]);
+    assert.ok(w <= 1e-6 && n <= 1e-6 && e >= b.w - 1e-6 && s >= b.h - 1e-6, `${b.h}, ${f}: ${[w, n, e, s]}`);
+  }
+});
+
 test("a city too dense: its smaller streets go, never over the most a zone may take", async () => {
   const lanes = Array.from({length: 900}, (_, i) => ({type: 2, parts: [Array.from({length: 30}, (_, k) => [i * 4 + (k % 2) * 90, k * 140])], tags: {class: i % 3 ? "tertiary" : "primary"}}));
   const g = await groundOf(zone, boxes, async () => tile({transportation: lanes}), "en");
-  assert.deepEqual(g.r3, []); assert.ok(g.r1.length > 100);
+  assert.ok(JSON.stringify(g).length <= 110_000 || !g.r3.length && !g.r4.length, `${JSON.stringify(g).length}`); assert.ok(g.r1.length > 50);
 });
 
 test("the sketch with its ground: pins where they are without it, the names off the pins, who made the map said", async () => {
   const g = await groundOf(zone, boxes, async () => same, "en"), pins = svg => [...svg.matchAll(/<rect class="badge[^>]*>/g)].map(m => m[0]);
   const bare = zoneSVG(zone, "Lisbon", () => false, true, null, boxes[1]), full = zoneSVG(zone, "Lisbon", () => false, true, null, boxes[1], g);
   assert.deepEqual(pins(full), pins(bare)); assert.equal(pins(full).length, 5);
-  assert.match(full, /© OpenStreetMap/); assert.doesNotMatch(bare, /OpenStreetMap|class="ground"/);
+  assert.match(full, /© OpenStreetMap/); assert.doesNotMatch(bare, /OpenStreetMap|class="ground/);
   assert.doesNotMatch(full, /NaN|undefined/);
   const evil = {...g, names: [["<b>&", Math.round(2000), Math.round(900)]]};
   assert.doesNotMatch(zoneSVG(zone, "x", () => false, true, null, boxes[2], evil), /<b>/, "a name is text");

@@ -20,7 +20,7 @@ Good to know:
   habit of clearing data of sites not visited for a week.
 - **Open the app once with a connection** before you leave, so the phone can save it, and leave the
   trip open until the arrow on your circle is gone: it makes a small offline map of each day (water,
-  green, main streets, names). It is there for the trip that is open; another one opened, it makes that one's.
+  green, main streets, names, and the small streets around each stop: two fingers, or two taps, to see them). It is there for the trip that is open; another one opened, it makes that one's.
 - **Without an account, the phone holds the only copy.** Keep the trip file somewhere
   (Files, Drive, a chat) in case you change phone or clear the browser data.
 - **To update a trip**, load the new version of the file from the Trips page. The stops
