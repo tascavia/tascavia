@@ -119,6 +119,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
 
+  // The app makes its motions light where few frames are drawn, and a busy computer draws few: a step about full motions gives it the frames of a phone
+  // that draws 60 a second (33 ms: one that draws 30), whatever this one does.
+  const framesOf = gap => run(gap ? `const real = window.__raf ||= window.requestAnimationFrame.bind(window); let was = 0, now = performance.now(); window.requestAnimationFrame = f => real(at => { if(at !== was){ was = at; now += ${gap}; } f(now); });`
+    : `if(window.__raf) window.requestAnimationFrame = window.__raf;`);
+
   await step("the small menu (SM1–SM6, the gallery): by what opened it, at most 232 px, inside the screen, above near the bottom, its name in two lines at most; Escape, a tap outside, a scroll close it, a line picked answers", async () => {
     await run(`location.href = "/tools/gallery/";`);
     await until("the gallery", `window.gallery`);
@@ -418,16 +423,21 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
 
   await step("motion is light on a phone that draws few frames (30 a second): a stop only fades in; full again at 60", async () => {
     const tap = `document.querySelector("[data-open]").click(); const a = document.querySelector(".stops > .stop").getAnimations(); return a.length ? Object.keys(a[0].effect.getKeyframes()[0]).includes("height") : null;`;
-    const fold = `await new Promise(r => setTimeout(r, 450)); ` + tap;
-    await run(`window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 33);`);
-    assert.equal(await run(tap), true, "the first motion is full, while frames are counted");
+    // Once the frames of the motion before are counted (eight), however long this computer takes to draw them.
+    const counted = `for(let i = 0; i < 14; i++) await new Promise(r => window.__raf(r)); await new Promise(r => setTimeout(r, 350)); `, fold = counted + tap;
+    await framesOf(16.7);
+    await run(tap); await run(counted);   // as full
+    await framesOf(33);
+    assert.equal(await run(fold), true, "the first motion is full, while frames are counted");
     assert.equal(await run(fold), false, "then a fade");
     assert.equal(await run(`return document.documentElement.classList.contains("light");`), true);
-    await run(`window.requestAnimationFrame = window.__raf;`);
+    await run(counted);
+    await framesOf(16.7);
     await run(fold);
     assert.equal(await run(fold), true, "full again");
     assert.equal(await run(`return document.documentElement.classList.contains("light");`), false);
     await run(`await new Promise(r => setTimeout(r, 300)); document.querySelectorAll(".stop.open [data-open]").forEach(b => b.click());`);
+    await framesOf(0);
   });
 
   await step("the map's drawer dragged with the list scrolled a little: its box stays opaque, only the map fades (the day's title showed through)", async () => {
@@ -607,8 +617,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     // (Only the motions of its height: the page's own entry may still run on a slow machine,
     // on the same element now that You is updated, not rebuilt.)
     const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().filter(a => a.effect.getKeyframes().some(k => "height" in k)).length;`;
+    await framesOf(16.7);
+    for(let i = 0; i < 2; i++) await run(row);   // counted as full
     assert.equal(await run(row), 1, "opened in one motion");
     assert.equal(await run(row), 1, "closed in one motion");
+    await framesOf(0);
     await click('[data-lang="it"]');
     assert.equal(await run(`return document.documentElement.lang;`), "it");
     await run(`location.hash = "#day-1";`);
