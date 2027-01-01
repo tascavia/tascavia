@@ -6,6 +6,9 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. It is in the
+  map's drawer now: the same sizes, the same gestures, fixed under the day's row.
+- A phone that says it is connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the sketch within three seconds, and the map as soon as it can be had.
 - **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut;
   one that was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning.
 - A trip too big for the cloud says so in the app's language.

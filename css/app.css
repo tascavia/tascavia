@@ -1113,10 +1113,8 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .dayrow .dr-done > span[aria-hidden]{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
 .dayrow .dr-map{font-weight:600;color:var(--ink)}
 /* The drawer's one dash (TM10, TM11): its middle 12 px over the row's bottom, the lip's middle when
-   moved down by the drawer's height; a move only, drawn by the graphics chip. Offline the
-   sketch has no drawer: no dash. */
+   moved down by the drawer's height; a move only, drawn by the graphics chip. */
 .dayrow .dr-map .ml-bar{position:absolute;left:50%;bottom:9.5px;margin-left:-16px;pointer-events:none;transform:translateY(var(--dash,0px))}
-.dayrow:has(+ .mapstage.sketch) .ml-bar{display:none}
 .dayrow .dr-done{justify-self:end}
 .dayrow .dr-done svg{width:13px;height:13px}
 .dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -1126,18 +1124,24 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .dayrow + .mapstage{margin-top:calc(-1 * var(--sp-4))}
 /* Nearly shut, the drawer keeps its own height: the page's grid would stretch it (its
    margin is negative), and its bottom, the line the list is kept at, would hop. */
-.mapstage:not(.sketch){align-self:start}
+.mapstage{align-self:start}
 /* Shutting, the page's gap after the drawer goes with it (--shut on what follows, 0 open to
    1 at nothing): at nothing the drawer takes no room, as when it is not there, so nothing
    hops when it leaves or comes (TM11). */
-.mapstage:not(.sketch) + *{margin-top:calc(-1 * var(--sp-4) * var(--shut,0))}
-.mapstage:not(.sketch) + :is(.stops,.seg){margin-top:calc(var(--sp-2) - var(--sp-4) * var(--shut,0))}
+.mapstage + *{margin-top:calc(-1 * var(--sp-4) * var(--shut,0))}
+.mapstage + :is(.stops,.seg){margin-top:calc(var(--sp-2) - var(--sp-4) * var(--shut,0))}
 /* The map's lip (TM11): a band under the map with a dash; its touch reaches 20 px down over
    the list (a tap there is passed on), never up over the map. */
 .maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
 .maplip::after{content:"";position:absolute;inset:0 0 -20px}
 .ml-bar{width:32px;height:3px;border-radius:var(--r-full);background:var(--line-strong)}
-.mapstage.sketch{position:static;height:auto;margin-inline:0;margin-top:0;padding:var(--sp-4);border-radius:var(--r-m);display:grid;gap:var(--sp-4);background:var(--surface);color-scheme:normal;border-bottom:0;box-shadow:none}
+/* Without a connection, the sketch in the same drawer, edge to edge as the map, in the app's colours. More zones than one scroll. */
+.mapstage.sketch{color-scheme:normal}
+.sketchbox{overflow-y:auto;overscroll-behavior:contain;background:var(--surface)}
+.sketchbox .zone{position:relative;display:block}
+.sketchbox .zhead{flex-wrap:nowrap;position:absolute;inset:var(--sp-3) max(16px,env(safe-area-inset-left,0px)) auto}
+.sketchbox .mapsvg{max-width:none;border-radius:0;background:none}
+.sketchbox > .off{padding:var(--sp-3) max(16px,env(safe-area-inset-left,0px))}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mctl.l{right:auto;left:var(--sp-4)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}

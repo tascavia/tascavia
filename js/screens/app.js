@@ -276,11 +276,13 @@ function slideIn(from, to){
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
 window.addEventListener("resize", () => { markTail(); fitHeadline(); });
-window.addEventListener("online", () => { S.online = true; retryRates(); render(); setTimeout(checkStamps, 200); });
+window.addEventListener("online", () => { S.online = true; S.noMap = false; retryRates(); render(); setTimeout(checkStamps, 200); });
 // Back in the app after a while, on the day itself: the list goes to now again (R14).
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "hidden"){ hiddenAt = Date.now(); return; }
+  // Lost or found while the phone was asleep: nobody may have said so.
+  if(S.online !== (navigator.onLine !== false)) window.dispatchEvent(new Event(S.online ? "offline" : "online"));
   checkStamps();
   if(hiddenAt && Date.now() - hiddenAt > 5 * 60000){ render(); goToNow(); }
 });

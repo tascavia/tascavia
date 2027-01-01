@@ -475,7 +475,11 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   place: a row of their names, a tap shows that one. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
   it stays still.
-- **M6** Offline, the sketch by itself, in scale.
+- **M6** Without a connection, the sketch by itself, in scale, in the map's drawer: opened, pulled and
+  shut the same way, fixed under the row, edge to edge, its pins as large as the map's. A phone may
+  say it is connected and have nothing (a hotel's Wi-Fi, no data abroad): a map that does not come
+  in three seconds, or whose tiles stop coming, leaves its place to the sketch, and takes it back
+  when something answers.
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.

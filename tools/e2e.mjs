@@ -102,7 +102,7 @@ async function step(name, fn){
   }
 }
 
-await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
+await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreachable}) => {
   const count = sel => run(`return document.querySelectorAll(${JSON.stringify(sel)}).length;`);
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   // What is done (in the day's row) and skipped (under the stops), without the day's cost.
@@ -118,6 +118,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 650)); } await new Promise(r => setTimeout(r, 80));`);
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
+
+  // The app makes its motions light where few frames are drawn, and a busy computer draws few: a step about full motions gives it the frames of a phone
+  // that draws 60 a second (33 ms: one that draws 30), whatever this one does.
+  const framesOf = gap => run(gap ? `const real = window.__raf ||= window.requestAnimationFrame.bind(window); let was = 0, now = performance.now(); window.requestAnimationFrame = f => real(at => { if(at !== was){ was = at; now += ${gap}; } f(now); });`
+    : `if(window.__raf) window.requestAnimationFrame = window.__raf;`);
 
   await step("the small menu (SM1–SM6, the gallery): by what opened it, at most 232 px, inside the screen, above near the bottom, its name in two lines at most; Escape, a tap outside, a scroll close it, a line picked answers", async () => {
     await run(`location.href = "/tools/gallery/";`);
@@ -418,16 +423,21 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
 
   await step("motion is light on a phone that draws few frames (30 a second): a stop only fades in; full again at 60", async () => {
     const tap = `document.querySelector("[data-open]").click(); const a = document.querySelector(".stops > .stop").getAnimations(); return a.length ? Object.keys(a[0].effect.getKeyframes()[0]).includes("height") : null;`;
-    const fold = `await new Promise(r => setTimeout(r, 450)); ` + tap;
-    await run(`window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 33);`);
-    assert.equal(await run(tap), true, "the first motion is full, while frames are counted");
+    // Once the frames of the motion before are counted (eight), however long this computer takes to draw them.
+    const counted = `for(let i = 0; i < 14; i++) await new Promise(r => window.__raf(r)); await new Promise(r => setTimeout(r, 350)); `, fold = counted + tap;
+    await framesOf(16.7);
+    await run(tap); await run(counted);   // as full
+    await framesOf(33);
+    assert.equal(await run(fold), true, "the first motion is full, while frames are counted");
     assert.equal(await run(fold), false, "then a fade");
     assert.equal(await run(`return document.documentElement.classList.contains("light");`), true);
-    await run(`window.requestAnimationFrame = window.__raf;`);
+    await run(counted);
+    await framesOf(16.7);
     await run(fold);
     assert.equal(await run(fold), true, "full again");
     assert.equal(await run(`return document.documentElement.classList.contains("light");`), false);
     await run(`await new Promise(r => setTimeout(r, 300)); document.querySelectorAll(".stop.open [data-open]").forEach(b => b.click());`);
+    await framesOf(0);
   });
 
   await step("the map's drawer dragged with the list scrolled a little: its box stays opaque, only the map fades (the day's title showed through)", async () => {
@@ -498,6 +508,27 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await count(".mapsvg .route.gone"), 1);   // the leg arriving at 3, done
   });
 
+  await step("without a connection the sketch is in the map's drawer (M6): a tap opens it, in sight on a page scrolled down too, and shuts it, again and again; its pins as large at every size; a day of two zones scrolls in it", async () => {
+    // A finger on the row's tab, as on the map's.
+    const finger = async () => { const [x, y] = await run(`const b = document.querySelector(".dr-tab").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`); for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, x, y, button: "left", clickCount: 1}); await run(`await new Promise(r => setTimeout(r, 600));`); };
+    const seen = () => run(`const q = s => document.querySelector(s), y = e => e.getBoundingClientRect(), b = q(".sketchbox"), d = b && y(b.querySelector(".badge")); return [!!b && Math.abs(y(b).top - y(q(".dayrow")).bottom) <= 1 && y(b).height > 150, d ? Math.round(d.height) : 0, q(".dayrow .dr-map").textContent];`);
+    await offline(true);
+    await mapTo(0);
+    for(const down of [0, 350, 0]){
+      await run(`scrollTo(0, ${down}); await new Promise(r => setTimeout(r, 100));`);
+      await finger();
+      assert.deepEqual(await seen(), [true, 20, "List"], `opened, the page ${down} px down`);
+      await finger();
+      assert.deepEqual(await seen(), [false, 0, "Map"], `shut, the page ${down} px down`);
+    }
+    for(const n of [1, 2, 3]){ await mapTo(n); await run(`await new Promise(r => setTimeout(r, 500));`); assert.deepEqual(await seen(), [true, 20, "List"], `size ${n}`); }
+    await mapTo(1);
+    await run(`location.hash = "#day-4"; await new Promise(r => setTimeout(r, 500));`);
+    assert.equal(await run(`const b = document.querySelector(".sketchbox"); return b.scrollHeight > b.clientHeight + 10 && b.textContent.includes("Plane");`), true);
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    await mapTo(2);
+  });
+
   await step("the interactive map does the same, and keeps the map when a stop is ticked", async () => {
     await offline(false);
     await until("the map", `document.querySelector(".live .maplibregl-map") && document.querySelectorAll(".live .pin").length === 5`);
@@ -527,6 +558,25 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     }
     await run(`window.scrollTo(0, 0);`);
     await mapTo(0);
+  });
+
+  await step("connected, they say, and nothing comes (M6): tiles that stop coming, or a map that never does, and the sketch is there; the map again when something answers", async () => {
+    const noTiles = on => unreachable(on ? ["*openfreemap*", "*tile.openstreetmap*"] : []);
+    await mapTo(2);
+    await until("the map", `document.querySelector(".live .maplibregl-map")`);
+    await noTiles(true);
+    // Another day, in another city: none of its tiles is here.
+    await run(`location.hash = "#day-4";`);
+    await until("the sketch, the tiles gone", `document.querySelector(".sketchbox .badge") && !document.querySelector(".live")`);
+    // Opened again, it asks again at once: still nothing, then the map.
+    await mapTo(0); await mapTo(2);
+    await run(`await new Promise(r => setTimeout(r, 1500));`);
+    assert.equal(await count(".sketchbox"), 1, "still nothing");
+    await noTiles(false);
+    await mapTo(0); await mapTo(2);
+    await until("the map again", `document.querySelector(".live .maplibregl-map") && document.querySelectorAll(".live .pin").length > 3 && !document.querySelector(".sketchbox")`);
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    await until("day 1", `document.querySelectorAll(".live .pin").length === 5`);
   });
 
   await step("the map is drawn as little as possible (M11): one map; the day drawn again only when what it shows changed; its size changed only at rest", async () => {
@@ -567,8 +617,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // (Only the motions of its height: the page's own entry may still run on a slow machine,
     // on the same element now that You is updated, not rebuilt.)
     const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().filter(a => a.effect.getKeyframes().some(k => "height" in k)).length;`;
+    await framesOf(16.7);
+    for(let i = 0; i < 2; i++) await run(row);   // counted as full
     assert.equal(await run(row), 1, "opened in one motion");
     assert.equal(await run(row), 1, "closed in one motion");
+    await framesOf(0);
     await click('[data-lang="it"]');
     assert.equal(await run(`return document.documentElement.lang;`), "it");
     await run(`location.hash = "#day-1";`);
