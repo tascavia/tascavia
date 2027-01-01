@@ -2992,6 +2992,9 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await until("the end of the page", `scrollY > document.documentElement.scrollHeight - innerHeight - 2`);
     await hand.over("Senhora do Monte", .9); await wait(100); const still = await run(`return scrollY;`); await wait(300);
     assert.deepEqual([await run(`return scrollY;`), (await day()).at(-1), await line()], [still, "ROOM", "1|21:15|Praça do Comércio"], "after the last one, over the night; away from the end it is still");
+    // There, on the last stop until it is lit: its room shuts, and the page does not go under the finger.
+    await hand.over("Senhora do Monte", .6); const there = () => run(`return [Math.round(scrollY), Math.round(${rowOf("Senhora do Monte")}.getBoundingClientRect().top)];`), before = await there(); await wait(1300);
+    assert.deepEqual([(await day()).at(-1), await there()], ["LIT " + DAY[5], before], "the page as it was"); await hand.over("Senhora do Monte", .9);
     await hand.to(await run(`return Math.round(document.querySelector(".dayrow").getBoundingClientRect().bottom + 20);`)); await until("back at the top", `scrollY < 2`);
     await hand.up(); if(await run(`return !!document.querySelector("dialog.clock[open]");`)) await answer("no"); assert.deepEqual([await day(), await left()], [DAY, NOTHING]);
     // Just past a stop, still while its new hour is read: the room stays.

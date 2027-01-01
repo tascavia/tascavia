@@ -12,13 +12,13 @@ import { t } from "../context/i18n.js";
 import { EASE, glideRows, ms } from "../ui/motion.js";
 import { liftable } from "../ui/lift.js";
 
-const LINE = 56, ABOVE = 18;            // px: how tall the line under the finger is, and its room; how far over the finger its middle is, to be read
+const LINE = 56, GAP = 8, ABOVE = 18;   // px: how tall the line under the finger is, and its room; between two rows of the list; how far over the finger its middle is, to be read
 const STILL = 700, TREMBLE = 8;         // ms held still over a stop for an alternative to it; px that are still "still"
 const EDGE = 1 / 4;                     // of a card, from its top and from its end: between the two it is that stop one is on, past them the room beside it
 
 // What is carried: `li` its card, which stays where it was; `others` the stops and groups around it, {el, stop, group}, in order; `home`, its place among
 // them; `at`, the place it would take; `beside`, the one it would be an alternative to, and until where the finger is still on it; `line`, what
-// follows the finger; `room`, the place open in the list; `still`, since when the finger is there.
+// follows the finger; `room`, the place open in the list; `tall`, the height the page was given before; `still`, since when the finger is there.
 let c = null;
 
 // From anywhere on a closed card, from its upper part when it is open: below are its links, and words one may want to select.
@@ -39,7 +39,10 @@ function lift(li){
   room.className = "room";
   room.setAttribute("aria-hidden", "true");
   room.style.height = LINE + "px";
-  c = {li, list, stop, group, line, room, home: all.indexOf(li), at: all.indexOf(li), beside: null, still: {at: NaN, since: 0},
+  // The page is taller by a room from now on, there or not: near its end it would go under the finger as one shuts.
+  const tall = $app.style.minHeight;
+  $app.style.minHeight = $app.offsetHeight + LINE + GAP + "px";
+  c = {li, list, stop, group, line, room, tall, home: all.indexOf(li), at: all.indexOf(li), beside: null, still: {at: NaN, since: 0},
     others: all.filter(e => e !== li).map(el => ({el, ...rowCtx.get(el.dataset.key)}))};
   li.classList.add("lifted");
   sayHour();
@@ -84,7 +87,7 @@ function carry(y, now){
 // the line is over its name.
 function arrange(){
   const {list, others, at, home, room, beside} = c;
-  glideRows([...list.children], () => {
+  glideRows(moving(list), () => {
     unlight(list);
     room.remove();
     if(beside){
@@ -99,6 +102,8 @@ function arrange(){
   });
   sayHour();
 }
+// What a room moves: the rows of the list, and what is under it on the page.
+const moving = list => [...list.children, ...[...list.parentElement.children].slice([...list.parentElement.children].indexOf(list) + 1)];
 function unlight(list){
   const lit = list.querySelector(".beside");
   if(lit){ lit.classList.remove("beside"); lit.querySelector(".beside-t").remove(); }
@@ -125,11 +130,12 @@ function glide(line, y, last = false){
 }
 // The page with nothing carried, drawn again if it was to be meanwhile; `back`: the line goes to the card it came from.
 function rest(back){
-  const {li, list, line, room} = c;
+  const {li, list, line, room, tall} = c;
   c = null;
-  glideRows([...list.children].filter(e => back || e !== li), () => {
+  glideRows(moving(list).filter(e => back || e !== li), () => {
     unlight(list);
     room.remove();
+    $app.style.minHeight = tall;
     li.classList.remove("lifted");
     if(releasePage("carry")) render();
   });
