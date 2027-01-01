@@ -246,14 +246,15 @@ the system's clock, whose Set button falls off narrow screens, and a page cannot
   wheels, and only Set takes it. With a part chosen, the first chip says "Time". The chosen one comes in
   sight by itself; the line fades at its edges as the days' (ST2).
 - **TI7** An opened stop's time is a button, for who can change the trip: the same words in the same place,
-  with an edge, nothing moves as it comes; its touch is 44 px, more than it looks. It opens the window; Set
+  something light behind them, which takes no room: nothing on the line moves as it comes; its touch is 44 px, more than it looks. It opens the window; Set
   saves, with Undo, and the stop goes where its hour is and stays in sight. Without a time, "Add a time".
   Not on a closed stop: there a tap opens it.
 - **TI8** Under the bar, what the time means, as it changes: the stop before and the one after, with their
   numbers, how far they are and how long from them. Then what does not add up, the worst first, two at most:
   impossible (WT1), another stop at this time, closed that day, little time (WT3), booked at another hour,
-  outdoors in the dark. How long a visit takes and when a place opens the app does not know, nor says. This
-  room is there from the start: nothing moves under the finger.
+  outdoors in the dark. How long a visit takes and when a place opens the app does not know, nor says.
+- **TI9** The window never changes its size, in any language: what an hour means has a room of its own, two stops and
+  two lines, each said in one; its two buttons are as wide whatever the hour or the words.
 
 ## Alternatives: for everyone or only for me
 
@@ -289,6 +290,11 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
 - **P6** Ticks and skips are mine too, on all my phones; a published page sees the
   group's plan only; a chat I linked reads my ticks and skips as my phones show them (the
   group's, when I joined Ticks for everyone), nothing else of the group.
+- **P9** An option goes out of its alternatives from its menu ("Remove from alternatives"): a stop of the day, at its hour,
+  with Undo. With one left there is no group. Its opposite is beside it in a stop's menu: "Add an alternative".
+- **P10** A stop already there becomes an alternative to another from the window of its time: the one before or the one after,
+  tapped, is taken, and the button says so ("Alternative 13:15"); the hour can still be changed, for the options of a
+  group need not have the same. Nothing changes until the button. The day goes where it went: the other is the one chosen.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
 - **P8** A day's plans are renamed in the day's form ("Plans": a field each), or taken away (PA4).

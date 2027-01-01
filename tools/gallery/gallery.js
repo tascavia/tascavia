@@ -23,7 +23,7 @@ window.gallery = {
   clock: (value = "14:30") => askTime({value, points: [
     {at: 600, name: "Museu Exemplo", when: "at 10:00", exact: true, color: "#7a55c7"},
     {at: 780, name: "Tasca Exemplo, with a name long enough to be cut in the line", when: "at 13:00", exact: true, color: "#c74b29"},
-    {at: 1215, name: "Miradouro Exemplo", when: "in the evening", color: "#157d9e"}]}).then(v => { window.gallery.picked.push(v); return v; })
+    {at: 1215, name: "Miradouro Exemplo", when: "in the evening", color: "#157d9e"}]}).then(v => { window.gallery.picked.push(v && v.time); return v; })
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if(b) window.gallery.menu(b.dataset.demo); });
 

@@ -20,31 +20,34 @@ export function wayText(leg, wrong){
 }
 
 /**
- * @param {{trip, dayIndex: number, plan: object|null, list: object[], stop: object, me: (s: object) => boolean}} o
- *   list: what the day goes through, in order; stop: as it is now, `me` finds it in the list (none: a new one)
+ * @param {{trip, dayIndex: number, plan: object|null, list: object[], stop: object, me: (s: object) => boolean, take?: (s: object) => boolean}} o
+ *   list: what the day goes through, in order; stop: as it is now, `me` finds it in the list (none: a new one); take: whether a stop
+ *   may be taken instead of an hour, to be an alternative to it
  * @returns what askTime wants: {points, dark, tell}
  */
-export function hourOf({trip, dayIndex, plan = null, list, stop, me}){
+export function hourOf({trip, dayIndex, plan = null, list, stop, me, take = () => false}){
   const day = trip.days[dayIndex], others = list.filter(s => !me(s)), number = s => s.lat === undefined ? "" : String(list.indexOf(s) + 1), colour = s => TYPE_COLORS[s.type];
   const points = others.filter(s => s.time && minutesOf(s.time) !== null).map(s => ({at: minutesOf(s.time), name: s.title, when: atTime(s.time), exact: clockMinutes(s.time) !== null, color: colour(s), mark: number(s), stop: s}));
   const light = lightOf(stretchesOf(trip, dayIndex, list, plan), list, day.date, trip.timezone);
-  const near = (s, m, gap) => ({mark: number(s), color: colour(s), text: s.title, when: said(s.time), end: [stop.lat !== undefined && s.lat !== undefined ? far(distKm([stop.lat, stop.lng], [s.lat, s.lng])) : "", gap > 0 ? lasting(gap) : ""].filter(Boolean).join(" · ")});
+  const near = (s, m, gap) => ({...(take(s) ? {take: {id: s.id, label: t("altWord")}} : {}), mark: number(s), color: colour(s), text: s.title, when: said(s.time), end: [stop.lat !== undefined && s.lat !== undefined ? far(distKm([stop.lat, stop.lng], [s.lat, s.lng])) : "", gap > 0 ? lasting(gap) : ""].filter(Boolean).join(" · ")});
   const closed = moveWarnings(trip, {...stop, time: ""}, {date: day.date, plan: plan && plan.id}, null).find(w => w.kind === "closed");
-  function tell(m){
+  // `taken`: {id, place}, the stop this one is to be an alternative to: it keeps its place among the two, whatever the hour.
+  function tell(m, taken = null){
     const time = hhmm(m), sorted = [...points].sort((a, b) => a.at - b.at), before = sorted.filter(p => p.at <= m).pop(), after = sorted.find(p => p.at > m), out = [];
-    if(before) out.push(near(before.stop, m, m - before.at));
-    if(after) out.push(near(after.stop, m, after.at - m));
+    const held = taken && points.find(p => p.stop.id === taken.id), two = held ? [before, after].filter(p => p && p !== held).slice(0, 1) : [before, after].filter(Boolean);
+    if(held) two.splice(taken.place, 0, held);
+    for(const p of two) out.push(near(p.stop, m, Math.abs(m - p.at)));
     // The day as it would be: what cannot be, or only just, to it and from it.
     const moved = {...stop, time}, at = before ? others.indexOf(before.stop) + 1 : 0, ways = journeysOf([...others.slice(0, at), moved, ...others.slice(at)], day.date), warn = [];
     const legs = [ways.legs.get(moved), after && ways.legs.get(after.stop)].filter((l, k) => l && (!k || l.from === moved)).map(l => wayText(l, ways.wrong.has(moved)));
     warn.push(...legs.filter(l => l.no));
     const same = points.find(p => p.exact && p.at === m);
-    if(same) warn.push({text: t("timeTaken", {s: same.name})});
+    if(same && same !== held) warn.push({text: t("timeSame")});
     if(closed) warn.push({text: closed.date ? t("closedDate") : t("closedWeekday", {d: weekdayName(closed.weekday, getLang())})});
     warn.push(...legs.filter(l => !l.no));
     if(stop.booking === "booked" && stop.time && stop.time !== time) warn.push({text: t("timeBooked")});
     if(light && outdoors(stop) && (m >= light.sunset || m < light.sunrise)) warn.push({text: m < light.sunrise ? t("timeBeforeSun", {t: hhmm(light.sunrise)}) : t("timeAfterSun", {t: hhmm(light.sunset)})});
-    return [...out, ...warn.slice(0, 2).map(w => ({text: w.text, warn: true}))];
+    return [...out, ...warn.slice(0, 2).map(w => ({text: w.short || w.text, warn: true}))];
   }
   return {points, dark: light ? [[0, light.sunrise], [light.sunset, 1440]] : [], tell};
 }

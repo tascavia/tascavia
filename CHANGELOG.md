@@ -6,6 +6,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **A stop already there can become an alternative to another**: in the window of its time, a tap on the one before or after. At the same hour or at another one.
+- **An option can leave its alternatives**: "Remove from alternatives", in its menu. With Undo; with one left there is no group.
 - **The sketch has the ground under it**: water, green, the main streets, the rails and the quarters' names, for the days to come of the open trip. It is made by itself while there is a
   connection and kept on the phone, compressed, 2 to 20 KB a day; another trip opened, it goes.
 - **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.

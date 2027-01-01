@@ -1085,7 +1085,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await touch("#stop-time");
     await until("the clock", `document.querySelector("dialog.clock[open]")`);
     await write("hh", "11"); await write("mm", "45");
-    assert.deepEqual(await clock(), ["Set 11:45", ["3 Miradouro de Santa Luzia 11:45 650 m", "4 Castelo de São Jorge 12:30 550 m · 45 min", "Miradouro de Santa Luzia is at this time too"], 6]);
+    assert.deepEqual(await clock(), ["Set 11:45", ["3 Miradouro de Santa Luzia 11:45 650 m", "4 Castelo de São Jorge 12:30 550 m · 45 min", "Two stops at the same hour"], 6]);
     await touch("dialog.clock [data-no]");
     assert.deepEqual(await run(`return [document.getElementById("stop-time").value, !!document.querySelector("dialog.clock"), !!document.querySelector("dialog.sheet[open]")];`), [was, false, true], "cancelled: as it was");
     await touch("#stop-time");
@@ -2712,7 +2712,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual([later.set, later.wheels, later.bar, later.warns, later.tall], ["Set 15:00", [15, 0], 900, [], first.tall], "the wheels with it, the window as tall");
     await drag(900, 840);
     const same = await clock();
-    assert.deepEqual([same.set, same.warns, same.tall], ["Set 14:00", ["Lunch in Alfama is at this time too"], first.tall]);
+    assert.deepEqual([same.set, same.warns, same.tall], ["Set 14:00", ["Two stops at the same hour"], first.tall]);
     await run(`document.querySelector("[data-bar]").focus();`);
     for(const key of ["PageUp", "ArrowRight"]) await page("Input.dispatchKeyEvent", {type: "keyDown", key});
     assert.deepEqual((await clock()).wheels, [15, 5], "its arrows: an hour, five minutes");
@@ -2727,6 +2727,71 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await run(`${CASTLE}.querySelector("[data-stop-time]").click(); await new Promise(r => setTimeout(r, 200)); document.querySelector("dialog.clock").dispatchEvent(new Event("cancel", {cancelable: true})); await new Promise(r => setTimeout(r, 200));`);
     assert.deepEqual(await order(), was);
     await run(`${CASTLE}.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+  });
+  await step("the window of the time never changes its size (TI9), in both languages and on a narrow phone: its buttons as wide for every hour, its lines whole; nothing on the stop's line moves as its time becomes a button", async () => {
+    for(const [width, lang] of [[320, "it"], [320, "en"], [390, "it"]]){
+      await page("Emulation.setDeviceMetricsOverride", {...PHONE, width});
+      await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-lang="${lang}"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector(".stop.open [data-open]")?.click(); await new Promise(r => setTimeout(r, 300));`);
+      const line = `[...[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo")).querySelectorAll(".when .tm, .when .sign, .when .cost, .tt")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(v => v.toFixed(2)).join(); })`;
+      const [closed, opened] = await run(`const c = [...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo")); c.scrollIntoView({block: "center"}); const a = ${line}; c.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 500)); return [a, ${line}];`);
+      assert.deepEqual(opened, closed, `${width} ${lang}: the stop's line`);
+      await touch("[data-stop-time]");
+      await until("the clock", `document.querySelector("dialog.clock[open]")`);
+      await run(`await new Promise(r => setTimeout(r, 400));`);
+      // Every hour of the day, an hour like 11:10 as one like 20:00; with the stop after taken, and without.
+      const sizes = await run(`const d = document.querySelector("dialog.clock"), bar = d.querySelector("[data-bar]"), box = e => { const r = e.getBoundingClientRect(); return [r.top, r.left, r.width, r.height].map(Math.round).join(); }, all = new Set(), cut = new Set();
+        const key = k => bar.dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true}));
+        for(const taken of [false, true]){
+          for(let i = 0; i < 20; i++) key("PageDown");
+          if(taken) d.querySelector("[data-take]").click();
+          for(let i = 0; i < 112; i++){ key(i % 8 ? "ArrowRight" : "PageUp"); all.add([box(d), ...[...d.querySelectorAll(".ask-actions button")].map(box)].join(" | ")); if(+bar.getAttribute("aria-valuenow") > 1420) break;
+            for(const e of d.querySelectorAll(".clock-tell .warn, .clock-tell .t, .clock-tell .e, .clock-tell .w, .ask-actions button")) if(e.scrollWidth > e.clientWidth + 1) cut.add(e.textContent); } }
+        return {sizes: [...all], cut: [...cut], inside: d.getBoundingClientRect().left >= 4 && d.scrollHeight <= d.clientHeight, yes: d.querySelector("[data-yes]").textContent};`);
+      assert.equal(sizes.sizes.length, 1, `${width} ${lang}: ${sizes.sizes.join("\n")}`);
+      assert.deepEqual([sizes.cut, sizes.inside], [[], true], `${width} ${lang}`);
+      assert.match(sizes.yes, lang === "it" ? /^Alternativa \d\d:\d\d$/ : /^Alternative \d\d:\d\d$/);
+      await touch("dialog.clock [data-no]");
+      await run(`[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo")).querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+    }
+    await page("Emulation.setDeviceMetricsOverride", PHONE);
+    await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-lang="en"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+  });
+  await step("either this or that, from the time's window (P10): a stop around taken, at whatever hour; then out of the alternatives, from its menu (P9); Undo both times", async () => {
+    const CASTLE = `[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo"))`;
+    const list = () => run(`return [...document.querySelectorAll(".stops > .stop, .stops > .group")].map(l => l.matches(".group") ? "[" + [...l.querySelectorAll(".stop")].map(s => s.querySelector(".tm").textContent + " " + s.querySelector(".tt").textContent).join(" / ") + (l.querySelector(".alts-line") ? " +" + l.querySelector(".alts-line").textContent.replace(/^\\+\\d+/, "").trim() : "") + "]" : l.querySelector(".tm").textContent + " " + l.querySelector(".tt").textContent);`), was = await list();
+    const wait = ms => run(`await new Promise(r => setTimeout(r, ${ms}));`), undo = async () => { await run(`document.querySelector("#toast .act").click();`); await wait(600); };
+    await run(`${CASTLE}.querySelector("[data-open]").click();`); await wait(400);
+    await touch("[data-stop-time]"); await until("the clock", `document.querySelector("dialog.clock[open]")`); await wait(400);   // once its way in is over
+    const row = `[...document.querySelectorAll("[data-take]")].find(b => b.textContent.includes("Lunch"))`, yes = () => run(`return [${row}?.getAttribute("aria-pressed"), document.querySelector("dialog.clock [data-yes]").textContent, +document.querySelector("[data-bar]").getAttribute("aria-valuenow")];`);
+    const key = k => run(`document.querySelector("[data-bar]").dispatchEvent(new KeyboardEvent("keydown", {key: "${k}", bubbles: true}));`);
+    assert.deepEqual(await yes(), ["false", "Set 12:30", 750]);
+    const at = await run(`const r = ${row}.getBoundingClientRect(); return r.top;`);
+    await run(`${row}.click();`);
+    assert.deepEqual(await yes(), ["true", "Alternative 12:30", 750], "taken, at the hour it has");
+    for(let i = 0; i < 4; i++) await key("PageUp");
+    assert.deepEqual([await yes(), await run(`return ${row}.getBoundingClientRect().top;`)], [["true", "Alternative 16:30", 990], at], "another hour: still taken, and where it was");
+    await run(`${row}.click();`);
+    assert.equal((await yes())[1], "Set 16:30", "tapped again: left");
+    for(let i = 0; i < 3; i++) await key("PageDown");
+    await run(`${row}.click();`);
+    await touch("dialog.clock [data-yes]");
+    await until("the group", `document.querySelector(".stops > .group")`); await wait(300);
+    const group = (await list()).find(x => x.startsWith("["));
+    assert.ok(/^\[14:00 Lunch in Alfama/.test(group) && group.includes("Castelo") && !(await list()).some(x => /^\d.*Castelo/.test(x)), `the day goes to lunch still: ${group}`);
+    await undo(); assert.deepEqual(await list(), was, "Undo: as it was");
+    // Again, then its menu, in the group opened.
+    await run(`if(!${CASTLE}.querySelector("[data-stop-time]")) ${CASTLE}.querySelector("[data-open]").click();`); await wait(400);
+    await run(`document.querySelector("[data-stop-time]").click();`); await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await run(`${row}.click(); document.querySelector("dialog.clock [data-yes]").click();`); await until("the group", `document.querySelector(".stops > .group")`);
+    await run(`document.querySelector("[data-group]").click();`); await wait(600);
+    await run(`if(!${CASTLE}.querySelector("[data-stop-more]")) ${CASTLE}.querySelector("[data-open]").click();`); await wait(400);
+    await run(`${CASTLE}.querySelector("[data-stop-more]").click();`); await wait(300);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".smenu button")].map(b => b.textContent.trim());`), ["Edit", "Remove from alternatives", "Copy to…", "About this stop", "Delete stop"]);
+    await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives")).click();`); await wait(600);
+    assert.deepEqual(await list(), was, "out: two stops again, as before");
+    await undo(); assert.ok((await list()).some(x => x.startsWith("[")), "Undo: in the group");
+    await run(`document.querySelector(".group [data-stop-more]")?.click();`); await wait(300);
+    await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives"))?.click();`); await wait(500);
   });
   await step("the ground under the sketch (M12): made while there is a connection, for the days to come of the open trip only, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
     // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.

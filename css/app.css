@@ -634,15 +634,26 @@ div.hbody{cursor:default}
 .clock-bar.held em{width:8px}
 .clock-bar .hours{position:relative;height:16px;margin-top:var(--sp-3)}
 .clock-bar .hours i{position:absolute;transform:translateX(-50%);font:500 var(--fs-xs)/1.3 var(--f-mono);color:var(--muted)}
-.clock-tell{display:grid;align-content:start;gap:var(--sp-2);min-height:7.4rem;font:400 var(--fs-base)/1.35 var(--f-body)}
-.clock-tell p{margin:0;font-size:inherit;color:var(--muted);text-align:center;text-wrap:balance}
-.clock-tell p.near{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:0 var(--sp-3);color:var(--ink);text-align:start}
+/* A room that never changes: two stops, two lines to know. The window stays where it is, whatever is said. */
+.clock-tell{display:flex;flex-direction:column;height:calc(2 * var(--touch) + 2.7 * var(--fs-base) + var(--sp-3));overflow:hidden;margin:0 calc(-1 * var(--sp-3));font:400 var(--fs-base)/1.35 var(--f-body)}
+.clock-tell p{margin:0;padding:0 var(--sp-3);font-size:inherit;color:var(--muted);text-align:center;text-wrap:balance}
+.clock-tell .near{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;align-content:center;gap:0 var(--sp-3);flex:none;height:var(--touch);padding:0 var(--sp-3);border:0;border-radius:var(--r-m);background:none;font:inherit;color:var(--ink);text-align:start;text-wrap:nowrap}
+.clock-tell button.near{cursor:pointer}
 .clock-tell .near i{width:20px;height:20px;border-radius:var(--r-full);background:var(--p);color:var(--on-place);font:700 var(--fs-xs)/20px var(--f-body);text-align:center}
 .clock-tell .near i.no{width:10px;height:10px;margin:0 5px}
-.clock-tell .near > span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.clock-tell .near .w{font-variant-numeric:tabular-nums}
-.clock-tell .near .e{grid-column:2/-1;font-size:var(--fs-m);color:var(--muted);font-variant-numeric:tabular-nums}
-.clock-tell p.warn{color:var(--warn);font-weight:600;text-align:start}
+.clock-tell span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.clock-tell .w{font-variant-numeric:tabular-nums;text-align:end}
+.clock-tell .e{grid-column:2;font-size:var(--fs-m);color:var(--muted);font-variant-numeric:tabular-nums}
+.clock-tell .t{grid-column:3;font-size:var(--fs-m);font-weight:600;color:var(--link);text-align:end}
+.clock-tell [aria-pressed="true"]{background:var(--sel)}
+.clock-tell [aria-pressed="true"] .t{color:var(--ink)}
+.clock-tell [aria-pressed="true"] .t::before{content:"✓ "}
+.clock-tell:has([aria-pressed="true"]) .warn{visibility:hidden}
+.clock-tell p.warn{flex:none;padding-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;color:var(--warn);font-weight:600}
+.clock-tell .near + .warn{margin-top:var(--sp-2)}
+/* Its two buttons never change their width, whatever the hour or the words. */
+.ask.clock .ask-actions{display:grid;grid-template-columns:2fr 3fr}
+.ask.clock .ask-actions .btn{min-width:0;padding-inline:var(--sp-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ask .btn.danger{background:var(--err);border-color:var(--err);color:var(--surface)}
 
 /* the history of a trip (js/screens/history.js): which version, when and by whom; under it what changed, on the whole width */
@@ -909,9 +920,10 @@ button.nb{padding:0;border:0;cursor:pointer}
 :is(.stop,.night) .body{min-width:0}
 .when{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);margin:0 0 var(--sp-1);font:600 var(--fs-m)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
 .when .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-/* An opened stop's time, a button (TI7): the words where they were, an edge around them, its touch larger than it looks. */
-.when .tchip{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:100%;margin:-4px 0 -4px -9px;padding:3px 8px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:none;font:inherit;color:inherit;cursor:pointer}
-.when .tchip::after{content:"";position:absolute;inset:-13px -8px -8px}
+/* An opened stop's time, a button (TI7): what makes it one lies behind the words and takes no room, so that nothing on its line moves; its touch is larger. */
+.when .tchip{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.when .tchip::before{content:"";position:absolute;z-index:-1;inset:-4px -5px -1px -7px;border-radius:var(--r-s);background:var(--chip)}
+.when .tchip::after{content:"";position:absolute;inset:-16px -8px -10px -12px}
 .when .cost{font-weight:500;color:var(--muted)}
 .when .nightmark{margin:0}
 .tt{margin:0;font:600 var(--fs-base)/1.3 var(--f-body);letter-spacing:-.006em}

@@ -4,7 +4,7 @@
 // forms of a stop and of an expense. A screen module.
 
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
-import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
+import { addAlternative, addExpense, addStop, chooseOption, choosePlan, joinAlternatives, leaveAlternatives, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
 import { addPlanHere, applyEdit, currentPlace, deleteDay, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
@@ -107,6 +107,7 @@ export async function stopMenu(btn){
   if(!editable()) return;
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
+  if(pick === "out") return leaveHere(c.s);
   if(pick === "copy") return copyHere(c.s.id);
   if(pick === "delete") return deleteHere(c.s);
   if(pick === "skip" || pick === "skip-group"){ S.state = setSkipped(S.state, key, true); saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
@@ -345,6 +346,20 @@ function addAlternativeHere(id){
     }, "altAdded", {g: groupOf(s) || name || group, s: stop.title}, "privAdded", {form: true}).catch(err => toast(String(err.message || err)))});
 }
 
+// An option out of its group (P9): a stop of its own in the day, at its hour. With Undo.
+async function leaveHere(s){
+  if(!mayChange()) return;
+  const {ref} = hereList();
+  await applyEdit(tr => ({trip: leaveAlternatives(tr, {...ref, id: s.id})}), "altLeft", {s: s.title}, undefined, {undo: true}).catch(err => toast(String(err.message || err)));
+  inSight(s.id);
+}
+// A card after a change moved it: left where it is if it is in sight, else brought up under the bar.
+function inSight(id){
+  const card = $app.querySelector(`[data-sid="${CSS.escape(id)}"]`), r = card && card.getBoundingClientRect();
+  if(r && (r.top < barBottom() || r.top > innerHeight - 120)) scrollToY(Math.max(0, scrollTop() + r.top - barBottom() - 12));
+  return card;
+}
+
 // "Copy to…" (CP1–CP4): the form filled in with the stop, on another day; there on its own,
 // or as an alternative to one of that day's. Then the day it went to, with the plan it is in.
 function copyHere(id){
@@ -420,15 +435,20 @@ export async function timeHere(key){
   // Without an hour yet: an hour after the stop before it.
   const program = programOf(list), before = program.slice(0, Math.max(0, program.indexOf(stop))).map(s => minutesOf(s.time)).filter(m => m !== null).pop();
   const now = minutesOf(stop.time) ?? Math.min(23 * 60, (before ?? 9 * 60) + 60);
-  const time = await askTime({value: hhmm(now), title: stop.title, line: cityVar(d.city),
-    ...hourOf({trip: trip(), dayIndex: here.dayIndex, plan: here.planId ? d.plans.find(p => p.id === here.planId) : null, list: program.includes(stop) ? program : [...program, stop], stop, me: s => s.id === stop.id})});
-  const chip = () => $app.querySelector(`[data-stop-time="${CSS.escape(key)}"]`);
-  if(time && time !== stop.time) await applyEdit(tr => ({trip: updateStop(tr, {...ref, id: stop.id}, {...stop, time}).trip}), "timeSaved", {s: stop.title, t: time}, undefined, {undo: true, on}).catch(err => toast(String(err.message || err)));
-  const b = chip(), card = b && b.closest(".stop");
-  if(!card) return;
-  const r = card.getBoundingClientRect();
-  if(r.top < barBottom() || r.top > innerHeight - 120) scrollToY(Math.max(0, scrollTop() + r.top - barBottom() - 12));
-  b.focus({preventScroll: true});
+  // The stop before or after may be taken too: this one an alternative to it, at whatever hour (P10). Not one of its own group.
+  const got = await askTime({value: hhmm(now), title: stop.title, line: cityVar(d.city), yes: {taken: t("altAt")},
+    ...hourOf({trip: trip(), dayIndex: here.dayIndex, plan: here.planId ? d.plans.find(p => p.id === here.planId) : null, list: program.includes(stop) ? program : [...program, stop], stop, me: s => s.id === stop.id, take: s => !!s.id && !(groupOf(s) && groupOf(s) === groupOf(stop))})});
+  const fail = err => toast(String(err.message || err)), id = stop.id;
+  if(got && got.taken){
+    const other = list.find(s => s.id === got.taken), g = groupsIn(list).has(groupOf(other)) ? groupOf(other) : groupName(other, {lunch: t("altLunch"), dinner: t("altDinner"), other: t("altOther")}, list);
+    await applyEdit(tr => ({trip: joinAlternatives(tr, {...ref, id}, other.id, g, got.time)}), "altJoined", {s: stop.title, o: other.title}, undefined, {undo: true, on}).catch(fail);
+    inSight(other.id);   // the group is where the day goes: there
+    return;
+  }
+  if(got && got.time !== stop.time) await applyEdit(tr => ({trip: updateStop(tr, {...ref, id}, {...stop, time: got.time}).trip}), "timeSaved", {s: stop.title, t: got.time}, undefined, {undo: true, on}).catch(fail);
+  inSight(id);
+  const b = $app.querySelector(`[data-stop-time="${CSS.escape(key)}"]`);
+  if(b) b.focus({preventScroll: true});
 }
 
 // A stop out of the trip, asking first; what was paid there privately stays, under its own name.
