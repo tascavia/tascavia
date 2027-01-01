@@ -62,7 +62,7 @@ alternative** to it, at whatever hour you set.
 **A stop can be carried** to another hour of its day: hold it half a second until it comes off, then move the finger. The
 list makes room where it would go, and the line under the finger says its hour; near the top and the end of the screen the
 page goes by itself. Let go, the same window opens with that hour, to set or to change; **Cancel** puts it back. Held still
-over another stop, until that one is lit, it becomes an alternative to it. A group of alternatives goes whole.
+over the middle of another stop, until that one is lit, it becomes an alternative to it. A group of alternatives goes whole.
 
 The ⋯ beside a day's title: **Edit day** changes what it is about, its city (the trip's cities
 are chips), where you sleep (with its note, and the night before in one tap) and its

@@ -266,11 +266,11 @@ changes are those of the stop's time (TI7): whoever cannot carry has that, and e
   are its links, and words to select). Its card stays where it was, pale; under the finger, a line: its number, its hour, its name, over the finger to
   be read. A tap, a swipe of the list and a hold let go at once do what they did. Meanwhile nothing else on the page moves, nor is drawn again.
 - **DR2** The page stays still under the finger, and goes by itself near the top and the end of what is seen, faster the nearer; it stops as the finger leaves.
-- **DR3** Past the middle of a stop, a room opens after it, or before it going up, and the line says the hour it would have: halfway between the two around
-  it, an hour from the only one. Over its own place, no room and its own hour. The list keeps its order: at the same hour as another, it is where it was put.
+- **DR3** Gone past a stop, in the last quarter of it, a room opens there, after it or before it going up, and the line says the hour it would have: halfway
+  between the two around it, an hour from the only one. Until then the stop stays still under the finger. Over its own place, no room and its own hour. The list keeps its order: at the same hour as another, it is where it was put.
 - **DR4** Let go, the window of its time opens with that hour and what it would mean (TI8); the hour can still be changed. Set saves, with Undo. Cancel, or a
   call, Escape, another page while it is carried: as it was, and the line goes back to its card.
-- **DR5** Held still over the middle of another stop, a little longer than to read an hour, that one is lit, and over it "An alternative to …" with its name, which the line covers;
+- **DR5** Held still over another stop, in the middle half of it, a little longer than to read an hour, that one is lit, and over it "An alternative to …" with its name, which the line covers;
   its hour is on the line. Let go, the same window, with that one taken already (P10). Near its edge it is the room beside it one looks at, and nothing is lit.
   A little further it is still lit; away from it, a room again.
 - **DR6** A group of alternatives goes whole, from any of its options: each as far from the others as it was. It is no alternative to another stop; a stop put on a group

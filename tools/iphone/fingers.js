@@ -18,13 +18,13 @@ await check("a swipe scrolls the list", scrollY - from > 200 && !line(), `the pa
 scrollTo(0, 120); await wait(300);
 let held = await down("Lisbon Cathedral", .8);
 await check("held, it comes off", line() === "2 11:00 Lisbon Cathedral" && !words(), `"${line()}", selected "${words()}"`); await shot("held");
-held = await move(held, middle("Santa Luzia", .8) + 18);
+held = await move(held, middle("Santa Luzia", .9) + 18);
 await check("carried, the page under it stays still", scrollY === 120 && room().startsWith("Miradouro") && line().includes("12:10"), `the page at ${scrollY}, the room after "${room()}", "${line()}"`); await shot("carried");
 held = await move(held, innerHeight - 10); await wait(1500);
 await check("near the end the page goes by itself", scrollY > 250 && await apart(window) < 2, `the page at ${Math.round(scrollY)}, the screen ${await apart(window)} px from it, the room after "${room()}"`);
 held = await move(held, Math.round(innerHeight / 2), 200); const was = scrollY; await wait(500);
 await check("away from it, it stops", scrollY === was, `${Math.round(was)} → ${Math.round(scrollY)}`);
-held = await move(held, middle("Lunch", .5) + 18); held = await move(held, middle("Lunch", .5) + 18); await wait(1200);
+for(let k = 0; k < 3; k++) held = await move(held, middle("Lunch", .5) + 18); await wait(1200);
 await check("still on a stop, an alternative to it", $(".beside .tt")?.textContent.startsWith("Lunch") && line().includes("14:00"), `"${$(".beside-t")?.textContent || "none"}", "${line()}"`); await shot("beside");
 await fingers([0, "up"]); await wait(1200);
 await check("let go, its time's window", $("dialog.clock [data-yes]")?.textContent === "Alternative 14:00", $("dialog.clock [data-yes]")?.textContent || "none"); await shot("its-hour");

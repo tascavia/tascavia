@@ -90,6 +90,9 @@ const saveAnswer = (...ticks) => `document.querySelectorAll("dialog.ask .ask-che
 const LEAVE = `document.querySelector("#app [data-me='signout']").click(); await new Promise(r => setTimeout(r, 50)); document.querySelector('dialog.ask[open] [data-answer="yes"]').click();`;
 const sheetSays = (id, sel) => `const d = ${tripSheet(id)}, e = d.querySelector('${sel}'), v = e ? e.textContent : null; d.close(); return v;`;
 
+// A trip's file is in: its name is the page's title before all is done; the message comes last, the page on its day. Going elsewhere in between, one is taken back.
+const taken = name => `document.title.includes(${JSON.stringify(name)}) && document.querySelector("#toast .msg")?.textContent.includes(${JSON.stringify(name)})`;
+
 let passed = 0;
 async function step(name, fn){
   try{
@@ -469,7 +472,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     delete trip.days[1].stay;   // no night: the group is the line's end
     trip.days[1].stops = [...trip.days[1].stops.slice(0, 3), ...["A", "B", "C", "D", "E", "F"].map((x, i) => ({title: "Option " + x, time: `13:${10 + i}`, choice: "Lunch", lat: 38.71 + i / 1000, lng: -9.13, text: "What it says.", ...(i ? {} : {chosen: true})}))];
     await run(`const was = location.hash; const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(trip))}], "line.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change", {bubbles: true}));`);
-    await until("the trip", `document.title.includes("Line check")`);
+    await until("the trip", taken("Line check"));
     await run(`location.hash = "#day-2";`);
     await until("its group", `document.querySelector(".stops > .group:last-child")`);
     await run(`if(document.querySelector(".stops > .group:last-child .gclose")){ document.querySelector(".gclose").click(); await new Promise(r => setTimeout(r, 500)); }`);
@@ -1691,7 +1694,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
       info: [{title: "<i>x</i>", rows: [{label: "<i>l</i>", text: "<i>t</i>", number: "<i>n</i>"}]}], infoNote: "<i>x</i>"
     };
     await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(evil))}], "evil.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
-    await until("the hostile trip", `document.title.includes("onerror")`);
+    await until("the hostile trip", taken("onerror"));
     for(const hash of ["#day-1", "#info", "#trips"]){
       await run(`location.hash = ${JSON.stringify(hash)}; await new Promise(r => setTimeout(r, 150));`);
       assert.equal(await count("#app img, #app script, #app u, #app i, #app s"), 0, hash);
@@ -2382,7 +2385,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     const v2 = await commit(addStop(v1, {date: root.days[0].date}, {time: "19:00", title: "Added last"}).trip, v1);
     await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 200)); document.querySelector('[data-act="paste-any"]').click(); await new Promise(r => setTimeout(r, 200));
       document.querySelector("#paste-text").value = ${JSON.stringify(historyText(v2, null, [v1, root]))}; document.querySelector("#paste-text").closest("form").requestSubmit();`);
-    await until("the trip", `document.title.includes("History check")`, 15000);
+    await until("the trip", taken("History check"), 15000);
     await run(`location.hash = "#trips";`);
     await until("its card", `document.querySelector('[data-act="trip-menu"][data-id="history-check"]')`);
     await run(`${inSheet("history-check", "history")}.click();`);
@@ -2508,7 +2511,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     day.stops = places.map((x, i) => ({...x, id: undefined, time: at([-120, -60, 40, 70, 100, 130, 160, 190, 220][i])}));
     trip.days = [day];
     await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(trip))}], "today.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`);
-    await until("today's trip", `document.title.includes("Today in Lisbon")`);
+    await until("today's trip", taken("Today in Lisbon"));
     await run(`location.hash = "#day-1";`);
     await until("the day", `document.querySelectorAll(".stop").length === 9`);
     if(await run(`return document.querySelector("[data-day-more]").dataset.all === "1";`)) await dayAct("expand");
@@ -2643,7 +2646,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     const options = ["A", "B", "C"].map((x, i) => stop("Option " + x, "20:00", {choice: "Dinner", cost: 24 + i, currency: "EUR", text: "What it says."}));
     const trip = {format: "travel-in-my-pocket/2", id: "choice-check", title: "Choice check", timezone: "Europe/Lisbon", days: [{date: "2027-05-14", city: "Lisboa", stops: [...some, ...options, stop("After", "22:00")]}, {date: "2027-05-15", city: "Lisboa", stops: [...some, ...options]}]};
     await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(trip))}], "choice.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change", {bubbles: true}));`);
-    await until("the trip", `document.title.includes("Choice check")`);
+    await until("the trip", taken("Choice check"));
     // Where everything of the day is on the screen, to a hundredth of a pixel, at every frame until all is still; and the focus.
     const seen = tap => run(`const all = () => [...document.querySelectorAll(".stops > li, .opts > .stop, .rd, .gh b, .gh > span:not([class])")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.height].map(x => x.toFixed(2)).join(" "); }).join("|");
       const was = all(); ${tap}; const frames = new Set(); for(let t0 = performance.now(); performance.now() - t0 < 450; await new Promise(r => requestAnimationFrame(r))) frames.add(all());
@@ -2935,15 +2938,15 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual([await line(), await run(`return [${rowOf("Cathedral")}.matches(".lifted"), !!document.querySelector(".mapstage")];`)], ["2|11:00|Lisbon Cathedral", [true, false]], "come off, its card pale, no map");
     await hand.up();
     assert.deepEqual([await day(), await run(`return !!document.querySelector(".stop.open, dialog[open]");`), await left()], [DAY, false, NOTHING]);
-    // Carried: under the finger the page does not move; past the middle of a stop, the room is after it; back over its own place, none.
-    await hand.down("Cathedral"); await hand.over("Santa Luzia", .8);
+    // Carried: under the finger the page does not move; once past a stop, the room is after it; back over its own place, none.
+    await hand.down("Cathedral"); await hand.over("Santa Luzia", .9);
     assert.deepEqual([await day(), await line(), await run(`return Math.round(scrollY);`)], [[...DAY.slice(0, 3), "ROOM", ...DAY.slice(3)], "2|12:10|Lisbon Cathedral", 60]);
     const gone = await run(`const l = document.querySelector(".carried").getBoundingClientRect(); return Math.round(l.top + l.height / 2);`);
     assert.ok(Math.abs(gone - (hand.at[1] - 18)) <= 1, `the line follows the finger: ${gone}, ${hand.at[1]}`);
-    await run(`scrollTo(0, 0);`); await hand.over("Praça", .2); assert.deepEqual([await day(), await line()], [["ROOM", ...DAY], "2|09:00|Lisbon Cathedral"], "before the first");
+    await run(`scrollTo(0, 0);`); await hand.over("Praça", .1); assert.deepEqual([await day(), await line()], [["ROOM", ...DAY], "2|09:00|Lisbon Cathedral"], "before the first");
     await hand.over("Cathedral", .5); assert.deepEqual([await day(), await line()], [DAY, "2|11:00|Lisbon Cathedral"], "home: its own hour");
     // What is drawn meanwhile waits: the element touched must stay.
-    await hand.over("Castelo", .8);
+    await hand.over("Castelo", .9);
     const same = await run(`const li = ${rowOf("Cathedral")}; window.__li = li; window.dispatchEvent(new Event("offline")); window.dispatchEvent(new Event("online")); return [li.isConnected, li.matches(".lifted"), !!document.querySelector(".room")];`);
     assert.deepEqual(same, [true, true, true]);
     await hand.up();
@@ -2951,21 +2954,21 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await answer("no");
     assert.deepEqual([await day(), await left()], [DAY, NOTHING], "cancelled");
     // Again, and set.
-    await hand.down("Cathedral"); await hand.over("Castelo", .8); await hand.up(); await clock(); await answer("yes");
+    await hand.down("Cathedral"); await hand.over("Castelo", .9); await hand.up(); await clock(); await answer("yes");
     assert.deepEqual([await day(), await left()], [[DAY[0], DAY[2], DAY[3], "13:15 Lisbon Cathedral", DAY[4], DAY[5]], NOTHING]);
     assert.equal(await run(`return document.querySelector("#toast").textContent.includes("Lisbon Cathedral, 13:15");`), true);
     await undo(); assert.deepEqual(await day(), DAY, "Undo");
     // Put before the castle, and given the castle's own hour: before it still.
-    await hand.down("Cathedral"); await hand.over("Santa Luzia", .8); await hand.up(); await clock();
+    await hand.down("Cathedral"); await hand.over("Santa Luzia", .9); await hand.up(); await clock();
     await run(`const b = document.querySelector("[data-bar]"); for(let i = 0; i < 4; i++) b.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}));`);
     assert.equal((await clock())[1], "Set 12:30"); await answer("yes");
     assert.deepEqual(await day(), [DAY[0], DAY[2], "12:30 Lisbon Cathedral", ...DAY.slice(3)]); await undo(); assert.deepEqual(await day(), DAY);
     // Taken away by the phone, by Escape, by another page: as it was, and the page alive.
-    await hand.down("Cathedral"); await hand.over("Castelo", .8); await hand.send("touchCancel"); await wait(300);
+    await hand.down("Cathedral"); await hand.over("Castelo", .9); await hand.send("touchCancel"); await wait(300);
     assert.deepEqual([await day(), await run(`return !!document.querySelector("dialog[open]");`), await left()], [DAY, false, NOTHING], "a call comes in");
-    await hand.down("Cathedral"); await hand.over("Castelo", .8); await page("Input.dispatchKeyEvent", {type: "keyDown", key: "Escape"}); await wait(300); assert.equal(await line(), null); await hand.up();
+    await hand.down("Cathedral"); await hand.over("Castelo", .9); await page("Input.dispatchKeyEvent", {type: "keyDown", key: "Escape"}); await wait(300); assert.equal(await line(), null); await hand.up();
     assert.deepEqual([await day(), await left()], [DAY, NOTHING], "Escape");
-    await hand.down("Cathedral"); await hand.over("Castelo", .8); await run(`location.hash = "#day-2";`); await wait(500); await hand.up();
+    await hand.down("Cathedral"); await hand.over("Castelo", .9); await run(`location.hash = "#day-2";`); await wait(500); await hand.up();
     assert.deepEqual([(await day())[0].includes("Mosteiro"), await left()], [true, NOTHING], "another day: there");
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); scrollTo(0, 60); await new Promise(r => setTimeout(r, 200));`);
     // Opened: from its title, not from what it says, whose words can be selected. Locked: not at all.
@@ -2991,15 +2994,21 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual([await run(`return scrollY;`), (await day()).at(-1), await line()], [still, "ROOM", "1|21:15|Praça do Comércio"], "after the last one, over the night; away from the end it is still");
     await hand.to(await run(`return Math.round(document.querySelector(".dayrow").getBoundingClientRect().bottom + 20);`)); await until("back at the top", `scrollY < 2`);
     await hand.up(); if(await run(`return !!document.querySelector("dialog.clock[open]");`)) await answer("no"); assert.deepEqual([await day(), await left()], [DAY, NOTHING]);
-    // Past the middle of a stop, still while its new hour is read: the room stays.
+    // Just past a stop, still while its new hour is read: the room stays.
     await run(`scrollTo(0, 60);`); await wait(200);
-    await hand.down("Cathedral"); await hand.over("Santa Luzia", .85); await wait(1100); assert.deepEqual(await day(), [...DAY.slice(0, 3), "ROOM", ...DAY.slice(3)]); await hand.send("touchCancel"); await wait(300);
+    await hand.down("Cathedral"); await hand.over("Santa Luzia", .9); await wait(1100); assert.deepEqual(await day(), [...DAY.slice(0, 3), "ROOM", ...DAY.slice(3)]); await hand.send("touchCancel"); await wait(300);
     // On another stop: lit only once the finger is still, and its room shut; a little further, still lit; away, a room again.
     await run(`scrollTo(0, 60);`); await wait(200);
     await hand.down("Cathedral"); await hand.over("Lunch", .4); assert.equal((await day()).some(x => x.startsWith("LIT")), false);
     await wait(850); assert.deepEqual([await day(), await line(), await run(`return document.querySelector(".beside-t").textContent;`)], [[...DAY.slice(0, 4), "LIT " + DAY[4], DAY[5]], "2|14:00|Lisbon Cathedral", "An alternative to Lunch in Alfama"]);
     await hand.over("Lunch", .7); assert.equal((await day())[4], "LIT " + DAY[4]);
-    await hand.over("Santa Luzia", .8); assert.deepEqual(await day(), [...DAY.slice(0, 3), "ROOM", ...DAY.slice(3)]);
+    await run(`scrollTo(0, 260);`);   // away from the ends of the screen, where the page would go by itself
+    for(const [whence, part] of [["Castelo", .3], ["Castelo", .7], ["Senhora do Monte", .3], ["Senhora do Monte", .7]]){
+      await hand.over(whence, .5); const aim = await run(`return ${rowOf("Lunch")}.offsetTop;`); await hand.over("Lunch", part);
+      assert.equal(await run(`return ${rowOf("Lunch")}.offsetTop;`), aim, `from ${whence} to ${part} of it: it does not go from under the finger`);
+      await wait(850); assert.equal((await day()).find(x => x.includes("Lunch")), "LIT " + DAY[4], `from ${whence}, ${part}`);
+    }
+    await hand.over("Santa Luzia", .9); assert.deepEqual(await day(), [...DAY.slice(0, 3), "ROOM", ...DAY.slice(3)]);
     await hand.over("Lunch", .4); await wait(850); await hand.up();
     assert.deepEqual(await clock(), ["Lisbon Cathedral", "Alternative 14:00", "Lunch in Alfama14:00Alternative", 2], "taken already");
     await answer("yes");
@@ -3008,7 +3017,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     // The two of them, whole: no alternative to another stop, its hour between two others; Undo.
     await hand.down("Lunch in Alfama"); assert.match(await line(), /^\|14:00\|/); await hand.over("Castelo", .6); await wait(850);
     assert.equal((await day()).some(x => x.startsWith("LIT")), false, "a group is no alternative");
-    await hand.over("Santa Luzia", .2); assert.match(await line(), /^\|10:55\|/, await line()); await hand.up();
+    await hand.over("Santa Luzia", .1); assert.match(await line(), /^\|10:55\|/, await line()); await hand.up();
     assert.deepEqual((await clock()).slice(1), ["Set 10:55", "", 0]); await answer("yes");
     assert.deepEqual([(await day())[1].startsWith("[10:55 Lunch in Alfama"), await run(`const {S} = await import(new URL("js/screens/shell.js", location.href)); return S.rec.trip.days[0].stops.filter(s => s.choice).map(s => s.time + " " + s.title);`)], [true, ["10:55 Lunch in Alfama", "10:55 Lisbon Cathedral"]], "both");
     await undo(); assert.deepEqual(await day(), two);
@@ -3022,7 +3031,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
   await step("the ground under the sketch (M14): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; a stop changed without a connection, that of before, and it says so; another trip opened, or this one taken away, and it goes", async () => {
     // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
     const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `${id === "only-florence" ? "2019" : "2099"}-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
-    const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, `document.title.includes(${JSON.stringify(t.title)})`); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
+    const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, taken(t.title)); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
     const kept = () => run(`const db = await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => r(q.result); }), ask = f => new Promise(r => { const q = f(db.transaction("kv").objectStore("kv")); q.onsuccess = () => r(q.result); });
       const keys = (await ask(k => k.getAllKeys())).filter(k => String(k).startsWith("ground:")), out = []; for(const k of keys){ const v = await ask(s => s.get(k)); if(v) out.push([k.slice(7, k.indexOf("/")), v.z ? v.z.length : -1]); } db.close(); return out;`);
     const made = async (id, n) => { for(let i = 0; i < 150; i++){ const k = await kept(); if(k.length === n && k.every(x => x[0] === id)) return k; await new Promise(r => setTimeout(r, 200)); } throw new Error(`the ground of ${id}: ${JSON.stringify(await kept())}`); };
