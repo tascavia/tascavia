@@ -8,7 +8,7 @@
 //   npm run iphone -- my-script.js --app ../before     the app in another folder, to compare (git worktree add ../before v5.13.2)
 //   npm run iphone -- --phone "iPhone 17 Pro"          a phone among those of Xcode (the latest without)
 //
-// On a Mac with Xcode, one minute or two. Without a Mac: on GitHub, Actions, "iPhone", Run workflow (.github/workflows/iphone.yml); a fork has it too.
+// On a Mac with Xcode, one minute or two (on GitHub's, slower, up to five). Without a Mac: on GitHub, Actions, "iPhone", Run workflow (.github/workflows/iphone.yml); a fork has it too.
 // Safari's own bars are not there, nor a finger: what a tap does is the script's click().
 
 import { spawn, execFileSync } from "node:child_process";
@@ -49,4 +49,4 @@ process.on("SIGINT", () => end(1));
 const server = await lookServer({app, script, out, end, picture: file => sh("xcrun", "simctl", "io", phone.udid, "screenshot", file)});
 page = spawn("xcrun", ["simctl", "launch", "--console-pty", "--terminate-running-process", phone.udid, name], {env: {...process.env, SIMCTL_CHILD_PAGE: `http://127.0.0.1:${server.address().port}/`}, stdio: ["ignore", "inherit", "inherit"]});
 page.on("exit", code => { if(code) end(1); });
-setTimeout(() => { console.error("iphone-look: over three minutes, stopped"); end(1); }, 180000);
+setTimeout(() => { console.error("iphone-look: over eight minutes, stopped"); end(1); }, 480000);

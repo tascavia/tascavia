@@ -2698,7 +2698,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual(opened, closed, "its time and its name where they were");
     // The finger's room around it: 44 px tall, from a little over it to its name's first line; the name under it still closes the stop.
     const room = await run(`const b = ${CASTLE}.querySelector("[data-stop-time]"), r = b.getBoundingClientRect(), x = r.left + r.width / 2, hit = y => document.elementFromPoint(x, y)?.closest("[data-stop-time]") === b; let n = 0; for(let y = r.top - 30; y < r.bottom + 30; y++) if(hit(y)) n++; return n;`);
-    assert.ok(room >= 43, `${room} px`);
+    assert.ok(room >= 44, `${room} px`);
     await touch("[data-stop-time]");
     await until("the clock", `document.querySelector("dialog.clock[open]")`);
     const clock = () => run(`const d = document.querySelector("dialog.clock[open]"), w = k => +d.querySelector('[data-wheel="' + k + '"]').getAttribute("aria-valuenow"); return {set: d.querySelector("[data-yes]").textContent, wheels: [w("hh"), w("mm")], bar: +d.querySelector("[data-bar]").getAttribute("aria-valuenow"), tall: d.offsetHeight, warns: [...d.querySelectorAll(".clock-tell .warn")].map(p => p.textContent)};`);

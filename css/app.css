@@ -923,7 +923,7 @@ button.nb{padding:0;border:0;cursor:pointer}
 /* An opened stop's time, a button (TI7): what makes it one lies behind the words and takes no room, so that nothing on its line moves; its touch is larger. */
 .when .tchip{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
 .when .tchip::before{content:"";position:absolute;z-index:-1;inset:-4px -5px -1px -7px;border-radius:var(--r-s);background:var(--chip)}
-.when .tchip::after{content:"";position:absolute;inset:-16px -8px -10px -12px}
+.when .tchip::after{content:"";position:absolute;inset:-17px -8px -10px -12px}
 .when .cost{font-weight:500;color:var(--muted)}
 .when .nightmark{margin:0}
 .tt{margin:0;font:600 var(--fs-base)/1.3 var(--f-body);letter-spacing:-.006em}
