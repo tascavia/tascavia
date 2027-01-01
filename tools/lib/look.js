@@ -1,5 +1,5 @@
 // In the page, for tools/webkit-look.mjs and tools/iphone-look.mjs: what a script that looks at the app may use.
-//   import { apart, example, focus, say, shot, type, wait } from "/look.js";
+//   import { apart, example, fingers, focus, glide, say, shot, type, wait } from "/look.js";
 const send = (path, body = "") => fetch(path, {method: "POST", body});
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 /** Something measured, printed in the terminal. */
@@ -14,6 +14,17 @@ export async function type(text){
   if(!phone) throw new Error("no keyboard here: npm run iphone has one");
   await phone.postMessage({type: text});
 }
+/**
+ * Fingers on the glass of a simulated iPhone, for what a page's made-up touches do not do: scroll, hold, zoom, select. Steps one after the other, in
+ * the time a hand takes: [ms before it, "down" | "move" | "up", [x, y], …], the points on the screen, a finger each, in the same order all along
+ * ("up" needs none). Elsewhere there are no fingers.
+ */
+export async function fingers(...steps){
+  if(!phone) throw new Error("no finger here: npm run iphone has one");
+  await phone.postMessage({fingers: steps.map(([ms, phase, ...at]) => [ms, phase, at])});
+}
+/** The steps of a move of one finger or more, from some points to others, in `ms`. */
+export const glide = (from, to, ms) => { const n = Math.max(1, Math.round(ms / 16)); return Array.from({length: n}, (_, i) => [ms / n, "move", ...from.map((p, k) => p.map((v, a) => v + (to[k][a] - v) * (i + 1) / n))]); };
 /**
  * How far the screen is from where the page says a box is scrolled (or the window), in px: on an iPhone the two are kept by two programs, and may
  * come apart. 0 elsewhere.

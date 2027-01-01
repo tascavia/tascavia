@@ -74,7 +74,8 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `design/` | The design system: `tokens.json` (colours, type, space, shapes, motion) and the rules every screen follows (`README.md`). `css/tokens.css` and the fonts in `css/fonts/` (Inter, SIL Open Font License) go with it. |
 | `js/screens/app.js` | The start: drawing the page for the route, moving between pages, the service worker. |
 | `js/screens/shell.js` | What every screen shares: the app's state, the page's elements, the route, `render` (the router's hook). Depends on no screen. |
-| `js/screens/day.js`, `day-taps.js`, `day-actions.js` | The day: its stops, groups, the map's drawer; what a tap does there; choosing, the small menus, About. |
+| `js/screens/day.js`, `day-taps.js`, `day-actions.js` | The day: its stops and groups; what a tap does there; choosing, the small menus, About. |
+| `js/screens/drawer.js`, `sketch.js`, `mapsketch.js`, `ground.js` | The day's map: its drawer; the offline map, what it draws, what lies under its pins. |
 | `js/screens/trips.js`, `info.js`, `me.js`, `strip.js` | Trips, Info, You and Welcome, the bar at the top. |
 | `js/screens/session.js`, `sync.js`, `files.js`, `arrive.js` | The open trip and its changes; syncing with the account; the trip as a file; what comes from outside (a published page, a shared trip, a chat's request, a place shared by another app). |
 | `js/screens/costs.js`, `assistant.js`, `acts.js`, `actions.js` | What the trip costs; your AI; the `[data-act]` buttons; what menus and About say. |

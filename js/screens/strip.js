@@ -4,7 +4,7 @@
 
 import { $days, $strip, S, scrollTop, scroller } from "./shell.js";
 import { dateRange } from "./trips.js";
-import { drag, dragged, moving } from "./day.js";
+import { drag, dragged, moving } from "./drawer.js";
 import { esc, newMonth } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { hasService } from "../context/share.js";

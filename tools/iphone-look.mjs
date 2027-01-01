@@ -3,13 +3,14 @@
 // shows. To measure and to take pictures, by hand, after a change to the windows, to what is written in them, to what sticks to the screen.
 //
 //   npm run iphone                                     a description written with the keyboard open, in dist/iphone/
+//   npm run iphone -- tools/iphone/fingers.js          what fingers do: two taps, two fingers, one
 //   npm run iphone -- my-script.js                     a script of yours, run in the page (tools/iphone/keyboard.js to start from)
 //   npm run iphone -- my-script.js --out some/folder
 //   npm run iphone -- my-script.js --app ../before     the app in another folder, to compare (git worktree add ../before v5.13.2)
 //   npm run iphone -- --phone "iPhone 17 Pro"          a phone among those of Xcode (the latest without)
 //
 // On a Mac with Xcode, one minute or two (on GitHub's, slower, up to five). Without a Mac: on GitHub, Actions, "iPhone", Run workflow (.github/workflows/iphone.yml); a fork has it too.
-// Safari's own bars are not there, nor a finger: what a tap does is the script's click().
+// Safari's own bars are not there. A tap is the script's click(), or its fingers() when the phone's own touches matter: to scroll, hold, select, zoom.
 
 import { spawn, execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync } from "node:fs";
@@ -33,7 +34,9 @@ console.log(`${phone.name}, iOS ${phone.os}`);
 const bundle = join(ROOT, "dist/iphone-look.app"), name = "org.example.look";
 mkdirSync(bundle, {recursive: true}); mkdirSync(out, {recursive: true});
 cpSync(join(ROOT, "tools/iphone/Info.plist"), join(bundle, "Info.plist"));
-sh("xcrun", "-sdk", "iphonesimulator", "swiftc", "-swift-version", "5", "-target", `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-ios17.0-simulator`, join(ROOT, "tools/iphone/main.swift"), "-o", join(bundle, "Page"));
+const target = `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-ios17.0-simulator`, source = f => join(ROOT, "tools/iphone", f), finger = join(ROOT, "dist/finger.o");
+sh("xcrun", "-sdk", "iphonesimulator", "clang", "-target", target, "-fobjc-arc", "-c", source("finger.m"), "-o", finger);
+sh("xcrun", "-sdk", "iphonesimulator", "swiftc", "-swift-version", "5", "-target", target, "-import-objc-header", source("finger.h"), source("main.swift"), finger, "-o", join(bundle, "Page"));
 // The keyboard is on the screen only when the Mac's own is not lent to the phone.
 sh("defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", "-bool", "false");
 sh("xcrun", "simctl", "bootstatus", phone.udid, "-b");
