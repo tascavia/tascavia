@@ -39,6 +39,8 @@ sh("defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", 
 sh("xcrun", "simctl", "bootstatus", phone.udid, "-b");
 sh("open", "-a", "Simulator");
 sh("xcrun", "simctl", "ui", phone.udid, "appearance", "dark");
+// A phone just made covers its first keyboard with a welcome: said already.
+for(const seen of ["DidShowContinuousPathIntroduction", "DidShowGestureKeyboardIntroduction"]) sh("xcrun", "simctl", "spawn", phone.udid, "defaults", "write", "com.apple.keyboard.preferences", seen, "-bool", "true");
 sh("xcrun", "simctl", "install", phone.udid, bundle);
 
 let page = null;
