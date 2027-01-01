@@ -8,7 +8,8 @@
 //   yes: true, or left out.
 //   list: `of` is the type of the items, `min` the fewest items; `item`, a text field
 //     every item must match (its `pattern`, `test` and `hint`).
-//   text: `pattern` + `hint`, or `test` + `hint`, or `values` (one of them).
+//   text: `pattern` + `hint`, or `test` + `hint`, or `values` (one of them); `max`, the
+//     characters it should hold: a longer one is a warning.
 //   number: `min`, `max`.
 // orText: with the type of another kind, a plain text is fine too (a hotel's name, or an
 //   object with its address).
@@ -46,6 +47,7 @@ export function checkFields(table, kind, root, rules = {}){
         }
         if((f.pattern && !f.pattern.test(v)) || (f.test && !f.test(v))) err(path, `must be ${f.hint}`);
         else if(f.advise && !f.advise(v)) warn(path, `should be ${f.hint}; shown as written`);
+        if(f.max && v.length > f.max) warn(path, `has ${v.length} characters, at most ${f.max}: make it shorter`);
         return;
       case "list":
         if(!Array.isArray(v)){ err(path, "must be a list"); return; }
@@ -82,8 +84,8 @@ export function schemaDefs(table){
       case "yes": return {...doc, const: true};
       case "any": return doc;
       case "number": return {...doc, type: "number", minimum: f.min, maximum: f.max};
-      case "text": return {...doc, type: "string", minLength: 1, ...(f.values && !f.soft ? {enum: f.values} : {}), ...(f.values && f.soft ? {examples: f.values} : {}), ...(f.pattern ? {pattern: f.pattern.source} : {}), ...(f.examples ? {examples: f.examples} : {})};
-      case "list": return {...doc, type: "array", ...(f.min ? {minItems: f.min} : {}), items: f.of === "text" ? {type: "string", minLength: 1, ...(f.item && f.item.pattern ? {pattern: f.item.pattern.source} : {})} : {$ref: `#/$defs/${f.of}`}};
+      case "text": return {...doc, type: "string", minLength: 1, ...(f.max ? {maxLength: f.max} : {}), ...(f.values && !f.soft ? {enum: f.values} : {}), ...(f.values && f.soft ? {examples: f.values} : {}), ...(f.pattern ? {pattern: f.pattern.source} : {}), ...(f.examples ? {examples: f.examples} : {})};
+      case "list": return {...doc, type: "array", ...(f.min ? {minItems: f.min} : {}), items: f.of === "text" ? {type: "string", minLength: 1, ...(f.item && f.item.max ? {maxLength: f.item.max} : {}), ...(f.item && f.item.pattern ? {pattern: f.item.pattern.source} : {})} : {$ref: `#/$defs/${f.of}`}};
       default: return {...doc, $ref: `#/$defs/${f.type}`};
     }
   };

@@ -360,6 +360,9 @@ span.costbtn{cursor:auto}
 /* A text as tall as what is written in it, as it is written: an iPhone has no corner to pull. Where the browser does not do
    it by itself, js/ui/sheet.js does (fitTexts). */
 .sheet textarea.grows{field-sizing:content;min-height:calc(3 * 1.45em + 22px);max-height:calc(8 * 1.45em + 22px);overflow-y:auto}
+/* How much of its limit a text has taken, from nine tenths on (js/ui/sheet.js: count). */
+.count{margin:0;font-size:var(--fs-s);color:var(--muted);text-align:end;font-variant-numeric:tabular-nums}
+.count.over{color:var(--err);font-weight:600}
 .sheet #stop-title{resize:none;min-height:44px;line-height:1.4;overflow-y:auto}
 /* the map in the stop form, to put the pin by hand */
 .pickwrap{display:grid;gap:8px;min-width:0}
@@ -1187,6 +1190,8 @@ html{touch-action:pan-x pan-y}
 .notes-l{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3)}
 .notes-l:empty{display:none}
 .notes-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-2);align-items:start}
+.notes-l li > .iconbtn{grid-area:1/2}
+.notes-l li > .count{grid-area:2/1}
 .notes-f [data-note-add]{justify-self:start}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 

@@ -10,7 +10,7 @@ import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/
 import { newMap } from "./livemap.js";
 import { placeResults } from "./place-results.js";
 import { TYPE_COLORS, signHTML } from "./icons.js";
-import { TRAVEL, TYPES } from "../trip/trip.js";
+import { LINE_MAX, TEXT_MAX, TRAVEL, TYPES } from "../trip/trip.js";
 import { mayBeIn } from "../trip/areas.js";
 import { copyOf, dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts.js";
@@ -162,7 +162,7 @@ export function openStopEditor(o){
     <div class="field">
       <label for="stop-title">${esc(t("fWhat"))}</label>
       <div class="row">
-        <textarea id="stop-title" rows="1" required autocomplete="off" spellcheck="false" placeholder="${esc(t("fWhatPh"))}">${esc(s0.title || "")}</textarea>
+        <textarea id="stop-title" rows="1" maxlength="${TEXT_MAX}" required autocomplete="off" spellcheck="false" placeholder="${esc(t("fWhatPh"))}">${esc(s0.title || "")}</textarea>
         <button type="button" class="btn small find" data-search>${esc(t("search"))}</button>
       </div>
       <p class="foot" data-src-note role="status" hidden></p>
@@ -170,7 +170,7 @@ export function openStopEditor(o){
       <button type="button" class="tbtn quiet" data-local-add${local0 ? " hidden" : ""}>+ ${esc(t("fLocalAdd"))}</button>
       <div class="field" data-local-field hidden>
         <label for="stop-local">${esc(t("fLocal"))}</label>
-        <input id="stop-local" type="text" autocomplete="off" placeholder="${esc(t("fLocalPh"))}" value="${esc(local0)}">
+        <input id="stop-local" type="text" maxlength="${LINE_MAX}" autocomplete="off" placeholder="${esc(t("fLocalPh"))}" value="${esc(local0)}">
       </div>
       <div class="hits" data-hits hidden></div>
       <div class="live mini" data-hit-map hidden><div class="msg">${esc(t("mapLoading"))}</div></div>
@@ -205,10 +205,10 @@ export function openStopEditor(o){
       ${row("travel", t("fTravel"), tiles("travel", TRAVEL, t("fTravel")))}
       ${row("booking", t("fBooking"), choice("booking", ["advised", "required", "booked"], t("fBooking")))}
       ${row("page", t("fPage"), `<div class="field">${Array.from({length: Math.max(PAGES, pages0.length)}, (_, i) =>
-        `<input type="url" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
+        `<input type="url" maxlength="${TEXT_MAX}" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
       ${row("cost", t("fCost"), `${money.kindHtml}${money.html}${money2.kindHtml}${money2.html}<div class="addcost"${both ? " hidden" : ""}><button type="button" class="tbtn" data-add-cost>${esc(t(first === "trip" ? "addPrivateCost" : "addTripCost"))}</button></div>`)}
       ${row("closed", t("fClosed"), `<div class="picks seven" role="group" aria-label="${esc(t("fClosed"))}">${WEEK.map(d => `<button type="button" data-closed="${d}" aria-pressed="${closed0.includes(d)}">${esc(weekdayName(d, lang, "short"))}</button>`).join("")}</div>`)}
-      ${row("text", t("fText"), `<textarea id="stop-text" class="grows" rows="3" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
+      ${row("text", t("fText"), `<textarea id="stop-text" class="grows" rows="3" data-max="${TEXT_MAX}" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
       ${row("pos", t("fPosition"), `<p class="pos" data-pos></p>
         <div class="actions">
           <button type="button" class="btn small" data-find>${esc(t("posSearch"))}</button>
@@ -809,7 +809,7 @@ export function openMoveDay(o){
 let noteN = 0;
 function noteRow(text){
   const id = "note-" + (++noteN);
-  return `<li><label class="sr" for="${id}">${esc(t("fNote"))}</label><textarea id="${id}" class="grows" rows="2">${esc(text)}</textarea>` +
+  return `<li><label class="sr" for="${id}">${esc(t("fNote"))}</label><textarea id="${id}" class="grows" rows="2" data-max="${TEXT_MAX}">${esc(text)}</textarea>` +
     `<button type="button" class="iconbtn" data-note-remove aria-label="${esc(t("fNoteRemove"))}" title="${esc(t("fNoteRemove"))}">×</button></li>`;
 }
 const stayOf = s => typeof s === "string" ? {name: s} : (s || {});
@@ -822,24 +822,24 @@ export function openDayEditor(o){
   const stay = stayOf(d.stay), before = stayOf(o.before);
   const p = dateParts(d.date, lang);
   const cities = (o.cities || []).length > 1 ? o.cities.slice(0, 5) : [];
-  const field = (id, label, value, ph = "") => `<label class="sr" for="${id}">${esc(label)}</label><input id="${id}" type="text" autocomplete="off" placeholder="${esc(ph)}" value="${esc(value || "")}">`;
+  const field = (id, label, value, ph = "") => `<label class="sr" for="${id}">${esc(label)}</label><input id="${id}" type="text" maxlength="${LINE_MAX}" autocomplete="off" placeholder="${esc(ph)}" value="${esc(value || "")}">`;
   dlg = openSheet({title: p.long, form: true, body: `
     <p class="foot">${esc(t("dayOf", {i: o.number, n: o.total}))}</p>
     <div class="field">
       <label for="day-title">${esc(t("fDayTitle"))}</label>
-      <input id="day-title" type="text" autocomplete="off" value="${esc(d.title || "")}">
+      <input id="day-title" type="text" maxlength="${LINE_MAX}" autocomplete="off" value="${esc(d.title || "")}">
     </div>
     <section>
       <div class="field">
         <label for="day-city">${esc(t("fCity"))}</label>
-        <input id="day-city" type="text" autocomplete="off" value="${esc(d.city || "")}">
+        <input id="day-city" type="text" maxlength="${LINE_MAX}" autocomplete="off" value="${esc(d.city || "")}">
       </div>
       ${cities.length ? `<div class="daychips" role="group" aria-label="${esc(t("tripCities"))}">${cities.map(c => `<button type="button" data-city="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join("")}</div>` : ""}
     </section>
     <div class="srows">
       ${row("stay", t("fStay"), `${field("day-stay", t("fStayName"), stay.name, t("fStayPh"))}
         ${field("day-stay-address", t("fStayAddress"), stay.address, t("fStayAddress"))}
-        <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" class="grows" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
+        <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" class="grows" rows="2" data-max="${TEXT_MAX}" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
         ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {d: o.beforeName, s: before.name}))}</button>` : ""}`)}
       ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<div class="field" data-plan-row="${esc(pl.id)}"><label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><div class="row"><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}"><button type="button" class="iconbtn" data-plan-remove="${esc(pl.id)}" aria-label="${esc(t("planRemove", {p: pl.name}))}">×</button></div></div>`).join("") +
         `<p class="foot" data-plan-last hidden>${esc(t("planLast"))}</p><button type="button" class="tbtn" data-plan-more>+ ${esc(t("addPlan"))}</button>`) : ""}
@@ -1071,7 +1071,7 @@ export function openExpenseEditor(o){
     ${money.kindHtml}
     <div class="field">
       <label for="exp-title">${esc(t("fExpense"))}</label>
-      <input id="exp-title" type="text" autocomplete="off" placeholder="${esc(t("fExpensePh"))}" value="${esc(x.title || "")}">
+      <input id="exp-title" type="text" maxlength="${LINE_MAX}" autocomplete="off" placeholder="${esc(t("fExpensePh"))}" value="${esc(x.title || "")}">
     </div>
     ${money.html}
     <section>

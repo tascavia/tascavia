@@ -25,6 +25,7 @@ export function accountError(e){
   if(/^link:/.test(e.message)) return t("linkEnded");
   if(e.limit === "room") return t("cloudNoRoom");
   if(e.limit === "today") return t("cloudToday");
+  if(e.status === 413) return t("cloudTooBig");
   if(e.status === 429 || e.status === 503) return t("accountBusy");
   return t("accountFailed");
 }
