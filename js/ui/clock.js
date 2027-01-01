@@ -5,10 +5,10 @@
 // own time field is not used: on Android the system draws it, and its Set button falls off
 // narrow screens.
 //
-//   const time = await askTime({value: "14:30", points: [{at: 780, name: "Lunch", when: "at 13:00", exact: true, color: "#c74b29"}]});
+//   const got = await askTime({value: "14:30", points: [{at: 780, name: "Lunch", when: "at 13:00", exact: true, color: "#c74b29"}]});
 //
-// Resolves with "HH:MM", or null when it is closed any other way (Cancel, Escape, back, a
-// tap outside). It knows a time and some points on a line, nothing of trips.
+// Resolves with {time: "HH:MM"}, and with {taken: id} too when one of the lines was taken, or null when it is closed any
+// other way (Cancel, Escape, back, a tap outside). It knows a time and some points on a line, nothing of trips.
 
 import { esc } from "../context/util.js";
 import { t } from "../context/i18n.js";
@@ -66,13 +66,16 @@ function wheel(el, {values, value, label, onChange}){
 
 /**
  * @param {{value: string, title?: string, points?: {at: number, name: string, when: string, exact?: boolean, color?: string, mark?: string}[],
- *   dark?: number[][], tell?: (m: number) => {text: string, when?: string, end?: string, mark?: string, color?: string, warn?: boolean}[], line?: string}} o
+ *   dark?: number[][], tell?: (m: number, taken: {id: string, place: number}|null) => {text: string, when?: string, end?: string, mark?: string, color?: string, warn?: boolean,
+ *     take?: {id: string, label: string}}[], yes?: {taken: string}, line?: string}} o
  *   value: "HH:MM"; title: whose time it is; points: what the day has, at its minute (`when`: its time in words; `exact`: a clock
  *   time, which another may take; `mark`: its number); dark: the minutes of the night, [from, to]; tell: what a minute means, in
- *   lines (without it, between which points it falls); line: the colour of the day's bar
- * @returns {Promise<string|null>}
+ *   lines (without it, between which points it falls); a line with `take` can be tapped to be taken with the hour (`label`:
+ *   what that means), tapped again to be left; it is given back to `tell`, with its place among the lines, whatever the hour becomes;
+ *   yes: the button's words with a line taken, {t} being the hour; line: the colour of the day's bar
+ * @returns {Promise<{time: string, taken?: string}|null>}
  */
-export function askTime({value, title = "", points = [], dark = [], tell = null, line = "var(--accent)"}){
+export function askTime({value, title = "", points = [], dark = [], tell = null, yes = {}, line = "var(--accent)"}){
   return new Promise(resolve => {
     let [hh, mm] = value.split(":").map(Number), step = mm % 5 ? 1 : 5;
     const day = [...points].sort((a, b) => a.at - b.at);
@@ -96,17 +99,24 @@ export function askTime({value, title = "", points = [], dark = [], tell = null,
         : before ? t("timeAfter", {s: short(before), when: before.when}) : after ? t("timeBefore", {s: short(after), when: after.when}) : ""}];
     };
     // Where the time falls, on the bar and in words (TI4).
-    let said = -1;
+    let said = "", taken = null;
     function where(){
-      const m = hh * 60 + mm;
-      if(m === said) return;
-      said = m;
-      const lines = (tell || between)(m), bar = $("[data-bar]");
+      const m = hh * 60 + mm, now = `${m} ${taken ? taken.id : ""}`;
+      if(now === said) return;
+      said = now;
+      const lines = (tell || between)(m, taken), bar = $("[data-bar]"), had = document.activeElement && document.activeElement.dataset.take;
       $(".track em").style.left = x(m);
       bar.setAttribute("aria-valuenow", m);
       bar.setAttribute("aria-valuetext", [get(), ...lines.map(l => [l.text, l.when, l.end].filter(Boolean).join(", "))].join(". "));
-      $(".clock-tell").innerHTML = lines.map(l => `<p${l.warn ? ' class="warn"' : tell ? ' class="near"' : ""}>${tell && !l.warn ? `<i style="--p:${esc(l.color || line)}"${l.mark ? "" : ' class="no"'}>${esc(l.mark || "")}</i>` : ""}<span>${esc(l.text)}</span>${l.when ? `<span class="w">${esc(l.when)}</span>` : ""}${l.end ? `<span class="e">${esc(l.end)}</span>` : ""}</p>`).join("");
-      $("[data-yes]").textContent = t("timeSet", {t: get()});
+      $(".clock-tell").innerHTML = lines.map(l => { const tag = l.take ? "button" : "p"; return `<${tag}${l.take ? ` type="button" data-take="${esc(l.take.id)}" aria-pressed="${!!taken && taken.id === l.take.id}"` : ""}${l.warn ? ' class="warn"' : tell ? ' class="near"' : ""}>${tell && !l.warn ? `<i style="--p:${esc(l.color || line)}"${l.mark ? "" : ' class="no"'}>${esc(l.mark || "")}</i>` : ""}<span>${esc(l.text)}</span>${l.when ? `<span class="w">${esc(l.when)}</span>` : ""}${l.end || l.take ? `<span class="e">${esc(l.end || "")}</span>` : ""}${l.take ? `<span class="t">${esc(l.take.label)}</span>` : ""}</${tag}>`; }).join("");
+      if(had) $(`[data-take="${CSS.escape(had)}"]`)?.focus({preventScroll: true});
+      $("[data-yes]").textContent = taken && yes.taken ? yes.taken.replace("{t}", get()) : t("timeSet", {t: get()});
+    }
+    // A line tapped is taken, at the hour there is; tapped again it is left.
+    function take(row){
+      const id = row.dataset.take;
+      taken = taken && taken.id === id ? null : {id, place: [...d.querySelectorAll(".clock-tell .near")].indexOf(row)};
+      where();
     }
     // From the bar: to five minutes, whatever the wheel's step; the wheels follow.
     let hours = null, mins = null;
@@ -126,10 +136,11 @@ export function askTime({value, title = "", points = [], dark = [], tell = null,
     const done = v => { if(d.open) d.close(); d.remove(); resolve(v); };
     d.addEventListener("cancel", e => { e.preventDefault(); done(null); });
     d.addEventListener("click", e => {
-      const s = e.target.closest("[data-step]");
+      const s = e.target.closest("[data-step]"), row = e.target.closest("[data-take]");
       if(s) minutes(+s.dataset.step);
+      else if(row) take(row);
       else if(e.target === d || e.target.closest("[data-no]")) done(null);
-      else if(e.target.closest("[data-yes]")) done(get());
+      else if(e.target.closest("[data-yes]")) done({time: get(), ...(taken ? {taken: taken.id} : {})});
     });
     document.body.appendChild(d);
     d.showModal();                             // shown first: a wheel turns only once it has a size

@@ -10,7 +10,7 @@ import { insertIndex } from "../program/days.js";
 import { FIELDS, slug, tripId } from "./trip.js";
 import { newStopId, uniqueStopIds } from "./ids.js";
 import { written } from "./words.js";
-import { groupOf, choose, tidyGroups } from "../program/choices.js";
+import { groupOf, groupsIn, choose, tidyGroups } from "../program/choices.js";
 import { closedOn } from "./places/places.js";
 
 // An id made from the title, unique among `taken`: for plans and expenses, unique in
@@ -158,6 +158,32 @@ export function addAlternative(trip, ref, stop, name, id = newStopId()){
   const x = {id, ...clean({...rest, choice: group})};
   list.splice(insertIndex(list, x.time), 0, orderLike({}, x));
   return {trip: out, ref: {date: ref.date, plan: ref.plan || null, id}};
+}
+
+// The stop `ref.id` made an alternative to another of its list, `to`: an option of that one's group, or of a new one named `name`, whose
+// first option, chosen, is that other (the day goes there still). At the hour it has, or at `time`: the options of a group need not have the
+// same one. The group it leaves is tidied.
+export function joinAlternatives(trip, ref, to, name, time){
+  const out = clone(trip), list = listIn(out, ref.date, ref.plan), s = list.find(x => x.id === ref.id), other = list.find(x => x.id === to);
+  if(!s || !other || s === other) throw new Error(`no stop ${s ? to : ref.id}`);
+  const theirs = groupsIn(list).has(groupOf(other)) ? groupOf(other) : null, group = theirs || String(name || "").trim();
+  if(!group) throw new Error("the group needs a name");
+  if(theirs && groupOf(s) === theirs) return out;
+  if(!theirs){ other.choice = group; other.chosen = true; }
+  const next = orderLike(s, {...leaveGroup(s), ...(time ? {time} : {}), choice: group});
+  const without = list.filter(x => x !== s);
+  without.splice(insertIndex(without, next.time), 0, next);
+  list.splice(0, list.length, ...tidyGroups(without));
+  return out;
+}
+
+// The option `ref.id` out of its group, a stop of its own at its hour; the group tidied: with one left, that one is a plain stop too.
+export function leaveAlternatives(trip, ref){
+  const out = clone(trip), list = listIn(out, ref.date, ref.plan), k = list.findIndex(x => x.id === ref.id);
+  if(k < 0 || !groupOf(list[k])) throw new Error(`no option ${ref.id}`);
+  list[k] = leaveGroup(list[k]);
+  list.splice(0, list.length, ...tidyGroups(list));
+  return out;
 }
 
 // Moves every option of the group `name` to another day or plan (`to`), in their order

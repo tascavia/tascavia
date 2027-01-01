@@ -534,7 +534,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     const night = parts && i >= 0 && parts[i] === "night" && !["sunset", "evening", "night"].includes(partOf(s.time)) ? `<span class="nightmark" role="img" aria-label="${esc(t("afterDark"))}" title="${esc(t("afterDark"))}">${icon("moon", 13)}</span>` : "";
     // An option's mark ("✓ Chosen", "Only you") on this line, which an option always has:
     // looking at another adds or takes away no line (TM12).
-    const when = s.time || kind || night || (open && s.id && !ro) || s.travel || (hasCost && !compact) || opt.choose !== undefined
+    const when = s.time || kind || night || s.travel || (hasCost && !compact) || opt.choose !== undefined
       ? `<p class="when">${open && s.id && !ro ? timeChip(s, id) : s.time ? timeHTML(s.time) : ""}${kind}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
     const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
@@ -573,7 +573,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     // Opened: its ⋯ under the circle, for what it holds (SM7): kept for the tap.
     let dots = "";
     if(open){
-      stopCtx.set(id, {s, day, pin: i, can: {map: s.lat !== undefined && i >= 0, edit: !ro && !!s.id, skip: !ro && !isDone && !quiet && opt.choose === undefined, alt: !!(s.id && change && !opt.group)}, skipped: isSkipped,
+      stopCtx.set(id, {s, day, pin: i, can: {map: s.lat !== undefined && i >= 0, edit: !ro && !!s.id, skip: !ro && !isDone && !quiet && opt.choose === undefined, alt: !!(s.id && change && !opt.group), out: !!(s.id && change && !ro && opt.group)}, skipped: isSkipped,
         cost: typeof s.cost === "number" ? money(s.cost, costCurrency(s)) : ""});
       dots = `<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button>`;
     }
@@ -1061,7 +1061,8 @@ function timeHTML(time, light = dayLight){
   return p ? `<span class="tm part">${partSign(p)}<span>${esc(timeText(time, light))}</span></span>` : `<span class="tm">${esc(time)}</span>`;
 }
 
-// On an opened stop its time is a button (TI7): the same words in the same place, with an edge; without a time, it asks for one.
+// On an opened stop its time is a button (TI7): the same words in the same place, something behind them. Without a time, and with something
+// on its line already, it asks for one: a line never comes as a stop opens.
 const timeChip = (s, id) => `<button type="button" class="tchip" data-stop-time="${esc(id)}" aria-haspopup="dialog" aria-label="${esc(s.time ? t("timeChange", {t: timeText(s.time)}) : t("timeAdd"))}">${s.time ? timeHTML(s.time) : `<span class="tm">${esc(t("timeAdd"))}</span>`}</button>`;
 
 // The weather (design/README.md, WX1–WX7), kept on the phone by place: asked again after

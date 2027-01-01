@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/program/choices.js";
 import { oldStopId } from "../js/trip/ids.js";
-import { addAlternative, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, addPlan, removePlan, copyOf, copyStops } from "../js/trip/edit.js";
+import { addAlternative, joinAlternatives, leaveAlternatives, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, addPlan, removePlan, copyOf, copyStops } from "../js/trip/edit.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 import { validateTrip } from "../js/trip/trip.js";
 import { diffTrips } from "../js/trip/diff.js";
@@ -171,4 +171,38 @@ test("an alternative day by hand: a day's stops copied into a plan, ids of their
   assert.equal(programOf(d.plans[1].stops).length, programOf(day).length);
   const back = removePlan(made.trip, D1, made.id);
   assert.deepEqual(back.trip, t, "taken away: the day as it was");
+});
+
+/* ---------- a stop already there, in and out of the alternatives (P9, P10) ---------- */
+const STOPS = [["a", "09:00"], ["b", "12:30"], ["c", "14:00"], ["e", "16:00"], ["d", "evening"]];
+const three = (change = () => {}) => { const t = {days: [{date: "2027-05-14", stops: STOPS.map(([id, time]) => ({id, title: id.toUpperCase(), time, cost: 3}))}, {date: "2027-05-15", stops: [{id: "z", title: "Z"}]}]}; change(t.days[0].stops); return t; };
+const AT = id => ({date: "2027-05-14", plan: null, id}), said = t => t.days[0].stops.map(s => `${s.id} ${s.time}${s.choice ? ` ${s.choice}${s.chosen ? "*" : ""}` : ""}`).join(", ");
+
+test("a stop made an alternative to another: the other is the one chosen, each keeps its hour (P10)", () => {
+  const t = three(), before = JSON.stringify(t), out = joinAlternatives(t, AT("b"), "c", "Lunch");
+  assert.equal(said(out), "a 09:00, b 12:30 Lunch, c 14:00 Lunch*, e 16:00, d evening");
+  assert.equal(JSON.stringify(t), before, "the trip given is left alone");
+  assert.deepEqual(out.days[0].stops[1], {id: "b", title: "B", time: "12:30", cost: 3, choice: "Lunch"}, "all it had is there");
+  assert.deepEqual(programOf(out.days[0].stops).map(s => s.id), ["a", "c", "e", "d"], "the day goes where it went");
+  // At another hour, in its place in the day; an hour of any kind.
+  assert.equal(said(joinAlternatives(t, AT("b"), "c", "Lunch", "17:15")), "a 09:00, c 14:00 Lunch*, e 16:00, b 17:15 Lunch, d evening");
+  assert.equal(said(joinAlternatives(t, AT("b"), "d", "Evening")), "a 09:00, b 12:30 Evening, c 14:00, e 16:00, d evening Evening*");
+  // Into a group there is: its name, and its choice as it was.
+  const two = joinAlternatives(out, AT("e"), "c", "another name");
+  assert.equal(said(two), "a 09:00, b 12:30 Lunch, c 14:00 Lunch*, e 16:00 Lunch, d evening");
+  // From a group to another: the one it leaves, with one left, is a plain stop.
+  assert.equal(said(joinAlternatives(out, AT("b"), "a", "Morning")), "a 09:00 Morning*, b 12:30 Morning, c 14:00, e 16:00, d evening");
+  assert.equal(said(joinAlternatives(out, AT("c"), "a", "Morning")), "a 09:00 Morning*, b 12:30, c 14:00 Morning, e 16:00, d evening", "the one chosen too");
+  assert.equal(said(joinAlternatives(out, AT("b"), "c", "Lunch")), said(out), "there already: nothing");
+  for(const [id, to, name] of [["b", "b", "x"], ["b", "z", "x"], ["q", "b", "x"], ["b", "c", " "]]) assert.throws(() => joinAlternatives(t, AT(id), to, name));
+});
+
+test("a stop out of the alternatives: a stop of its own, at its hour; with one left there is no group (P9)", () => {
+  const group = three(s => { for(const k of [1, 2, 3]) s[k].choice = "Lunch"; s[2].chosen = true; });
+  assert.equal(said(leaveAlternatives(group, AT("b"))), "a 09:00, b 12:30, c 14:00 Lunch*, e 16:00 Lunch, d evening");
+  assert.equal(said(leaveAlternatives(group, AT("c"))), "a 09:00, b 12:30 Lunch, c 14:00, e 16:00 Lunch, d evening", "the one chosen: the others, to choose");
+  assert.equal(said(leaveAlternatives(leaveAlternatives(group, AT("b")), AT("e"))), said(three()), "as if there had never been a group");
+  assert.throws(() => leaveAlternatives(group, AT("a")), /no option/);
+  // In and out again: as it was.
+  assert.deepEqual(leaveAlternatives(joinAlternatives(three(), AT("b"), "c", "Lunch"), AT("b")), three());
 });

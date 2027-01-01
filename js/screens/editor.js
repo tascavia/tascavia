@@ -430,9 +430,9 @@ export function openStopEditor(o){
     const k = +$("#stop-day").value, day = days[k], near = besideStop();
     const list = programOf(listNow(day)).filter(s => s !== near && !(named && groupOf(s) === named.group && !(editing && s.id === o.stop.id)));
     const stop = {...s0, title: $("#stop-title").value.trim() || s0.title, type: st.type, travel: st.travel, booking: st.booking, lat: st.lat, lng: st.lng, closed: closedNow()};
-    const time = await askTime({value: $("#stop-time").value, title: stop.title, line: cityVar(day.city),
+    const got = await askTime({value: $("#stop-time").value, title: stop.title, line: cityVar(day.city),
       ...hourOf({trip: {...o.trip, days}, dayIndex: k, plan: day.plans ? day.plans.find(p => p.id === (o.forPlan || $("#stop-plan").value)) || null : null, list, stop, me: s => editing && s.id === o.stop.id})});
-    if(time && dlg.open){ $("#stop-time").value = time; setPart(null); refresh(); }
+    if(got && dlg.open){ $("#stop-time").value = got.time; setPart(null); refresh(); }
     $("#stop-time").focus({preventScroll: true});
   }
   const closedNow = () => [...[...dlg.querySelectorAll('[data-closed][aria-pressed="true"]')].map(b => b.dataset.closed), ...closed0.filter(d => !WEEK.includes(d))];
