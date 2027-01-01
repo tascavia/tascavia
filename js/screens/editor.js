@@ -23,6 +23,7 @@ import { CLOCK, EDIT, LOCATE } from "./icons.js";
 import { around } from "../trip/places/around.js";
 import { whereAmI } from "../ui/where.js";
 import { PAGES, linksOf, pageName, readPage } from "../trip/links/links.js";
+import { glideTo } from "../ui/motion.js";
 import { openSheet, row, dangerRow, openRow, rowValue, focusFirst, fitTexts } from "../ui/sheet.js";
 import { parseAmount, formatPlain, formatMoney, symbolOf, currencies, currencyName } from "../context/money.js";
 
@@ -341,7 +342,8 @@ export function openStopEditor(o){
       marker.on("dragend", () => put(marker.getLngLat()));
       map.on("click", e => { marker.setLngLat(e.lngLat); put(e.lngLat); });
       pick = {map, marker};
-      el.scrollIntoView({block: "nearest", behavior: "smooth"});
+      const under = el.getBoundingClientRect().bottom + 8 - $(".sheet-actions.fixed").getBoundingClientRect().top;
+      if(under > 0) glideTo(dlg, {top: dlg.scrollTop + under});
     }catch(err){
       el.innerHTML = `<div class="msg">${esc(t("mapFailed"))}</div>`;
     }

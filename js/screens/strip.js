@@ -12,7 +12,7 @@ import { lineOf } from "../trip/stretches.js";
 import { searching } from "./search-sheet.js";
 import { showSync } from "./sync.js";
 import { draw } from "../ui/draw.js";
-import { EASE, calm, ms } from "../ui/motion.js";
+import { EASE, glideTo, ms } from "../ui/motion.js";
 import { PILE, POCKET, SEARCH } from "./icons.js";
 import { byCalendar, cityVar, dateParts, todayIndex, trip } from "./shell.js";
 
@@ -64,7 +64,7 @@ function showDay(cur, of){
   shown = {cur, of, wide, x: box && box.offsetLeft};
   if(!box || !wide) return;
   const known = was.of === of && was.wide === wide;
-  $days.scrollTo({left: box.offsetLeft - (wide - box.offsetWidth) / 2, behavior: known && !calm() ? "smooth" : "instant"});
+  glideTo($days, {left: Math.max(0, box.offsetLeft - (wide - box.offsetWidth) / 2)}, known ? ms("enter") : 0);
   if(known && was.cur > 0 && cur > 0 && ms("enter")) box.animate([{transform: `translateX(${was.x - shown.x}px)`}, {transform: "none"}], {duration: ms("enter"), easing: EASE});
 }
 
