@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateTrip, upgrade, tripSchema, tripId, typeFrom, citiesOf, FIELDS, FORMAT, FORMAT_1, TRAVEL, TYPES } from "../js/trip/trip.js";
+import { validateTrip, upgrade, tripSchema, tripId, typeFrom, citiesOf, formatBrief, FIELDS, FORMAT, FORMAT_1, TEXT_MAX, TRAVEL, TYPES } from "../js/trip/trip.js";
 import { hasIcon } from "../js/screens/icons.js";
 
 const demo = () => JSON.parse(readFileSync(new URL("../examples/demo-trip.json", import.meta.url), "utf8"));
@@ -165,6 +165,19 @@ test("unknown fields and days without a map are warnings, not errors", () => {
   assert.equal(res.ok, true);
   assert.ok(res.warnings.some(w => w.includes("days[0].titel")));
   assert.ok(res.warnings.some(w => w.includes("no map")));
+});
+
+test("a description or a note holds 2,000 characters: a longer one in a file is kept, with a warning", () => {
+  const with_ = n => { const t = demo(), text = "x".repeat(n), d = t.days[0]; (d.stops || d.plans[0].stops)[0].text = text; d.notes = ["short", text]; d.stay = {name: "Hotel", note: text}; t.info[0].items[0].text = text; return validateTrip(t); };
+  assert.deepEqual(with_(TEXT_MAX), {ok: true, errors: [], warnings: []});
+  const res = with_(TEXT_MAX + 1);
+  assert.equal(res.ok, true, "a trip that has them already still opens");
+  assert.equal(res.warnings.length, 4, res.warnings.join("; "));
+  assert.ok(res.warnings.every(w => /has 2001 characters, at most 2000/.test(w)));
+  // Said to who writes trips too: the schema and the brief.
+  const {$defs: {stop, day, stay, item}} = tripSchema();
+  assert.deepEqual([stop.properties.text.maxLength, day.properties.notes.items.maxLength, stay.properties.note.maxLength, item.properties.text.maxLength, stop.properties.title.maxLength], [TEXT_MAX, TEXT_MAX, TEXT_MAX, TEXT_MAX, undefined]);
+  assert.equal(formatBrief().match(/at most 2000 characters/g).length, 4);
 });
 
 test("the kind of a place is read from OpenStreetMap's and Google's tags", () => {
