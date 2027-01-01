@@ -158,6 +158,17 @@ test("distances are right to within a few percent", () => {
   assert.ok(km > 225 && km < 240, String(km));
 });
 
+test("the sketch's pins, pushed apart, never go under the names of the zones at the bottom", () => {
+  // One far north, five together at the south.
+  const [zone] = zonesOf([stop("N", 41.95, 12.5), ...[0, 1, 2, 3, 4].map(i => stop("S" + i, 41.88 - i * .0006, 12.5 + (i % 2) * .0006))]);
+  for(const h of [227, 365, 563]) for(const under of [0, 44]){
+    const svg = zoneSVG(zone, "", undefined, true, null, {w: 390, h, full: 563, top: 30, under, least: .6});
+    const ends = [...svg.matchAll(/<rect class="badge[^>]* y="([\d.]+)"[^>]* height="20"/g)].map(m => +m[1] + 20);
+    assert.equal(ends.length, 6);
+    assert.ok(Math.max(...ends) <= h - 26 - under, `${h} high, ${under} taken: a pin down to ${Math.max(...ends)}`);
+  }
+});
+
 test("the sketch escapes its label and draws one badge per pin", () => {
   const [zone] = zonesOf([stop(`<b>"A"</b>`, 1, 1), stop("B", 1.01, 1.01)]);
   const svg = zoneSVG(zone, `Zone "one"`);

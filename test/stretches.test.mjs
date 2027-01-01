@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lightOf, lineOf, nightsOf, stretchAt, stretchesOf } from "../js/trip/stretches.js";
+import { lightOf, lineOf, nightsOf, stretchAt, stretchesOf, zoneNames } from "../js/trip/stretches.js";
+import { zonesOf } from "../js/trip/geo.js";
 import { daylight } from "../js/context/sun.js";
 import { upgrade } from "../js/trip/trip.js";
 
@@ -16,6 +17,15 @@ test("a day in the city where one slept is one stretch; the first day of a trip 
   assert.deepEqual(says([lisbon]), [["Lisboa", 0]]);
   assert.deepEqual(says([lisbon, lisbon]), [["Lisboa", 0]]);
   assert.deepEqual(says([{date: "2027-05-14", stops: []}, {date: "2027-05-15", stops: []}]), [["", 0]], "no names, no stops");
+});
+
+test("the zones of a day's map are called as the parts of its list; two in one city, or a place nothing names, never the same", () => {
+  const names = (days, i = days.length - 1) => zoneNames(zonesOf(days[i].stops), stretchesOf({days}, i)), AIRPORT = [41.2481, -8.6814];
+  assert.deepEqual(names([lisbon, day("Porto", "", at(LISBON, "09:00", "Check-out"), train, at(PORTO, "12:00", "Luggage"), at(PORTO, "15:00", "Lunch"))]), ["Lisboa", "Porto"]);
+  assert.deepEqual(names([lisbon, day("Porto", "", at(AIRPORT, "09:00", "Landing"), at(PORTO, "12:00", "Bridge"), at([41.14, -8.62], "15:00", "Cellar"))]), ["Landing", "Porto"], "the airport first: the city is where most stops are");
+  assert.deepEqual(names([lisbon, day("Porto", "", at(PORTO, "12:00", "Bridge"), at(AIRPORT, "15:00", "Flight home"))]), ["Porto", "Flight home"], "as many: the first");
+  assert.deepEqual(names([lisbon, day("Lisboa", "", at(LISBON, "09:00", "Tram"), at([39.6, -8.67], "13:00", "A village"), at(LISBON, "20:00", "Dinner"))]), ["Lisboa", "A village", "Dinner"], "a place with no name; and back");
+  assert.deepEqual(names([{date: "2027-05-14", stops: [at(LISBON, "09:00", "Tram"), at(PORTO, "15:00", "Bridge")]}]), ["Tram", "Bridge"], "a trip that names no city");
 });
 
 test("the city changes at the first stop nearer to the other; what has no position stays where it is", () => {

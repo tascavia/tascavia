@@ -565,8 +565,15 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual(await run(`return [document.querySelector(".stop.picked .tt").textContent, [...document.querySelectorAll(".sketchbox .badge.sel")].map(b => b.dataset.idx).join()];`), ["Castelo de São Jorge", "3"]);
     await mapTo(1);
     await run(`location.hash = "#day-4"; await new Promise(r => setTimeout(r, 500));`);
-    const zones = () => run(`return [[...document.querySelectorAll(".sketch .zchip")].map(b => b.getAttribute("aria-pressed")).join(), document.querySelectorAll(".sketchbox .badge").length, document.querySelector(".sketch .off").textContent, document.querySelector(".mapstage a") === null];`);
+    const zones = () => run(`return [[...document.querySelectorAll(".sketch .zchip")].map(b => b.getAttribute("aria-pressed")).join(), document.querySelectorAll(".sketchbox .badge").length, document.querySelector(".sketch .off").textContent.split(",")[0], document.querySelector(".mapstage a") === null];`);   // downloaded by now or not: said by the step of the ground (M12)
     assert.deepEqual(await zones(), ["true,false", 5, "Offline map", true]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".sketch .zchip")].map(b => b.textContent);`), ["Porto", "Flight home"], "the city's name, as in the list; the airport, in the same city, its stop's");
+    // No pin under the names, at any size (they would take its tap).
+    for(const size of [1, 2]){
+      await mapTo(size); await run(`await new Promise(r => setTimeout(r, 500));`);
+      assert.ok(await run(`const top = Math.min(...[...document.querySelectorAll(".sketch .zchip")].map(b => b.getBoundingClientRect().top)); return [...document.querySelectorAll(".sketchbox .badge")].every(b => b.getBoundingClientRect().bottom <= top);`), `size ${size}: a pin under the names`);
+    }
+    await mapTo(1); await run(`await new Promise(r => setTimeout(r, 500));`);
     await run(`document.querySelectorAll(".sketch .zchip")[1].click(); await new Promise(r => setTimeout(r, 300));`);
     assert.deepEqual(await zones(), ["false,true", 1, "Offline map", true], "a place alone has its map too");
     // From the list: its zone comes.

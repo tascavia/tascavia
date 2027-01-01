@@ -488,7 +488,8 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   The day is framed in the part of the map that shows when another day, plan or trip is
   shown; a change to the same day keeps the view.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
-  place: a row of their names, a tap shows that one. On the map, a finger moves the map
+  place: a row of their names, the cities' as in the list (LD2), a tap shows that one. Of two in one city the smaller, and a
+  place nothing names, has its first stop's name. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
   it stays still.
 - **M6** Without a connection, the sketch by itself, in scale, in the map's drawer: opened, pulled and

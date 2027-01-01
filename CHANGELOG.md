@@ -11,6 +11,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
   reached says so. Its pins are tapped, and it is pulled and shut as the map.
 - **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. A phone that says it is
   connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the offline one within three seconds, and the other as soon as it can be had.
+- **The places of a day's map have their city's name**, as in the list: it was the name of the first stop there. Of two in the same city (an airport, a place out of town) the smaller keeps
+  its stop's.
 - **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.
 - **The window of the time**: the day is a bar, to tap or to drag a finger along, with the stops and their numbers. Under it the stop before and the one after, how far and how long from them, and
   what does not add up: no time to get there, another stop at that hour, closed that day, booked at another hour, in the dark.
