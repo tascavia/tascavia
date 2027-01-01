@@ -2686,7 +2686,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual([await day({}), await day({locked: true}), await day({share: {id: "t", role: "read"}}), await day({}, true)], [true, false, false, false]);
     assert.deepEqual(await titles(), left);
   });
-}, {density: 2.625})).then(() => withApp(async ({run, until, page, touch}) => {
+}, {density: 2.625})).then(() => withApp(async ({run, until, page, touch, unreachable}) => {
   // The example as it comes, for what moves its stops.
   await run(`document.querySelector('[data-act="demo"]').click();`);
   await until("the trip", `document.querySelectorAll(".stop").length > 4`);
@@ -2727,6 +2727,34 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await run(`${CASTLE}.querySelector("[data-stop-time]").click(); await new Promise(r => setTimeout(r, 200)); document.querySelector("dialog.clock").dispatchEvent(new Event("cancel", {cancelable: true})); await new Promise(r => setTimeout(r, 200));`);
     assert.deepEqual(await order(), was);
     await run(`${CASTLE}.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+  });
+  await step("the ground under the sketch (M12): made while there is a connection, for the days to come of the open trip only, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
+    // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
+    const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `2099-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
+    const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, `document.title.includes(${JSON.stringify(t.title)})`); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
+    const kept = () => run(`const db = await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => r(q.result); }), ask = f => new Promise(r => { const q = f(db.transaction("kv").objectStore("kv")); q.onsuccess = () => r(q.result); });
+      const keys = (await ask(k => k.getAllKeys())).filter(k => String(k).startsWith("ground:")), out = []; for(const k of keys){ const v = await ask(s => s.get(k)); out.push([k.slice(7, k.indexOf("/")), v.z ? v.z.length : -1]); } db.close(); return out;`);
+    const made = async (id, n) => { for(let i = 0; i < 150; i++){ const k = await kept(); if(k.length === n && k.every(x => x[0] === id)) return k; await new Promise(r => setTimeout(r, 200)); } throw new Error(`the ground of ${id}: ${JSON.stringify(await kept())}`); };
+    await open(trip("rome-and-porto", [["Colosseo", 41.8902, 12.4922], ["Pantheon", 41.8986, 12.4769]], [["Livraria Lello", 41.1469, -8.6148], ["Ponte Luís I", 41.1399, -8.6094]]));
+    const two = await made("rome-and-porto", 2);
+    assert.ok(two.every(([, size]) => size > 800 && size < 30000), two.join(" "));
+    await unreachable(["*openfreemap*", "*openstreetmap*"]);
+    await run(`window.dispatchEvent(new Event("offline")); document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
+    const seen = () => run(`const g = document.querySelector(".sketchbox .ground"), svg = document.querySelector(".sketchbox .mapsvg"); return g && [g.querySelectorAll("path").length > 2, !!g.querySelector(".r1, .r2"), svg.textContent.includes("© OpenStreetMap"), svg.querySelectorAll(".badge").length];`);
+    assert.deepEqual(await seen(), [true, true, true, 2]);
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 500));`);
+    assert.deepEqual(await seen(), [true, true, true, 2], "the other day too, never opened before");
+    assert.ok(await run(`const w = document.querySelector(".ground .water"), b = w.getBBox(); return b.width > 100;`), "the Douro");
+    // Another trip: what the first had goes, at once; its own comes with the connection.
+    await open(trip("only-florence", [["Duomo", 43.7731, 11.256], ["Ponte Vecchio", 43.768, 11.2531]]));
+    for(let i = 0; i < 40 && (await kept()).length; i++) await new Promise(r => setTimeout(r, 200));
+    assert.deepEqual(await kept(), [], "without a connection: nothing in its place");
+    await unreachable([]);
+    await run(`window.dispatchEvent(new Event("online"));`);
+    await made("only-florence", 1);
+    // Taken off the phone.
+    await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-act="trip-menu"][data-id="only-florence"]').click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog[open] button, .smenu button")].find(b => /Delete|Remove/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog.ask[open] button")].at(-1).click(); await new Promise(r => setTimeout(r, 500));`);
+    assert.ok((await kept()).every(([id]) => id !== "only-florence"), "gone with it");
   });
 })).then(() => withApp(async ({run, until, blocked}) => {
   // The copy left at the old address (MO1-MO2): where the app went, and how to move what is only here.

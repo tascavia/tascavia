@@ -3,6 +3,7 @@
 import { esc } from "../context/util.js";
 import { glyph, kindColor } from "./icons.js";
 import { kmXY, legsOf, midpoint, pinGone, legGone } from "../trip/geo.js";
+import { fitZone, pointsOf } from "../trip/ground.js";
 
 // Coordinates written with one decimal: the sketch's SVG stays short.
 const f1 = v => Math.round(v * 10) / 10;
@@ -10,21 +11,32 @@ const f1 = v => Math.round(v * 10) / 10;
 /** The colours of a day's maps: a pin its kind's; a line its city's, `lineOf(idx)` for the stop it arrives at. */
 export const painter = lineOf => ({pin: pt => kindColor(pt.type), leg: leg => lineOf(leg.idx)});
 
+// The ground of a zone: green and water, then the smaller streets under the larger ones, then the names that find room between the pins.
+function groundSVG(g, fit, pins, top){
+  const path = (name, close = "") => { const d = g[name].map(l => "M" + pointsOf(l, g.box).map(p => fit.at(p).map(f1).join(" ")).join("L") + close).join(""); return d ? `<path class="${name}" d="${d}"/>` : ""; };
+  const taken = pins.map(p => [p[0] - 12, p[0] + 12, p[1] - 12, p[1] + 12]), names = [];
+  for(const [text, x, y] of g.names){
+    const [cx, cy] = fit.at([g.box[0] + x * g.box[2], g.box[1] + y * g.box[2]]), half = text.length * 2.9 + 4, r = [cx - half, cx + half, cy - 11, cy + 5];
+    if(r[0] < 4 || r[1] > fit.W - 4 || r[2] < top || r[3] > fit.H || taken.some(t => r[0] < t[1] && r[1] > t[0] && r[2] < t[3] && r[3] > t[2])) continue;
+    taken.push(r); names.push(`<text x="${f1(cx)}" y="${f1(cy)}">${esc(text)}</text>`);
+  }
+  return `<g class="ground" aria-hidden="true">${path("green", "Z")}${path("water", "Z")}${path("river")}${path("r3")}${path("r2")}${path("rail")}${path("r1")}${names.join("")}</g>`;
+}
+
 // `gone(idx)` says whether the stop at that position in the list is done or skipped;
 // `route` false leaves out the lines between the stops and the travel icons on them;
 // `paint` (painter) colours pins and lines, otherwise they take the day's colour;
 // `box`, {w, h}: drawn to fill it, its pins as large as ever; without it, as tall as it needs.
-export function zoneSVG(z, label, gone = () => false, route = true, paint = null, box = null){
-  const pts = z.pts, lat0 = pts.reduce((a, p) => a + p.ll[0], 0) / pts.length;
-  const xy = pts.map(p => kmXY(p.ll, lat0));
-  const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
-  const minX = Math.min(...xs), minY = Math.min(...ys);
-  const w = Math.max(...xs) - minX, h = Math.max(...ys) - minY;
-  const W = box ? box.w : 340, PAD = 30, FOOT = 26, TOP = box ? box.top || 0 : 0;   // top: what is written over it
-  const k = Math.min((W - 2 * PAD) / Math.max(w, 0.3), (box ? Math.max(40, box.h - FOOT - TOP - 2 * 18) : 200) / Math.max(h, 0.3));
-  const H = box ? box.h - FOOT : Math.max(120, Math.round(h * k + 2 * PAD));
-  const ox = (W - w * k) / 2, oy = TOP + (H - TOP - h * k) / 2;
-  const P = xy.map(p => [ox + (p[0] - minX) * k, oy + (p[1] - minY) * k]);
+// `ground`: what is around it (js/trip/ground.js), under the pins; only in a box.
+export function zoneSVG(z, label, gone = () => false, route = true, paint = null, box = null, ground = null){
+  const pts = z.pts, FOOT = 26;
+  let fit = box && fitZone(z, {...box, foot: FOOT});
+  if(!fit){
+    const lat0 = pts.reduce((a, p) => a + p.ll[0], 0) / pts.length, xy = pts.map(p => kmXY(p.ll, lat0)), ys = xy.map(p => p[1]), xs = xy.map(p => p[0]), PAD = 30;
+    const k = Math.min((340 - 2 * PAD) / Math.max(Math.max(...xs) - Math.min(...xs), 0.3), 200 / Math.max(Math.max(...ys) - Math.min(...ys), 0.3));
+    fit = fitZone(z, {w: 340, h: Math.max(120, Math.round((Math.max(...ys) - Math.min(...ys)) * k + 2 * PAD)) + FOOT, foot: FOOT, side: PAD, edge: PAD});
+  }
+  const {W, H, k} = fit, P = fit.xy.map(fit.at);
   const B = P.map(p => [p[0], p[1]]);
   for(let it = 0; it < 80; it++){
     for(let i = 0; i < B.length; i++) for(let j = i + 1; j < B.length; j++){
@@ -38,6 +50,7 @@ export function zoneSVG(z, label, gone = () => false, route = true, paint = null
     B.forEach(b => { b[0] = Math.min(W - 16, Math.max(16, b[0])); b[1] = Math.min(H - 13, Math.max(13, b[1])); });
   }
   let o = `<svg class="mapsvg" viewBox="0 0 ${W} ${H + FOOT}" role="img" aria-label="${esc(label)}">`;
+  if(ground) o += groundSVG(ground, fit, B, box.top || 0) + `<text class="sbt" x="46" y="${H + 15.5}">© OpenStreetMap</text>`;
   const legs = route ? legsOf(z) : [];
   legs.forEach(leg => {
     const a = P[pts.indexOf(leg.from)], b = P[pts.indexOf(leg.to)];

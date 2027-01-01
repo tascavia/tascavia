@@ -24,7 +24,7 @@ import { takeJoin } from "./joining.js";
 import { limitsOnYou, loadShown } from "./cloud.js";
 import { renderTrips } from "./trips.js";
 import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
-import { $next, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
+import { $next, drawerHolds, fitHeadline, goToNow, groundSoon, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
 import { renderWelcome } from "./me.js";
 import { checkStamps, showSync, syncNow, syncing } from "./sync.js";
 import { renderMe } from "./me.js";
@@ -98,7 +98,7 @@ function renderPage(){
     else { const out = renderDay(r.i); draw($app, out.html); wanted = out.wanted; bar = out.bar; }
   }, e => cannotDraw(r, e));
   $next.innerHTML = bar;
-  alone(() => { watchNext(); syncLive(wanted); markTail(); markPlans(true); fitHeadline(); });
+  alone(() => { watchNext(); syncLive(wanted); groundSoon(); markTail(); markPlans(true); fitHeadline(); });
   $app.style.minHeight = room;
   if(scrollTop() !== y) roomIsHeld() ? PAGE.to(y) : scrollToY(y);
   askRates();
