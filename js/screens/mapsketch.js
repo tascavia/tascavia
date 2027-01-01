@@ -12,17 +12,18 @@ export const painter = lineOf => ({pin: pt => kindColor(pt.type), leg: leg => li
 
 // `gone(idx)` says whether the stop at that position in the list is done or skipped;
 // `route` false leaves out the lines between the stops and the travel icons on them;
-// `paint` (painter) colours pins and lines, otherwise they take the day's colour.
-export function zoneSVG(z, label, gone = () => false, route = true, paint = null){
+// `paint` (painter) colours pins and lines, otherwise they take the day's colour;
+// `box`, {w, h}: drawn to fill it, its pins as large as ever; without it, as tall as it needs.
+export function zoneSVG(z, label, gone = () => false, route = true, paint = null, box = null){
   const pts = z.pts, lat0 = pts.reduce((a, p) => a + p.ll[0], 0) / pts.length;
   const xy = pts.map(p => kmXY(p.ll, lat0));
   const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
   const minX = Math.min(...xs), minY = Math.min(...ys);
   const w = Math.max(...xs) - minX, h = Math.max(...ys) - minY;
-  const W = 340, PAD = 30, FOOT = 26;
-  const k = Math.min((W - 2 * PAD) / Math.max(w, 0.3), 200 / Math.max(h, 0.3));
-  const H = Math.max(120, Math.round(h * k + 2 * PAD));
-  const ox = (W - w * k) / 2, oy = (H - h * k) / 2;
+  const W = box ? box.w : 340, PAD = 30, FOOT = 26, TOP = box ? box.top || 0 : 0;   // top: what is written over it
+  const k = Math.min((W - 2 * PAD) / Math.max(w, 0.3), (box ? Math.max(40, box.h - FOOT - TOP - 2 * 18) : 200) / Math.max(h, 0.3));
+  const H = box ? box.h - FOOT : Math.max(120, Math.round(h * k + 2 * PAD));
+  const ox = (W - w * k) / 2, oy = TOP + (H - TOP - h * k) / 2;
   const P = xy.map(p => [ox + (p[0] - minX) * k, oy + (p[1] - minY) * k]);
   const B = P.map(p => [p[0], p[1]]);
   for(let it = 0; it < 80; it++){

@@ -28,6 +28,13 @@ function hasWebGL(){
   catch(e){ return false; }
 }
 
+// Something a map needs, all of it, or an error: a phone that says it is connected may wait for ever.
+async function ask(url, ms, cache = "default"){
+  const late = new AbortController(), timer = setTimeout(() => late.abort(), ms);
+  try{ const r = await fetch(url, {signal: late.signal, cache}); if(!r.ok) throw new Error(`${url}: ${r.status}`); return await r.arrayBuffer(); }
+  finally{ clearTimeout(timer); }
+}
+
 let mapLibre = null;
 // MapLibre, loaded once, the first time a map needs it (also the editor's map to pick
 // a point). It needs WebGL; without it, the day keeps its sketch map.
@@ -39,8 +46,11 @@ function loadMapLibre(){
       css.rel = "stylesheet";
       css.href = "vendor/maplibre/maplibre-gl.css";
       document.head.appendChild(css);
+      // Asked for first: a browser may remember for good an import that failed, and the map would never come back with the connection.
+      const url = new URL("../../vendor/maplibre/maplibre-gl.js", import.meta.url).href;
+      await ask(url, 30000);
       // Shipped as .js (any static host serves it as JavaScript); its worker is named here.
-      const ml = await import(new URL("../../vendor/maplibre/maplibre-gl.js", import.meta.url).href);
+      const ml = await import(url);
       ml.setWorkerUrl(new URL("../../vendor/maplibre/maplibre-gl-worker.js", import.meta.url).href);
       return ml;
     })().catch(e => { mapLibre = null; throw e; });
@@ -61,24 +71,28 @@ function readable(style, lang){
   })};
 }
 
+// Only the vector map missing, or everything? The first of the images tells, asked for anew.
+const images = () => ask("https://tile.openstreetmap.org/0/0/0.png", 5000, "no-store").then(raster);
+
 const styles = new Map();   // language → the style, asked for once
 // The vector style, or the images of OpenStreetMap when it does not come.
 function mapStyle(){
   const key = getLang();
   if(!styles.has(key)){
-    const ask = new AbortController();
-    const late = setTimeout(() => ask.abort(), 8000);
-    styles.set(key, fetch(STYLE_URL, {signal: ask.signal})
-      .then(r => r.ok ? r.json() : Promise.reject(new Error("style " + r.status)))
-      .then(style => readable(style, getLang()))
-      .catch(() => { styles.delete(key); return raster(); })
-      .finally(() => clearTimeout(late)));
+    styles.set(key, ask(STYLE_URL, 8000).then(b => readable(JSON.parse(new TextDecoder().decode(b)), getLang()))
+      .catch(() => { styles.delete(key); return images(); }));
   }
   return styles.get(key).then(style => structuredClone(style));
 }
 
-/** A MapLibre map in `canvas`, kept north up, with zoom buttons. */
-export async function newMap(canvas, {zoomButtons = true, ...options} = {}){
+/** What the day's map is made of, asked for once: Google's script with a key, otherwise (or if it does not come) MapLibre and its style. */
+const mapParts = key => (key ? loadGoogle(key) : Promise.reject(new Error("no key"))).catch(() => Promise.all([loadMapLibre(), mapStyle()]));
+
+/** The same, for a map that did not come: not before something answers, for what it is made of may be here already and its tiles not. */
+export const mapBack = key => ask(STYLE_URL, 8000, "no-store").catch(images).then(() => mapParts(key));
+
+/** A MapLibre map in `canvas`, kept north up, with zoom buttons. `missing`: no tile comes any more, of no map. */
+export async function newMap(canvas, {zoomButtons = true, missing = () => {}, ...options} = {}){
   const ml = await loadMapLibre();
   const style = await mapStyle();
   const map = new ml.Map({container: canvas, style, attributionControl: {compact: true}, dragRotate: false, pitchWithRotate: false, touchPitch: false, ...options});
@@ -86,12 +100,13 @@ export async function newMap(canvas, {zoomButtons = true, ...options} = {}){
   map.keyboard.disableRotation();
   // The day's map has two controls of its own (M5): zoom is with the fingers or the wheel.
   if(zoomButtons) map.addControl(new ml.NavigationControl({showCompass: false}), "top-left");
-  // Vector tiles that keep failing before any arrives: the images of OpenStreetMap instead.
-  let failed = 0, arrived = !style.sources.openmaptiles;
+  // A tile that fails: does anything answer? Yes, and no vector one ever arrived: the images of OpenStreetMap instead. No: the map is missing.
+  let asking = false, arrived = !style.sources.openmaptiles;
   map.on("sourcedata", e => { if(e.sourceId === "openmaptiles" && e.tile) arrived = true; });
   map.on("error", e => {
-    if(arrived || e.sourceId !== "openmaptiles") return;
-    if(++failed === 4) map.setStyle(raster());
+    if(!e.sourceId || asking) return;
+    asking = true;
+    images().then(style => { asking = false; if(!arrived){ arrived = true; map.setStyle(style); } }, missing);
   });
   return {ml, map};
 }
@@ -197,8 +212,8 @@ function meNode(){
 
 // The map is made once (design/README.md, M11); `draw` changes what it shows in place: the
 // day's pins, lines and travel icons, those of before taken off first.
-async function drawOsm(canvas, onPick){
-  const {ml, map} = await newMap(canvas, {zoomButtons: !onPick});
+async function drawOsm(canvas, onPick, missing){
+  const {ml, map} = await newMap(canvas, {zoomButtons: !onPick, missing});
   let zones = [], color = "", paint = null, route = [], pins = [], marks = [];
   let gone = () => false, routeOn = true;
   // The legs as lines: a jump between zones (Hakone → Kyoto) is thinner, it is not a
@@ -449,6 +464,7 @@ async function drawGoogle(canvas, key, onPick, at){
  *   seen: how much of the map's height shows (a drawer opening): the day is framed in it.
  *   onPick: a tap on a pin chooses that stop (its index in the day's list), instead of
  *   opening a card on the map (M3).
+ *   onMissing: what the map needs did not come, or not within three seconds: it is given up.
  * show({zones, color, paint}, {frame}): the day's pins and lines (paint: their colours,
  *   painter in js/trip/geo.js; without it, `color`); frame: the day framed again (another day,
  *   plan or trip), else the view stays where it is. Far away: a jump, never a flight.
@@ -459,7 +475,7 @@ async function drawGoogle(canvas, key, onPick, at){
  * made, days drawn, sizes changed, dashes set. */
 export const counted = {maps: 0, draws: 0, resizes: 0, marks: 0};
 
-export function createLiveMap({googleKey, onNotice, onPick = null, seen = null}){
+export function createLiveMap({googleKey, onNotice, onMissing, onPick = null, seen = null}){
   const el = document.createElement("div");
   el.className = "live";
   let impl = null, dead = false, data = null;
@@ -489,13 +505,17 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
   async function start(useGoogle){
     if(impl){ try{ impl.destroy(); }catch(e){} impl = null; }
     message(t("mapLoading"));
+    const late = setTimeout(() => { if(!dead && !impl) onMissing(); }, 3000);
     const fresh = document.createElement("div");
     fresh.className = "canvas";
     try{
+      if(useGoogle) await loadGoogle(googleKey); else await Promise.all([loadMapLibre(), mapStyle()]);
+      clearTimeout(late);
+      if(dead) return;
       // The canvas must be on the page (with a size) before a map is drawn into it.
       el.appendChild(fresh);
       const first = data && data.zones[0] && data.zones[0].pts[0];
-      const made = useGoogle ? await drawGoogle(fresh, googleKey, onPick, first && first.ll) : await drawOsm(fresh, onPick);
+      const made = useGoogle ? await drawGoogle(fresh, googleKey, onPick, first && first.ll) : await drawOsm(fresh, onPick, () => { if(!dead) onMissing(); });
       if(dead){ made.destroy(); return; }
       const msg = el.querySelector(".msg");
       if(msg) msg.remove();
@@ -507,13 +527,14 @@ export function createLiveMap({googleKey, onNotice, onPick = null, seen = null})
       impl.showRoute(routeOn);
       if(pending !== null){ impl.focus(pending); pending = null; }
     }catch(e){
+      clearTimeout(late);
       fresh.remove();
       if(dead) return;
       if(useGoogle){
         if(e.message === "google-refused") onNotice("googleKeyBad");
         return start(false);
       }
-      message(t("mapFailed"));
+      onMissing();
     }
   }
 
