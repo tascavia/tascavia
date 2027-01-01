@@ -1168,7 +1168,12 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .ml-bar{width:32px;height:3px;border-radius:var(--r-full);background:var(--line-strong)}
 /* Without a connection, the sketch in the same drawer, edge to edge as the map, in the app's colours; always as tall as the drawer may be, its box shows what fits. */
 .mapstage.sketch{color-scheme:normal}
-.sketchbox{overflow:hidden;background:var(--surface);cursor:pointer}
+/* Under the fingers it moves, never the list (M5): the touch is always the box's own, which stays while what is in it is drawn again. */
+.sketchbox{overflow:hidden;background:var(--surface);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.sketchbox *{pointer-events:none}
+.mapstage.sketch .mbtn{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line-strong)}
+.mapstage.sketch .mctl[hidden]{display:none}
+.mapstage.sketch .mctl:not([hidden]) ~ .off{transform:translate(calc(var(--touch) + var(--sp-3)),14px)}
 .sketchbox .mapsvg{max-width:none;border-radius:0;background:none}
 .sketch .off{position:absolute;top:var(--sp-3);left:max(16px,env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
 .mapstage.sketch .zchips{bottom:30px;right:var(--sp-4)}
@@ -1183,10 +1188,16 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .ground .water{fill:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke:none}
 .ground .river{stroke:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke-width:3}
 .sketchbox .mapsvg .sbt{paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.mapsvg:not(.near) .ground .r4{display:none}
+.near .ground :is(.r1,.r2,.r3,.r4){stroke:color-mix(in srgb,var(--line-strong) 62%,var(--surface))}
+.near .ground .r4{stroke-width:1.2}
+.near .ground .r3{stroke-width:2}
+.near .ground .r2{stroke-width:3}
+.near .ground .r1{stroke-width:4}
 .ground .r2{stroke-width:1.6}
 .ground .r1{stroke-width:2.6}
 .ground .rail{stroke-dasharray:4 3}
-.ground text{font:500 10px var(--f-body);fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.names text{font:500 10px var(--f-body);fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .sketchbox > .off{padding:var(--sp-3) max(16px,env(safe-area-inset-left,0px))}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mctl.l{right:auto;left:var(--sp-4)}

@@ -1,4 +1,4 @@
-// The ground under the sketch (M12): made while there is a connection, for the open trip only, a place at a time, its days to come first, out of the way of
+// The ground under the sketch (M14): made while there is a connection, for the open trip only, a place at a time, its days to come first, out of the way of
 // the page; kept on the phone by trip, compressed, and gone when another is opened or the trip is taken away. Read only for the day that shows it.
 
 import { S, render, trip } from "./shell.js";
@@ -14,7 +14,8 @@ import { tripToday } from "./costs.js";
 const PLANET = "https://tiles.openfreemap.org/planet";
 // The trip it is for, the zones it has on the phone, and those read for the day on screen: {ground, null while it is read; at: when it was last drawn}.
 let of = "", has = new Set(), shown = new Map(), missed = new Set(), opened = Promise.resolve(), making = false, tiles = "", waitUntil = 0;
-const name = (id, key) => `ground:${id}/${key}`;
+// The number is of how it is made (js/trip/ground.js): one made otherwise is another's, and goes.
+const name = (id, key) => `ground:${id}/2/${key}`;
 // Among others of its day (`many`) a zone is drawn smaller, over the row of their names: more ground around it, one of its own.
 const keyOf = (z, many) => groundKey(z) + (many ? "+" : "");
 

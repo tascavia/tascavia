@@ -5,7 +5,8 @@
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, nightMenu, stopMenu, tickMenuAt, timeHere } from "./day-actions.js";
-import { dragged, isOpen, live, planOf, setMapSize, sketchTo, stopOnMap, tapSketch } from "./day.js";
+import { dragged, isOpen, live, planOf, setMapSize, stopOnMap } from "./day.js";
+import { sketchTo, tapSketch } from "./sketch.js";
 import { addPlanHere, findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
 

@@ -38,7 +38,7 @@ export const S = {
   syncErrors: new Map(),  // trip id → why it did not sync (the others did), until the next sync
   syncedAt: 0,            // when the trips last agreed with the account (kept: said as soon as the app opens)
   syncDir: null,          // while syncing: {up, down}, sending and receiving (SY5)
-  maps: null,             // while the offline maps are made: {n, of}, the one on its way and how many (M12)
+  maps: null,             // while the offline maps are made: {n, of}, the one on its way and how many (M14)
   stamps: {all: "-", trips: {}},   // the account's stamps as last seen (route stamp, SY4)
   seenAt: new Map(),      // trip (this phone's id) → when it last agreed with the account (kept)
   stale: new Set(),       // the service's ids of trips with something new there, fetched when opened (SY8; kept)

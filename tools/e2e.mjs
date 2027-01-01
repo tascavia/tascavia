@@ -565,7 +565,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual(await run(`return [document.querySelector(".stop.picked .tt").textContent, [...document.querySelectorAll(".sketchbox .badge.sel")].map(b => b.dataset.idx).join()];`), ["Castelo de São Jorge", "3"]);
     await mapTo(1);
     await run(`location.hash = "#day-4"; await new Promise(r => setTimeout(r, 500));`);
-    const zones = () => run(`return [[...document.querySelectorAll(".sketch .zchip")].map(b => b.getAttribute("aria-pressed")).join(), document.querySelectorAll(".sketchbox .badge").length, document.querySelector(".sketch .off").textContent.split(",")[0], document.querySelector(".mapstage a") === null];`);   // downloaded by now or not: said by the step of the ground (M12)
+    const zones = () => run(`return [[...document.querySelectorAll(".sketch .zchip")].map(b => b.getAttribute("aria-pressed")).join(), document.querySelectorAll(".sketchbox .badge").length, document.querySelector(".sketch .off").textContent.split(",")[0], document.querySelector(".mapstage a") === null];`);   // downloaded by now or not: said by the step of the ground (M14)
     assert.deepEqual(await zones(), ["true,false", 5, "Offline map", true]);
     assert.deepEqual(await run(`return [...document.querySelectorAll(".sketch .zchip")].map(b => b.textContent);`), ["Porto", "Flight home"], "the city's name, as in the list; the airport, in the same city, its stop's");
     // No pin under the names, at any size (they would take its tap).
@@ -581,6 +581,71 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.equal((await zones())[0], "true,false");
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     await mapTo(2);
+  });
+
+  await step("without a connection the map is moved with a finger and made larger with two (M13): the list under it stays still, the pins as large; two taps, the wheel; a stop out of sight comes to the middle; the whole of it again", async () => {
+    const wait = ms => run(`await new Promise(r => setTimeout(r, ${ms}));`), fingers = (type, ...p) => page("Input.dispatchTouchEvent", {type, touchPoints: p.map(([x, y], id) => ({x, y, id}))});
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 2});
+    await run(`scrollTo(0, 300); await new Promise(r => setTimeout(r, 200));`);
+    // Where the pins are, across; how tall each; the scale said; the button of the whole; the page's scroll; the stop chosen.
+    const look = async () => JSON.parse(await run(`const b = [...document.querySelectorAll(".sketchbox .badge")].map(b => b.getBoundingClientRect()), x = b.map(r => r.left + r.width / 2), y = b.map(r => r.top + r.height / 2);
+      return JSON.stringify({wide: Math.hypot(x.at(-1) - x[0], y.at(-1) - y[0]), x, y, tall: Math.max(...b.map(r => r.height)), bar: document.querySelector(".foot .sbt:nth-last-child(2)").textContent, whole: !document.querySelector(".sketch .mctl").hidden, scroll: scrollY, picked: document.querySelector(".stop.picked .tt")?.textContent || ""});`));
+    await run(`document.querySelector(".sketch .mctl:not([hidden]) button")?.click(); await new Promise(r => setTimeout(r, 400));`);
+    const was = await look(), [cx, cy] = await run(`const r = document.querySelector(".mapbox").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];`);
+    assert.ok(!was.whole && was.scroll > 0, JSON.stringify(was));
+    // Two fingers, three times as far apart.
+    await fingers("touchStart", [cx - 30, cy], [cx + 30, cy]);
+    for(let i = 1; i <= 12; i++) await fingers("touchMove", [cx - 30 - i * 5, cy], [cx + 30 + i * 5, cy]);
+    await wait(60);
+    const held = await look(); await fingers("touchEnd"); await wait(500); const near = await look();
+    for(const [when, l] of [["held", held], ["let go", near]]){
+      assert.ok(l.wide / was.wide > 2 && l.wide / was.wide < 3.3, `${when}: ${l.wide / was.wide} times as far apart`);
+      assert.deepEqual([l.tall, l.scroll, l.picked], [was.tall, was.scroll, was.picked], `${when}: the pins as large, the list where it was, nothing chosen`);
+      assert.notEqual(l.bar, was.bar, `${when}: the scale said`);
+    }
+    assert.ok(near.whole, "the button of the whole comes");
+    // One finger: it goes with it, and the list does not.
+    await fingers("touchStart", [cx, cy]); for(let i = 1; i <= 8; i++) await fingers("touchMove", [cx + i * 5, cy - i * 5]); await wait(120); await fingers("touchMove", [cx + 40, cy - 40]);
+    await wait(60); const moved = await look(); await fingers("touchEnd"); await wait(500);
+    // (Less the first few px, before which it may be a tap.)
+    assert.ok(Math.abs(moved.x[0] - near.x[0] - 34) <= 7 && Math.abs(moved.y[0] - near.y[0] + 34) <= 7, `with the finger: ${moved.x[0] - near.x[0]}, ${moved.y[0] - near.y[0]}`);
+    assert.deepEqual([(await look()).scroll, (await look()).picked], [was.scroll, was.picked]);
+    // Two taps: twice as large; pulled back with two fingers as far as it goes, then the wheel.
+    const before = await look(); for(let k = 0; k < 2; k++){ await fingers("touchStart", [cx, cy]); await fingers("touchEnd"); } await wait(600);
+    const twice = (await look()).wide / before.wide; assert.ok(twice > 1.8 && twice < 2.2, `two taps: ${twice}`);
+    for(let k = 0; k < 4; k++){ await fingers("touchStart", [cx - 150, cy], [cx + 150, cy]); for(let i = 1; i <= 7; i++) await fingers("touchMove", [cx - 150 + i * 20, cy], [cx + 150 - i * 20, cy]); await fingers("touchEnd"); await wait(350); }
+    const far = await look(); assert.ok(far.wide <= was.wide * 1.02 && far.wide > was.wide * .4, `never smaller than all of it: ${far.wide} of ${was.wide}`);
+    await page("Input.dispatchMouseEvent", {type: "mouseWheel", x: cx, y: cy, deltaX: 0, deltaY: -100}); await page("Input.dispatchMouseEvent", {type: "mouseWheel", x: cx, y: cy, deltaX: 0, deltaY: -100}); await wait(600);
+    const wheel = await look(); assert.ok(wheel.wide > far.wide * 1.3, `the wheel: ${wheel.wide / far.wide}`); assert.equal(wheel.scroll, was.scroll, "not the page");
+    // A stop chosen in the list, its pin out of sight: in the middle, as near as it was.
+    for(let k = 0; k < 2; k++){ for(let j = 0; j < 2; j++){ await fingers("touchStart", [cx - 120, cy - 60]); await fingers("touchEnd"); } await wait(600); }
+    const out = await run(`const b = document.querySelector(".mapbox").getBoundingClientRect(), p = [...document.querySelectorAll(".sketchbox .badge")].find(p => { const r = p.getBoundingClientRect(); return r.right < b.left || r.left > b.right || r.bottom < b.top || r.top > b.bottom; }); return p ? p.dataset.idx : null;`);
+    assert.ok(out !== null, "one is out of sight");
+    const wide = (await look()).wide;
+    await run(`document.querySelector('.stops .nb[data-pin="${out}"]').click(); await new Promise(r => setTimeout(r, 600));`);
+    const off = await run(`const b = document.querySelector(".mapbox").getBoundingClientRect(), r = [...document.querySelectorAll(".sketchbox .badge")].find(p => p.dataset.idx === "${out}").getBoundingClientRect(); return [r.left > b.left && r.right < b.right, r.top > b.top && r.bottom < b.bottom];`);
+    assert.deepEqual(off, [true, true], "in sight"); assert.ok(Math.abs((await look()).wide / wide - 1) < .1, "as near as it was");
+    // With a mouse, on a pin and pulled: moved, no stop chosen by the click at its end.
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false}); await run(`document.querySelector(".sketch .mctl button").click(); await new Promise(r => setTimeout(r, 500));`);
+    const other = await run(`const i = document.querySelector(".stop.picked .nb").dataset.pin, p = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx !== i).getBoundingClientRect(); return [p.left + p.width / 2, p.top + p.height / 2];`), chosen = (await look()).picked;
+    for(const [type, d] of [["mousePressed", 0], ["mouseMoved", 20], ["mouseMoved", 45], ["mouseReleased", 45]]){ await page("Input.dispatchMouseEvent", {type, x: other[0], y: other[1] - d, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1}); await wait(60); }
+    await wait(400); const pulled = await look(); assert.equal(pulled.picked, chosen, "pulled, not tapped"); assert.ok(pulled.whole, "moved");
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 2});
+    // The whole of it, and a tap is a tap again.
+    await run(`document.querySelector(".sketch .mctl button").click(); await new Promise(r => setTimeout(r, 500));`);
+    const end = await look(); assert.ok(!end.whole && Math.abs(end.wide - was.wide) < 1, `${end.wide} ${was.wide}`);
+    // A finger whose end never comes (a call): the page waits for it, until another touches it, anywhere.
+    const lost = (type, id, x, y, where) => run(`document.querySelector(${JSON.stringify(where)}).dispatchEvent(new PointerEvent("${type}", {bubbles: true, pointerId: ${id}, isPrimary: true, pointerType: "touch", clientX: ${x}, clientY: ${y}}));`);
+    await lost("pointerdown", 91, cx, cy, ".sketchbox"); await lost("pointermove", 91, cx + 40, cy, ".sketchbox"); await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300));`);
+    const title = () => run(`return document.querySelector(".stops .stop .tt").textContent;`), first = await title();
+    await lost("pointerdown", 92, 5, 5, ".strip"); await lost("pointerup", 92, 5, 5, ".strip"); await wait(300);
+    assert.notEqual(await title(), first, "the other day drawn"); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector(".sketch .mctl:not([hidden]) button")?.click(); await new Promise(r => setTimeout(r, 400));`);
+    await run(`scrollTo(0, 0); await new Promise(r => setTimeout(r, 200));`);
+    const [tx, ty] = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx === "0").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
+    await fingers("touchStart", [tx, ty]); await fingers("touchEnd"); await wait(500);
+    assert.equal((await look()).picked, await run(`return document.querySelector(".stops .stop .tt").textContent;`));
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false});
+    await run(`scrollTo(0, 0);`);
   });
 
   await step("the interactive map does the same, and keeps the map when a stop is ticked", async () => {
@@ -2847,7 +2912,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await run(`document.querySelector(".group [data-stop-more]")?.click();`); await wait(300);
     await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives"))?.click();`); await wait(500);
   });
-  await step("the ground under the sketch (M12): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
+  await step("the ground under the sketch (M14): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
     // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
     const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `${id === "only-florence" ? "2019" : "2099"}-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
     const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, `document.title.includes(${JSON.stringify(t.title)})`); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
@@ -2860,7 +2925,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     const two = await made("rome-and-porto", 2);
     await until("the arrow gone", `!document.getElementById("me-btn").dataset.dir`);
     assert.deepEqual(await run(`return [...window.__said];`), ["down Offline maps: 1 of 2", "down Offline maps: 2 of 2"]);
-    assert.ok(two.every(([, size]) => size > 800 && size < 30000), two.join(" "));
+    assert.ok(two.every(([, size]) => size > 800 && size < 45000), two.join(" "));
     await unreachable(["*openfreemap*", "*openstreetmap*"]);
     await run(`window.dispatchEvent(new Event("offline")); document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
     const seen = () => run(`const g = document.querySelector(".sketchbox .ground"), svg = document.querySelector(".sketchbox .mapsvg"); return g && [g.querySelectorAll("path").length > 2, !!g.querySelector(".r1, .r2"), svg.textContent.includes("© OpenStreetMap"), svg.querySelectorAll(".badge").length];`);
@@ -2872,7 +2937,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await unreachable([]); await run(`window.dispatchEvent(new Event("online"));`);
     await open(trip("rome-and-naples", [["Colosseo", 41.8902, 12.4922], ["Pantheon", 41.8986, 12.4769], ["Spaccanapoli", 40.8484, 14.2552]]));
     const naples = await made("rome-and-naples", 2);
-    assert.ok(naples.every(([, size]) => size > 800 && size < 30000), naples.join(" "));
+    assert.ok(naples.every(([, size]) => size > 800 && size < 45000), naples.join(" "));
     await unreachable(["*openfreemap*", "*openstreetmap*"]); await run(`window.dispatchEvent(new Event("offline")); await new Promise(r => setTimeout(r, 500)); if(document.querySelector("[data-map]").dataset.size === "0") document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
     for(const size of [1, 2, 3]) for(const zone of [0, 1]){
       await run(`document.querySelectorAll(".sketch .zchip")[${zone}].click(); await new Promise(r => setTimeout(r, 600));`);

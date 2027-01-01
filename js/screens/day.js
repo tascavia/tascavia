@@ -11,7 +11,8 @@ import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
 import { EASE, glideTo, ms } from "../ui/motion.js";
 import { TRAVEL, TYPES, placeQuery, mapQuery, stayOf } from "../trip/trip.js";
-import { painter, zoneSVG } from "./mapsketch.js";
+import { painter } from "./mapsketch.js";
+import { markPins, refit, sketchHTML, sketchHeld, sketchPin } from "./sketch.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf } from "../context/sun.js";
@@ -23,14 +24,12 @@ import { pagesOf } from "../trip/links/links.js";
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
 import { createLiveMap, mapBack } from "./livemap.js";
 import { wayText } from "./hour.js";
-import { groundHere, groundMissing, makeGround } from "./ground.js";
 import { dirUrl, esc, hhmm, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
 import { clockMinutes, lasting, partOf, partsOfDay } from "../program/parts.js";
 import { nextOf } from "../program/days.js";
 import { zonesOf } from "../trip/geo.js";
-import { fitZone, groundKey } from "../trip/ground.js";
 import { searchTrip } from "../trip/search.js";
 
 import { toast } from "../ui/message.js";
@@ -91,61 +90,7 @@ function mapStage(zs, names, color, view, gone, paint){
       `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
       chips());
   }
-  // A zone at a time, as large as the drawer, its pins as large as on the map, and on down to the drawer's largest: pulled, it shows more of the
-  // ground and changes nothing else, as the map does (refit, once let go). Of more zones their names, as on the map.
-  const key = zs.map(groundKey).join("|");
-  if(sketch.key !== key) Object.assign(sketch, {key, zone: 0});
-  sketch.zones = zs;
-  sketch.draw = n => zoneSVG(zs[sketch.zone], zoneTitle(zs[sketch.zone]), gone, true, paint, sketchBox(n, zs[sketch.zone]), groundHere(zs[sketch.zone], zs.length > 1));
-  return stage(" sketch", `<div class="sketchbox" data-size="${S.ui.mapSize}" style="height:${mapHeight(3)}px">${sketch.draw(S.ui.mapSize)}</div><p class="off">${esc(t(groundMissing(zs[sketch.zone], zs.length > 1) ? "offlineMapNone" : "offlineMap"))}</p>${chips(sketch.zone)}`);
-}
-// The sketch on the page: its zones, the one shown, and how it is drawn for a size of the drawer.
-const sketch = {key: "", zone: 0, zones: [], draw: null};
-const sketchBox = (n, z, many = sketch.zones.length > 1) => ({w: Math.min(innerWidth, 672), h: mapHeight(n), full: mapHeight(3), top: 30, under: many ? 44 : 0, least: z && z.pts.length < 2 ? 1.6 : .6});
-// Drawn for another size, or another zone. Of the same zone the ground and the lines go from the scale they had to the new one; the pins only
-// move from where they were to where they go, never larger or smaller on the way.
-function refit(n, zone = sketch.zone){
-  const b = $app.querySelector(".sketchbox");
-  if(!b || (+b.dataset.size === n && zone === sketch.zone)) return;
-  const z = sketch.zones[zone], same = zone === sketch.zone, was = fitZone(z, sketchBox(+b.dataset.size, z)), now = fitZone(z, sketchBox(n, z));
-  const pins = () => new Map([...b.querySelectorAll("[data-k]")].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.k, [e, r.left + r.width / 2, r.top + r.height / 2]]; })), old = pins();
-  sketch.zone = zone;
-  b.innerHTML = sketch.draw(n); b.dataset.size = n;
-  markPins();
-  $app.querySelector(".sketch .off").textContent = t(groundMissing(z, sketch.zones.length > 1) ? "offlineMapNone" : "offlineMap");
-  for(const c of $app.querySelectorAll(".mapstage.sketch .zchip")) c.setAttribute("aria-pressed", String(+c.dataset.fit === zone));
-  const all = b.querySelector(".all"), time = ms("enter");
-  if(!time) return;
-  const k = was.k / now.k, [x0, y0] = was.at(was.xy[0]), [x1, y1] = now.at(now.xy[0]);
-  if(!same) return void b.firstElementChild.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
-  const how = {duration: time, easing: EASE};
-  all.animate([{transform: `translate(${x0 - k * x1}px,${y0 - k * y1}px) scale(${k})`}, {transform: "none"}], how);
-  for(const e of b.querySelectorAll(".ground text, .leads")) e.animate([{opacity: 0}, {opacity: 1}], how);   // named and joined anew for each size
-  for(const [key, [e, x, y]] of pins()) if(old.has(key)) e.animate([{transform: `translate(${old.get(key)[1] - x}px,${old.get(key)[2] - y}px)`}, {transform: "none"}], how);
-}
-/** A zone of the sketch, its name tapped; false when it is the map that is there. */
-export function sketchTo(zone){
-  if(!$app.querySelector(".sketchbox")) return false;
-  if(zone !== null) refit(S.ui.mapSize, zone);
-  return true;
-}
-// The pin of the stop chosen, larger, as on the map.
-function markPins(){
-  const i = pickedPin();
-  for(const p of $app.querySelectorAll(".sketchbox .badge")) p.classList.toggle("sel", i !== null && p.dataset.idx.split(" ").includes(String(i)));
-}
-/** A tap on the sketch: the stop of the nearest pin under the finger (of two visits to a place, the one after the other). */
-export function tapSketch(x, y){
-  const near = [...$app.querySelectorAll(".sketchbox .badge")].map(p => { const r = p.getBoundingClientRect(); return [p, Math.hypot(Math.max(0, Math.abs(x - r.left - r.width / 2) - r.width / 2 + 10), y - r.top - r.height / 2)]; }).sort((a, b) => a[1] - b[1])[0];
-  if(!near || near[1] > 28) return;
-  const all = near[0].dataset.idx.split(" ").map(Number), now = all.indexOf(pickedPin());
-  pickStop(all[(now + 1) % all.length]);
-}
-// What is under the sketch is made while there is a connection, once the page is still (M12), for the three sizes of the drawer.
-let groundTimer = 0;
-export function groundSoon(){
-  clearTimeout(groundTimer);
-  groundTimer = setTimeout(() => makeGround((z, many) => [1, 2, 3].map(n => sketchBox(n, z, many))), 1500);
+  return stage(" sketch", sketchHTML(zs, zoneTitle, chips, gone, paint));
 }
 
 // The day's row (TM10), fixed under the days: its hours of light; "Map" with a dash under
@@ -185,7 +130,7 @@ function screenH(){
   }
   return steady.h;
 }
-function mapHeight(n){
+export function mapHeight(n){
   const h = screenH(), most = Math.max(240, Math.min(Math.round(h * .7), h - barBottom() - ROW_H - LIP_H - 120));
   return [0, Math.min(Math.round(h * .28), most - 120), Math.min(Math.round(h * .45), most - 60), most][n];
 }
@@ -318,7 +263,9 @@ function openDrawer(at){
 export let moving = false, renderAfter = false;
 // A page drawn again while the drawer moves (a finger on it, or gliding) waits for it to
 // be still, then is drawn once (TM10).
-export function drawerHolds(){ if((drag && drag.moved) || frozen){ renderAfter = true; return true; } return false; }
+export function drawerHolds(){ if((drag && drag.moved) || frozen || sketchHeld){ renderAfter = true; return true; } return false; }
+/** The offline map let go: what was to be drawn meanwhile is, unless the drawer moves. */
+export function drawnLate(){ if(renderAfter && !moving && !(drag && drag.moved)){ renderAfter = false; keepReading(render); } }
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
 export const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
@@ -458,7 +405,7 @@ export function markPicked(key){
 }
 // The stop chosen, if it is on the screen: shut, the map leaves it where it is.
 const chosenInSight = () => { const c = S.picked && cardOfKey(S.picked), y = c ? c.getBoundingClientRect().top : -1; return c && y >= readLine() - 1 && y < innerHeight ? {key: S.picked, y} : null; };
-const pickedPin = () => { const c = S.picked && cardOfKey(S.picked), nb = c && c.querySelector(".nb[data-pin]"); return nb ? +nb.dataset.pin : null; };
+export const pickedPin = () => { const c = S.picked && cardOfKey(S.picked), nb = c && c.querySelector(".nb[data-pin]"); return nb ? +nb.dataset.pin : null; };
 // Chosen on the map: its card comes up just under it.
 export function pickStop(idx){
   const nb = $app.querySelector(`.stops .nb[data-pin="${idx}"]`), card = nb && nb.closest(".stop");
@@ -477,8 +424,7 @@ export function stopOnMap(idx){
   if(!S.ui.mapSize) setMapSize(at.y >= readLine() + stageOf(2) + UNDER ? 2 : 1, at);
   else keepReading(() => {}, at);
   if(live && document.getElementById("live-slot")) live.handle.focus(idx);
-  const zone = sketch.zones.findIndex(z => z.pts.some(p => p.items.some(it => it.idx === idx)));
-  if(zone >= 0) sketchTo(zone);
+  sketchPin(idx);
 }
 
 export const stopKey = (day, planId, s, i) => `${day.date}|${planId || ""}|${s.id || "#" + i}`;
