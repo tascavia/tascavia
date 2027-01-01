@@ -3,7 +3,7 @@
 import { esc } from "../context/util.js";
 import { glyph, kindColor } from "./icons.js";
 import { kmXY, legsOf, midpoint, pinGone, legGone } from "../trip/geo.js";
-import { fitZone, pointsOf } from "../trip/ground.js";
+import { fitZone, groundAt, pointsOf } from "../trip/ground.js";
 
 // Coordinates written with one decimal: the sketch's SVG stays short.
 const f1 = v => Math.round(v * 10) / 10;
@@ -17,10 +17,10 @@ export const NEAR = 160;
 // The ground of a zone: green and water, then the smaller streets under the larger ones, then the names that find room between the pins.
 // Of names, those an edge would cut are left out, but moved by hand (`moved`), as on any map.
 function groundSVG(g, fit, pins, top, tall, moved){
-  const path = (name, close = "") => { const d = g[name].map(l => "M" + pointsOf(l, g.box).map(p => fit.at(p).map(f1).join(" ")).join("L") + close).join(""); return d ? `<path class="${name}" d="${d}"/>` : ""; };
+  const at = groundAt(g, fit), path = (name, close = "") => { const d = g[name].map(l => "M" + pointsOf(l, g.box).map(p => at(p).map(f1).join(" ")).join("L") + close).join(""); return d ? `<path class="${name}" d="${d}"/>` : ""; };
   const taken = pins.map(p => [p[0] - 12, p[0] + 12, p[1] - 12, p[1] + 12]), names = [];
   for(const [text, x, y] of g.names){
-    const [cx, cy] = fit.at([g.box[0] + x * g.box[2], g.box[1] + y * g.box[2]]), half = text.length * 2.9 + 4, r = [cx - half, cx + half, cy - 11, cy + 5];
+    const [cx, cy] = at([g.box[0] + x * g.box[2], g.box[1] + y * g.box[2]]), half = text.length * 2.9 + 4, r = [cx - half, cx + half, cy - 11, cy + 5];
     if(!moved && (r[0] < 4 || r[1] > fit.W - 4 || r[2] < top || r[3] > tall || (r[3] > fit.H && r[2] < fit.H + 26)) || taken.some(t => r[0] < t[1] && r[1] > t[0] && r[2] < t[3] && r[3] > t[2])) continue;
     taken.push(r); names.push(`<text data-k="name ${esc(text)}" data-at="${f1(cx)} ${f1(cy)}" x="${f1(cx)}" y="${f1(cy)}">${esc(text)}</text>`);
   }

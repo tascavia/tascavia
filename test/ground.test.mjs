@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readTile } from "../js/context/vectortile.js";
-import { fitZone, groundKey, groundOf, moveView, nearTiles, pointsOf, tilesOf } from "../js/trip/ground.js";
+import { fitZone, groundAt, groundKey, groundOf, groundServes, moveView, nearTiles, pointsOf, tilesOf } from "../js/trip/ground.js";
 import { kmXY, zonesOf } from "../js/trip/geo.js";
 import { programOf } from "../js/program/choices.js";
 import { zoneSVG } from "../js/screens/mapsketch.js";
@@ -83,6 +83,18 @@ test("the small streets (M13): kept around the stops and nowhere else, out of th
   }
   const whole = await groundOf(zone, boxes, async () => grid("primary"), "en"), {tiles} = tilesOf(zone, boxes), columns = new Set(tiles.map(t => t[0])).size;
   assert.ok(whole.r1.length <= columns * 7, `${whole.r1.length} main streets in ${columns} columns of 7`);
+});
+
+test("the ground of before a stop changed (M14) does for the places it still has, and is drawn where it is; not for another city", async () => {
+  const at = (...l) => zonesOf(l.map(([lat, lng]) => ({title: "x", lat, lng})))[0], places = [[38.7075, -9.1364], [38.7139, -9.1335], [38.7191, -9.1327]];
+  const g = await groundOf(at(...places), boxes, async () => grid("primary"), "en");
+  // A stop more, to the north: the middle of the zone is not at the same latitude, and a km of longitude is not as long.
+  const more = at(...places, [38.7275, -9.139]), own = await groundOf(more, boxes, async () => grid("primary"), "en"), fit = fitZone(more, boxes[1]);
+  assert.ok(groundServes(g, more)); assert.notEqual(g.lat0, own.lat0);
+  // The main streets run north to south, a handful: each where the zone's own ground has it, to half a px.
+  const across = x => [...new Set(x.r1.map(l => Math.round(groundAt(x, fit)(pointsOf(l, x.box)[0])[0] * 10) / 10))], mine = across(own), old = across(g).filter(x => x > 0 && x < 390);
+  assert.ok(old.length > 2); for(const x of old) assert.ok(mine.some(y => Math.abs(x - y) < .5), `${x}: ${mine}`);
+  assert.deepEqual([at([38.7125, -9.135]), at([41.1456, -8.6105]), at(places[0], [38.7075, -9.03], [38.7075, -9.02])].map(z => groundServes(g, z)), [true, false, false], "a stop moved near; in another city; most of them elsewhere");
 });
 
 test("looked at from near (M13): what is under the fingers stays there; never past the ground, smaller than all of it or nearer than eight times", () => {

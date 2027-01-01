@@ -4,7 +4,7 @@
 import { $app, S } from "./shell.js";
 import { drawnLate, mapHeight, pickStop, pickedPin } from "./day.js";
 import { NEAR, footSVG, zoneSVG } from "./mapsketch.js";
-import { groundHere, groundMissing, makeGround } from "./ground.js";
+import { groundHere, groundSays, makeGround } from "./ground.js";
 import { fitZone, groundKey, moveView } from "../trip/ground.js";
 import { esc } from "../context/util.js";
 import { t } from "../context/i18n.js";
@@ -20,7 +20,7 @@ export let sketchHeld = false;
 
 const boxOf = (n, z, many = sketch.zones.length > 1) => ({w: Math.min(innerWidth, 672), h: mapHeight(n), full: mapHeight(3), top: 30, under: many ? 44 : 0, least: z && z.pts.length < 2 ? 1.6 : .6});
 const boxesOf = (z, many) => [1, 2, 3].map(n => boxOf(n, z, many));
-const said = z => t(groundMissing(z, sketch.zones.length > 1) ? "offlineMapNone" : "offlineMap");
+const said = z => t("offlineMap" + groundSays(z, sketch.zones.length > 1));
 const here = () => $app.querySelector(".sketchbox");
 
 /** The stage's inside: `title(zone)` its name, `chips(i)` the row of the zones' names with the one at `i` chosen. */

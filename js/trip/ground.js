@@ -115,7 +115,7 @@ export function nearTiles(z, zoom){
 }
 
 /**
- * The ground of a zone, to keep: {box: [x, y, unit], water, green, river, rail, r1, r2, r3, r4, names}. Lines and areas as text, each point the steps
+ * The ground of a zone, to keep: {box: [x, y, unit], lat0 its km are counted at, size: [w, h] in km, water, green, river, rail, r1, r2, r3, r4, names}. Lines and areas as text, each point the steps
  * from the one before, in units from the box's corner (km); names: [text, x, y], the larger places first. Around the stops the streets are as they are,
  * with the small ones (r4), to be looked at from near; elsewhere the main ones, as precise as they can be seen from afar.
  * @param tileAt async (zoom, x, y) → the tile's bytes
@@ -160,13 +160,23 @@ export async function groundOf(z, boxes, tileAt, lang, rest = async () => {}){
   }
   const word = lines => lines.map(line => { let a = 0, b = 0; return line.map(p => { const x = Math.round((p[0] - area[0]) / unit), y = Math.round((p[1] - area[1]) / unit), s = `${x - a} ${y - b}`; a = x; b = y; return s; }).join(" "); });
   const street = lines => word(joined(lines, unit).map(l => simpler(l, t)).filter(l => long(l) * k > (l.some(around) ? .8 : 8)));
-  const out = {box: [area[0], area[1], unit], ...Object.fromEntries(Object.entries(got).map(([n, l]) => [n, n === "rail" || /^r\d/.test(n) ? street(l) : word(l)])),
+  const out = {box: [area[0], area[1], unit], lat0, size: [area[2] - area[0], area[3] - area[1]], ...Object.fromEntries(Object.entries(got).map(([n, l]) => [n, n === "rail" || /^r\d/.test(n) ? street(l) : word(l)])),
     names: names.sort((a, b) => a[3] - b[3] || a[4] - b[4]).filter((n, i, all) => all.findIndex(m => m[0] === n[0]) === i).slice(0, 14).map(n => [n[0], Math.round((n[1] - area[0]) / unit), Math.round((n[2] - area[1]) / unit)])};
   // Too much: the smaller streets go where no stop is, seen from afar only; then, last, those around the stops.
   for(const less of ["r3", "rail", "r2"]) if(JSON.stringify(out).length > MOST){ await rest(); out[less] = street(got[less].flatMap(l => partsIn(l, around))); }
   for(const less of ["r4", "r3"]) if(JSON.stringify(out).length > MOST) out[less] = [];
   return out;
 }
+
+// The km of one latitude in those of another: how long a degree of longitude is changes with it.
+const wider = (from, to) => Math.cos(to * Math.PI / 180) / Math.cos(from * Math.PI / 180);
+/** Whether the ground made for other places does for a zone: half of its places or more are on it. */
+export function groundServes(g, z){
+  const on = z.pts.filter(p => { const [x, y] = kmXY(p.ll, g.lat0); return x >= g.box[0] && x <= g.box[0] + g.size[0] && y >= g.box[1] && y <= g.box[1] + g.size[1]; });
+  return on.length * 2 >= z.pts.length;
+}
+/** Where a point of a ground (km) falls in a zone's fit: its own, or one made for other places. */
+export const groundAt = (g, fit) => { const f = wider(g.lat0, fit.lat0); return p => fit.at([p[0] * f, p[1]]); };
 
 /** A line or an area kept by groundOf, as points in km. */
 export function pointsOf(line, [x0, y0, unit]){

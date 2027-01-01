@@ -2912,7 +2912,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await run(`document.querySelector(".group [data-stop-more]")?.click();`); await wait(300);
     await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives"))?.click();`); await wait(500);
   });
-  await step("the ground under the sketch (M14): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
+  await step("the ground under the sketch (M14): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; a stop changed without a connection, that of before, and it says so; another trip opened, or this one taken away, and it goes", async () => {
     // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
     const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `${id === "only-florence" ? "2019" : "2099"}-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
     const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, `document.title.includes(${JSON.stringify(t.title)})`); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
@@ -2947,6 +2947,20 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
       if(zone && size < 3) await run(`document.querySelector(".dr-tab").dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true})); await new Promise(r => setTimeout(r, 900));`);
     }
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "3");
+    // A stop taken away without a connection: the ground of before it, which still has the others; with the connection its own, and the old one goes.
+    const says = () => run(`return [document.querySelector(".sketch .off").textContent, !!document.querySelector(".sketchbox .ground")];`);
+    await run(`document.querySelectorAll(".sketch .zchip")[0].click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.deepEqual(await says(), ["Offline map", true]);
+    const pantheon = `[...document.querySelectorAll(".stops > li")].find(l => l.querySelector(".tt")?.textContent.startsWith("Pantheon"))`;
+    await run(`${pantheon}.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 400)); ${pantheon}.querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll(".smenu button")].find(b => /^Delete stop/.test(b.textContent.trim())).click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog[open] button")].find(b => /^Delete/.test(b.textContent.trim())).click(); await new Promise(r => setTimeout(r, 700));`);
+    assert.equal(await run(`return !!${pantheon};`), false, "taken away");
+    assert.deepEqual(await says(), ["Offline map, stops changed", true]);
+    await run(`await new Promise(r => setTimeout(r, 300));`); assert.equal((await kept()).length, 2, "nothing thrown away before the new one is there");
+    await unreachable([]); await run(`window.dispatchEvent(new Event("online"));`);
+    await until("made again", `document.getElementById("me-btn").dataset.dir === "down"`); await until("the arrow gone", `!document.getElementById("me-btn").dataset.dir`);
+    await made("rome-and-naples", 2);
+    await unreachable(["*openfreemap*", "*openstreetmap*"]); await run(`window.dispatchEvent(new Event("offline")); await new Promise(r => setTimeout(r, 700));`);
+    assert.deepEqual(await says(), ["Offline map", true], "its own again");
     // Another trip: what the first had goes, at once; its own comes with the connection.
     await open(trip("only-florence", [["Duomo", 43.7731, 11.256], ["Ponte Vecchio", 43.768, 11.2531]]));
     for(let i = 0; i < 40 && (await kept()).length; i++) await new Promise(r => setTimeout(r, 200));

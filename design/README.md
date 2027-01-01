@@ -511,7 +511,8 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   every size. Read only for the day that shows it. By day and not by map tile, shared between the days of a city: a tile is kept whole, and weighs more. Made by itself while there is a
   connection, once the page is still, for the open trip, one at a time, its days to come before those gone; not for who saves
   data. While it is made the circle of you has the arrow of something received (SY5), and You says "Offline
-  maps: 3 of 15"; a day whose ground did not come in time says "Offline map, not downloaded yet". Kept for the open trip only: another one opened, or this one taken away, and it goes.
+  maps: 3 of 15"; a day whose ground did not come in time says "Offline map, not downloaded yet". Stops changed without a connection: the ground of before stays, where it has half of the
+  places or more, and it says "Offline map, stops changed", until the new one is there. Of a day with plans, each has its own. Kept for the open trip only: another one opened, or this one taken away, and it goes.
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.
