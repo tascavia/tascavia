@@ -96,6 +96,20 @@ export function foldRows(list, change){
   rows.forEach((r, i) => { if(Math.abs(was[i] - now[i]) > 1) r.animate([{transform: `translateY(${was[i] - now[i]}px)`}, {transform: "none"}], {duration: ms("expand"), easing: EASE}); });
 }
 
+/**
+ * Rows that `change` moves (one comes, one goes, the page is drawn again in place): each goes from where it was on the screen to where it is, one
+ * still going from where it had got.
+ */
+const rowsGoing = new WeakMap();
+export function glideRows(rows, change){
+  const was = rows.map(r => r.getBoundingClientRect().top);
+  change();
+  for(const r of rows) rowsGoing.get(r)?.cancel();
+  if(!ms("expand") || slow) return;
+  const now = rows.map(r => r.isConnected ? r.getBoundingClientRect().top : null);
+  rows.forEach((r, i) => { if(now[i] !== null && Math.abs(was[i] - now[i]) > 1) rowsGoing.set(r, r.animate([{transform: `translateY(${was[i] - now[i]}px)`}, {transform: "none"}], {duration: ms("expand"), easing: EASE})); });
+}
+
 // An open sheet never scrolls back by itself (TM6): what closed leaves its room, empty at the
 // end above the buttons (a margin under its last part), until something opened fills it.
 // Without, the browser would pull its content down to its new end.

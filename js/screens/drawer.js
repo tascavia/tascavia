@@ -325,7 +325,7 @@ document.addEventListener("keydown", e => {
 // larger or smaller, List | Map (M10). Read first is the first stop not hidden under the
 // map, or under the bar without it; measured before `change`, put back after it.
 // The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
-function readLine(){
+export function readLine(){
   const st = $app.querySelector(".mapstage"), el = st || $app.querySelector(".dayrow");
   return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
 }

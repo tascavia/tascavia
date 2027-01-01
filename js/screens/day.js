@@ -47,6 +47,9 @@ let dayLight = null;   // sunrise and sunset of the day drawn (renderDay)
 const idOf = (prefix, key) => prefix + "-" + String(key).replace(/[^\w-]/g, "_");
 // The opened stops drawn, by key, and the day drawn: what their menus and About need (SM7–SM10).
 export const stopCtx = new Map();
+// The rows of its list that may be carried (DR1), by key: {stop, at, group}: a stop and its place among the numbers (-1: none); of a group, its name
+// too, the stop being the one the day goes to, or the first when it is still to choose.
+export const rowCtx = new Map();
 export let dayCtx = null;
 
 export const stopKey = (day, planId, s, i) => `${day.date}|${planId || ""}|${s.id || "#" + i}`;
@@ -209,6 +212,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
       html += terminiTo(i);
       if(i === now.next) html += nowMark();
       html += stopEl(s, i);
+      if(s.id) rowCtx.set(stopKey(day, planId, s, i), {stop: s, at: i});
       continue;
     }
     if(drawn.has(g)) continue;
@@ -230,6 +234,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     // Where the group sits in the day: the chosen option's place, or the next stop's.
     const at = all.indexOf(s), nx = list.findIndex(x => all.indexOf(x) > at), slot = chosen ? list.indexOf(chosen) : nx < 0 ? list.length : nx;
     const gid = idOf("grp", key), line = lineAt(chosen ? slot : slot - 1);
+    rowCtx.set("group|" + key, {stop: s, at: chosen ? slot : -1, group: g});
     // Behind now, like the stops before the next one: its line dotted (R14).
     const behind = now.today && (now.next < 0 || slot < now.next) ? " past" : "";
     // Its options, a choice to make, each a stop of its own: a tap opens it like any stop,
@@ -257,6 +262,8 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
   }
   return `<ol class="stops${now.today ? " today" : ""}" style="--c:${cityVar(stretches.at(-1).city)}">${html}${terminiTo(list.length)}${nightHTML(day, comingFrom(dayIndex, list, list.length, skippedAt))}</ol>`;
 }
+/** A stop's sign out of the list (a result of the search, one carried): its number in what the day goes through (`i`, from 0; -1: none), in its kind's colour. */
+export const signOf = (s, i) => s.lat === undefined ? `<span class="nopos-sign">${NO_POS}</span>` : i >= 0 ? `<span class="nb" style="--pf:${kindColor(s.type)}">${i + 1}</span>` : `<span class="nb q"></span>`;
 // A terminus: the city the line enters, and its weather (WX1), once for each city.
 function terminusHTML(stretches, k, now){
   const x = stretches[k], before = stretches[k - 1], sky = stretches.findIndex(y => y.city === x.city) === k ? skyHTML(x) : "";
@@ -462,6 +469,7 @@ export function renderDay(i){
     if(mine !== goes) html += `<p class="plan-note"><span>${esc(t("planGoesWith", {p: goes.name}))}</span></p>`;
   }
   stopCtx.clear();
+  rowCtx.clear();
   html += stopsHTML(d, pid, list, light ? parts : null, all, now, stretches, hoursOf, ways);
   dayCtx = {d, i, anyText, light, title: d.title || city || dp.long, sub: [t("dayOf", {i: i + 1, n: tr.days.length}), dp.long, city].filter(Boolean).join(" · "),
     items: all.map(s => ({key: stopKey(d, pid, s, list.indexOf(s)), stop: s})),
@@ -567,12 +575,10 @@ function openSearchHere(){
         const d = tr.days[r.dayIndex], dp = dateParts(d.date, lang);
         const day = byCalendar() ? nameOf(d.date) : `${t("day")} ${r.dayIndex + 1} · ${dp.dow}`;
         if(r.kind === "note") return {sign: `<span class="nb blank">${INFO}</span>`, meta: day, name: t("searchNote"), nameMark: null, where: r.where, label: `${t("searchNote")}, ${day}`};
-        // The stop's sign: its number in the day the day goes through, in its kind's colour.
         const plan = r.planId ? (d.plans || []).find(p => p.id === r.planId) : null;
         const all = mineIn(plan ? plan.stops : d.stops), s = all[r.index], i = programOf(all).indexOf(s);
-        const sign = s.lat !== undefined && i >= 0 ? `<span class="nb" style="--pf:${kindColor(s.type)}">${i + 1}</span>` : s.lat === undefined ? `<span class="nopos-sign">${NO_POS}</span>` : `<span class="nb q"></span>`;
         const meta = [day, r.time ? timeText(r.time, null) : "", plan ? plan.name : "", r.choice && !s.chosen ? r.choice : ""].filter(Boolean).join(" · ");
-        return {sign, meta, name: r.title, nameMark: r.name, where: r.where, label: [r.title, meta].join(", ")};
+        return {sign: signOf(s, i), meta, name: r.title, nameMark: r.name, where: r.where, label: [r.title, meta].join(", ")};
       });
     },
     onPick: k => goToResult(shown[k])
