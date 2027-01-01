@@ -64,3 +64,18 @@ test("the stop taken to be an alternative to keeps its place, whatever the hour,
   assert.deepEqual(names(at(21), {...taken, place: 0}), ["Lunch in Alfama", "Miradouro da Senhora do Monte"]);
   assert.deepEqual([tell(at(14), taken).filter(l => l.warn), tell(at(14)).filter(l => l.warn).length], [[], 1]);
 });
+
+test("a stop put on another (DR5): that one first among the two, also when the day does not go to it yet", () => {
+  const trip = demo(), stops = trip.days[0].stops, castle = stops.find(s => s.title.startsWith("Castelo")), lunch = stops.find(s => s.title.startsWith("Lunch"));
+  const tell = (beside, list) => hourOf({trip, dayIndex: 0, list, stop: castle, me: s => s === castle, beside, take: () => true}), rows = (h, m) => h.tell(m, {id: lunch.id, place: 0}).filter(l => !l.warn).map(l => [l.mark, l.text, l.when, l.end].join(" | "));
+  lunch.id = "lunch";
+  const there = tell(lunch, programOf(stops));
+  assert.deepEqual(rows(there, at(14)), [" | Lunch in Alfama | 14:00 | ", "6 | Miradouro da Senhora do Monte | Evening | 600 m · 6 h 15 min"], "nobody else says it is at that hour too");
+  assert.deepEqual(there.tell(at(14), {id: "lunch", place: 0}).filter(l => l.warn), []);
+  // A choice still to make: no number, and the day as it is without it.
+  const pending = tell(lunch, programOf(stops).filter(s => s !== lunch));
+  assert.deepEqual(rows(pending, at(14)), [" | Lunch in Alfama | 14:00 | ", "3 | Miradouro de Santa Luzia | 11:45 | 350 m · 2 h 15 min"]);
+  assert.equal(pending.points.some(p => p.name === lunch.title), false);
+  delete lunch.time;
+  assert.equal(rows(tell(lunch, programOf(stops)), at(14))[0], " | Lunch in Alfama |  | ", "without an hour of its own");
+});

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupsIn, chosenIn, programOf, chosenPlan, groupName, withMine } from "../js/program/choices.js";
 import { oldStopId } from "../js/trip/ids.js";
-import { addAlternative, joinAlternatives, leaveAlternatives, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, addPlan, removePlan, copyOf, copyStops } from "../js/trip/edit.js";
+import { addAlternative, joinAlternatives, leaveAlternatives, timeGroup, chooseOption, removeStop, moveGroup, renameGroup, choosePlan, updateStop, leaveGroup, addStop, addPlan, removePlan, copyOf, copyStops } from "../js/trip/edit.js";
 import { applyChanges, outline, CHANGES } from "../js/trip/changes.js";
 import { validateTrip } from "../js/trip/trip.js";
 import { diffTrips } from "../js/trip/diff.js";
@@ -205,4 +205,32 @@ test("a stop out of the alternatives: a stop of its own, at its hour; with one l
   assert.throws(() => leaveAlternatives(group, AT("a")), /no option/);
   // In and out again: as it was.
   assert.deepEqual(leaveAlternatives(joinAlternatives(three(), AT("b"), "c", "Lunch"), AT("b")), three());
+});
+
+/* ---------- carried to another place of the day (DR3, DR6) ---------- */
+test("a stop to another hour and another place: among those its hour allows, the one asked for; its id and all it had with it", () => {
+  const t = three(), to = (id, time, before) => said(updateStop(t, AT(id), {...t.days[0].stops.find(s => s.id === id), time}, {...AT(id), before}).trip);
+  assert.equal(to("b", "15:00", "e"), "a 09:00, c 14:00, b 15:00, e 16:00, d evening");
+  assert.equal(to("b", "14:00", "c"), "a 09:00, b 14:00, c 14:00, e 16:00, d evening", "at the same hour as another, before it");
+  assert.equal(to("b", "14:00", "e"), "a 09:00, c 14:00, b 14:00, e 16:00, d evening", "or after");
+  assert.equal(to("a", "23:30", null), "b 12:30, c 14:00, e 16:00, d evening, a 23:30", "the last");
+  assert.equal(to("b", "08:00", "e"), "b 08:00, a 09:00, c 14:00, e 16:00, d evening", "another hour chosen meanwhile: where it is");
+  const same = three(s => { s[2].time = "12:30"; });
+  assert.equal(said(updateStop(same, AT("c"), same.days[0].stops[2], {...AT("c"), before: "b"}).trip), "a 09:00, c 12:30, b 12:30, e 16:00, d evening", "its hour as it was, its place not");
+  assert.equal(said(updateStop(t, AT("b"), {...t.days[0].stops[1], title: "New"}).trip), said(t), "without a place asked for, it stays in its own");
+  assert.equal(JSON.stringify(t), JSON.stringify(three()), "the trip given is left alone");
+});
+
+test("a group of alternatives to another hour, all of it (DR6): each as far from the others as it was, its choice with it", () => {
+  const lunch = (change = () => {}) => three(s => { for(const k of [1, 2]) s[k].choice = "Lunch"; s[2].chosen = true; change(s); });
+  const t = lunch();
+  assert.equal(said(timeGroup(t, {...AT("c"), before: null}, "21:00")), "a 09:00, e 16:00, b 19:30 Lunch, d evening, c 21:00 Lunch*", "an hour and a half before, still");
+  assert.equal(said(timeGroup(t, {...AT("c"), before: "a"}, "08:00")), "b 06:30 Lunch, c 08:00 Lunch*, a 09:00, e 16:00, d evening");
+  assert.equal(said(timeGroup(t, {...AT("c"), before: "a"}, "01:00")), "b 00:00 Lunch, c 01:00 Lunch*, a 09:00, e 16:00, d evening", "never before the day begins");
+  assert.equal(said(timeGroup(lunch(s => { s[1].time = "14:00"; }), {...AT("c"), before: "d"}, "17:00")), "a 09:00, e 16:00, b 17:00 Lunch, c 17:00 Lunch*, d evening", "at the same hour: in their order");
+  // One without an hour, or all: at the hour asked.
+  assert.equal(said(timeGroup(lunch(s => { delete s[1].time; }), {...AT("c"), before: "d"}, "17:00")), "a 09:00, e 16:00, b 17:00 Lunch, c 17:00 Lunch*, d evening");
+  assert.equal(said(timeGroup(lunch(s => { delete s[2].time; }), {...AT("c"), before: "d"}, "17:00")), "a 09:00, e 16:00, b 17:00 Lunch, c 17:00 Lunch*, d evening");
+  assert.equal(JSON.stringify(t), JSON.stringify(lunch()), "the trip given is left alone");
+  assert.throws(() => timeGroup(t, AT("a"), "10:00"), /no option/); assert.throws(() => timeGroup(t, AT("nobody"), "10:00"), /no option/);
 });

@@ -20,13 +20,15 @@ export function wayText(leg, wrong){
 }
 
 /**
- * @param {{trip, dayIndex: number, plan: object|null, list: object[], stop: object, me: (s: object) => boolean, take?: (s: object) => boolean}} o
+ * @param {{trip, dayIndex: number, plan: object|null, list: object[], stop: object, me: (s: object) => boolean, take?: (s: object) => boolean, beside?: object}} o
  *   list: what the day goes through, in order; stop: as it is now, `me` finds it in the list (none: a new one); take: whether a stop
- *   may be taken instead of an hour, to be an alternative to it
+ *   may be taken instead of an hour, to be an alternative to it; beside: the one taken from the start, which may not be among
+ *   those with an hour the day goes through (a choice still to make)
  * @returns what askTime wants: {points, dark, tell}
  */
-export function hourOf({trip, dayIndex, plan = null, list, stop, me, take = () => false}){
-  const day = trip.days[dayIndex], others = list.filter(s => !me(s)), number = s => s.lat === undefined ? "" : String(list.indexOf(s) + 1), colour = s => TYPE_COLORS[s.type];
+export function hourOf({trip, dayIndex, plan = null, list, stop, me, take = () => false, beside = null}){
+  const day = trip.days[dayIndex], others = list.filter(s => !me(s)), colour = s => TYPE_COLORS[s.type];
+  const number = s => s.lat === undefined || !list.includes(s) ? "" : String(list.indexOf(s) + 1);
   const points = others.filter(s => s.time && minutesOf(s.time) !== null).map(s => ({at: minutesOf(s.time), name: s.title, when: atTime(s.time), exact: clockMinutes(s.time) !== null, color: colour(s), mark: number(s), stop: s}));
   const light = lightOf(stretchesOf(trip, dayIndex, list, plan), list, day.date, trip.timezone);
   const near = (s, m, gap) => ({...(take(s) ? {take: {id: s.id, label: t("altWord")}} : {}), mark: number(s), color: colour(s), text: s.title, when: said(s.time), end: [stop.lat !== undefined && s.lat !== undefined ? far(distKm([stop.lat, stop.lng], [s.lat, s.lng])) : "", gap > 0 ? lasting(gap) : ""].filter(Boolean).join(" · ")});
@@ -34,9 +36,9 @@ export function hourOf({trip, dayIndex, plan = null, list, stop, me, take = () =
   // `taken`: {id, place}, the stop this one is to be an alternative to: it keeps its place among the two, whatever the hour.
   function tell(m, taken = null){
     const time = hhmm(m), sorted = [...points].sort((a, b) => a.at - b.at), before = sorted.filter(p => p.at <= m).pop(), after = sorted.find(p => p.at > m), out = [];
-    const held = taken && points.find(p => p.stop.id === taken.id), two = held ? [before, after].filter(p => p && p !== held).slice(0, 1) : [before, after].filter(Boolean);
+    const held = taken && (points.find(p => p.stop.id === taken.id) || (beside && beside.id === taken.id ? {stop: beside, at: minutesOf(beside.time)} : null)), two = held ? [before, after].filter(p => p && p !== held).slice(0, 1) : [before, after].filter(Boolean);
     if(held) two.splice(taken.place, 0, held);
-    for(const p of two) out.push(near(p.stop, m, Math.abs(m - p.at)));
+    for(const p of two) out.push(near(p.stop, m, p.at === null ? 0 : Math.abs(m - p.at)));
     // The day as it would be: what cannot be, or only just, to it and from it.
     const moved = {...stop, time}, at = before ? others.indexOf(before.stop) + 1 : 0, ways = journeysOf([...others.slice(0, at), moved, ...others.slice(at)], day.date), warn = [];
     const legs = [ways.legs.get(moved), after && ways.legs.get(after.stop)].filter((l, k) => l && (!k || l.from === moved)).map(l => wayText(l, ways.wrong.has(moved)));

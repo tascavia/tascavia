@@ -21,7 +21,8 @@ needs a reason in its pull request.
 ## The rules
 
 **R1. One element, one action.** Everything that can be tapped does one thing, and it
-is clear which. A closed stop: tapping it opens it; its circle marks it done. Going
+is clear which. A closed stop: tapping it opens it; held, it comes off, to be put
+elsewhere (DR1); its circle marks it done. Going
 there (Map, Directions, its page) lives in the opened stop; changing it (Edit, Skip,
 Alternative) and what is known of it, in its ⋯ (SM7).
 
@@ -256,6 +257,26 @@ the system's clock, whose Set button falls off narrow screens, and a page cannot
 - **TI9** The window never changes its size, in any language: what an hour means has a room of its own, two stops and
   two lines, each said in one; its two buttons are as wide whatever the hour or the words.
 
+## A stop carried with a finger
+
+Another hour for a stop, by putting it where it goes (`js/screens/carry.js`; the gesture, `js/ui/lift.js`). What it asks and what it
+changes are those of the stop's time (TI7): whoever cannot carry has that, and everything here can be done there.
+
+- **DR1** Held for half a second a stop comes off, for who can change the trip: from anywhere on a closed card, from its upper part when it is open (below
+  are its links, and words to select). Its card stays where it was, pale; under the finger, a line: its number, its hour, its name, over the finger to
+  be read. A tap, a swipe of the list and a hold let go at once do what they did. Meanwhile nothing else on the page moves, nor is drawn again.
+- **DR2** The page stays still under the finger, and goes by itself near the top and the end of what is seen, faster the nearer; it stops as the finger leaves.
+- **DR3** Past the middle of a stop, a room opens after it, or before it going up, and the line says the hour it would have: halfway between the two around
+  it, an hour from the only one. Over its own place, no room and its own hour. The list keeps its order: at the same hour as another, it is where it was put.
+- **DR4** Let go, the window of its time opens with that hour and what it would mean (TI8); the hour can still be changed. Set saves, with Undo. Cancel, or a
+  call, Escape, another page while it is carried: as it was, and the line goes back to its card.
+- **DR5** Held still over another stop, that one is lit and called "Alternative", and its hour is on the line: let go, the same window, with that one taken already (P10).
+  A little further it is still lit; away from it, a room again.
+- **DR6** A group of alternatives goes whole, from any of its options: each as far from the others as it was. It is no alternative to another stop; a stop put on a group
+  is one more of its options.
+- **DR7** A phone that can, says with a tremble that it has come off; an iPhone cannot, for a page: what is seen says it all. With Reduce motion nothing glides.
+- **DR8** To another day: the day in its form, or "Copy to…".
+
 ## Alternatives: for everyone or only for me
 
 A group of alternatives is one card: the option chosen, "+N" and the others' names;
@@ -474,7 +495,7 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   scroll under it. The row of days has the whole width.
 - **M3** A pin, one action: its stop comes up just under the map, marked. No card on the
   map. A stop's number in the list is its pin: a tap shows it on the map, opened if it is shut;
-  so does "Show on the map", first in the stop's menu; the name held, a shortcut. From the list,
+  so does "Show on the map", first in the stop's menu. From the list,
   the stop stays where it is on the screen: the map opens at the size that lets it (half the
   screen, else a third), and it moves only if the map would still cover it, to just under it. The
   one chosen stays marked, its card and its pin, whatever is drawn again (its description opened, a

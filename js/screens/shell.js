@@ -120,11 +120,12 @@ export const render = () => { if(holders.size) late = true; else drawPage(); };
 export const renderKeepingFocus = () => drawKeeping();
 
 // A part of the page moved by a finger, or going on by itself, holds the page: nothing is drawn again meanwhile, since the element the finger touched must
-// stay (Safari sends a finger's moves to it alone): the map's drawer (TM10), the offline map (M13). What was to be drawn waits, and is drawn once, by
+// stay (Safari sends a finger's moves to it alone): the map's drawer (TM10), the offline map (M13), a stop carried (DR1). What was to be drawn waits, and is drawn once, by
 // who lets go last, its own way.
 const holders = new Set();
 let late = false;
 export const holdPage = who => { holders.add(who); };
+export const pageHeld = () => holders.size > 0;
 /** Let go by `who`; true: a drawing was waiting, and is theirs to do now. */
 export function releasePage(who){
   holders.delete(who);

@@ -1,6 +1,6 @@
 // What fingers do on a simulated iPhone: `npm run iphone -- tools/iphone/fingers.js`. A page's made-up touches neither scroll nor select nor zoom there,
-// so these are the phone's own (tools/iphone/finger.m). It fails if the offline map does not do as design/README.md says (M13).
-import { example, fingers, glide, say, shot, wait } from "/look.js";
+// so these are the phone's own (tools/iphone/finger.m). It fails if the offline map (M13) or a stop carried (DR1–DR5) does not do as design/README.md says.
+import { apart, example, fingers, glide, say, shot, wait } from "/look.js";
 
 const $ = s => document.querySelector(s), x = Math.round(innerWidth / 2), wrong = [];
 const check = async (what, ok, seen) => { await say(`${ok ? "ok   " : "WRONG"} ${what}: ${seen}`); if(!ok) wrong.push(what); };
@@ -18,5 +18,33 @@ const top = pins()[0].top;
 await fingers([0, "down", [x, y]], ...glide([[x, y]], [[x, y - 60]], 200), [150, "up"]); await wait(900);
 await check("one finger, 60 px up", Math.abs(pins()[0].top - top + 60) < 14 && still(), `the pins ${Math.round(pins()[0].top - top)} px, the page at ${Math.round(scrollY)}`);
 await whole();
+
+
+// A stop carried: the finger on its description, which could be selected; moves in the time of a hand, and what the page says between them.
+dispatchEvent(new Event("online")); $("[data-map]").click(); await wait(1200);
+const row = n => [...document.querySelectorAll(".stops > li")].find(l => l.textContent.includes(n)), middle = (n, part = .5) => { const r = row(n).getBoundingClientRect(); return Math.round(r.top + r.height * part); };
+const line = () => [...($(".carried")?.children || [])].map(c => c.textContent).join(" "), room = () => $(".room")?.previousElementSibling.querySelector(".tt")?.textContent || "none", words = () => String(getSelection());
+const down = async (n, part, ms = 900) => { const y = middle(n, part); await fingers([0, "down", [x, y]]); await wait(ms); return y; }, move = async (from, to, ms = 400) => { await fingers(...glide([[x, from]], [[x, to]], ms)); await wait(400); return to; };
+scrollTo(0, 120); await wait(300);
+const flung = middle("Castelo"), from = scrollY;
+await fingers([0, "down", [x, flung]], ...glide([[x, flung]], [[x, flung - 220]], 160), [0, "up"]); await wait(1500);
+await check("a swipe scrolls the list", scrollY - from > 200 && !line(), `the page ${Math.round(from)} → ${Math.round(scrollY)}, the screen ${await apart(window)} px from it`);
+scrollTo(0, 120); await wait(300);
+let held = await down("Lisbon Cathedral", .8);
+await check("held, it comes off", line() === "2 11:00 Lisbon Cathedral" && !words(), `"${line()}", selected "${words()}"`); await shot("held");
+held = await move(held, middle("Santa Luzia", .8) + 18);
+await check("carried, the page under it stays still", scrollY === 120 && room().startsWith("Miradouro") && line().includes("12:10"), `the page at ${scrollY}, the room after "${room()}", "${line()}"`); await shot("carried");
+held = await move(held, innerHeight - 10); await wait(1500);
+await check("near the end the page goes by itself", scrollY > 250 && await apart(window) < 2, `the page at ${Math.round(scrollY)}, the screen ${await apart(window)} px from it, the room after "${room()}"`);
+held = await move(held, Math.round(innerHeight / 2), 200); const was = scrollY; await wait(500);
+await check("away from it, it stops", scrollY === was, `${Math.round(was)} → ${Math.round(scrollY)}`);
+held = await move(held, middle("Lunch", .5) + 18); held = await move(held, middle("Lunch", .5) + 18); await wait(900);
+await check("still on a stop, an alternative to it", $(".beside .tt")?.textContent.startsWith("Lunch") && line().includes("14:00"), `"${$(".beside")?.textContent.slice(-11) || "none"}", "${line()}"`); await shot("beside");
+await fingers([0, "up"]); await wait(1200);
+await check("let go, its time's window", $("dialog.clock [data-yes]")?.textContent === "Alternative 14:00", $("dialog.clock [data-yes]")?.textContent || "none"); await shot("its-hour");
+$("dialog.clock [data-yes]")?.click(); await wait(1200);
+await check("set, they are two of one choice", !!$(".stops > .group") && !line() && !$(".room, .lifted, .holding"), `a group ${!!$(".group")}, nothing left of the finger ${!$(".room, .lifted, .holding")}`);
+await down("Praça", .5, 100); await fingers([0, "up"]); await wait(700);
+await check("a tap opens a stop, as before", !!row("Praça").matches(".open") && !line(), `open ${row("Praça").matches(".open")}`);
 
 if(wrong.length) throw new Error(wrong.join("; "));

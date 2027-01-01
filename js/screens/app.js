@@ -37,6 +37,7 @@ import { PAGE, releaseRoom, roomIsHeld } from "./day-actions.js";
 import { nameOf, route, saveUi, trip } from "./shell.js";
 import { toast } from "../ui/message.js";
 import { dayTap, toggleStop } from "./day-taps.js";
+import "./carry.js";
 import { meTap, syncThemeColor } from "./me.js";
 import { costsTap } from "./costs.js";
 import { takeSharedPlace } from "./arrive.js";

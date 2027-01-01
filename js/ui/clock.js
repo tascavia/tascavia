@@ -67,15 +67,15 @@ function wheel(el, {values, value, label, onChange}){
 /**
  * @param {{value: string, title?: string, points?: {at: number, name: string, when: string, exact?: boolean, color?: string, mark?: string}[],
  *   dark?: number[][], tell?: (m: number, taken: {id: string, place: number}|null) => {text: string, when?: string, end?: string, mark?: string, color?: string, warn?: boolean,
- *     take?: {id: string, label: string}}[], yes?: {taken: string}, line?: string}} o
+ *     take?: {id: string, label: string}}[], taken?: string, yes?: {taken: string}, line?: string}} o
  *   value: "HH:MM"; title: whose time it is; points: what the day has, at its minute (`when`: its time in words; `exact`: a clock
  *   time, which another may take; `mark`: its number); dark: the minutes of the night, [from, to]; tell: what a minute means, in
  *   lines (without it, between which points it falls); a line with `take` can be tapped to be taken with the hour (`label`:
  *   what that means), tapped again to be left; it is given back to `tell`, with its place among the lines, whatever the hour becomes;
- *   yes: the button's words with a line taken, {t} being the hour; line: the colour of the day's bar
+ *   taken: the id of one taken from the start; yes: the button's words with a line taken, {t} being the hour; line: the colour of the day's bar
  * @returns {Promise<{time: string, taken?: string}|null>}
  */
-export function askTime({value, title = "", points = [], dark = [], tell = null, yes = {}, line = "var(--accent)"}){
+export function askTime({value, title = "", points = [], dark = [], tell = null, taken: first = "", yes = {}, line = "var(--accent)"}){
   return new Promise(resolve => {
     let [hh, mm] = value.split(":").map(Number), step = mm % 5 ? 1 : 5;
     const day = [...points].sort((a, b) => a.at - b.at);
@@ -99,7 +99,7 @@ export function askTime({value, title = "", points = [], dark = [], tell = null,
         : before ? t("timeAfter", {s: short(before), when: before.when}) : after ? t("timeBefore", {s: short(after), when: after.when}) : ""}];
     };
     // Where the time falls, on the bar and in words (TI4).
-    let said = "", taken = null;
+    let said = "", taken = first ? {id: first, place: 0} : null;
     function where(){
       const m = hh * 60 + mm, now = `${m} ${taken ? taken.id : ""}`;
       if(now === said) return;
