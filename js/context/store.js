@@ -82,7 +82,8 @@ export const putTrip = async rec => (await backend()).put("trips", rec);
 export const deleteTrip = async id => (await backend()).del("trips", id);
 export const getKV = async key => (await backend()).get("kv", key);
 export const setKV = async (key, value) => (await backend()).put("kv", value, key);
-export const delKV = async key => (await backend()).del("kv", key);
+export const delKV = async key => (await backend()).del("kv", key);   // or a list of them
+export const keysKV = async prefix => (await backend()).keys("kv", prefix);
 
 // Full copies kept by 2.0 and 2.1, to move into objects once, then empty.
 export async function legacyVersions(){

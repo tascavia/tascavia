@@ -6,6 +6,8 @@ its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocke
 
 ## Unreleased
 
+- **The sketch has the ground under it**: water, green, the main streets, the rails and the quarters' names, for the days to come of the open trip. It is made by itself while there is a
+  connection and kept on the phone, compressed, 2 to 20 KB a day; another trip opened, it goes.
 - **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.
 - **The window of the time**: the day is a bar, to tap or to drag a finger along, with the stops and their numbers. Under it the stop before and the one after, how far and how long from them,
   and what does not add up: no time to get there, another stop at that hour, closed that day, booked at another hour, in the dark.

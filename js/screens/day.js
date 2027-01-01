@@ -23,6 +23,7 @@ import { pagesOf } from "../trip/links/links.js";
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
 import { createLiveMap, mapBack } from "./livemap.js";
 import { wayText } from "./hour.js";
+import { groundHere, makeGround } from "./ground.js";
 import { dirUrl, esc, hhmm, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
@@ -94,11 +95,17 @@ function mapStage(zs, color, view, gone, paint){
     const from = z.enter && z.enter.travel ? `<p class="off move${gone(z.enter.idx) ? " gone" : ""}">${signHTML("travel", z.enter.travel)}<span>${esc(t("travel_" + z.enter.travel))} · ${esc(z.enter.from.name)} → ${esc(zoneTitle(z))}</span></p>` : "";
     if(z.pts.length < 2) return `${from}<p class="off"><span class="mb" style="--pf:${paint.pin(z.pts[0])}">${z.pts[0].nums.join("·")}</span><span>${esc(z.pts[0].name)} · ${esc(t("offSketch"))}</span>${zoneLink(z)}</p>`;
     const box = {w: Math.min(innerWidth, 672), h: zs.length > 1 ? h - 40 : h, top: 30};
-    return `${from}<div class="zone"><div class="zhead"><span class="off">${esc(n ? zoneTitle(z) : t("offlineMap"))}</span>${zoneLink(z)}</div>${zoneSVG(z, zoneTitle(z), gone, true, paint, box)}</div>`;
+    return `${from}<div class="zone"><div class="zhead"><span class="off">${esc(n ? zoneTitle(z) : t("offlineMap"))}</span>${zoneLink(z)}</div>${zoneSVG(z, zoneTitle(z), gone, true, paint, box, groundHere(z))}</div>`;
   }).join("");
   return stage(" sketch", `<div class="sketchbox" style="height:${h}px">${sketchAt(h)}</div>`);
 }
 let sketchAt = null;
+// What is under the sketch is made while there is a connection, once the page is still (M12), for the three sizes of the drawer.
+let groundTimer = 0;
+export function groundSoon(){
+  clearTimeout(groundTimer);
+  groundTimer = setTimeout(() => makeGround([1, 2, 3].map(n => ({w: Math.min(innerWidth, 672), h: mapHeight(n), top: 30}))), 1500);
+}
 
 // The day's row (TM10), fixed under the days: its hours of light; "Map" with a dash under
 // it while the map is shut, "List" while it is open; what is done of the program shown. One

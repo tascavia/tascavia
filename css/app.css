@@ -1157,6 +1157,17 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .sketchbox .zone{position:relative;display:block}
 .sketchbox .zhead{flex-wrap:nowrap;position:absolute;inset:var(--sp-3) max(16px,env(safe-area-inset-left,0px)) auto}
 .sketchbox .mapsvg{max-width:none;border-radius:0;background:none}
+/* What is around the stops (js/trip/ground.js), quiet under them: green, water, streets by their weight, rails, names. */
+.ground path{fill:none;stroke:color-mix(in srgb,var(--line-strong) 40%,var(--surface));stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
+.ground .green{fill:color-mix(in srgb,var(--p5) 14%,var(--surface));stroke:none}
+.ground .water{fill:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke:none}
+.ground .river{stroke:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke-width:3}
+.sketchbox .mapsvg .sbt{paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.sketchbox .zhead{text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.ground .r2{stroke-width:1.6}
+.ground .r1{stroke-width:2.6}
+.ground .rail{stroke-dasharray:4 3}
+.ground text{font:500 10px var(--f-body);fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .sketchbox > .off{padding:var(--sp-3) max(16px,env(safe-area-inset-left,0px))}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mctl.l{right:auto;left:var(--sp-4)}
