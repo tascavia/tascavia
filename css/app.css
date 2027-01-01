@@ -1163,19 +1163,20 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
 .maplip::after{content:"";position:absolute;inset:0 0 -20px}
 .ml-bar{width:32px;height:3px;border-radius:var(--r-full);background:var(--line-strong)}
-/* Without a connection, the sketch in the same drawer, edge to edge as the map, in the app's colours. More zones than one scroll. */
+/* Without a connection, the sketch in the same drawer, edge to edge as the map, in the app's colours; always as tall as the drawer may be, its box shows what fits. */
 .mapstage.sketch{color-scheme:normal}
-.sketchbox{overflow-y:auto;overscroll-behavior:contain;background:var(--surface)}
-.sketchbox .zone{position:relative;display:block}
-.sketchbox .zhead{flex-wrap:nowrap;position:absolute;inset:var(--sp-3) max(16px,env(safe-area-inset-left,0px)) auto}
+.sketchbox{overflow:hidden;background:var(--surface);cursor:pointer}
 .sketchbox .mapsvg{max-width:none;border-radius:0;background:none}
+.sketch .off{position:absolute;top:var(--sp-3);left:max(16px,env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.mapstage.sketch .zchips{bottom:30px;right:var(--sp-4)}
+.sketch .zchip[aria-pressed="true"]{background:var(--map-ink);color:var(--map-card)}
+.mapsvg .badge.sel{stroke:var(--ink);stroke-width:3}
 /* What is around the stops (js/trip/ground.js), quiet under them: green, water, streets by their weight, rails, names. */
 .ground path{fill:none;stroke:color-mix(in srgb,var(--line-strong) 40%,var(--surface));stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
 .ground .green{fill:color-mix(in srgb,var(--p5) 14%,var(--surface));stroke:none}
 .ground .water{fill:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke:none}
 .ground .river{stroke:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke-width:3}
 .sketchbox .mapsvg .sbt{paint-order:stroke;stroke:var(--surface);stroke-width:3px}
-.sketchbox .zhead{text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
 .ground .r2{stroke-width:1.6}
 .ground .r1{stroke-width:2.6}
 .ground .rail{stroke-dasharray:4 3}

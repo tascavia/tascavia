@@ -492,13 +492,15 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   or nothing, never the list: between the names it is the map's, on a name or a control
   it stays still.
 - **M6** Without a connection, the sketch by itself, in scale, in the map's drawer: opened, pulled and
-  shut the same way, fixed under the row, edge to edge, its pins as large as the map's. A phone may
+  shut the same way, fixed under the row, edge to edge, its pins as large as the map's. Pulled, its scale is
+  still and more of the ground is seen, as on the map; let go, the pins go to their places for that size. A pin
+  tapped is its stop (M3). Of more zones one at a time, by their names, one with a single stop too. It says "Offline map". A phone may
   say it is connected and have nothing (a hotel's Wi-Fi, no data abroad): a map that does not come
   in three seconds, or whose tiles stop coming, leaves its place to the sketch, and takes it back
   when something answers.
 - **M12** Under the sketch, the ground: green, water, the main streets, the rails and the quarters' names,
   out of the map's own tiles, quiet under the pins, with who made them. To know where one is, not to find a
-  street: 2 to 20 KB a day, compressed, where the map itself is one or two MB. Read only for the day that
+  street: 5 to 25 KB a day, compressed, where the map itself is one or two MB. Read only for the day that
   shows it. By day and not by map tile, shared between the days of a city: a tile is kept whole, and weighs more. Made by itself while there is a
   connection, once the page is still, for the open trip's days to come, one at a time; not for who saves
   data. Kept for the open trip only: another one opened, or this one taken away, and it goes.

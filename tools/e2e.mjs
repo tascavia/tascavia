@@ -508,7 +508,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.equal(await count(".mapsvg .route.gone"), 1);   // the leg arriving at 3, done
   });
 
-  await step("without a connection the sketch is in the map's drawer (M6): a tap opens it, in sight on a page scrolled down too, and shuts it, again and again; its pins as large at every size; a day of two zones scrolls in it", async () => {
+  await step("without a connection the sketch is in the map's drawer (M6): a tap opens it, in sight on a page scrolled down too, and shuts it, again and again; its pins as large at every size, and still while it is pulled; one tapped is its stop; a day of two zones, one at a time by their names", async () => {
     // A finger on the row's tab, as on the map's.
     const finger = async () => { const [x, y] = await run(`const b = document.querySelector(".dr-tab").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`); for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, x, y, button: "left", clickCount: 1}); await run(`await new Promise(r => setTimeout(r, 600));`); };
     const seen = () => run(`const q = s => document.querySelector(s), y = e => e.getBoundingClientRect(), b = q(".sketchbox"), d = b && y(b.querySelector(".badge")); return [!!b && Math.abs(y(b).top - y(q(".dayrow")).bottom) <= 1 && y(b).height > 150, d ? Math.round(d.height) : 0, q(".dayrow .dr-map").textContent];`);
@@ -523,8 +523,31 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     }
     for(const n of [1, 2, 3]){ await mapTo(n); await run(`await new Promise(r => setTimeout(r, 500));`); assert.deepEqual(await seen(), [true, 20, "List"], `size ${n}`); }
     await mapTo(1);
+    // Pulled down by its lip: the pins do not move, more of the ground is seen; let go, they go to their places for that size, none of it smaller first.
+    const pins = () => run(`return [...document.querySelectorAll(".sketchbox .badge")].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); }).join(" ");`), small = await pins();
+    const [lx, ly] = await run(`const r = document.querySelector("[data-lip]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 12];`), lip = (type, y, o = {}) => page("Input.dispatchMouseEvent", {type, x: lx, y, button: "left", clickCount: 1, ...o});
+    await lip("mousePressed", ly);
+    for(const by of [15, 40, 90]){ await lip("mouseMoved", ly + by, {buttons: 1}); await run(`await new Promise(r => setTimeout(r, 80));`); assert.equal(await pins(), small, `pulled by ${by} px`); }
+    await lip("mouseReleased", ly + 90);
+    const seenOn = await run(`const k = [], b = document.querySelector(".sketchbox"); for(let i = 0; i < 24; i++){ await new Promise(r => requestAnimationFrame(r)); const r = [...b.querySelectorAll(".badge")].map(x => x.getBoundingClientRect().top); k.push(Math.round(Math.max(...r) - Math.min(...r))); } return k;`);
+    await run(`await new Promise(r => setTimeout(r, 500));`);
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2");
+    const wide = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].map(x => x.getBoundingClientRect().top); return Math.round(Math.max(...r) - Math.min(...r));`);
+    assert.ok(seenOn.every((v, i) => v <= wide + 2 && (!i || v >= seenOn[i - 1] - 2)), `from the small one to the middle one, never larger: ${seenOn.join()} → ${wide}`);
+    // A finger a little off a pin: its stop, marked in the list and on the map.
+    const [px, py] = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx === "3").getBoundingClientRect(); return [r.left + r.width / 2 + 12, r.top + 20];`);
+    for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, x: px, y: py, button: "left", clickCount: 1});
+    await run(`await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await run(`return [document.querySelector(".stop.picked .tt").textContent, [...document.querySelectorAll(".sketchbox .badge.sel")].map(b => b.dataset.idx).join()];`), ["Castelo de São Jorge", "3"]);
+    await mapTo(1);
     await run(`location.hash = "#day-4"; await new Promise(r => setTimeout(r, 500));`);
-    assert.equal(await run(`const b = document.querySelector(".sketchbox"); return b.scrollHeight > b.clientHeight + 10 && b.textContent.includes("Plane");`), true);
+    const zones = () => run(`return [[...document.querySelectorAll(".sketch .zchip")].map(b => b.getAttribute("aria-pressed")).join(), document.querySelectorAll(".sketchbox .badge").length, document.querySelector(".sketch .off").textContent, document.querySelector(".mapstage a") === null];`);
+    assert.deepEqual(await zones(), ["true,false", 5, "Offline map", true]);
+    await run(`document.querySelectorAll(".sketch .zchip")[1].click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await zones(), ["false,true", 1, "Offline map", true], "a place alone has its map too");
+    // From the list: its zone comes.
+    await run(`document.querySelector(".stops .nb").click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal((await zones())[0], "true,false");
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     await mapTo(2);
   });
