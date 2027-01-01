@@ -4,7 +4,7 @@
 // the + button, the Edit link, and a place shared from Google Maps.
 
 import { t, getLang } from "../context/i18n.js";
-import { esc, dateParts, dayName, newMonth, weekdayName } from "../context/util.js";
+import { esc, dateParts, dayName, hhmm, newMonth, weekdayName } from "../context/util.js";
 import { parseMapsInput } from "../trip/places/gmaps.js";
 import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/geocode.js";
 import { newMap } from "./livemap.js";
@@ -17,6 +17,7 @@ import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts
 import { groupOf, groupsIn, programOf } from "../program/choices.js";
 import { cityVar } from "./shell.js";
 import { askTime } from "../ui/clock.js";
+import { hourOf } from "./hour.js";
 import { ask } from "../ui/ask.js";
 import { CLOCK, EDIT, LOCATE } from "./icons.js";
 import { around } from "../trip/places/around.js";
@@ -123,7 +124,6 @@ export function openStopEditor(o){
   const keep0 = clock0 === null && !part0 ? time0 : "";
   const parts = [...(keep0 ? [[keep0, keep0]] : []), ...PARTS.map(p => [p, t("part_" + p)])];
   let timePart = part0 || keep0 || null;   // null: the clock time
-  const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   // The days of the trip, and one more after the last: a stop put there makes it (a
   // day cannot be empty). It is in the same city as the last day, until changed.
@@ -425,15 +425,13 @@ export function openStopEditor(o){
 
   // The time as written in the form: hours and minutes, or a part of the day.
   const timeValue = () => timePart || $("#stop-time").value;
-  // What the day has already, for the line under the clock (TI4): what the day goes through,
-  // without this stop nor its group's other options.
-  function pointsOf(day){
-    const near = besideStop();
-    return programOf(listNow(day)).filter(s => s.time && s !== near && !(editing && s.id === o.stop.id) && !(named && groupOf(s) === named.group))
-      .map(s => ({at: minutesOf(s.time), name: s.title, when: atTime(s.time), exact: clockMinutes(s.time) !== null, color: TYPE_COLORS[s.type]})).filter(p => p.at !== null);
-  }
+  // The day as it goes through, for the clock (TI4, TI8): without this stop nor its group's other options.
   async function pickTime(){
-    const day = days[+$("#stop-day").value], time = await askTime({value: $("#stop-time").value, points: pointsOf(day), line: cityVar(day.city)});
+    const k = +$("#stop-day").value, day = days[k], near = besideStop();
+    const list = programOf(listNow(day)).filter(s => s !== near && !(named && groupOf(s) === named.group && !(editing && s.id === o.stop.id)));
+    const stop = {...s0, title: $("#stop-title").value.trim() || s0.title, type: st.type, travel: st.travel, booking: st.booking, lat: st.lat, lng: st.lng, closed: closedNow()};
+    const time = await askTime({value: $("#stop-time").value, title: stop.title, line: cityVar(day.city),
+      ...hourOf({trip: {...o.trip, days}, dayIndex: k, plan: day.plans ? day.plans.find(p => p.id === (o.forPlan || $("#stop-plan").value)) || null : null, list, stop, me: s => editing && s.id === o.stop.id})});
     if(time && dlg.open){ $("#stop-time").value = time; setPart(null); refresh(); }
     $("#stop-time").focus({preventScroll: true});
   }

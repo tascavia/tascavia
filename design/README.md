@@ -236,14 +236,24 @@ the system's clock, whose Set button falls off narrow screens, and a page cannot
   scrolling, so their momentum is the system's, on Android and on an iPhone; at rest, always on a
   number. One above or below, tapped, comes to the middle.
 - **TI3** Minutes by five, or by one ("5 min · 1 min"): by one at once for a time that needs it.
-- **TI4** Under them the day, a line with its stops as points and the time as a ring that moves;
-  in words, between which stops it falls, or that one is at this time already.
+- **TI4** Under them the day, a bar with its stops, their numbers on them, the night darker, and the
+  time across it. A tap or a finger along it changes the time at once, by five minutes, and the wheels
+  follow; by the keyboard its arrows, Page for an hour.
 - **TI5** Each wheel has its name and value for a screen reader; arrows turn it, digits write it.
   With Reduce motion it jumps.
 - **TI6** In the form, one line: the time first, with its clock, then the seven parts of the day (T1). The dark
   one is the answer; nothing says first "how". A tap on a part takes it; one on the time opens the
   wheels, and only Set takes it. With a part chosen, the first chip says "Time". The chosen one comes in
   sight by itself; the line fades at its edges as the days' (ST2).
+- **TI7** An opened stop's time is a button, for who can change the trip: the same words in the same place,
+  with an edge, nothing moves as it comes; its touch is 44 px, more than it looks. It opens the window; Set
+  saves, with Undo, and the stop goes where its hour is and stays in sight. Without a time, "Add a time".
+  Not on a closed stop: there a tap opens it.
+- **TI8** Under the bar, what the time means, as it changes: the stop before and the one after, with their
+  numbers, how far they are and how long from them. Then what does not add up, the worst first, two at most:
+  impossible (WT1), another stop at this time, closed that day, little time (WT3), booked at another hour,
+  outdoors in the dark. How long a visit takes and when a place opens the app does not know, nor says. This
+  room is there from the start: nothing moves under the finger.
 
 ## Alternatives: for everyone or only for me
 

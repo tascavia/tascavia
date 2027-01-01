@@ -1,6 +1,7 @@
-// A time of the day, asked in a small dialog of its own (design/README.md, TI1–TI5): two
+// A time of the day, asked in a small dialog of its own (design/README.md, TI1–TI8): two
 // wheels that turn with the phone's own scrolling (its momentum, its snap), and under them
-// the day as a line, with the time moving among what the day already has. The browser's
+// the day as a bar, with the time moving among what the day already has: tapped or dragged,
+// it changes at once. The browser's
 // own time field is not used: on Android the system draws it, and its Set button falls off
 // narrow screens.
 //
@@ -60,37 +61,59 @@ function wheel(el, {values, value, label, onChange}){
     if(values.includes(+typed)) to(+typed);
   });
   to(value);
+  return to;
 }
 
 /**
- * @param {{value: string, points?: {at: number, name: string, when: string, exact?: boolean, color?: string}[], line?: string}} o
- *   value: "HH:MM"; points: what the day has, at its minute (`when`: its time in words;
- *   `exact`: a clock time, which another may take); line: the colour of the day's line
+ * @param {{value: string, title?: string, points?: {at: number, name: string, when: string, exact?: boolean, color?: string, mark?: string}[],
+ *   dark?: number[][], tell?: (m: number) => {text: string, when?: string, end?: string, mark?: string, color?: string, warn?: boolean}[], line?: string}} o
+ *   value: "HH:MM"; title: whose time it is; points: what the day has, at its minute (`when`: its time in words; `exact`: a clock
+ *   time, which another may take; `mark`: its number); dark: the minutes of the night, [from, to]; tell: what a minute means, in
+ *   lines (without it, between which points it falls); line: the colour of the day's bar
  * @returns {Promise<string|null>}
  */
-export function askTime({value, points = [], line = "var(--accent)"}){
+export function askTime({value, title = "", points = [], dark = [], tell = null, line = "var(--accent)"}){
   return new Promise(resolve => {
     let [hh, mm] = value.split(":").map(Number), step = mm % 5 ? 1 : 5;
     const day = [...points].sort((a, b) => a.at - b.at);
-    const from = Math.max(0, Math.min(6 * 60, ...day.map(p => p.at)) - 20), x = m => (Math.max(0, m - from) / (24 * 60 - from) * 100).toFixed(2) + "%";
+    // The bar: from a little before the day begins (at the latest at seven) to midnight.
+    const from = Math.floor(Math.max(0, Math.min(7 * 60, hh * 60 + mm, ...day.map(p => p.at)) - 20) / 60) * 60, span = 24 * 60 - from, x = m => (Math.max(0, m - from) / span * 100).toFixed(2) + "%";
     const d = document.createElement("dialog");
     d.className = "ask clock";
     d.setAttribute("aria-labelledby", "clock-title");
-    d.innerHTML = `<div class="clock-top"><h2 id="clock-title">${esc(t("fTime"))}</h2><div class="seg" role="group" aria-label="${esc(t("timeStep"))}">${[5, 1].map(n => `<button type="button" data-step="${n}">${n} min</button>`).join("")}</div></div>
+    d.innerHTML = `<div class="clock-top"><h2 id="clock-title">${esc(title || t("fTime"))}</h2><div class="seg" role="group" aria-label="${esc(t("timeStep"))}">${[5, 1].map(n => `<button type="button" data-step="${n}">${n} min</button>`).join("")}</div></div>
       <div class="wheels"><div class="wheel" data-wheel="hh"></div><i aria-hidden="true">:</i><div class="wheel" data-wheel="mm"></div></div>
-      <div class="clock-day"><div class="clock-line" style="--c:${esc(line)}" aria-hidden="true">${day.map(p => `<b style="left:${x(p.at)};--p:${esc(p.color || line)}"></b>`).join("")}<em></em></div><p role="status"></p></div>
+      <div class="clock-day" style="--c:${esc(line)}"><div class="clock-bar" data-bar role="slider" tabindex="0" aria-label="${esc(t("timeBar"))}" aria-valuemin="${from}" aria-valuemax="1435"><div class="track">${dark.map(([a, b]) => [Math.max(a, from), b]).filter(([a, b]) => b > a).map(([a, b]) => `<s style="left:${x(a)};right:${(100 - parseFloat(x(b))).toFixed(2)}%"></s>`).join("")}${day.map(p => `<b style="left:${x(p.at)};--p:${esc(p.color || line)}"${p.mark ? "" : ' class="no"'}>${esc(p.mark || "")}</b>`).join("")}<em></em></div>` +
+        `<div class="hours" aria-hidden="true">${Array.from({length: 9}, (_, k) => k * 3).filter(h => h * 60 >= from + 20 && h < 24).map(h => `<i style="left:${x(h * 60)}">${h}</i>`).join("")}</div></div><div class="clock-tell" role="status"></div></div>
       <div class="ask-actions"><button type="button" class="btn" data-no>${esc(t("cancel"))}</button><button type="button" class="btn primary" data-yes></button></div>`;
     const $ = s => d.querySelector(s), short = p => p.name.length > 28 ? p.name.slice(0, 27).trimEnd() + "…" : p.name;
     const get = () => `${two(hh)}:${two(mm)}`;
-    // Where the time falls, on the line and in words (TI4).
-    function where(){
-      const m = hh * 60 + mm, same = day.find(p => p.exact && p.at === m), before = day.filter(p => p.at <= m).pop(), after = day.find(p => p.at > m), say = $(".clock-day p");
-      $(".clock-line em").style.left = x(m);
-      say.classList.toggle("warn", !!same);
-      say.textContent = same ? t("timeTaken", {s: short(same)})
+    // Without more to say: between which points, or that one is at this minute already.
+    const between = m => {
+      const same = day.find(p => p.exact && p.at === m), before = day.filter(p => p.at <= m).pop(), after = day.find(p => p.at > m);
+      return [{warn: !!same, text: same ? t("timeTaken", {s: short(same)})
         : before && after ? t("timeBetween", {a: short(before), at: before.when, b: short(after), bt: after.when})
-        : before ? t("timeAfter", {s: short(before), when: before.when}) : after ? t("timeBefore", {s: short(after), when: after.when}) : "";
+        : before ? t("timeAfter", {s: short(before), when: before.when}) : after ? t("timeBefore", {s: short(after), when: after.when}) : ""}];
+    };
+    // Where the time falls, on the bar and in words (TI4).
+    let said = -1;
+    function where(){
+      const m = hh * 60 + mm;
+      if(m === said) return;
+      said = m;
+      const lines = (tell || between)(m), bar = $("[data-bar]");
+      $(".track em").style.left = x(m);
+      bar.setAttribute("aria-valuenow", m);
+      bar.setAttribute("aria-valuetext", [get(), ...lines.map(l => [l.text, l.when, l.end].filter(Boolean).join(", "))].join(". "));
+      $(".clock-tell").innerHTML = lines.map(l => `<p${l.warn ? ' class="warn"' : tell ? ' class="near"' : ""}>${tell && !l.warn ? `<i style="--p:${esc(l.color || line)}"${l.mark ? "" : ' class="no"'}>${esc(l.mark || "")}</i>` : ""}<span>${esc(l.text)}</span>${l.when ? `<span class="w">${esc(l.when)}</span>` : ""}${l.end ? `<span class="e">${esc(l.end)}</span>` : ""}</p>`).join("");
       $("[data-yes]").textContent = t("timeSet", {t: get()});
+    }
+    // From the bar: to five minutes, whatever the wheel's step; the wheels follow.
+    let hours = null, mins = null;
+    function go(m){
+      m = Math.max(from, Math.min(24 * 60 - 5, Math.round(m / 5) * 5));
+      hh = Math.floor(m / 60); mm = m % 60;
+      hours(hh); mins(mm); where();
     }
     function minutes(n){
       step = n;
@@ -98,7 +121,7 @@ export function askTime({value, points = [], line = "var(--accent)"}){
       d.querySelectorAll("[data-step]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.step === n)));
       const old = $('[data-wheel="mm"]'), el = old.cloneNode(false);   // a new wheel, without the listeners of before
       old.replaceWith(el);
-      wheel(el, {values: Array.from({length: 60 / n}, (_, i) => i * n), value: mm, label: t("fMinute"), onChange: v => { mm = v; where(); }});
+      mins = wheel(el, {values: Array.from({length: 60 / n}, (_, i) => i * n), value: mm, label: t("fMinute"), onChange: v => { mm = v; where(); }});
     }
     const done = v => { if(d.open) d.close(); d.remove(); resolve(v); };
     d.addEventListener("cancel", e => { e.preventDefault(); done(null); });
@@ -110,8 +133,17 @@ export function askTime({value, points = [], line = "var(--accent)"}){
     });
     document.body.appendChild(d);
     d.showModal();                             // shown first: a wheel turns only once it has a size
-    wheel($('[data-wheel="hh"]'), {values: [...Array(24).keys()], value: hh, label: t("fHour"), onChange: v => { hh = v; where(); }});
+    hours = wheel($('[data-wheel="hh"]'), {values: [...Array(24).keys()], value: hh, label: t("fHour"), onChange: v => { hh = v; where(); }});
     minutes(step);
+    // The bar tapped, or a finger along it; its arrows, five minutes, or an hour with Page.
+    const bar = $("[data-bar]"), at = e => { const r = bar.querySelector(".track").getBoundingClientRect(); go(from + (e.clientX - r.left) / r.width * span); };
+    bar.addEventListener("pointerdown", e => { if(e.button > 0) return; try{ bar.setPointerCapture(e.pointerId); }catch(x){ /* gone already */ } bar.classList.add("held"); at(e); });
+    bar.addEventListener("pointermove", e => { if(bar.classList.contains("held")) at(e); });
+    for(const type of ["pointerup", "pointercancel"]) bar.addEventListener(type, () => bar.classList.remove("held"));
+    bar.addEventListener("keydown", e => {
+      const k = {ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -60, PageUp: 60}[e.key];
+      if(k){ e.preventDefault(); go(hh * 60 + mm + k); }
+    });
     $('[data-wheel="hh"]').focus({preventScroll: true});
   });
 }

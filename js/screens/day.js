@@ -22,7 +22,8 @@ import { closedOn, localLang, regionOf } from "../trip/places/places.js";
 import { pagesOf } from "../trip/links/links.js";
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
 import { createLiveMap, mapBack } from "./livemap.js";
-import { dirUrl, esc, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
+import { wayText } from "./hour.js";
+import { dirUrl, esc, hhmm, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
 import { clockMinutes, lasting, partOf, partsOfDay } from "../program/parts.js";
@@ -526,8 +527,8 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     const night = parts && i >= 0 && parts[i] === "night" && !["sunset", "evening", "night"].includes(partOf(s.time)) ? `<span class="nightmark" role="img" aria-label="${esc(t("afterDark"))}" title="${esc(t("afterDark"))}">${icon("moon", 13)}</span>` : "";
     // An option's mark ("✓ Chosen", "Only you") on this line, which an option always has:
     // looking at another adds or takes away no line (TM12).
-    const when = s.time || kind || night || s.travel || (hasCost && !compact) || opt.choose !== undefined
-      ? `<p class="when">${s.time ? timeHTML(s.time) : ""}${kind}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
+    const when = s.time || kind || night || (open && s.id && !ro) || s.travel || (hasCost && !compact) || opt.choose !== undefined
+      ? `<p class="when">${open && s.id && !ro ? timeChip(s, id) : s.time ? timeHTML(s.time) : ""}${kind}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
     const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
@@ -676,9 +677,8 @@ function bookAct(s){
 function wayOf(s, ways){
   const leg = ways && ways.legs.get(s);
   if(!leg) return null;
-  const no = leg.kind === "impossible", said = {km: new Intl.NumberFormat(getLang(), {maximumFractionDigits: 0, useGrouping: true}).format(leg.km), d: leg.minutes === null ? "" : lasting(leg.minutes), s: leg.from.title};
-  return {level: no ? "warn" : "info", kind: "time", text: t(!no ? leg.airport ? "wayAirport" : "wayTight" : ways.wrong.has(s) || !said.d ? "wayFar" : "wayNo", said),
-    short: t(!no ? "wayLittle" : ways.wrong.has(s) || !said.d ? "wayAway" : "wayIn", said), act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
+  const {no, text, short} = wayText(leg, ways.wrong.has(s));
+  return {level: no ? "warn" : "info", kind: "time", text, short, act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
 }
 function signalsOf(s, day, ended, hours, way){
   if(ended) return [];
@@ -722,7 +722,6 @@ function nowOf(day, planId, list){
   const next = nextOf(list, min, ended, dayLight), at = next < 0 ? null : clockMinutes(list[next].time);
   return {today: true, next, min, wait: at !== null && at >= min ? at - min : null};
 }
-const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
 // Welcome's headline on one line in every language (WL1): smaller when it is longer.
 export function fitHeadline(){
@@ -1054,6 +1053,9 @@ function timeHTML(time, light = dayLight){
   const p = partOf(time);
   return p ? `<span class="tm part">${partSign(p)}<span>${esc(timeText(time, light))}</span></span>` : `<span class="tm">${esc(time)}</span>`;
 }
+
+// On an opened stop its time is a button (TI7): the same words in the same place, with an edge; without a time, it asks for one.
+const timeChip = (s, id) => `<button type="button" class="tchip" data-stop-time="${esc(id)}" aria-haspopup="dialog" aria-label="${esc(s.time ? t("timeChange", {t: timeText(s.time)}) : t("timeAdd"))}">${s.time ? timeHTML(s.time) : `<span class="tm">${esc(t("timeAdd"))}</span>`}</button>`;
 
 // The weather (design/README.md, WX1–WX7), kept on the phone by place: asked again after
 // an hour, trusted 12 hours (WX5). When it arrives, the day is drawn again.
