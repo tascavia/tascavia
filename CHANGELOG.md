@@ -4,23 +4,22 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.14.0
 
+- **An offline map**: without a connection a day's stops have water, green, the main streets, the rails and the quarters' names under them, one place at a time. It is made by itself while there is
+  a connection, for the trip that is open, and kept on the phone, compressed, 5 to 30 KB a place; another trip opened, it goes. The arrow on your circle says it is on its way, and a day it has not
+  reached says so. Its pins are tapped, and it is pulled and shut as the map.
+- **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. A phone that says it is
+  connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the offline one within three seconds, and the other as soon as it can be had.
+- **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.
+- **The window of the time**: the day is a bar, to tap or to drag a finger along, with the stops and their numbers. Under it the stop before and the one after, how far and how long from them, and
+  what does not add up: no time to get there, another stop at that hour, closed that day, booked at another hour, in the dark.
 - **A stop already there can become an alternative to another**: in the window of its time, a tap on the one before or after. At the same hour or at another one.
 - **An option can leave its alternatives**: "Remove from alternatives", in its menu. With Undo; with one left there is no group.
-- **The sketch has the ground under it**: water, green, the main streets, the rails and the quarters' names, for the days to come of the open trip. It is made by itself while there is a
-  connection and kept on the phone, compressed, 5 to 25 KB a day; another trip opened, it goes.
-- **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.
-- **The window of the time**: the day is a bar, to tap or to drag a finger along, with the stops and their numbers. Under it the stop before and the one after, how far and how long from them,
-  and what does not add up: no time to get there, another stop at that hour, closed that day, booked at another hour, in the dark.
-- **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. It is in the
-  map's drawer now: the same sizes, the same gestures, fixed under the day's row; a pin tapped is its stop; a place alone in its zone has its map too.
-- A phone that says it is connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the sketch within three seconds, and the map as soon as it can be had.
-- **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut;
-  one that was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning.
-- A trip too big for the cloud says so in the app's language.
-- **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is
-  above, out of sight. What opens is brought up until it is all read, and no empty room is left at the end.
+- **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is above, out of sight. What opens is brought
+  up until it is all read, and no empty room is left at the end.
+- **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut; one that
+  was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning. A trip too big for the cloud says so in the app's language.
 
 ## 5.13.3
 

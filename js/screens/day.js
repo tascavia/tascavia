@@ -23,7 +23,7 @@ import { pagesOf } from "../trip/links/links.js";
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
 import { createLiveMap, mapBack } from "./livemap.js";
 import { wayText } from "./hour.js";
-import { groundHere, makeGround } from "./ground.js";
+import { groundHere, groundMissing, makeGround } from "./ground.js";
 import { dirUrl, esc, hhmm, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
@@ -96,25 +96,32 @@ function mapStage(zs, color, view, gone, paint){
   const key = zs.map(groundKey).join("|");
   if(sketch.key !== key) Object.assign(sketch, {key, zone: 0});
   sketch.zones = zs;
-  sketch.draw = n => zoneSVG(zs[sketch.zone], zoneTitle(zs[sketch.zone]), gone, true, paint, sketchBox(n, zs[sketch.zone]), groundHere(zs[sketch.zone]));
-  return stage(" sketch", `<div class="sketchbox" data-size="${S.ui.mapSize}" style="height:${mapHeight(3)}px">${sketch.draw(S.ui.mapSize)}</div><p class="off">${esc(t("offlineMap"))}</p>${chips(sketch.zone)}`);
+  sketch.draw = n => zoneSVG(zs[sketch.zone], zoneTitle(zs[sketch.zone]), gone, true, paint, sketchBox(n, zs[sketch.zone]), groundHere(zs[sketch.zone], zs.length > 1));
+  return stage(" sketch", `<div class="sketchbox" data-size="${S.ui.mapSize}" style="height:${mapHeight(3)}px">${sketch.draw(S.ui.mapSize)}</div><p class="off">${esc(t(groundMissing(zs[sketch.zone], zs.length > 1) ? "offlineMapNone" : "offlineMap"))}</p>${chips(sketch.zone)}`);
 }
 // The sketch on the page: its zones, the one shown, and how it is drawn for a size of the drawer.
 const sketch = {key: "", zone: 0, zones: [], draw: null};
-const sketchBox = (n, z) => ({w: Math.min(innerWidth, 672), h: mapHeight(n), full: mapHeight(3), top: 30, under: sketch.zones.length > 1 ? 44 : 0, least: z && z.pts.length < 2 ? 1.6 : .6});
-// Drawn for another size, or another zone: of the same zone, all of it moves from where it was to where it goes.
+const sketchBox = (n, z, many = sketch.zones.length > 1) => ({w: Math.min(innerWidth, 672), h: mapHeight(n), full: mapHeight(3), top: 30, under: many ? 44 : 0, least: z && z.pts.length < 2 ? 1.6 : .6});
+// Drawn for another size, or another zone. Of the same zone the ground and the lines go from the scale they had to the new one; the pins only
+// move from where they were to where they go, never larger or smaller on the way.
 function refit(n, zone = sketch.zone){
   const b = $app.querySelector(".sketchbox");
   if(!b || (+b.dataset.size === n && zone === sketch.zone)) return;
   const z = sketch.zones[zone], same = zone === sketch.zone, was = fitZone(z, sketchBox(+b.dataset.size, z)), now = fitZone(z, sketchBox(n, z));
+  const pins = () => new Map([...b.querySelectorAll("[data-k]")].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.k, [e, r.left + r.width / 2, r.top + r.height / 2]]; })), old = pins();
   sketch.zone = zone;
   b.innerHTML = sketch.draw(n); b.dataset.size = n;
   markPins();
+  $app.querySelector(".sketch .off").textContent = t(groundMissing(z, sketch.zones.length > 1) ? "offlineMapNone" : "offlineMap");
   for(const c of $app.querySelectorAll(".mapstage.sketch .zchip")) c.setAttribute("aria-pressed", String(+c.dataset.fit === zone));
   const all = b.querySelector(".all"), time = ms("enter");
   if(!time) return;
   const k = was.k / now.k, [x0, y0] = was.at(was.xy[0]), [x1, y1] = now.at(now.xy[0]);
-  all.animate(same ? [{transform: `translate(${x0 - k * x1}px,${y0 - k * y1}px) scale(${k})`}, {transform: "none"}] : [{opacity: 0}, {opacity: 1}], {duration: same ? time : ms("state"), easing: EASE});
+  if(!same) return void b.firstElementChild.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
+  const how = {duration: time, easing: EASE};
+  all.animate([{transform: `translate(${x0 - k * x1}px,${y0 - k * y1}px) scale(${k})`}, {transform: "none"}], how);
+  for(const e of b.querySelectorAll(".ground text, .leads")) e.animate([{opacity: 0}, {opacity: 1}], how);   // named and joined anew for each size
+  for(const [key, [e, x, y]] of pins()) if(old.has(key)) e.animate([{transform: `translate(${old.get(key)[1] - x}px,${old.get(key)[2] - y}px)`}, {transform: "none"}], how);
 }
 /** A zone of the sketch, its name tapped; false when it is the map that is there. */
 export function sketchTo(zone){
@@ -138,7 +145,7 @@ export function tapSketch(x, y){
 let groundTimer = 0;
 export function groundSoon(){
   clearTimeout(groundTimer);
-  groundTimer = setTimeout(() => makeGround(z => [1, 2, 3].map(n => sketchBox(n, z))), 1500);
+  groundTimer = setTimeout(() => makeGround((z, many) => [1, 2, 3].map(n => sketchBox(n, z, many))), 1500);
 }
 
 // The day's row (TM10), fixed under the days: its hours of light; "Map" with a dash under
