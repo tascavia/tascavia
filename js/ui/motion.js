@@ -31,6 +31,38 @@ export function watch(){
   requestAnimationFrame(frame);
 }
 
+const gliding = new WeakMap();   // a box that is moving → how to stop it
+/**
+ * Scrolls a box, or the window, to a place in one motion (TM13), a frame at a time. Never the browser's own smooth scroll: after one, an iPhone's
+ * screen stays where that one ended and no longer follows the page (iOS 26.5, `npm run iphone`: a line being written ended 100 px under the buttons,
+ * and the page believed it in sight). A finger, a wheel or a key takes it over; so does whoever else scrolls the box meanwhile.
+ * @param {{top?: number, left?: number}} to
+ */
+export function glideTo(el, to, time = ms("enter")){
+  const win = el === window, at = () => win ? [scrollX, scrollY] : [el.scrollLeft, el.scrollTop], put = (x, y) => win ? window.scrollTo({left: x, top: y, behavior: "instant"}) : el.scrollTo({left: x, top: y, behavior: "instant"});
+  stopGlide(el);
+  const [x0, y0] = at(), x = to.left ?? x0, y = to.top ?? y0, snap = win ? "" : el.style.scrollSnapType;
+  if(!time || (Math.abs(x - x0) < 1 && Math.abs(y - y0) < 1)) return put(x, y);
+  const stop = () => { gliding.delete(el); for(const type of ["pointerdown", "wheel", "keydown"]) el.removeEventListener(type, stop); if(!win) el.style.scrollSnapType = snap; };
+  gliding.set(el, stop);
+  for(const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, stop, {passive: true});
+  if(!win) el.style.scrollSnapType = "none";   // a box that rests on its rows would jump from one to the next
+  let t0 = 0, was = [x0, y0];
+  const step = now => {
+    if(gliding.get(el) !== stop) return;
+    const [xn, yn] = at();
+    if(Math.abs(xn - was[0]) > 1.5 || Math.abs(yn - was[1]) > 1.5) return stop();
+    t0 = t0 || now;
+    const k = Math.min(1, (now - t0) / time), e = 1 - Math.pow(1 - k, 3);
+    put(x0 + (x - x0) * e, y0 + (y - y0) * e);
+    was = at();
+    if(k < 1) requestAnimationFrame(step); else stop();
+  };
+  requestAnimationFrame(step);
+}
+/** Left where it is: before the box is put somewhere at once. */
+export function stopGlide(el){ const stop = gliding.get(el); if(stop) stop(); }
+
 /**
  * A thing opened or closed in place (TM6): one motion from its height before, `h0`, to its
  * height now, drawn as it ends and clipped meanwhile. Light: it fades in.
@@ -81,14 +113,25 @@ function keepRoom(dlg, bottom){
   if(need) dlg.scrollTop = bottom - dlg.clientHeight;
 }
 
+/** The room kept at the end of a sheet, let go as far as nobody sees it: once it has been scrolled, at rest. */
+export function trimRoom(dlg){
+  const last = rooms.get(dlg), now = last ? parseFloat(last.style.marginBottom) || 0 : 0;
+  if(!now) return;
+  const need = Math.max(0, Math.ceil(dlg.scrollTop + dlg.clientHeight - (dlg.scrollHeight - now)));
+  if(need < now) last.style.marginBottom = need ? need + "px" : "";
+}
+
 /**
- * A row opened or closed in a sheet (TM6): what opened fades in, nothing else moves. The sheet is as tall as it was
- * (SH9), and what closed leaves its room when the reader had scrolled down to it.
+ * A part opened or closed in a sheet (TM6): it fades in, nothing else moves. The sheet is as tall as it was (SH9), and
+ * what closed leaves its room when the reader had scrolled down to it.
  * @param change the change itself; returns what it opened, if anything
+ * @param still  what was tapped, which stays under the finger, whatever closes above it
  */
-export function reshape(dlg, change){
-  const bottom = dlg.scrollTop + dlg.clientHeight, shown = change();
-  keepRoom(dlg, bottom);
+export function reshape(dlg, change, still = null){
+  const top = () => still.getBoundingClientRect().top, y0 = dlg.scrollTop, at = still && top(), shown = change();
+  const y = still ? dlg.scrollTop + top() - at : y0;
+  keepRoom(dlg, y + dlg.clientHeight);
+  dlg.scrollTop = y;
   if(!shown || !ms("expand")) return;
   watch();
   shown.animate([{opacity: 0}, {opacity: 1}], {duration: ms(slow ? "state" : "expand"), easing: EASE});

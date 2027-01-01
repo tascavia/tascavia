@@ -35,7 +35,7 @@ button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
 /* Some browsers (Samsung Internet) draw a scroll bar under the list of days whatever
    the styles say: the list gets room below for it, and its box cuts that room off. */
 .strip .gutter{overflow:hidden}
-#days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;padding:2px 0 26px;margin-bottom:-24px}
+#days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 26px;margin-bottom:-24px}
 /* the list of days fades out on a side when there is more to scroll that way */
 #days.more-l,.plans .seg.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
 #days.more-r,.plans .seg.more-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
@@ -360,6 +360,9 @@ span.costbtn{cursor:auto}
 /* A text as tall as what is written in it, as it is written: an iPhone has no corner to pull. Where the browser does not do
    it by itself, js/ui/sheet.js does (fitTexts). */
 .sheet textarea.grows{field-sizing:content;min-height:calc(3 * 1.45em + 22px);max-height:calc(8 * 1.45em + 22px);overflow-y:auto}
+/* How much of its limit a text has taken, from nine tenths on (js/ui/sheet.js: count). */
+.count{margin:0;font-size:var(--fs-s);color:var(--muted);text-align:end;font-variant-numeric:tabular-nums}
+.count.over{color:var(--err);font-weight:600}
 .sheet #stop-title{resize:none;min-height:44px;line-height:1.4;overflow-y:auto}
 /* the map in the stop form, to put the pin by hand */
 .pickwrap{display:grid;gap:8px;min-width:0}
@@ -565,6 +568,8 @@ div.hbody{cursor:default}
 .dhead .v{flex:1 1 0;text-align:right;margin-left:auto;min-width:0;color:var(--muted);font-weight:400;font-size:var(--fs-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Its chevron, as the history's and the costs': down, turned over when the row is open. */
 .dhead::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 4px;border:solid var(--muted);border-width:0 1.8px 1.8px 0;border-radius:1px;transform:rotate(45deg);transition:transform var(--dur-state) var(--ease)}
+/* Open, what it holds is right under it: its value is not said twice. */
+.dhead[aria-expanded="true"] .v{visibility:hidden}
 .dhead[aria-expanded="true"]::after{transform:translateY(4px) rotate(225deg)}
 .dhead.danger{color:var(--err)}
 .dhead.danger::after{content:none}
@@ -617,14 +622,38 @@ div.hbody{cursor:default}
 .wheel::-webkit-scrollbar{display:none}
 .wheel span{display:grid;place-items:center;height:var(--touch);scroll-snap-align:center;user-select:none;-webkit-user-select:none}
 .wheel b{font:600 var(--fs-xxl)/1 var(--f-body);font-variant-numeric:tabular-nums;opacity:.1}
-.clock-day{display:grid;gap:var(--sp-3);margin:0 0 var(--sp-5);padding-top:var(--sp-3)}
-.clock-line{position:relative;height:16px;margin:0 var(--sp-3)}
-.clock-line::before{content:"";position:absolute;inset:6.5px calc(-1 * var(--sp-3)) auto;height:var(--line-w);border-radius:var(--r-full);background:var(--c)}
-.clock-line :is(b,em){position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:var(--r-full);box-shadow:0 0 0 2px var(--surface)}
-.clock-line b{width:10px;height:10px;background:var(--p)}
-.clock-line em{box-sizing:border-box;width:20px;height:20px;border:5px solid var(--ink);background:var(--surface)}
-.clock-day p{margin:0;min-height:2.7em;font:400 var(--fs-base)/1.35 var(--f-body);color:var(--muted);text-align:center;text-wrap:balance}
-.clock-day p.warn{color:var(--warn);font-weight:600}
+/* The day as a bar (TI4, TI8): the night darker, the stops with their numbers, the time a bar across them; all of it takes the finger. Under it what
+   the time means, in room of its own: nothing moves under the finger as it changes. */
+.clock-day{display:grid;gap:var(--sp-3);margin:0 0 var(--sp-4)}
+.clock-bar{padding:var(--sp-4) var(--sp-4) 0;margin:0 calc(-1 * var(--sp-3));border-radius:var(--r-m);touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.clock-bar .track{position:relative;height:28px;border-radius:var(--r-s);background:color-mix(in srgb,var(--c) 18%,var(--surface))}
+.clock-bar s{position:absolute;inset-block:0;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.clock-bar b{position:absolute;top:50%;box-sizing:border-box;width:20px;height:20px;transform:translate(-50%,-50%);border-radius:var(--r-full);background:var(--p);color:var(--on-place);font:700 var(--fs-xs)/20px var(--f-body);text-align:center;box-shadow:0 0 0 1.5px var(--surface)}
+.clock-bar b.no{width:10px;height:10px}
+.clock-bar em{position:absolute;top:-7px;bottom:-7px;width:6px;transform:translateX(-50%);border-radius:var(--r-full);background:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+.clock-bar.held em{width:8px}
+.clock-bar .hours{position:relative;height:16px;margin-top:var(--sp-3)}
+.clock-bar .hours i{position:absolute;transform:translateX(-50%);font:500 var(--fs-xs)/1.3 var(--f-mono);color:var(--muted)}
+/* A room that never changes: two stops, two lines to know. The window stays where it is, whatever is said. */
+.clock-tell{display:flex;flex-direction:column;height:calc(2 * var(--touch) + 2.7 * var(--fs-base) + var(--sp-3));overflow:hidden;margin:0 calc(-1 * var(--sp-3));font:400 var(--fs-base)/1.35 var(--f-body)}
+.clock-tell p{margin:0;padding:0 var(--sp-3);font-size:inherit;color:var(--muted);text-align:center;text-wrap:balance}
+.clock-tell .near{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;align-content:center;gap:0 var(--sp-3);flex:none;height:var(--touch);padding:0 var(--sp-3);border:0;border-radius:var(--r-m);background:none;font:inherit;color:var(--ink);text-align:start;text-wrap:nowrap}
+.clock-tell button.near{cursor:pointer}
+.clock-tell .near i{width:20px;height:20px;border-radius:var(--r-full);background:var(--p);color:var(--on-place);font:700 var(--fs-xs)/20px var(--f-body);text-align:center}
+.clock-tell .near i.no{width:10px;height:10px;margin:0 5px}
+.clock-tell span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.clock-tell .w{font-variant-numeric:tabular-nums;text-align:end}
+.clock-tell .e{grid-column:2;font-size:var(--fs-m);color:var(--muted);font-variant-numeric:tabular-nums}
+.clock-tell .t{grid-column:3;font-size:var(--fs-m);font-weight:600;color:var(--link);text-align:end}
+.clock-tell [aria-pressed="true"]{background:var(--sel)}
+.clock-tell [aria-pressed="true"] .t{color:var(--ink)}
+.clock-tell [aria-pressed="true"] .t::before{content:"✓ "}
+.clock-tell:has([aria-pressed="true"]) .warn{visibility:hidden}
+.clock-tell p.warn{flex:none;padding-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;color:var(--warn);font-weight:600}
+.clock-tell .near + .warn{margin-top:var(--sp-2)}
+/* Its two buttons never change their width, whatever the hour or the words. */
+.ask.clock .ask-actions{display:grid;grid-template-columns:2fr 3fr}
+.ask.clock .ask-actions .btn{min-width:0;padding-inline:var(--sp-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ask .btn.danger{background:var(--err);border-color:var(--err);color:var(--surface)}
 
 /* the history of a trip (js/screens/history.js): which version, when and by whom; under it what changed, on the whole width */
@@ -801,7 +830,7 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 }
 
 @media (max-width:380px){ .stop{grid-template-columns:3.4rem 1fr auto;gap:10px;padding-left:12px} }
-@media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
+@media (prefers-reduced-motion: reduce){ :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
 
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
 main.gutter{gap:var(--sp-4);align-content:start}
@@ -891,7 +920,14 @@ button.nb{padding:0;border:0;cursor:pointer}
 :is(.stop,.night) .body{min-width:0}
 .when{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);margin:0 0 var(--sp-1);font:600 var(--fs-m)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
 .when .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* An opened stop's time, a button (TI7): what makes it one lies behind the words and takes no room, so that nothing on its line moves; its touch is larger. */
+.when .tchip{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:100%;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.when .tchip::before{content:"";position:absolute;z-index:-1;inset:-4px -5px -1px -7px;border-radius:var(--r-s);background:var(--chip)}
+.when .tchip::after{content:"";position:absolute;inset:-17px -8px -10px -12px}
 .when .cost{font-weight:500;color:var(--muted)}
+/* Room after the time for what makes it a button once the stop is opened (TI7): there before too, so that nothing moves. */
+.when > :is(.tm,.tchip) + *{margin-inline-start:var(--sp-2)}
+.stop.in-group .when > :is(.tm,.tchip) + *{margin-inline-start:var(--sp-3)}
 .when .nightmark{margin:0}
 .tt{margin:0;font:600 var(--fs-base)/1.3 var(--f-body);letter-spacing:-.006em}
 .tt .tap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
@@ -1108,10 +1144,8 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .dayrow .dr-done > span[aria-hidden]{display:inline-flex;align-items:center;gap:var(--sp-1);font-variant-numeric:tabular-nums}
 .dayrow .dr-map{font-weight:600;color:var(--ink)}
 /* The drawer's one dash (TM10, TM11): its middle 12 px over the row's bottom, the lip's middle when
-   moved down by the drawer's height; a move only, drawn by the graphics chip. Offline the
-   sketch has no drawer: no dash. */
+   moved down by the drawer's height; a move only, drawn by the graphics chip. */
 .dayrow .dr-map .ml-bar{position:absolute;left:50%;bottom:9.5px;margin-left:-16px;pointer-events:none;transform:translateY(var(--dash,0px))}
-.dayrow:has(+ .mapstage.sketch) .ml-bar{display:none}
 .dayrow .dr-done{justify-self:end}
 .dayrow .dr-done svg{width:13px;height:13px}
 .dayrow .dr-tab{position:absolute;inset:0 0 -1px;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -1121,18 +1155,50 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .dayrow + .mapstage{margin-top:calc(-1 * var(--sp-4))}
 /* Nearly shut, the drawer keeps its own height: the page's grid would stretch it (its
    margin is negative), and its bottom, the line the list is kept at, would hop. */
-.mapstage:not(.sketch){align-self:start}
+.mapstage{align-self:start}
 /* Shutting, the page's gap after the drawer goes with it (--shut on what follows, 0 open to
    1 at nothing): at nothing the drawer takes no room, as when it is not there, so nothing
    hops when it leaves or comes (TM11). */
-.mapstage:not(.sketch) + *{margin-top:calc(-1 * var(--sp-4) * var(--shut,0))}
-.mapstage:not(.sketch) + :is(.stops,.seg){margin-top:calc(var(--sp-2) - var(--sp-4) * var(--shut,0))}
+.mapstage + *{margin-top:calc(-1 * var(--sp-4) * var(--shut,0))}
+.mapstage + :is(.stops,.seg){margin-top:calc(var(--sp-2) - var(--sp-4) * var(--shut,0))}
 /* The map's lip (TM11): a band under the map with a dash; its touch reaches 20 px down over
    the list (a tap there is passed on), never up over the map. */
 .maplip{position:relative;height:24px;display:grid;place-items:center;background:var(--bg);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
 .maplip::after{content:"";position:absolute;inset:0 0 -20px}
 .ml-bar{width:32px;height:3px;border-radius:var(--r-full);background:var(--line-strong)}
-.mapstage.sketch{position:static;height:auto;margin-inline:0;margin-top:0;padding:var(--sp-4);border-radius:var(--r-m);display:grid;gap:var(--sp-4);background:var(--surface);color-scheme:normal;border-bottom:0;box-shadow:none}
+/* Without a connection, the sketch in the same drawer, edge to edge as the map, in the app's colours; always as tall as the drawer may be, its box shows what fits. */
+.mapstage.sketch{color-scheme:normal}
+/* Under the fingers it moves, never the list (M5): the touch is always the box's own, which stays while what is in it is drawn again. */
+.sketchbox{overflow:hidden;background:var(--surface);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.sketchbox *{pointer-events:none}
+.mapstage.sketch .mbtn{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line-strong)}
+.mapstage.sketch .mctl[hidden]{display:none}
+.mapstage.sketch .mctl:not([hidden]) ~ .off{transform:translate(calc(var(--touch) + var(--sp-3)),14px)}
+.sketchbox .mapsvg{max-width:none;border-radius:0;background:none}
+.sketch .off{position:absolute;top:var(--sp-3);left:max(16px,env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.mapstage.sketch .zchips{bottom:30px;right:var(--sp-4)}
+/* One of them chosen, as a day's plans: in the app's colours, the chosen one the strong one. */
+.mapstage.sketch .zchip{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line-strong)}
+.mapstage.sketch .zchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.mapsvg .all path{vector-effect:non-scaling-stroke}
+.mapsvg .badge.sel{stroke:var(--ink);stroke-width:3}
+/* What is around the stops (js/trip/ground.js), quiet under them: green, water, streets by their weight, rails, names. */
+.ground path{fill:none;stroke:color-mix(in srgb,var(--line-strong) 40%,var(--surface));stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
+.ground .green{fill:color-mix(in srgb,var(--p5) 14%,var(--surface));stroke:none}
+.ground .water{fill:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke:none}
+.ground .river{stroke:color-mix(in srgb,var(--p0) 24%,var(--surface));stroke-width:3}
+.sketchbox .mapsvg .sbt{paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.mapsvg:not(.near) .ground .r4{display:none}
+.near .ground :is(.r1,.r2,.r3,.r4){stroke:color-mix(in srgb,var(--line-strong) 62%,var(--surface))}
+.near .ground .r4{stroke-width:1.2}
+.near .ground .r3{stroke-width:2}
+.near .ground .r2{stroke-width:3}
+.near .ground .r1{stroke-width:4}
+.ground .r2{stroke-width:1.6}
+.ground .r1{stroke-width:2.6}
+.ground .rail{stroke-dasharray:4 3}
+.names text{font:500 10px var(--f-body);fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.sketchbox > .off{padding:var(--sp-3) max(16px,env(safe-area-inset-left,0px))}
 .mctl{position:absolute;right:var(--sp-4);top:var(--sp-4);z-index:2;display:grid;gap:var(--sp-3)}
 .mctl.l{right:auto;left:var(--sp-4)}
 .mbtn{display:grid;place-items:center;width:var(--touch);height:var(--touch);padding:0;border:0;border-radius:var(--r-m);background:var(--map-card);color:var(--map-ink);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--map-ink) 40%,transparent);cursor:pointer}
@@ -1185,6 +1251,8 @@ html{touch-action:pan-x pan-y}
 .notes-l{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3)}
 .notes-l:empty{display:none}
 .notes-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-2);align-items:start}
+.notes-l li > .iconbtn{grid-area:1/2}
+.notes-l li > .count{grid-area:2/1}
 .notes-f [data-note-add]{justify-self:start}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 

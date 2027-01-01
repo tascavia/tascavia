@@ -13,6 +13,7 @@ import * as store from "../context/store.js";
 import { t } from "../context/i18n.js";
 
 import { toast } from "../ui/message.js";
+import { dropGround } from "./ground.js";
 
 export function download(file){
   const url = URL.createObjectURL(file);
@@ -124,6 +125,7 @@ export async function removeRecord(id){
   S.records = S.records.filter(r => r.id !== id);   // first: a sync on its way finds it gone
   await store.deleteTrip(id);
   await store.delKV("state:" + id);
+  await dropGround(id).catch(() => {});
   await versions.drop(id);
   if(S.rec && S.rec.id === id) await openRecord(S.records[S.records.length - 1] || null);
   if(!S.rec && location.hash) history.replaceState(null, "", location.pathname + location.search);

@@ -102,7 +102,7 @@ async function step(name, fn){
   }
 }
 
-await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
+await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreachable}) => {
   const count = sel => run(`return document.querySelectorAll(${JSON.stringify(sel)}).length;`);
   const text = sel => run(`const e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null;`);
   // What is done (in the day's row) and skipped (under the stops), without the day's cost.
@@ -118,6 +118,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
   const mapTo = n => run(`for(let k = 0; k < 5; k++){ const g = document.querySelector("[data-map]"); if(!g || +g.dataset.size === ${n}) break; if(${n} === 0 || +g.dataset.size === 0) g.click(); else g.dispatchEvent(new KeyboardEvent("keydown", {key: +g.dataset.size < ${n} ? "ArrowDown" : "ArrowUp", bubbles: true})); await new Promise(r => setTimeout(r, 650)); } await new Promise(r => setTimeout(r, 80));`);
   const mapOn = () => mapTo(2);
   const offline = on => run(`window.dispatchEvent(new Event(${on ? '"offline"' : '"online"'})); await new Promise(r => setTimeout(r, 150));`);
+
+  // The app makes its motions light where few frames are drawn, and a busy computer draws few: a step about full motions gives it the frames of a phone
+  // that draws 60 a second (33 ms: one that draws 30), whatever this one does.
+  const framesOf = gap => run(gap ? `const real = window.__raf ||= window.requestAnimationFrame.bind(window); let was = 0, now = performance.now(); window.requestAnimationFrame = f => real(at => { if(at !== was){ was = at; now += ${gap}; } f(now); });`
+    : `if(window.__raf) window.requestAnimationFrame = window.__raf;`);
 
   await step("the small menu (SM1–SM6, the gallery): by what opened it, at most 232 px, inside the screen, above near the bottom, its name in two lines at most; Escape, a tap outside, a scroll close it, a line picked answers", async () => {
     await run(`location.href = "/tools/gallery/";`);
@@ -188,7 +193,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await open("14:30");
     const look = await run(`const d = document.querySelector("dialog.clock"), r = d.getBoundingClientRect(), w = d.querySelector(".wheel");
       return {inside: r.left >= 8 && r.right <= innerWidth - 8 && r.bottom <= innerHeight - 8, low: r.bottom > innerHeight * .8, all: d.scrollHeight <= d.clientHeight, five: w.clientHeight / 44, name: w.getAttribute("role") + " " + w.getAttribute("aria-label") + " " + w.getAttribute("aria-valuetext"),
-        buttons: [...d.querySelectorAll(".ask-actions button")].map(b => b.textContent + (b.getBoundingClientRect().height >= 40)), step: d.querySelector('[aria-pressed="true"]').textContent, says: d.querySelector(".clock-day p").textContent, points: d.querySelectorAll(".clock-line b").length};`);
+        buttons: [...d.querySelectorAll(".ask-actions button")].map(b => b.textContent + (b.getBoundingClientRect().height >= 40)), step: d.querySelector('[aria-pressed="true"]').textContent, says: d.querySelector(".clock-tell p").textContent, points: d.querySelectorAll(".clock-bar b").length};`);
     assert.deepEqual(look, {inside: true, low: true, all: true, five: 5, name: "spinbutton Hour 14", buttons: ["Canceltrue", "Set 14:30true"], step: "5 min", says: "Between Tasca Exemplo, with a name… at 13:00 and Miradouro Exemplo in the evening", points: 3});
     const hh = await box('[data-wheel="hh"]'), mm = await box('[data-wheel="mm"]');
     await swipe(hh, -110, 500); await still();
@@ -218,7 +223,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     await touch("dialog.clock [data-yes]"); await wait(100);
     assert.equal(await run(`return gallery.picked.at(-1);`), "10:45");
     await open("10:00");
-    assert.equal(await run(`const p = document.querySelector("dialog.clock .clock-day p"); return p.textContent + p.classList.contains("warn");`), "Museu Exemplo is at this time tootrue");
+    assert.equal(await run(`const p = document.querySelector("dialog.clock .clock-tell p"); return p.textContent + p.classList.contains("warn");`), "Museu Exemplo is at this time tootrue");
     await run(`const d = document.querySelector("dialog.clock"); d.dispatchEvent(new MouseEvent("click", {bubbles: true}));`); await wait(100);
     assert.deepEqual(await run(`return [!!document.querySelector("dialog.clock"), gallery.picked.at(-1)];`), [false, null], "a tap outside: nothing");
     await page("Emulation.setTouchEmulationEnabled", {enabled: false});
@@ -418,16 +423,33 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
 
   await step("motion is light on a phone that draws few frames (30 a second): a stop only fades in; full again at 60", async () => {
     const tap = `document.querySelector("[data-open]").click(); const a = document.querySelector(".stops > .stop").getAnimations(); return a.length ? Object.keys(a[0].effect.getKeyframes()[0]).includes("height") : null;`;
-    const fold = `await new Promise(r => setTimeout(r, 450)); ` + tap;
-    await run(`window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 33);`);
-    assert.equal(await run(tap), true, "the first motion is full, while frames are counted");
+    // Once the frames of the motion before are counted (eight), however long this computer takes to draw them.
+    const counted = `for(let i = 0; i < 14; i++) await new Promise(r => window.__raf(r)); await new Promise(r => setTimeout(r, 350)); `, fold = counted + tap;
+    await framesOf(16.7);
+    await run(tap); await run(counted);   // as full
+    await framesOf(33);
+    assert.equal(await run(fold), true, "the first motion is full, while frames are counted");
     assert.equal(await run(fold), false, "then a fade");
     assert.equal(await run(`return document.documentElement.classList.contains("light");`), true);
-    await run(`window.requestAnimationFrame = window.__raf;`);
+    await run(counted);
+    await framesOf(16.7);
     await run(fold);
     assert.equal(await run(fold), true, "full again");
     assert.equal(await run(`return document.documentElement.classList.contains("light");`), false);
     await run(`await new Promise(r => setTimeout(r, 300)); document.querySelectorAll(".stop.open [data-open]").forEach(b => b.click());`);
+    await framesOf(0);
+  });
+
+  await step("a scroll in motion is the app's own (TM13): it gets there, through what is between; a finger takes it over, and so does whoever else scrolls; a box that rests on its rows rests on one again", async () => {
+    const got = await run(`const {glideTo} = await import("/js/ui/motion.js"), b = document.createElement("div"); b.style.cssText = "position:fixed;inset:0;height:200px;overflow:auto;scroll-snap-type:y mandatory;background:#fff"; b.innerHTML = Array.from({length: 60}, (_, i) => '<p style="height:40px;margin:0;scroll-snap-align:start">' + i + "</p>").join(""); document.body.append(b);
+      const wait = ms => new Promise(r => setTimeout(r, ms)), way = async (to, meanwhile) => { const seen = []; glideTo(b, {top: to}, 280); const t0 = performance.now(); let did = false; while(performance.now() - t0 < 600){ await new Promise(r => requestAnimationFrame(r)); seen.push(Math.round(b.scrollTop)); if(meanwhile && !did && performance.now() - t0 > 110){ did = true; meanwhile(); } } return seen; };
+      const whole = await way(800), end = b.scrollTop, snap = getComputedStyle(b).scrollSnapType; b.scrollTop = 0; await wait(60);
+      const finger = await way(800, () => b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}))), left = b.scrollTop; b.scrollTop = 0; await wait(60);
+      const other = await way(800, () => { b.scrollTop = 1600; }), theirs = b.scrollTop; glideTo(b, {top: 400}, 0); const at = b.scrollTop; b.remove();
+      return {between: whole.filter(y => y > 20 && y < 780).length, back: whole.some((y, i) => i && y < whole[i - 1]), end, snap, left, rested: left % 40, theirs, at};`);
+    assert.ok(got.between >= 3 && !got.back && got.end === 800 && got.snap === "y mandatory", JSON.stringify(got));
+    assert.ok(got.left > 0 && got.left < 800 && got.rested === 0, `the finger's: ${JSON.stringify(got)}`);
+    assert.deepEqual([got.theirs, got.at], [1600, 400]);
   });
 
   await step("the map's drawer dragged with the list scrolled a little: its box stays opaque, only the map fades (the day's title showed through)", async () => {
@@ -498,6 +520,134 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await count(".mapsvg .route.gone"), 1);   // the leg arriving at 3, done
   });
 
+  await step("without a connection the sketch is in the map's drawer (M6): a tap opens it, in sight on a page scrolled down too, and shuts it, again and again; its pins as large at every size, and still while it is pulled; one tapped is its stop; a day of two zones, one at a time by their names", async () => {
+    // A finger on the row's tab, as on the map's.
+    const finger = async () => { const [x, y] = await run(`const b = document.querySelector(".dr-tab").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`); for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, x, y, button: "left", clickCount: 1}); await run(`await new Promise(r => setTimeout(r, 600));`); };
+    const seen = () => run(`const q = s => document.querySelector(s), y = e => e.getBoundingClientRect(), b = q(".sketchbox"), d = b && y(b.querySelector(".badge")); return [!!b && Math.abs(y(b).top - y(q(".dayrow")).bottom) <= 1 && y(b).height > 150, d ? Math.round(d.height) : 0, q(".dayrow .dr-map").textContent];`);
+    await offline(true);
+    await mapTo(0);
+    for(const down of [0, 350, 0]){
+      await run(`scrollTo(0, ${down}); await new Promise(r => setTimeout(r, 100));`);
+      await finger();
+      assert.deepEqual(await seen(), [true, 20, "List"], `opened, the page ${down} px down`);
+      await finger();
+      assert.deepEqual(await seen(), [false, 0, "Map"], `shut, the page ${down} px down`);
+    }
+    for(const n of [1, 2, 3]){ await mapTo(n); await run(`await new Promise(r => setTimeout(r, 500));`); assert.deepEqual(await seen(), [true, 20, "List"], `size ${n}`); }
+    await mapTo(1);
+    // Pulled down by its lip: the pins do not move, more of the ground is seen; let go, they go to their places for that size, none of it smaller first.
+    const pins = () => run(`return [...document.querySelectorAll(".sketchbox .badge")].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); }).join(" ");`), small = await pins();
+    const [lx, ly] = await run(`const r = document.querySelector("[data-lip]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 12];`), lip = (type, y, o = {}) => page("Input.dispatchMouseEvent", {type, x: lx, y, button: "left", clickCount: 1, ...o});
+    await lip("mousePressed", ly);
+    for(const by of [15, 40, 90]){ await lip("mouseMoved", ly + by, {buttons: 1}); await run(`await new Promise(r => setTimeout(r, 80));`); assert.equal(await pins(), small, `pulled by ${by} px`); }
+    // At every frame once let go: how far apart the pins are, and how wide each one is.
+    const frames = () => run(`const k = [], b = document.querySelector(".sketchbox"); for(let i = 0; i < 24; i++){ const r = [...b.querySelectorAll(".badge")].map(x => x.getBoundingClientRect()), y = r.map(x => x.top); k.push([Math.round(Math.max(...y) - Math.min(...y)), Math.round(Math.max(...r.map(x => x.height)))]); await new Promise(r => requestAnimationFrame(r)); } return k;`);
+    await lip("mouseReleased", ly + 90);
+    const grown = await frames();
+    await run(`await new Promise(r => setTimeout(r, 500));`);
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2");
+    const wide = (await frames()).at(-1)[0];
+    assert.ok(grown.every(([v, tall], i) => v <= wide + 2 && (!i || v >= grown[i - 1][0] - 2) && tall === 20), `from the small one to the middle one, the pins as large all the way: ${grown.join(" ")} → ${wide}`);
+    // And back, pulled up: the same the other way.
+    const [ux, uy] = await run(`const r = document.querySelector("[data-lip]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 12];`), up = (type, y, o = {}) => page("Input.dispatchMouseEvent", {type, x: ux, y, button: "left", clickCount: 1, ...o});
+    await up("mousePressed", uy);
+    for(const by of [15, 60, 110]){ await up("mouseMoved", uy - by, {buttons: 1}); await run(`await new Promise(r => setTimeout(r, 60));`); }
+    await up("mouseReleased", uy - 110);
+    const shrunk = await frames();
+    await run(`await new Promise(r => setTimeout(r, 500));`);
+    assert.ok(shrunk.every(([v, tall], i) => v <= wide + 2 && (!i || v <= shrunk[i - 1][0] + 2) && tall === 20), `and back: ${shrunk.join(" ")}`);
+    assert.equal(await pins(), small, "where they were at first");
+    await mapTo(2); await run(`await new Promise(r => setTimeout(r, 500));`);
+    // A finger a little off a pin: its stop, marked in the list and on the map.
+    const [px, py] = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx === "3").getBoundingClientRect(); return [r.left + r.width / 2 + 12, r.top + 20];`);
+    for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, x: px, y: py, button: "left", clickCount: 1});
+    await run(`await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await run(`return [document.querySelector(".stop.picked .tt").textContent, [...document.querySelectorAll(".sketchbox .badge.sel")].map(b => b.dataset.idx).join()];`), ["Castelo de São Jorge", "3"]);
+    await mapTo(1);
+    await run(`location.hash = "#day-4"; await new Promise(r => setTimeout(r, 500));`);
+    const zones = () => run(`return [[...document.querySelectorAll(".sketch .zchip")].map(b => b.getAttribute("aria-pressed")).join(), document.querySelectorAll(".sketchbox .badge").length, document.querySelector(".sketch .off").textContent.split(",")[0], document.querySelector(".mapstage a") === null];`);   // downloaded by now or not: said by the step of the ground (M14)
+    assert.deepEqual(await zones(), ["true,false", 5, "Offline map", true]);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".sketch .zchip")].map(b => b.textContent);`), ["Porto", "Flight home"], "the city's name, as in the list; the airport, in the same city, its stop's");
+    // No pin under the names, at any size (they would take its tap).
+    for(const size of [1, 2]){
+      await mapTo(size); await run(`await new Promise(r => setTimeout(r, 500));`);
+      assert.ok(await run(`const top = Math.min(...[...document.querySelectorAll(".sketch .zchip")].map(b => b.getBoundingClientRect().top)); return [...document.querySelectorAll(".sketchbox .badge")].every(b => b.getBoundingClientRect().bottom <= top);`), `size ${size}: a pin under the names`);
+    }
+    await mapTo(1); await run(`await new Promise(r => setTimeout(r, 500));`);
+    await run(`document.querySelectorAll(".sketch .zchip")[1].click(); await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await zones(), ["false,true", 1, "Offline map", true], "a place alone has its map too");
+    // From the list: its zone comes.
+    await run(`document.querySelector(".stops .nb").click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal((await zones())[0], "true,false");
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    await mapTo(2);
+  });
+
+  await step("without a connection the map is moved with a finger and made larger with two (M13): the list under it stays still, the pins as large; two taps, the wheel; a stop out of sight comes to the middle; the whole of it again", async () => {
+    const wait = ms => run(`await new Promise(r => setTimeout(r, ${ms}));`), fingers = (type, ...p) => page("Input.dispatchTouchEvent", {type, touchPoints: p.map(([x, y], id) => ({x, y, id}))});
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 2});
+    await run(`scrollTo(0, 300); await new Promise(r => setTimeout(r, 200));`);
+    // Where the pins are, across; how tall each; the scale said; the button of the whole; the page's scroll; the stop chosen.
+    const look = async () => JSON.parse(await run(`const b = [...document.querySelectorAll(".sketchbox .badge")].map(b => b.getBoundingClientRect()), x = b.map(r => r.left + r.width / 2), y = b.map(r => r.top + r.height / 2);
+      return JSON.stringify({wide: Math.hypot(x.at(-1) - x[0], y.at(-1) - y[0]), x, y, tall: Math.max(...b.map(r => r.height)), bar: document.querySelector(".foot .sbt:nth-last-child(2)").textContent, whole: !document.querySelector(".sketch .mctl").hidden, scroll: scrollY, picked: document.querySelector(".stop.picked .tt")?.textContent || ""});`));
+    await run(`document.querySelector(".sketch .mctl:not([hidden]) button")?.click(); await new Promise(r => setTimeout(r, 400));`);
+    const was = await look(), [cx, cy] = await run(`const r = document.querySelector(".mapbox").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];`);
+    assert.ok(!was.whole && was.scroll > 0, JSON.stringify(was));
+    // Two fingers, three times as far apart.
+    await fingers("touchStart", [cx - 30, cy], [cx + 30, cy]);
+    for(let i = 1; i <= 12; i++) await fingers("touchMove", [cx - 30 - i * 5, cy], [cx + 30 + i * 5, cy]);
+    await wait(60);
+    const held = await look(); await fingers("touchEnd"); await wait(500); const near = await look();
+    for(const [when, l] of [["held", held], ["let go", near]]){
+      assert.ok(l.wide / was.wide > 2 && l.wide / was.wide < 3.3, `${when}: ${l.wide / was.wide} times as far apart`);
+      assert.deepEqual([l.tall, l.scroll, l.picked], [was.tall, was.scroll, was.picked], `${when}: the pins as large, the list where it was, nothing chosen`);
+      assert.notEqual(l.bar, was.bar, `${when}: the scale said`);
+    }
+    assert.ok(near.whole, "the button of the whole comes");
+    // One finger: it goes with it, and the list does not.
+    await fingers("touchStart", [cx, cy]); for(let i = 1; i <= 8; i++) await fingers("touchMove", [cx + i * 5, cy - i * 5]); await wait(120); await fingers("touchMove", [cx + 40, cy - 40]);
+    await wait(60); const moved = await look(); await fingers("touchEnd"); await wait(500);
+    // (Less the first few px, before which it may be a tap.)
+    assert.ok(Math.abs(moved.x[0] - near.x[0] - 34) <= 7 && Math.abs(moved.y[0] - near.y[0] + 34) <= 7, `with the finger: ${moved.x[0] - near.x[0]}, ${moved.y[0] - near.y[0]}`);
+    assert.deepEqual([(await look()).scroll, (await look()).picked], [was.scroll, was.picked]);
+    // Two taps: twice as large; pulled back with two fingers as far as it goes, then the wheel.
+    const before = await look(); for(let k = 0; k < 2; k++){ await fingers("touchStart", [cx, cy]); await fingers("touchEnd"); } await wait(600);
+    const twice = (await look()).wide / before.wide; assert.ok(twice > 1.8 && twice < 2.2, `two taps: ${twice}`);
+    for(let k = 0; k < 4; k++){ await fingers("touchStart", [cx - 150, cy], [cx + 150, cy]); for(let i = 1; i <= 7; i++) await fingers("touchMove", [cx - 150 + i * 20, cy], [cx + 150 - i * 20, cy]); await fingers("touchEnd"); await wait(350); }
+    const far = await look(); assert.ok(far.wide <= was.wide * 1.02 && far.wide > was.wide * .4, `never smaller than all of it: ${far.wide} of ${was.wide}`);
+    await page("Input.dispatchMouseEvent", {type: "mouseWheel", x: cx, y: cy, deltaX: 0, deltaY: -100}); await page("Input.dispatchMouseEvent", {type: "mouseWheel", x: cx, y: cy, deltaX: 0, deltaY: -100}); await wait(600);
+    const wheel = await look(); assert.ok(wheel.wide > far.wide * 1.3, `the wheel: ${wheel.wide / far.wide}`); assert.equal(wheel.scroll, was.scroll, "not the page");
+    // A stop chosen in the list, its pin out of sight: in the middle, as near as it was.
+    for(let k = 0; k < 2; k++){ for(let j = 0; j < 2; j++){ await fingers("touchStart", [cx - 120, cy - 60]); await fingers("touchEnd"); } await wait(600); }
+    const out = await run(`const b = document.querySelector(".mapbox").getBoundingClientRect(), p = [...document.querySelectorAll(".sketchbox .badge")].find(p => { const r = p.getBoundingClientRect(); return r.right < b.left || r.left > b.right || r.bottom < b.top || r.top > b.bottom; }); return p ? p.dataset.idx : null;`);
+    assert.ok(out !== null, "one is out of sight");
+    const wide = (await look()).wide;
+    await run(`document.querySelector('.stops .nb[data-pin="${out}"]').click(); await new Promise(r => setTimeout(r, 600));`);
+    const off = await run(`const b = document.querySelector(".mapbox").getBoundingClientRect(), r = [...document.querySelectorAll(".sketchbox .badge")].find(p => p.dataset.idx === "${out}").getBoundingClientRect(); return [r.left > b.left && r.right < b.right, r.top > b.top && r.bottom < b.bottom];`);
+    assert.deepEqual(off, [true, true], "in sight"); assert.ok(Math.abs((await look()).wide / wide - 1) < .1, "as near as it was");
+    // With a mouse, on a pin and pulled: moved, no stop chosen by the click at its end.
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false}); await run(`document.querySelector(".sketch .mctl button").click(); await new Promise(r => setTimeout(r, 500));`);
+    const other = await run(`const i = document.querySelector(".stop.picked .nb").dataset.pin, p = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx !== i).getBoundingClientRect(); return [p.left + p.width / 2, p.top + p.height / 2];`), chosen = (await look()).picked;
+    for(const [type, d] of [["mousePressed", 0], ["mouseMoved", 20], ["mouseMoved", 45], ["mouseReleased", 45]]){ await page("Input.dispatchMouseEvent", {type, x: other[0], y: other[1] - d, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1}); await wait(60); }
+    await wait(400); const pulled = await look(); assert.equal(pulled.picked, chosen, "pulled, not tapped"); assert.ok(pulled.whole, "moved");
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 2});
+    // The whole of it, and a tap is a tap again.
+    await run(`document.querySelector(".sketch .mctl button").click(); await new Promise(r => setTimeout(r, 500));`);
+    const end = await look(); assert.ok(!end.whole && Math.abs(end.wide - was.wide) < 1, `${end.wide} ${was.wide}`);
+    // A finger whose end never comes (a call): the page waits for it, until another touches it, anywhere.
+    const lost = (type, id, x, y, where) => run(`document.querySelector(${JSON.stringify(where)}).dispatchEvent(new PointerEvent("${type}", {bubbles: true, pointerId: ${id}, isPrimary: true, pointerType: "touch", clientX: ${x}, clientY: ${y}}));`);
+    await lost("pointerdown", 91, cx, cy, ".sketchbox"); await lost("pointermove", 91, cx + 40, cy, ".sketchbox"); await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 300));`);
+    const title = () => run(`return document.querySelector(".stops .stop .tt").textContent;`), first = await title();
+    await lost("pointerdown", 92, 5, 5, ".strip"); await lost("pointerup", 92, 5, 5, ".strip"); await wait(300);
+    assert.notEqual(await title(), first, "the other day drawn"); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector(".sketch .mctl:not([hidden]) button")?.click(); await new Promise(r => setTimeout(r, 400));`);
+    await run(`scrollTo(0, 0); await new Promise(r => setTimeout(r, 200));`);
+    const [tx, ty] = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx === "0").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];`);
+    await fingers("touchStart", [tx, ty]); await fingers("touchEnd"); await wait(500);
+    assert.equal((await look()).picked, await run(`return document.querySelector(".stops .stop .tt").textContent;`));
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false});
+    await run(`scrollTo(0, 0);`);
+  });
+
   await step("the interactive map does the same, and keeps the map when a stop is ticked", async () => {
     await offline(false);
     await until("the map", `document.querySelector(".live .maplibregl-map") && document.querySelectorAll(".live .pin").length === 5`);
@@ -527,6 +677,25 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     }
     await run(`window.scrollTo(0, 0);`);
     await mapTo(0);
+  });
+
+  await step("connected, they say, and nothing comes (M6): tiles that stop coming, or a map that never does, and the sketch is there; the map again when something answers", async () => {
+    const noTiles = on => unreachable(on ? ["*openfreemap*", "*tile.openstreetmap*"] : []);
+    await mapTo(2);
+    await until("the map", `document.querySelector(".live .maplibregl-map")`);
+    await noTiles(true);
+    // Another day, in another city: none of its tiles is here.
+    await run(`location.hash = "#day-4";`);
+    await until("the sketch, the tiles gone", `document.querySelector(".sketchbox .badge") && !document.querySelector(".live")`);
+    // Opened again, it asks again at once: still nothing, then the map.
+    await mapTo(0); await mapTo(2);
+    await run(`await new Promise(r => setTimeout(r, 1500));`);
+    assert.equal(await count(".sketchbox"), 1, "still nothing");
+    await noTiles(false);
+    await mapTo(0); await mapTo(2);
+    await until("the map again", `document.querySelector(".live .maplibregl-map") && document.querySelectorAll(".live .pin").length > 3 && !document.querySelector(".sketchbox")`);
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+    await until("day 1", `document.querySelectorAll(".live .pin").length === 5`);
   });
 
   await step("the map is drawn as little as possible (M11): one map; the day drawn again only when what it shows changed; its size changed only at rest", async () => {
@@ -567,8 +736,11 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // (Only the motions of its height: the page's own entry may still run on a slow machine,
     // on the same element now that You is updated, not rebuilt.)
     const row = `await new Promise(r => setTimeout(r, 350)); document.querySelector('[data-me-row="theme"]').click(); return document.querySelector('[data-me-row="theme"]').closest(".srows").getAnimations().filter(a => a.effect.getKeyframes().some(k => "height" in k)).length;`;
+    await framesOf(16.7);
+    for(let i = 0; i < 2; i++) await run(row);   // counted as full
     assert.equal(await run(row), 1, "opened in one motion");
     assert.equal(await run(row), 1, "closed in one motion");
+    await framesOf(0);
     await click('[data-lang="it"]');
     assert.equal(await run(`return document.documentElement.lang;`), "it");
     await run(`location.hash = "#day-1";`);
@@ -1014,8 +1186,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.equal(await run(`const d = document.querySelector("dialog.sheet[open]"); d.querySelector('.dhead[aria-controls="row-type"]').click(); return d.querySelector("#row-type").getAnimations().length;`), 1, "it fades in");
     assert.equal(await run(`return document.querySelector("dialog.sheet[open]").getAnimations().every(a => !a.effect.getKeyframes().some(k => k.height));`), true, "no height moves");
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
-    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [true, false], "one row at a time");
-    // Taller than the screen, the form scrolls inside: it does not move, the row fades in.
+    assert.deepEqual(await run(`const d = document.querySelector("dialog.sheet[open]"); return [d.querySelector("#row-type").hidden, d.querySelector("#row-cost").hidden];`), [false, false], "the one before, in sight, stays open");
     await run(`await new Promise(r => setTimeout(r, 350)); document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-cost"]').click();`);
     await run(`await new Promise(r => setTimeout(r, 350));`);
     await fill("#stop-title", PLACE);
@@ -1026,20 +1197,20 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     // The time in a window of its own (TI1), never the browser's field: cancelled, as it was;
     // written with the keyboard; what the day has there said before Set (TI4).
     assert.equal(await run(`return document.querySelector('input[type="time"]');`), null);
-    const clock = () => run(`const d = document.querySelector("dialog.clock[open]"); return d && [d.querySelector("[data-yes]").textContent, d.querySelector(".clock-day p").textContent, d.querySelectorAll(".clock-line b").length];`);
+    const clock = () => run(`const d = document.querySelector("dialog.clock[open]"); return d && [d.querySelector("[data-yes]").textContent, [...d.querySelectorAll(".clock-tell p")].map(p => [...p.children].map(c => c.textContent).filter(Boolean).join(" ")), d.querySelectorAll(".clock-bar b").length];`);
     const write = async (wheel, digits) => { await run(`document.querySelector('dialog.clock [data-wheel="${wheel}"]').focus();`); for(const k of digits) await page("Input.dispatchKeyEvent", {type: "keyDown", key: k, text: k}); await new Promise(r => setTimeout(r, 250)); };
     const was = await run(`return document.getElementById("stop-time").value;`);
     assert.match(was, /^\d\d:\d[05]$/, "now, to five minutes");
     await touch("#stop-time");
     await until("the clock", `document.querySelector("dialog.clock[open]")`);
     await write("hh", "11"); await write("mm", "45");
-    assert.deepEqual(await clock(), ["Set 11:45", "Miradouro de Santa Luzia is at this time too", 6]);
+    assert.deepEqual(await clock(), ["Set 11:45", ["3 Miradouro de Santa Luzia 11:45 650 m", "4 Castelo de São Jorge 12:30 550 m · 45 min", "Two stops at the same hour"], 6]);
     await touch("dialog.clock [data-no]");
     assert.deepEqual(await run(`return [document.getElementById("stop-time").value, !!document.querySelector("dialog.clock"), !!document.querySelector("dialog.sheet[open]")];`), [was, false, true], "cancelled: as it was");
     await touch("#stop-time");
     await until("the clock", `document.querySelector("dialog.clock[open]")`);
     await write("hh", "12"); await write("mm", "15");
-    assert.deepEqual(await clock(), ["Set 12:15", "Between Miradouro de Santa Luzia at 11:45 and Castelo de São Jorge at 12:30", 6]);
+    assert.deepEqual(await clock(), ["Set 12:15", ["3 Miradouro de Santa Luzia 11:45 650 m · 30 min", "4 Castelo de São Jorge 12:30 550 m · 15 min"], 6]);
     await touch("dialog.clock [data-yes]");
     assert.deepEqual(await run(`return [document.getElementById("stop-time").value, document.getElementById("stop-time").textContent, document.activeElement.id];`), ["12:15", "12:15", "stop-time"]);
     // A tap takes it, another on the same one takes it away.
@@ -1527,7 +1698,8 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     const evil = {
       format: "travel-in-my-pocket/1", id: "evil", title: `<img src=x onerror="window.__pwned=1">`,
       places: {a: {name: "<b>A</b>", color: "#336699"}},
-      days: [{date: "2027-01-01", place: "a", title: "<script>window.__pwned=1</script>", reminders: ["**ok** <i>no</i>"], note: `<img src=x onerror="window.__pwned=1">`,
+      // A day gone by: on today's the app draws where the day is, with an <i> of its own.
+      days: [{date: "2020-01-01", place: "a", title: "<script>window.__pwned=1</script>", reminders: ["**ok** <i>no</i>"], note: `<img src=x onerror="window.__pwned=1">`,
         stops: [{time: "<u>1</u>", title: "<u>s</u>", text: `**b** <img src=x onerror="window.__pwned=1">`, tag: "<s>t</s>", lat: 1, lng: 1, query: `"><script>window.__pwned=1</script>`}]}],
       info: [{title: "<i>x</i>", rows: [{label: "<i>l</i>", text: "<i>t</i>", number: "<i>n</i>"}]}], infoNote: "<i>x</i>"
     };
@@ -2519,12 +2691,30 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     }
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
   });
-  await step("on an iPhone too (SH9, SH10): nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, up to eight lines, then a thumb at its side says it scrolls; what is written stays above the buttons", async () => {
+  await step("a window's rows (TM6, ST3): the one tapped stays under the finger; one left open closes only above, out of sight; what opens is read whole; no room left empty once scrolled; its value not said twice", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 600));`);
+    // Each row tapped where it is, as with a finger: where it goes in the first frame, what is open, whether what opened is all in sight at the end.
+    const tap = k => run(`const d = document.querySelector("dialog.sheet[open]"), h = d.querySelector('.dhead[aria-controls="row-${k}"]'), body = d.querySelector("#row-${k}"), y = e => e.getBoundingClientRect(), title = d.querySelector(".sheet-head"), bar = d.querySelector(".sheet-actions.fixed");
+      if(y(h).bottom > y(bar).top){ d.scrollTop += y(h).bottom - y(bar).top + 10; await new Promise(r => setTimeout(r, 250)); } const was = y(h).top; h.click(); const first = Math.round(y(h).top - was); await new Promise(r => setTimeout(r, 900));
+      return {first, open: [...d.querySelectorAll('.dhead[aria-expanded="true"]')].map(x => x.getAttribute("aria-controls").slice(4)).join(), whole: body.hidden ? null : y(body).bottom <= y(bar).top + 1 && y(h).top >= y(title).bottom - 1, value: getComputedStyle(h.querySelector(".v")).visibility};`);
+    assert.deepEqual(await tap("type"), {first: 0, open: "type", whole: true, value: "hidden"});
+    assert.deepEqual(await tap("booking"), {first: 0, open: "type,booking", whole: true, value: "hidden"}, "both in sight: both open");
+    assert.deepEqual(await tap("cost"), {first: 0, open: "type,booking,cost", whole: true, value: "hidden"});
+    // Scrolled past the first one, a row further down: it closes, out of sight, the others in sight do not, and the row tapped does not move.
+    await run(`const d = document.querySelector("dialog.sheet[open]"), y = e => e.getBoundingClientRect(); d.scrollTop += y(d.querySelector("#row-type")).bottom - y(d.querySelector(".sheet-head")).bottom + 5; await new Promise(r => setTimeout(r, 300));`);
+    assert.deepEqual(await tap("pos"), {first: 0, open: "booking,cost,pos", whole: true, value: "hidden"}, "the one above, out of sight, closed");
+    // Shut at the end of the form: nothing moves; scrolled up a little, the room kept for it goes, and the form ends where its last row does.
+    assert.deepEqual(await tap("pos"), {first: 0, open: "booking,cost", whole: null, value: "visible"});
+    assert.ok(await run(`const d = document.querySelector("dialog.sheet[open]"); d.scrollTop = 0; await new Promise(r => setTimeout(r, 400)); d.scrollTop = 1e6; await new Promise(r => setTimeout(r, 400)); return Math.round(d.querySelector(".sheet-actions.fixed").getBoundingClientRect().top - [...d.querySelectorAll(".srow")].at(-1).getBoundingClientRect().bottom);`) <= 20, "no empty room");
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200));`);
+  });
+  await step("on an iPhone too (SH9, SH10): nothing of the day shows under a window lifted by the keyboard; a text grows as it is written, up to eight lines, then a thumb at its side says it scrolls; one already long is all in sight when its row opens; what is written stays above the buttons", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
     // Under a window, its own colour, for as far as the keyboard may lift it; a text field as tall as its words, both by the browser and by the app.
     for(const own of [true, false]){
       const o = JSON.parse(await run(`const real = CSS.supports; if(${!own}) CSS.supports = (...a) => a[0] === "field-sizing" ? false : real.apply(CSS, a); try{ document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); const d = document.querySelector("dialog.sheet[open]"); if(${!own}){ const st = document.createElement("style"); st.textContent = "textarea.grows{field-sizing:fixed !important}"; d.append(st); }
-        d.querySelector('.dhead[aria-controls="row-text"]').click(); await new Promise(r => setTimeout(r, 400)); const f = document.getElementById("stop-text"), bar = d.querySelector(".sheet-actions.fixed"), h = [], px = n => parseFloat(f.style.getPropertyValue(n)) || 0;
+        const f = document.getElementById("stop-text"), bar = d.querySelector(".sheet-actions.fixed"), y = e => e.getBoundingClientRect(), head = d.querySelector('.dhead[aria-controls="row-text"]'), was = y(head).top; f.value = Array(40).fill("Written before").join("\\n"); head.click(); const first = Math.round(y(head).top - was); await new Promise(r => setTimeout(r, 900));
+        const opened = {first, tall: f.offsetHeight, thumb: f.style.getPropertyValue("--thumb"), whole: y(d.querySelector("#row-text")).bottom <= y(bar).top + 1 && y(head).top >= y(d.querySelector(".sheet-head")).bottom - 1}; const h = [], px = n => parseFloat(f.style.getPropertyValue(n)) || 0;
         // Written with the end of the field under the buttons, as Safari leaves it: the app brings it above them. Measured: its height, whether all is in sight, the room to the buttons, its thumb.
         const write = async v => { f.focus({preventScroll: true}); f.value = v; d.scrollTop = Math.max(0, d.scrollTop - 150); f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 60)); h.push({tall: f.offsetHeight, all: f.scrollHeight <= f.clientHeight + 1, over: Math.round(bar.getBoundingClientRect().top - f.getBoundingClientRect().bottom), thumb: px("--thumb"), at: px("--thumb-at")}); };
         const lines = n => Array(n).fill("A line of it").join("\\n");
@@ -2532,12 +2722,13 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
         f.scrollTop = 1e6; await new Promise(r => setTimeout(r, 100)); const end = px("--thumb-at") + px("--thumb"), inside = f.clientHeight, drawn = getComputedStyle(f).backgroundSize; await write(lines(1));
         const what = document.getElementById("stop-title"), marked = []; for(const v of ["A name", "A long name, ".repeat(30)]){ what.value = v; what.dispatchEvent(new Event("input", {bubbles: true})); marked.push(parseFloat(what.style.getPropertyValue("--thumb")) > 0 && what.scrollHeight > what.clientHeight + 1); } what.value = ""; what.dispatchEvent(new Event("input", {bubbles: true}));
         const page = () => [getComputedStyle(document.body).backgroundColor === getComputedStyle(d).backgroundColor, getComputedStyle(document.querySelector("main")).visibility].join(), writing = page(); f.blur(); const read = page(); f.focus(); document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 200)); const {backgroundColor} = getComputedStyle(document.body), closed = [backgroundColor !== "rgba(0, 0, 0, 0)", getComputedStyle(document.querySelector("main")).visibility].join();
-        return JSON.stringify({h, end, inside, drawn, marked, writing, read, closed}); }finally{ CSS.supports = real; }`));
+        return JSON.stringify({opened, h, end, inside, drawn, marked, writing, read, closed}); }finally{ CSS.supports = real; }`));
       const [empty, three, eight, nine, forty, one] = o.h, how = (own ? "the browser: " : "the app: ") + JSON.stringify(o);
       assert.ok(empty.tall >= 80 && Math.abs(three.tall - empty.tall) <= 6 && eight.tall > three.tall + 100 && Math.abs(one.tall - empty.tall) <= 2, how);
       assert.ok(eight.all && eight.thumb === 0 && !nine.all && Math.abs(nine.tall - eight.tall) <= 1 && forty.tall === nine.tall, `eight lines whole, no more: ${how}`);
       assert.ok(nine.thumb > forty.thumb && forty.thumb >= 24 && forty.at < 10 && o.end > o.inside - 10 && o.end <= o.inside && /^3px (?!0px)/.test(o.drawn), `the thumb, shorter the longer the text, at its end at the end: ${how}`);
       assert.ok(o.h.every(x => x.over >= 7), `above the buttons: ${how}`);
+      assert.ok(o.opened.first === 0 && Math.abs(o.opened.tall - forty.tall) <= 1 && parseFloat(o.opened.thumb) === forty.thumb && o.opened.whole, `a long one there already, its row opened: as tall as it gets, all in sight: ${how}`);
       assert.deepEqual(o.marked, [false, true], "the name of a stop, longer than its three lines: the same thumb");
       assert.deepEqual([o.writing, o.read, o.closed], ["true,hidden", "false,visible", "true,visible"], "the page under it, which an iPhone shows: of its colour and not drawn, only while one writes");
     }
@@ -2546,6 +2737,36 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     try{ assert.equal(await run(`document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); document.getElementById("stop-title").focus(); const is = document.activeElement.id + " " + getComputedStyle(document.querySelector("main")).visibility; document.querySelector("dialog.sheet[open] [data-close]").click(); return is;`), "stop-title visible"); }
     finally{ await page("Emulation.setDeviceMetricsOverride", PHONE); await run(`await new Promise(r => setTimeout(r, 300));`);
     }
+  });
+  await step("a text holds 2,000 characters (SH11): counted near the end, red past it; Save leads there and nothing is cut; one longer already stays; a day's notes too", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500));`);
+    const write = (id, n) => run(`const f = document.getElementById("${id}"); f.value = "x".repeat(${n}); f.dispatchEvent(new Event("input", {bubbles: true})); await new Promise(r => setTimeout(r, 50)); const c = document.getElementById("${id}-count"); return c ? [c.textContent, c.classList.contains("over"), f.getAttribute("aria-describedby") === c.id] : null;`);
+    const open = k => run(`document.querySelector('dialog.sheet[open] .dhead[aria-controls="row-${k}"][aria-expanded="false"]')?.click(); await new Promise(r => setTimeout(r, 400));`);
+    const save = () => run(`document.querySelector("dialog.sheet[open] form").requestSubmit(); await new Promise(r => setTimeout(r, 500)); const d = document.querySelector("dialog.sheet[open]"); return d ? document.activeElement.id : "saved";`);
+    await open("text");
+    assert.equal(await write("stop-text", 1799), null, "nothing said while there is room");
+    assert.deepEqual(await write("stop-text", 1800), ["1,800 of 2,000 characters", false, true]);
+    assert.deepEqual(await write("stop-text", 2001), ["2,001 of 2,000 characters: shorten it to save", true, true]);
+    // Its row closed, Save opens it and goes to the text; the count is seen, above the buttons.
+    await run(`document.getElementById("stop-title").value = "A long story"; document.querySelector('.dhead[aria-controls="row-text"]').click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.equal(await save(), "stop-text");
+    assert.deepEqual(await run(`const c = document.getElementById("stop-text-count").getBoundingClientRect(); return [document.getElementById("stop-text").value.length, c.height > 0 && c.bottom <= document.querySelector("dialog.sheet[open] .sheet-actions.fixed").getBoundingClientRect().top];`), [2001, true]);
+    assert.deepEqual(await write("stop-text", 2000), ["2,000 of 2,000 characters", false, true]);
+    assert.equal(await save(), "saved");
+    // One longer than that already, written in the form as it opens: saved as it is or shorter, not longer. A day's notes, each with its own count.
+    await run(`document.querySelector("[data-add-stop]").click(); await new Promise(r => setTimeout(r, 500)); document.getElementById("stop-title").value = "From a file"; document.getElementById("stop-text").textContent = "x".repeat(2500);`);
+    await open("text");
+    assert.deepEqual(await write("stop-text", 2501), ["2,501 of 2,000 characters: shorten it to save", true, true]);
+    assert.equal(await save(), "stop-text");
+    assert.deepEqual(await write("stop-text", 2500), ["2,500 of 2,000 characters", true, true]);
+    assert.equal(await save(), "saved");
+    await run(`document.querySelector("[data-day-more]").click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('.smenu [data-do="edit"], .smenu button').click(); await new Promise(r => setTimeout(r, 500));`);
+    await open("notes");
+    const id = await run(`document.querySelector("[data-note-add]").click(); await new Promise(r => setTimeout(r, 100)); return [...document.querySelectorAll("#day-notes textarea")].at(-1).id;`);
+    assert.deepEqual(await write(id, 2100), ["2,100 of 2,000 characters: shorten it to save", true, true]);
+    assert.deepEqual(await run(`const li = document.getElementById("${id}").parentElement, y = e => e.getBoundingClientRect(), [f, c, x] = [li.querySelector("textarea"), li.querySelector(".count"), li.querySelector(".iconbtn")].map(y); return [c.top >= f.bottom, Math.abs(x.top - f.top) < 6, x.left >= f.right];`), [true, true, true], "the count under its note, the note's × beside it");
+    assert.equal(await save(), id);
+    await run(`document.querySelector("dialog.sheet[open] [data-close]").click(); await new Promise(r => setTimeout(r, 300));`);
   });
   await step("Delete stop, the last of an opened stop's ⋯ (SM7): it asks first; Cancel keeps it; an option leaves its group; not for who only reads", async () => {
     await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
@@ -2584,7 +2805,175 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch}) => {
     assert.deepEqual([await day({}), await day({locked: true}), await day({share: {id: "t", role: "read"}}), await day({}, true)], [true, false, false, false]);
     assert.deepEqual(await titles(), left);
   });
-}, {density: 2.625})).then(() => withApp(async ({run, until, blocked}) => {
+}, {density: 2.625})).then(() => withApp(async ({run, until, page, touch, unreachable}) => {
+  // The example as it comes, for what moves its stops.
+  await run(`document.querySelector('[data-act="demo"]').click();`);
+  await until("the trip", `document.querySelectorAll(".stop").length > 4`);
+  await step("an opened stop's time is a button (TI7): nothing moves as it comes, its touch is large enough; its window changes it along the day's bar (TI8), the wheels with it; Set moves the stop, Undo puts it back", async () => {
+    await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector(".stop.open [data-open]")?.click(); await new Promise(r => setTimeout(r, 300));`);
+    const CASTLE = `[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo"))`, order = () => run(`return [...document.querySelectorAll(".stop")].map(s => s.querySelector(".tm").textContent + " " + s.querySelector(".tt").textContent);`), was = await order();
+    assert.equal(await run(`return document.querySelectorAll("[data-stop-time]").length;`), 0, "not on a closed stop: a tap there opens it");
+    const [closed, opened] = await run(`const at = () => [".tm", "[data-open]"].map(x => { const r = ${CASTLE}.querySelector(x).getBoundingClientRect(); return [r.left, r.top].map(Math.round); }), a = at(); ${CASTLE}.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 500)); return [a, at()];`);
+    assert.deepEqual(opened, closed, "its time and its name where they were");
+    // The finger's room around it: 44 px tall, from a little over it to its name's first line; the name under it still closes the stop.
+    const room = await run(`const b = ${CASTLE}.querySelector("[data-stop-time]"), r = b.getBoundingClientRect(), x = r.left + r.width / 2, hit = y => document.elementFromPoint(x, y)?.closest("[data-stop-time]") === b; let n = 0; for(let y = r.top - 30; y < r.bottom + 30; y++) if(hit(y)) n++; return n;`);
+    assert.ok(room >= 44, `${room} px`);
+    await touch("[data-stop-time]");
+    await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    const clock = () => run(`const d = document.querySelector("dialog.clock[open]"), w = k => +d.querySelector('[data-wheel="' + k + '"]').getAttribute("aria-valuenow"); return {set: d.querySelector("[data-yes]").textContent, wheels: [w("hh"), w("mm")], bar: +d.querySelector("[data-bar]").getAttribute("aria-valuenow"), tall: d.offsetHeight, warns: [...d.querySelectorAll(".clock-tell .warn")].map(p => p.textContent)};`);
+    // Dragged from an hour to another along the bar, as by a finger.
+    const drag = async (from, to) => { const [x, w, y] = await run(`const r = document.querySelector(".clock-bar .track").getBoundingClientRect(), b = document.querySelector("[data-bar]"); return [r.left, r.width, r.top + r.height / 2];`), first = await run(`return +document.querySelector("[data-bar]").getAttribute("aria-valuemin");`), at = m => x + (m - first) / (1440 - first) * w, mouse = (type, m, o = {}) => page("Input.dispatchMouseEvent", {type, x: at(m), y, button: "left", clickCount: 1, ...o});
+      await mouse("mousePressed", from); for(let i = 1; i <= 6; i++) await mouse("mouseMoved", from + (to - from) * i / 6, {buttons: 1}); await mouse("mouseReleased", to); await run(`await new Promise(r => setTimeout(r, 300));`); };
+    const first = await clock();
+    assert.deepEqual([first.set, first.wheels, first.bar], ["Set 12:30", [12, 30], 750]);
+    await drag(750, 900);
+    const later = await clock();
+    assert.deepEqual([later.set, later.wheels, later.bar, later.warns, later.tall], ["Set 15:00", [15, 0], 900, [], first.tall], "the wheels with it, the window as tall");
+    await drag(900, 840);
+    const same = await clock();
+    assert.deepEqual([same.set, same.warns, same.tall], ["Set 14:00", ["Two stops at the same hour"], first.tall]);
+    await run(`document.querySelector("[data-bar]").focus();`);
+    for(const key of ["PageUp", "ArrowRight"]) await page("Input.dispatchKeyEvent", {type: "keyDown", key});
+    assert.deepEqual((await clock()).wheels, [15, 5], "its arrows: an hour, five minutes");
+    await touch("dialog.clock [data-yes]");
+    await until("the castle after lunch", `${CASTLE}.querySelector(".tm").textContent === "15:05"`);
+    const now = await order();
+    assert.ok(now.findIndex(x => x.includes("Castelo")) === now.findIndex(x => x.includes("Lunch")) + 1, now.join());
+    assert.equal(await run(`const r = ${CASTLE}.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100 && document.activeElement === ${CASTLE}.querySelector("[data-stop-time]");`), true, "in sight, where one was");
+    await run(`document.querySelector("#toast .act").click(); await new Promise(r => setTimeout(r, 500));`);
+    assert.deepEqual(await order(), was, "Undo: as it was");
+    // Escape: nothing. Who only reads has no button.
+    await run(`${CASTLE}.querySelector("[data-stop-time]").click(); await new Promise(r => setTimeout(r, 200)); document.querySelector("dialog.clock").dispatchEvent(new Event("cancel", {cancelable: true})); await new Promise(r => setTimeout(r, 200));`);
+    assert.deepEqual(await order(), was);
+    await run(`${CASTLE}.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+  });
+  await step("the window of the time never changes its size (TI9), in both languages and on a narrow phone: its buttons as wide for every hour, its lines whole; nothing on the stop's line moves as its time becomes a button", async () => {
+    for(const [width, lang] of [[320, "it"], [320, "en"], [390, "it"]]){
+      await page("Emulation.setDeviceMetricsOverride", {...PHONE, width});
+      await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-lang="${lang}"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400)); document.querySelector(".stop.open [data-open]")?.click(); await new Promise(r => setTimeout(r, 300));`);
+      const line = `[...[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo")).querySelectorAll(".when .tm, .when .sign, .when .cost, .tt")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(v => v.toFixed(2)).join(); })`;
+      const [closed, opened] = await run(`const c = [...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo")); c.scrollIntoView({block: "center"}); const a = ${line}; c.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 500)); return [a, ${line}];`);
+      assert.deepEqual(opened, closed, `${width} ${lang}: the stop's line`);
+      await touch("[data-stop-time]");
+      await until("the clock", `document.querySelector("dialog.clock[open]")`);
+      await run(`await new Promise(r => setTimeout(r, 400));`);
+      // Every hour of the day, an hour like 11:10 as one like 20:00; with the stop after taken, and without.
+      const sizes = await run(`const d = document.querySelector("dialog.clock"), bar = d.querySelector("[data-bar]"), box = e => { const r = e.getBoundingClientRect(); return [r.top, r.left, r.width, r.height].map(Math.round).join(); }, all = new Set(), cut = new Set();
+        const key = k => bar.dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true}));
+        for(const taken of [false, true]){
+          for(let i = 0; i < 20; i++) key("PageDown");
+          if(taken) d.querySelector("[data-take]").click();
+          for(let i = 0; i < 112; i++){ key(i % 8 ? "ArrowRight" : "PageUp"); all.add([box(d), ...[...d.querySelectorAll(".ask-actions button")].map(box)].join(" | ")); if(+bar.getAttribute("aria-valuenow") > 1420) break;
+            for(const e of d.querySelectorAll(".clock-tell .warn, .clock-tell .t, .clock-tell .e, .clock-tell .w, .ask-actions button")) if(e.scrollWidth > e.clientWidth + 1) cut.add(e.textContent); } }
+        return {sizes: [...all], cut: [...cut], inside: d.getBoundingClientRect().left >= 4 && d.scrollHeight <= d.clientHeight, yes: d.querySelector("[data-yes]").textContent};`);
+      assert.equal(sizes.sizes.length, 1, `${width} ${lang}: ${sizes.sizes.join("\n")}`);
+      assert.deepEqual([sizes.cut, sizes.inside], [[], true], `${width} ${lang}`);
+      assert.match(sizes.yes, lang === "it" ? /^Alternativa \d\d:\d\d$/ : /^Alternative \d\d:\d\d$/);
+      await touch("dialog.clock [data-no]");
+      await run(`[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo")).querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 300));`);
+    }
+    await page("Emulation.setDeviceMetricsOverride", PHONE);
+    await run(`location.hash = "#me"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-lang="en"]').click(); await new Promise(r => setTimeout(r, 300)); location.hash = "#day-1"; await new Promise(r => setTimeout(r, 400));`);
+  });
+  await step("either this or that, from the time's window (P10): a stop around taken, at whatever hour; then out of the alternatives, from its menu (P9); Undo both times", async () => {
+    const CASTLE = `[...document.querySelectorAll(".stop")].find(s => s.textContent.includes("Castelo"))`;
+    const list = () => run(`return [...document.querySelectorAll(".stops > .stop, .stops > .group")].map(l => l.matches(".group") ? "[" + [...l.querySelectorAll(".stop")].map(s => s.querySelector(".tm").textContent + " " + s.querySelector(".tt").textContent).join(" / ") + (l.querySelector(".alts-line") ? " +" + l.querySelector(".alts-line").textContent.replace(/^\\+\\d+/, "").trim() : "") + "]" : l.querySelector(".tm").textContent + " " + l.querySelector(".tt").textContent);`), was = await list();
+    const wait = ms => run(`await new Promise(r => setTimeout(r, ${ms}));`), undo = async () => { await run(`document.querySelector("#toast .act").click();`); await wait(600); };
+    await run(`${CASTLE}.querySelector("[data-open]").click();`); await wait(400);
+    await touch("[data-stop-time]"); await until("the clock", `document.querySelector("dialog.clock[open]")`); await wait(400);   // once its way in is over
+    const row = `[...document.querySelectorAll("[data-take]")].find(b => b.textContent.includes("Lunch"))`, yes = () => run(`return [${row}?.getAttribute("aria-pressed"), document.querySelector("dialog.clock [data-yes]").textContent, +document.querySelector("[data-bar]").getAttribute("aria-valuenow")];`);
+    const key = k => run(`document.querySelector("[data-bar]").dispatchEvent(new KeyboardEvent("keydown", {key: "${k}", bubbles: true}));`);
+    assert.deepEqual(await yes(), ["false", "Set 12:30", 750]);
+    const at = await run(`const r = ${row}.getBoundingClientRect(); return r.top;`);
+    await run(`${row}.click();`);
+    assert.deepEqual(await yes(), ["true", "Alternative 12:30", 750], "taken, at the hour it has");
+    for(let i = 0; i < 4; i++) await key("PageUp");
+    assert.deepEqual([await yes(), await run(`return ${row}.getBoundingClientRect().top;`)], [["true", "Alternative 16:30", 990], at], "another hour: still taken, and where it was");
+    await run(`${row}.click();`);
+    assert.equal((await yes())[1], "Set 16:30", "tapped again: left");
+    for(let i = 0; i < 3; i++) await key("PageDown");
+    await run(`${row}.click();`);
+    await touch("dialog.clock [data-yes]");
+    await until("the group", `document.querySelector(".stops > .group")`); await wait(300);
+    const group = (await list()).find(x => x.startsWith("["));
+    assert.ok(/^\[14:00 Lunch in Alfama/.test(group) && group.includes("Castelo") && !(await list()).some(x => /^\d.*Castelo/.test(x)), `the day goes to lunch still: ${group}`);
+    await undo(); assert.deepEqual(await list(), was, "Undo: as it was");
+    // Again, then its menu, in the group opened.
+    await run(`if(!${CASTLE}.querySelector("[data-stop-time]")) ${CASTLE}.querySelector("[data-open]").click();`); await wait(400);
+    await run(`document.querySelector("[data-stop-time]").click();`); await until("the clock", `document.querySelector("dialog.clock[open]")`);
+    await run(`${row}.click(); document.querySelector("dialog.clock [data-yes]").click();`); await until("the group", `document.querySelector(".stops > .group")`);
+    await run(`document.querySelector("[data-group]").click();`); await wait(600);
+    await run(`if(!${CASTLE}.querySelector("[data-stop-more]")) ${CASTLE}.querySelector("[data-open]").click();`); await wait(400);
+    await run(`${CASTLE}.querySelector("[data-stop-more]").click();`); await wait(300);
+    assert.deepEqual(await run(`return [...document.querySelectorAll(".smenu button")].map(b => b.textContent.trim());`), ["Edit", "Remove from alternatives", "Copy to…", "About this stop", "Delete stop"]);
+    await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives")).click();`); await wait(600);
+    assert.deepEqual(await list(), was, "out: two stops again, as before");
+    await undo(); assert.ok((await list()).some(x => x.startsWith("[")), "Undo: in the group");
+    await run(`document.querySelector(".group [data-stop-more]")?.click();`); await wait(300);
+    await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives"))?.click();`); await wait(500);
+  });
+  await step("the ground under the sketch (M14): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; a stop changed without a connection, that of before, and it says so; another trip opened, or this one taken away, and it goes", async () => {
+    // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
+    const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `${id === "only-florence" ? "2019" : "2099"}-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
+    const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, `document.title.includes(${JSON.stringify(t.title)})`); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
+    const kept = () => run(`const db = await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => r(q.result); }), ask = f => new Promise(r => { const q = f(db.transaction("kv").objectStore("kv")); q.onsuccess = () => r(q.result); });
+      const keys = (await ask(k => k.getAllKeys())).filter(k => String(k).startsWith("ground:")), out = []; for(const k of keys){ const v = await ask(s => s.get(k)); if(v) out.push([k.slice(7, k.indexOf("/")), v.z ? v.z.length : -1]); } db.close(); return out;`);
+    const made = async (id, n) => { for(let i = 0; i < 150; i++){ const k = await kept(); if(k.length === n && k.every(x => x[0] === id)) return k; await new Promise(r => setTimeout(r, 200)); } throw new Error(`the ground of ${id}: ${JSON.stringify(await kept())}`); };
+    // What the circle says while they are made.
+    await run(`window.__said = new Set(); const b = document.getElementById("me-btn"); new MutationObserver(() => { if(b.dataset.dir) __said.add(b.dataset.dir + " " + b.title.split(" · ").at(-1)); }).observe(b, {attributes: true});`);
+    await open(trip("rome-and-porto", [["Colosseo", 41.8902, 12.4922], ["Pantheon", 41.8986, 12.4769]], [["Livraria Lello", 41.1469, -8.6148], ["Ponte Luís I", 41.1399, -8.6094]]));
+    const two = await made("rome-and-porto", 2);
+    await until("the arrow gone", `!document.getElementById("me-btn").dataset.dir`);
+    assert.deepEqual(await run(`return [...window.__said];`), ["down Offline maps: 1 of 2", "down Offline maps: 2 of 2"]);
+    assert.ok(two.every(([, size]) => size > 800 && size < 45000), two.join(" "));
+    await unreachable(["*openfreemap*", "*openstreetmap*"]);
+    await run(`window.dispatchEvent(new Event("offline")); document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
+    const seen = () => run(`const g = document.querySelector(".sketchbox .ground"), svg = document.querySelector(".sketchbox .mapsvg"); return g && [g.querySelectorAll("path").length > 2, !!g.querySelector(".r1, .r2"), svg.textContent.includes("© OpenStreetMap"), svg.querySelectorAll(".badge").length];`);
+    assert.deepEqual(await seen(), [true, true, true, 2]);
+    await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 500));`);
+    assert.deepEqual(await seen(), [true, true, true, 2], "the other day too, never opened before");
+    assert.ok(await run(`const w = document.querySelector(".ground .water"), b = w.getBBox(); return b.width > 100;`), "the Douro");
+    // A day of two zones, each drawn over the row of their names: the ground reaches the drawer's edges, at every size.
+    await unreachable([]); await run(`window.dispatchEvent(new Event("online"));`);
+    await open(trip("rome-and-naples", [["Colosseo", 41.8902, 12.4922], ["Pantheon", 41.8986, 12.4769], ["Spaccanapoli", 40.8484, 14.2552]]));
+    const naples = await made("rome-and-naples", 2);
+    assert.ok(naples.every(([, size]) => size > 800 && size < 45000), naples.join(" "));
+    await unreachable(["*openfreemap*", "*openstreetmap*"]); await run(`window.dispatchEvent(new Event("offline")); await new Promise(r => setTimeout(r, 500)); if(document.querySelector("[data-map]").dataset.size === "0") document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
+    for(const size of [1, 2, 3]) for(const zone of [0, 1]){
+      await run(`document.querySelectorAll(".sketch .zchip")[${zone}].click(); await new Promise(r => setTimeout(r, 600));`);
+      const short = await run(`const b = document.querySelector(".mapbox").getBoundingClientRect(), g = [...document.querySelectorAll(".sketchbox .ground path")].map(p => p.getBoundingClientRect()).filter(r => r.width);
+        return [Math.min(...g.map(r => r.left)) - b.left, Math.min(...g.map(r => r.top)) - b.top, b.right - Math.max(...g.map(r => r.right)), b.bottom - Math.max(...g.map(r => r.bottom))].map(Math.round);`);
+      assert.ok(short.every(v => v <= 12), `size ${size}, zone ${zone}: the ground ends before the edge, by (left, top, right, bottom) ${short}`);
+      if(zone && size < 3) await run(`document.querySelector(".dr-tab").dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true})); await new Promise(r => setTimeout(r, 900));`);
+    }
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "3");
+    // A stop taken away without a connection: the ground of before it, which still has the others; with the connection its own, and the old one goes.
+    const says = () => run(`return [document.querySelector(".sketch .off").textContent, !!document.querySelector(".sketchbox .ground")];`);
+    await run(`document.querySelectorAll(".sketch .zchip")[0].click(); await new Promise(r => setTimeout(r, 400));`);
+    assert.deepEqual(await says(), ["Offline map", true]);
+    const pantheon = `[...document.querySelectorAll(".stops > li")].find(l => l.querySelector(".tt")?.textContent.startsWith("Pantheon"))`;
+    await run(`${pantheon}.querySelector("[data-open]").click(); await new Promise(r => setTimeout(r, 400)); ${pantheon}.querySelector("[data-stop-more]").click(); await new Promise(r => setTimeout(r, 300)); [...document.querySelectorAll(".smenu button")].find(b => /^Delete stop/.test(b.textContent.trim())).click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog[open] button")].find(b => /^Delete/.test(b.textContent.trim())).click(); await new Promise(r => setTimeout(r, 700));`);
+    assert.equal(await run(`return !!${pantheon};`), false, "taken away");
+    assert.deepEqual(await says(), ["Offline map, stops changed", true]);
+    await run(`await new Promise(r => setTimeout(r, 300));`); assert.equal((await kept()).length, 2, "nothing thrown away before the new one is there");
+    await unreachable([]); await run(`window.dispatchEvent(new Event("online"));`);
+    await until("made again", `document.getElementById("me-btn").dataset.dir === "down"`); await until("the arrow gone", `!document.getElementById("me-btn").dataset.dir`);
+    await made("rome-and-naples", 2);
+    await unreachable(["*openfreemap*", "*openstreetmap*"]); await run(`window.dispatchEvent(new Event("offline")); await new Promise(r => setTimeout(r, 700));`);
+    assert.deepEqual(await says(), ["Offline map", true], "its own again");
+    // Another trip: what the first had goes, at once; its own comes with the connection.
+    await open(trip("only-florence", [["Duomo", 43.7731, 11.256], ["Ponte Vecchio", 43.768, 11.2531]]));
+    for(let i = 0; i < 40 && (await kept()).length; i++) await new Promise(r => setTimeout(r, 200));
+    assert.deepEqual(await kept(), [], "without a connection: nothing in its place");
+    assert.deepEqual(await run(`return [document.querySelector(".sketch .off").textContent, document.querySelector(".ground")];`), ["Offline map, not downloaded yet", null], "and it says so");
+    await unreachable([]);
+    await run(`window.dispatchEvent(new Event("online"));`);
+    await made("only-florence", 1);   // a trip gone by: its days too
+    // Taken off the phone.
+    await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-act="trip-menu"][data-id="only-florence"]').click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog[open] button, .smenu button")].find(b => /Delete|Remove/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog.ask[open] button")].at(-1).click(); await new Promise(r => setTimeout(r, 500));`);
+    assert.ok((await kept()).every(([id]) => id !== "only-florence"), "gone with it");
+  });
+})).then(() => withApp(async ({run, until, blocked}) => {
   // The copy left at the old address (MO1-MO2): where the app went, and how to move what is only here.
   await step("the copy at an old address: says where Tascavia went, on Welcome and Trips; how to move a trip that is only on this phone", async () => {
     await until("the card", `document.querySelector(".welcome .moved h2")`);

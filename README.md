@@ -25,7 +25,7 @@ day by day, with maps and costs, even offline, and your AI changes it while you 
 ## What it does
 
 - **Every day at a glance**: stops, notes, the weather, alternatives for a meal or a rainy day.
-- **A map for every day**, and a sketch to scale when there is no connection.
+- **A map for every day**, and a small one kept on the phone for when there is no connection.
 - **Changed on the way**, by you or by your AI: it says first what is closed, booked or in the way.
 - **What it costs**, in your currency, with expenses only you see.
 - **Every change kept**: History brings any version back; copies changed apart are joined.

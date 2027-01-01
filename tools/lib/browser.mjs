@@ -18,8 +18,9 @@ const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 // share: the address of a sharing service, put in js/context/config.js and in the page's
 // Content-Security-Policy the way tools/build.mjs does it; "self" for `api`, a fake of
 // the service answering /v1/ on this very server: (method, path, body) → {status, body}.
-// first: (req, res) → true when it answered by itself (tools/webkit-look.mjs).
-export function serve({share, api, moved = "", first} = {}){
+// first: (req, res) → true when it answered by itself (tools/lib/look-server.mjs).
+// root: the app in another folder, another version of it.
+export function serve({share, api, moved = "", first, root = ROOT} = {}){
   const server = createServer(async (req, res) => {
     if(first && await first(req, res)) return;
     if(api && req.url.startsWith("/v1/")){
@@ -32,9 +33,9 @@ export function serve({share, api, moved = "", first} = {}){
     share = share === "self" ? "" : share;
     const address = share || (api ? `http://${req.headers.host}` : "");
     const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
-    const file = join(ROOT, path === "" || path.endsWith("/") ? path + "index.html" : path);
+    const file = join(root, path === "" || path.endsWith("/") ? path + "index.html" : path);
     // Never serve the folders that hold real trips.
-    if(!file.startsWith(ROOT) || /^(private|originale)([/\\]|$)/.test(path)){ res.writeHead(404).end(); return; }
+    if(!file.startsWith(root) || /^(private|originale)([/\\]|$)/.test(path)){ res.writeHead(404).end(); return; }
     try{
       let data = await readFile(file);
       if(address && path === "js/context/config.js") data = Buffer.from(data.toString("utf8").replace('export const SHARE_URL = "";', `export const SHARE_URL = ${JSON.stringify(address)};`));
@@ -89,6 +90,9 @@ async function connect(wsUrl){
   const events = [];   // what the page reports on its own, such as blocked loads
   const errors = [];   // what the app threw or wrote as an error, seen on screen or not
   const listeners = new Map();   // DevTools events a test listens to (on)
+  const workers = new Set();
+  let urls = [];
+  const block = async to => { await send("Network.enable", {}, to); await send("Network.setBlockedURLs", {urls}, to); };
   ws.onmessage = event => {
     const msg = JSON.parse(event.data);
     if(msg.method === "Log.entryAdded") events.push(msg.params.entry);
@@ -97,6 +101,8 @@ async function connect(wsUrl){
       const text = msg.params.args.map(a => a.description || a.value).join(" ");
       if(!text.startsWith("Google Maps JavaScript API")) errors.push(text);   // Google's own, of the refused key a step gives it
     }
+    if(msg.method === "Target.attachedToTarget" && msg.params.targetInfo.type === "worker"){ workers.add(msg.params.sessionId); block(msg.params.sessionId).catch(() => {}); }
+    if(msg.method === "Target.detachedFromTarget") workers.delete(msg.params.sessionId);
     if(msg.method && listeners.has(msg.method)) listeners.get(msg.method)(msg.params);
     const w = waiting.get(msg.id);
     if(!w) return;
@@ -110,7 +116,10 @@ async function connect(wsUrl){
   });
   const {targetId} = await send("Target.createTarget", {url: "about:blank"});
   const {sessionId} = await send("Target.attachToTarget", {targetId, flatten: true});
-  return {page: (method, params) => send(method, params, sessionId), close: () => ws.close(), events, errors,
+  await send("Target.setAutoAttach", {autoAttach: true, waitForDebuggerOnStart: false, flatten: true}, sessionId);
+  // Addresses nothing comes from, for the page and its workers (the map asks for its tiles from one).
+  const unreachable = async list => { urls = list; await Promise.all([block(sessionId), ...[...workers].map(w => block(w).catch(() => {}))]); };
+  return {page: (method, params) => send(method, params, sessionId), close: () => ws.close(), events, errors, unreachable,
     on: (method, fn) => listeners.set(method, fn)};
 }
 
@@ -127,6 +136,7 @@ async function connect(wsUrl){
  *   page(method, params)  any DevTools Protocol command, for what the helpers do not cover
  *   on(event, fn)         listens to a DevTools Protocol event (one listener per event)
  *   newerApp(version)     from now on the server has a new version of the app
+ *   unreachable(urls)     from now on nothing comes from these addresses ("*example.org*"), though the page is connected; [] for none
  *   touch(selector)       a real tap in the middle of an element: what covers it, or makes
  *                         it inert, gets it instead (a click() from code would not notice)
  * Options: {share, api} a sharing service for the app (see serve); {host} the host the
@@ -141,7 +151,7 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
   // One more try when Chrome does not start: on a shared runner it sometimes stalls.
   const {chrome, wsUrl} = await launch(profile, density).catch(e => { console.error("  " + e.message.split("\n")[0] + ": trying again"); return launch(profile, density); });
   try{
-    const {page, close, events, errors, on} = await connect(wsUrl);
+    const {page, close, events, errors, on, unreachable} = await connect(wsUrl);
     const failures = () => errors.splice(0);
     const blocked = () => events.filter(e => /Content Security Policy/i.test(e.text || "")).map(e => e.text);
     const run = async code => {
@@ -180,7 +190,7 @@ export async function withApp(work, {share = "", api = null, host = "127.0.0.1",
       for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, ...at, button: "left", clickCount: 1});
     };
 
-    await work({run, until, theme, reload, capture, base, blocked, page, on, newerApp, touch, failures});
+    await work({run, until, theme, reload, capture, base, blocked, page, on, newerApp, touch, failures, unreachable});
     if(errors.length) throw new Error("the app had errors nobody saw:\n" + errors.join("\n"));
     close();
   }finally{

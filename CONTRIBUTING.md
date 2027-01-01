@@ -48,7 +48,14 @@ in Chrome may have a hair between them on an iPhone, with the page going by. `np
 Safari's engine (Safari on a Mac, WebKitGTK on Linux) and runs on every pull request. On Linux, `npm run look` lets you
 see it: the app in WebKit on a hidden screen, as wide and as dense as a phone's, with pictures in `dist/look/` and the
 measures you ask for. Give it a script of yours, starting from `tools/lib/look-example.js`. What it needs is said at the
-top of `tools/webkit-look.mjs`. A phone's keyboard, its notch and Safari's bars are not there: a phone has the last word.
+top of `tools/webkit-look.mjs`.
+
+An iPhone's keyboard lifts the page, and what is fixed to the screen with it. `npm run iphone` shows it: a simulated
+iPhone with its keyboard, on a Mac with Xcode, or on GitHub without one (Actions, "iPhone", Run workflow, on your
+branch; the pictures are at the end of the run). It takes the same scripts, with `focus("#field")` for the keyboard to
+come and `type("…")` to write. Without a script, a description is written in a new stop: it fails if its last line ends
+under the buttons. Run it after a change to the windows or to what sticks to the screen. A real phone has the last word
+all the same.
 
 ## How it is organised
 

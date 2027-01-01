@@ -4,17 +4,20 @@
 // forms of a stop and of an expense. A screen module.
 
 import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
-import { addAlternative, addExpense, addStop, chooseOption, choosePlan, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
+import { addAlternative, addExpense, addStop, chooseOption, choosePlan, joinAlternatives, leaveAlternatives, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
 import { addPlanHere, applyEdit, currentPlace, deleteDay, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
 import { canChange, dayCtx, isUnplaced, lookOf, planOf, stopCtx } from "./day.js";
-import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
+import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, programOf, tidyGroups } from "../program/choices.js";
+import { minutesOf } from "../program/parts.js";
+import { askTime } from "../ui/clock.js";
+import { hourOf } from "./hour.js";
 import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
 import { EDIT } from "./icons.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
-import { esc, namesShort } from "../context/util.js";
+import { esc, hhmm, namesShort } from "../context/util.js";
 import { keepPlace } from "../ui/motion.js";
 import { localCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
@@ -24,7 +27,8 @@ import { tripMembers } from "../context/share.js";
 import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js";
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
-import { nameOf } from "./shell.js";
+import { cityVar, nameOf } from "./shell.js";
+import { barBottom } from "./strip.js";
 import { showOnMap } from "./day-taps.js";
 import { t } from "../context/i18n.js";
 
@@ -103,6 +107,7 @@ export async function stopMenu(btn){
   if(!editable()) return;
   if(pick === "edit") return editStop(c.s.id);
   if(pick === "alt") return addAlternativeHere(c.s.id);
+  if(pick === "out") return leaveHere(c.s);
   if(pick === "copy") return copyHere(c.s.id);
   if(pick === "delete") return deleteHere(c.s);
   if(pick === "skip" || pick === "skip-group"){ S.state = setSkipped(S.state, key, true); saveState(); if(pick === "skip-group") markWithGroup("skipped", key, true); }
@@ -341,6 +346,20 @@ function addAlternativeHere(id){
     }, "altAdded", {g: groupOf(s) || name || group, s: stop.title}, "privAdded", {form: true}).catch(err => toast(String(err.message || err)))});
 }
 
+// An option out of its group (P9): a stop of its own in the day, at its hour. With Undo.
+async function leaveHere(s){
+  if(!mayChange()) return;
+  const {ref} = hereList();
+  await applyEdit(tr => ({trip: leaveAlternatives(tr, {...ref, id: s.id})}), "altLeft", {s: s.title}, undefined, {undo: true}).catch(err => toast(String(err.message || err)));
+  inSight(s.id);
+}
+// A card after a change moved it: left where it is if it is in sight, else brought up under the bar.
+function inSight(id){
+  const card = $app.querySelector(`[data-sid="${CSS.escape(id)}"]`), r = card && card.getBoundingClientRect();
+  if(r && (r.top < barBottom() || r.top > innerHeight - 120)) scrollToY(Math.max(0, scrollTop() + r.top - barBottom() - 12));
+  return card;
+}
+
 // "Copy to…" (CP1–CP4): the form filled in with the stop, on another day; there on its own,
 // or as an alternative to one of that day's. Then the day it went to, with the plan it is in.
 function copyHere(id){
@@ -405,6 +424,31 @@ export function editStop(stopId){
         return {trip: trip1, marks, priv};
       }, "stopSaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err)));
     }});
+}
+
+// A stop's time, from the stop itself (TI7): asked in its window, saved with Undo. The stop goes where its hour is, and stays in sight.
+export async function timeHere(key){
+  const c = stopCtx.get(key);
+  if(!c || !c.can.edit) return;
+  const {here, d, ref, list} = hereList(), on = S.rec.trip, stop = list.find(s => s.id === c.s.id);
+  if(!stop) return;
+  // Without an hour yet: an hour after the stop before it.
+  const program = programOf(list), before = program.slice(0, Math.max(0, program.indexOf(stop))).map(s => minutesOf(s.time)).filter(m => m !== null).pop();
+  const now = minutesOf(stop.time) ?? Math.min(23 * 60, (before ?? 9 * 60) + 60);
+  // The stop before or after may be taken too: this one an alternative to it, at whatever hour (P10). Not one of its own group.
+  const got = await askTime({value: hhmm(now), title: stop.title, line: cityVar(d.city), yes: {taken: t("altAt")},
+    ...hourOf({trip: trip(), dayIndex: here.dayIndex, plan: here.planId ? d.plans.find(p => p.id === here.planId) : null, list: program.includes(stop) ? program : [...program, stop], stop, me: s => s.id === stop.id, take: s => !!s.id && !(groupOf(s) && groupOf(s) === groupOf(stop))})});
+  const fail = err => toast(String(err.message || err)), id = stop.id;
+  if(got && got.taken){
+    const other = list.find(s => s.id === got.taken), g = groupsIn(list).has(groupOf(other)) ? groupOf(other) : groupName(other, {lunch: t("altLunch"), dinner: t("altDinner"), other: t("altOther")}, list);
+    await applyEdit(tr => ({trip: joinAlternatives(tr, {...ref, id}, other.id, g, got.time)}), "altJoined", {s: stop.title, o: other.title}, undefined, {undo: true, on}).catch(fail);
+    inSight(other.id);   // the group is where the day goes: there
+    return;
+  }
+  if(got && got.time !== stop.time) await applyEdit(tr => ({trip: updateStop(tr, {...ref, id}, {...stop, time: got.time}).trip}), "timeSaved", {s: stop.title, t: got.time}, undefined, {undo: true, on}).catch(fail);
+  inSight(id);
+  const b = $app.querySelector(`[data-stop-time="${CSS.escape(key)}"]`);
+  if(b) b.focus({preventScroll: true});
 }
 
 // A stop out of the trip, asking first; what was paid there privately stays, under its own name.

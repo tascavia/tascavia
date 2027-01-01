@@ -1,0 +1,44 @@
+name: iPhone
+
+# The app on a simulated iPhone, with its keyboard (tools/iphone-look.mjs): what neither Chrome nor
+# WebKitGTK shows. By hand, on the branch chosen, after a change to the windows or to what sticks to the
+# screen: a Mac may take ten minutes to come. The pictures are kept with the run for a week.
+on:
+  workflow_dispatch:
+    inputs:
+      against:
+        description: "A version to look at first, to compare: a tag, as v5.13.2 (none if empty)"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-26   # Xcode 26: iOS 26, whose keyboard lets the page be seen through
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: inputs.against
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.against }}
+          path: against
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: The version to compare
+        if: inputs.against
+        continue-on-error: true   # it may have the very flaw looked for
+        run: npm run iphone -- --app against --out dist/iphone/against
+      - name: The app on an iPhone
+        run: npm run iphone -- --out dist/iphone/now
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pictures
+          path: dist/iphone/
+          retention-days: 7

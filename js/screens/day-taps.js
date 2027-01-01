@@ -4,8 +4,9 @@
 
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
-import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, nightMenu, stopMenu, tickMenuAt } from "./day-actions.js";
+import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, nightMenu, stopMenu, tickMenuAt, timeHere } from "./day-actions.js";
 import { dragged, isOpen, live, planOf, setMapSize, stopOnMap } from "./day.js";
+import { sketchTo, tapSketch } from "./sketch.js";
 import { addPlanHere, findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
 
@@ -85,6 +86,8 @@ export function dayTap(e){
   const inside = e.target.closest(".xpand");
   const card = !e.target.closest("a, button, input, select, label, .opts") && !inside && e.target.closest(CARD);
   if(card){ const b = card.querySelector("[data-open]"); if(b && getSelection().isCollapsed) toggleStop(b.dataset.open); return true; }
+  const stopTime = e.target.closest("[data-stop-time]");
+  if(stopTime){ timeHere(stopTime.dataset.stopTime); return true; }
   const stopMore = e.target.closest("[data-stop-more]");
   if(stopMore){ stopMenu(stopMore); return true; }
   const nightMore = e.target.closest("[data-night-more]");
@@ -127,7 +130,8 @@ export function dayTap(e){
     return true;
   }
   const fit = e.target.closest("[data-fit]");
-  if(fit){ if(live) live.handle.fit(fit.dataset.fit === "" ? null : +fit.dataset.fit); return true; }
+  if(fit){ const zone = fit.dataset.fit === "" ? null : +fit.dataset.fit; if(!sketchTo(zone) && live) live.handle.fit(zone); return true; }
+  if(e.target.closest(".sketchbox")){ tapSketch(e.clientX, e.clientY); return true; }
   if(e.target.closest("[data-locate]")){ if(live) live.handle.locate(); return true; }
   if(e.target.closest("[data-add-plan]")){ addPlanHere(); return; }
   const plan = e.target.closest("[data-plan]");

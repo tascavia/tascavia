@@ -47,6 +47,9 @@ export function dayName(iso, dates, lang){
   return `${p.dow} ${manyMonths([...dates, iso]) ? p.short : +iso.slice(8, 10)}`;
 }
 
+/** Minutes of the day as "HH:MM". */
+export const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
 // The name of a day of the week ("mon") in a language: "Monday", "lunedì"; "short"
 // gives "Mon", "lun".
 export function weekdayName(code, lang, width = "long"){

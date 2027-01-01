@@ -18,7 +18,9 @@ Good to know:
 - **iPhone: load the trip from the Home Screen icon, not from Safari.** The two keep
   separate storage. Installed on the Home Screen, the trip is also safe from Safari's
   habit of clearing data of sites not visited for a week.
-- **Open the app once with a connection** before you leave, so the phone can save it.
+- **Open the app once with a connection** before you leave, so the phone can save it, and leave the
+  trip open until the arrow on your circle is gone: it makes a small offline map of each day (water,
+  green, main streets, names, and the small streets around each stop: two fingers, or two taps, to see them). It is there for the trip that is open; another one opened, it makes that one's.
 - **Without an account, the phone holds the only copy.** Keep the trip file somewhere
   (Files, Drive, a chat) in case you change phone or clear the browser data.
 - **To update a trip**, load the new version of the file from the Trips page. The stops
@@ -42,13 +44,20 @@ one not used comes back to you.
 
 **+ Add a stop** is the last row of every day. The form takes a name, an address or a
 link (a name is searched around the day), the day as a chip ("+" for a new day after the
-last) and the time, chosen on two wheels in a small window that shows where it falls in the day;
+last) and the time, chosen in a window of its own (below);
 the rest is a row each, opened in place. The ⋯ of a stop opened has **Edit**
 (change it, move it to another day), **Skip** (a stop you leave out), **Add an alternative**,
 **Copy to…** and, last, **Delete stop**, which asks first. A tap on a stop's number shows it on the day's map, and a tap on the map's pin
 brings its stop; **Google Maps** and **Directions**, in a stop opened, leave the app. On the map a skipped stop keeps its pin, greyed, and the route goes
 from the stop before it straight to the one after. Moving a stop says first what to know
 there: closed that day, already booked, a time already taken.
+
+**The time of an opened stop** is a button: it changes the time without opening the form, and the
+stop goes where its hour is. In its window, two wheels and the day as a bar with its stops on it,
+to tap or to drag a finger along. Under it the stop before and the one after, how far and how
+long from them, and what does not add up: no time to get there, two stops at the same hour,
+closed that day, booked at another hour. A tap on one of those two makes this stop **an
+alternative** to it, at whatever hour you set.
 
 The ⋯ beside a day's title: **Edit day** changes what it is about, its city (the trip's cities
 are chips), where you sleep (with its note, and the night before in one tap) and its
@@ -97,6 +106,9 @@ went there: yes makes it the choice. Moving an option to another day asks whethe
 alone (out of its group) or with the whole group. Deleting the chosen one leaves the
 group to choose; one option left is a plain stop again. Options not chosen are never
 deleted for you: they stay for whoever uses the trip as a base.
+
+A stop that is already in the day becomes an alternative to another from the window of its time
+(above). **Remove from alternatives**, in an option's ⋯, makes it a stop of the day again, at its hour.
 
 A whole day can have an alternative too: **Add an alternative day**, in the day's ⋯ (or "+" beside
 the plans it has). Give it a name ("If it rains") and choose where it starts from: a copy of the

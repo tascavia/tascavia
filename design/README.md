@@ -236,14 +236,25 @@ the system's clock, whose Set button falls off narrow screens, and a page cannot
   scrolling, so their momentum is the system's, on Android and on an iPhone; at rest, always on a
   number. One above or below, tapped, comes to the middle.
 - **TI3** Minutes by five, or by one ("5 min · 1 min"): by one at once for a time that needs it.
-- **TI4** Under them the day, a line with its stops as points and the time as a ring that moves;
-  in words, between which stops it falls, or that one is at this time already.
+- **TI4** Under them the day, a bar with its stops, their numbers on them, the night darker, and the
+  time across it. A tap or a finger along it changes the time at once, by five minutes, and the wheels
+  follow; by the keyboard its arrows, Page for an hour.
 - **TI5** Each wheel has its name and value for a screen reader; arrows turn it, digits write it.
   With Reduce motion it jumps.
 - **TI6** In the form, one line: the time first, with its clock, then the seven parts of the day (T1). The dark
   one is the answer; nothing says first "how". A tap on a part takes it; one on the time opens the
   wheels, and only Set takes it. With a part chosen, the first chip says "Time". The chosen one comes in
   sight by itself; the line fades at its edges as the days' (ST2).
+- **TI7** An opened stop's time is a button, for who can change the trip: the same words in the same place,
+  something light behind them, which takes no room (what follows leaves it, closed too): nothing on the line moves as it comes; its touch is 44 px, more than it looks. It opens the window; Set
+  saves, with Undo, and the stop goes where its hour is and stays in sight. Without a time, "Add a time".
+  Not on a closed stop: there a tap opens it.
+- **TI8** Under the bar, what the time means, as it changes: the stop before and the one after, with their
+  numbers, how far they are and how long from them. Then what does not add up, the worst first, two at most:
+  impossible (WT1), another stop at this time, closed that day, little time (WT3), booked at another hour,
+  outdoors in the dark. How long a visit takes and when a place opens the app does not know, nor says.
+- **TI9** The window never changes its size, in any language: what an hour means has a room of its own, two stops and
+  two lines, each said in one; its two buttons are as wide whatever the hour or the words.
 
 ## Alternatives: for everyone or only for me
 
@@ -279,6 +290,11 @@ plan, in the trip, and mine, only where I differ, on all my phones and nobody el
 - **P6** Ticks and skips are mine too, on all my phones; a published page sees the
   group's plan only; a chat I linked reads my ticks and skips as my phones show them (the
   group's, when I joined Ticks for everyone), nothing else of the group.
+- **P9** An option goes out of its alternatives from its menu ("Remove from alternatives"): a stop of the day, at its hour,
+  with Undo. With one left there is no group. Its opposite is beside it in a stop's menu: "Add an alternative".
+- **P10** A stop already there becomes an alternative to another from the window of its time: the one before or the one after,
+  tapped, is taken, and the button says so ("Alternative 13:15"); the hour can still be changed, for the options of a
+  group need not have the same. Nothing changes until the button. The day goes where it went: the other is the one chosen.
 - **P7** A group's name is changed in any of its options' form ("Group"), for all of them;
   a name the day already gives another group is refused.
 - **P8** A day's plans are renamed in the day's form ("Plans": a field each), or taken away (PA4).
@@ -472,10 +488,31 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   The day is framed in the part of the map that shows when another day, plan or trip is
   shown; a change to the same day keeps the view.
   Only the map zooms with two fingers: the app does not (A12). Zoom is with the fingers or the wheel. A day in more than one
-  place: a row of their names, a tap shows that one. On the map, a finger moves the map
+  place: a row of their names, the cities' as in the list (LD2), a tap shows that one. Of two in one city the smaller, and a
+  place nothing names, has its first stop's name. On the map, a finger moves the map
   or nothing, never the list: between the names it is the map's, on a name or a control
   it stays still.
-- **M6** Offline, the sketch by itself, in scale.
+- **M6** Without a connection, the sketch by itself, in scale, in the map's drawer: opened, pulled and
+  shut the same way, fixed under the row, edge to edge, its pins as large as the map's. Pulled, its scale is
+  still and more of the ground is seen, as on the map; let go, the pins go to their places for that size, as large all the way. A pin
+  tapped is its stop (M3). Of more zones one at a time, by their names (the chosen one filled, as a day's plans), one with a single stop too. It says "Offline map". A phone may
+  say it is connected and have nothing (a hotel's Wi-Fi, no data abroad): a map that does not come
+  in three seconds, or whose tiles stop coming, leaves its place to the sketch, and takes it back
+  when something answers.
+- **M13** Without a connection too, the map is moved with a finger and made larger with two, around what is between them; two taps double
+  it, a wheel as well. What is under the finger stays under it; let go while it moves, it goes on a little. The pins, the names and the
+  lines are as large at every scale: from near, pins that were pushed apart go to their places. The list never moves with it (M5). Never
+  smaller than all of it, nor past the ground kept, nor nearer than eight times. Once moved, "the whole day" comes where the map has it
+  (M5), and the zone's name does the same; another day or zone is whole. A stop chosen in the list, its pin out of sight, comes to the
+  middle, as near as it was. Pulled taller, it stays as near.
+- **M14** Under the sketch, the ground: green, water, the main streets, the rails and the quarters' names,
+  out of the map's own tiles, quiet under the pins, with who made them. To know where one is, not to find a
+  street by its name. Within half a km of a stop the small streets too, drawn from near only: 3 to 40 KB a place, compressed, where the map itself is one or two MB. It reaches the drawer's edges at
+  every size. Read only for the day that shows it. By day and not by map tile, shared between the days of a city: a tile is kept whole, and weighs more. Made by itself while there is a
+  connection, once the page is still, for the open trip, one at a time, its days to come before those gone; not for who saves
+  data. While it is made the circle of you has the arrow of something received (SY5), and You says "Offline
+  maps: 3 of 15"; a day whose ground did not come in time says "Offline map, not downloaded yet". Stops changed without a connection: the ground of before stays, where it has half of the
+  places or more, and it says "Offline map, stops changed", until the new one is there. Of a day with plans, each has its own. Kept for the open trip only: another one opened, or this one taken away, and it goes.
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.
@@ -531,6 +568,9 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   missed frames, 5.2.4). The page is drawn again only once it is still. Resized or put back on
   the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
   iPhone otherwise).
+- **TM13** A scroll in motion is the app's own (`glideTo`, js/ui/motion.js), a frame at a time, never the browser's
+  smooth scroll: after one an iPhone's screen no longer follows what the page says, and a line being written ended
+  under the buttons. A finger, a wheel or a key takes it over. Where the two stand is looked at by `npm run iphone`.
 - **TM12** What the traveller looks at keeps its place on the screen while the page is drawn
   again around it: an option looked at or chosen stays where it was, the focus on it, its
   group changing above or below it (the page scrolls by as much as it moved); an option
@@ -577,7 +617,9 @@ Adding a stop and changing one: the same sheet (`js/screens/editor.js`).
   the edge it goes on past, never cut clean.
 - **ST3** The rest, a row each with its value (nothing when empty) and a chevron that turns
   over when it opens, as the history's and the costs' (one sign for every fold), opened in
-  place, one at a time: kind, how you get there, booking, link, cost, closed on, description, position. To
+  place; one opened stays so until it is tapped again, but for those left above, out of sight, which close: the form
+  stays short and nothing seen moves (of 279 taps tried on three phones, one at a time moved the row tapped 134 times,
+  up to 331 px). Its value is not said while it is open. Kind, how you get there, booking, link, cost, closed on, description, position. To
   delete it is in its ⋯, not here (SM7). One of a few things is equal tiles on the whole width (`.picks`), with its picture over its
   name when it has one: the columns are fixed, so no language leaves a tile alone on a row (a word too
   long takes two lines in its own), and each is as big as a finger. A kind or a way chosen goes with another
@@ -759,10 +801,12 @@ Every motion of the app, in one place (the rules after it say why):
   description at the same place folded and unfolded, its colour changing along. What the trip
   costs, at the end of Info, the day's line (its notes), a group of alternatives, the rows of
   You, a cost in your own currency and a sheet's rows, the same: on a page, everything that
-  opens in place moves its height; in a sheet, what opened fades in and nothing else moves,
-  opened or closed: the sheet keeps its height (SH9) and never scrolls back by itself, the
-  room left empty at its end until something opened fills it (scrolled, closing a row pulled
-  the form down, 5.2.4; growing, it took the row tapped up with it, 5.13.0).
+  opens in place moves its height; in a sheet, what opened fades in and the row tapped stays
+  under the finger, whatever closes above it: the sheet keeps its height (SH9) and never scrolls
+  back by itself. The room a row leaves at the end when it closes goes as soon as it is scrolled
+  out of sight (closing a row pulled the form down, 5.2.4; growing, it took the row tapped up
+  with it, 5.13.0). What opens and does not fit then slides up until it is read whole, its name
+  never past the title.
 - **TM7** A tick pops: the whole circle, with a ring going out of it.
 - **TM8** The pages have places: Trips above the days, Info at their left, You at their
   right. Going there, the page comes from that side (Trips from above, Info from the left,
@@ -961,6 +1005,9 @@ positions, sharing, the account. One for all (`js/ui/sheet.js`).
   the keyboard open that is what stays between the top of an iPhone and the sheet's buttons.
   Longer, it scrolls, and a thumb at its side says so and where one is (the only scroll bar of the
   app). It ends above the buttons, whatever is written. No corner to pull: an iPhone has none.
+- **SH11** A description or a note holds 2,000 characters. From nine tenths on a line under it
+  counts them; past them the line is red, and Save leads to the field instead of saving. Nothing is
+  cut unseen, and one that was longer already may stay. What is on one line stops at 300.
 - **SH3** Finding positions: one row, two actions. The tick takes the point found; a tap
   on the row shows it on a small map in the sheet, with the day's other stops around it
   (no leaving the app). Far from the nearest of them (over 30 km), and not in the day's city: unticked, and it says how far.

@@ -4,6 +4,26 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.14.0
+
+- **An offline map**: without a connection a day's stops have water, green, the main streets, the rails and the quarters' names under them, one place at a time. It is made by itself while there is
+  a connection, for the trip that is open, and kept on the phone, compressed, 3 to 40 KB a place; another trip opened, it goes. The arrow on your circle says it is on its way, and a day it has not
+  reached says so. Stops changed without a connection keep the map of before, which says so too, until there is one. Moved with a finger and made larger with two (or two taps), as the map: from near, the small streets within half a km of each stop. Its pins are tapped, and it is pulled and
+  shut as the map.
+- **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. A phone that says it is
+  connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the offline one within three seconds, and the other as soon as it can be had.
+- **The places of a day's map have their city's name**, as in the list: it was the name of the first stop there. Of two in the same city (an airport, a place out of town) the smaller keeps
+  its stop's.
+- **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.
+- **The window of the time**: the day is a bar, to tap or to drag a finger along, with the stops and their numbers. Under it the stop before and the one after, how far and how long from them, and
+  what does not add up: no time to get there, another stop at that hour, closed that day, booked at another hour, in the dark.
+- **A stop already there can become an alternative to another**: in the window of its time, a tap on the one before or after. At the same hour or at another one.
+- **An option can leave its alternatives**: "Remove from alternatives", in its menu. With Undo; with one left there is no group.
+- **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is above, out of sight. What opens is brought
+  up until it is all read, and no empty room is left at the end.
+- **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut; one that
+  was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning. A trip too big for the cloud says so in the app's language.
+
 ## 5.13.3
 
 - A text being written stays above the buttons of its window: on an iPhone a new line went under them.

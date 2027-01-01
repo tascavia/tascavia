@@ -2,9 +2,9 @@
 // open on the tap in its final shape; what is slow arrives inside it. A tap on the dim
 // backdrop, × (or any [data-close]) or Escape closes it; closed, it leaves the page.
 
-import { t } from "../context/i18n.js";
+import { getLang, t } from "../context/i18n.js";
 import { esc } from "../context/util.js";
-import { reshape } from "./motion.js";
+import { glideTo, reshape, trimRoom } from "./motion.js";
 
 let n = 0;
 
@@ -45,13 +45,22 @@ export function openSheet({title, body, id = "sheet-" + (++n), form = false, cls
   dlg.addEventListener("click", e => {
     if(e.target === dlg || e.target.closest("[data-close]")){ dismissed = true; return dlg.close(); }
     const head = e.target.closest(".dhead[aria-controls]");
-    if(head) openRow(dlg, head.getAttribute("aria-expanded") === "true" ? null : head);
+    if(head) openRow(dlg, head, head.getAttribute("aria-expanded") !== "true");
   });
   dlg.addEventListener("close", () => { dlg.remove(); if(dismissed && back) back(); });
   // Its title stays at the top, with an edge once something goes under it (SH9).
-  dlg.addEventListener("scroll", () => dlg.classList.toggle("scrolled", dlg.scrollTop > 2), {passive: true});
+  let rest = 0;
+  dlg.addEventListener("scroll", () => { dlg.classList.toggle("scrolled", dlg.scrollTop > 2); clearTimeout(rest); rest = setTimeout(() => trimRoom(dlg), 150); }, {passive: true});
   dlg.addEventListener("scroll", e => { if(e.target !== dlg && e.target.matches("textarea")) thumb(e.target); }, {capture: true, passive: true});
   dlg.addEventListener("input", e => { if(e.target.matches("textarea")) fitTexts(dlg); aboveButtons(dlg); });
+  dlg.addEventListener("submit", e => {
+    const el = [...dlg.querySelectorAll("textarea[data-max]")].find(tooLong);
+    if(!el) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const head = el.closest(".srow") && el.closest(".srow").querySelector('.dhead[aria-expanded="false"]');
+    if(head) openRow(dlg, head);
+    el.focus();
+  }, true);
   // The field tapped, and the keyboard that comes for it.
   const screen = globalThis.visualViewport, above = () => aboveButtons(dlg);
   dlg.addEventListener("focusin", above);
@@ -72,7 +81,7 @@ export function focusFirst(el){
 }
 
 // A sheet's rows (ST3, DV1, AI2): a label, its value at the right ("+" when empty), its
-// content opened in place, one row at a time (the sheet opens and closes them); Delete
+// content opened in place (the sheet opens and closes them); Delete
 // last, red.
 export const row = (k, label, body, value = "") => `<div class="srow" data-row="${k}"><button type="button" class="dhead${value ? " set" : ""}" aria-expanded="false" aria-controls="row-${k}"><span>${esc(label)}</span><span class="v" data-v="${k}">${esc(value)}</span></button><div class="dbody" id="row-${k}" hidden>${body}</div></div>`;
 export const dangerRow = label => `<div class="srow"><button type="button" class="dhead danger" data-delete><span>${esc(label)}</span></button></div>`;
@@ -86,7 +95,19 @@ export function fitTexts(dlg){
     dlg.scrollTop = y;   // measured, a text is short for a moment: the form stays where it is
   }
   texts.forEach(thumb);
+  texts.filter(el => el.dataset.max).forEach(count);
 }
+// A text with a limit (data-max): near its end a line under it says where one is, past it the line is red and Save leads there. Nothing is cut;
+// one that was longer already may stay, and get shorter.
+function count(el){
+  const max = +el.dataset.max, n = el.value.length, line = el.nextElementSibling && el.nextElementSibling.matches(".count") ? el.nextElementSibling : null;
+  if(n < max * .9){ if(line) line.remove(); return; }
+  const p = line || document.createElement("p"), over = n > max, shown = x => x.toLocaleString(getLang());
+  if(!line){ p.className = "count"; p.id = el.id + "-count"; p.setAttribute("role", "status"); el.after(p); el.setAttribute("aria-describedby", p.id); }
+  p.classList.toggle("over", over);
+  p.textContent = t(tooLong(el) ? "textOver" : "textLeft", {n: shown(n), max: shown(max)});
+}
+const tooLong = el => el.value.length > Math.max(+el.dataset.max, el.defaultValue.length);
 // A text longer than its field: a thumb at its side says that it scrolls, and where one is. A phone's own shows only while it moves.
 function thumb(el){
   const seen = el.clientHeight, all = el.scrollHeight, track = seen - 12, size = all > seen + 1 ? Math.max(24, track * seen / all) : 0;
@@ -97,22 +118,24 @@ function thumb(el){
 function aboveButtons(dlg){
   const el = document.activeElement, bar = dlg.querySelector(".sheet-actions.fixed,.sheet-form > .sheet-actions:last-child");
   if(!bar || !dlg.contains(el) || !el.matches("textarea,input,select") || bar.contains(el)) return;
-  const under = el.getBoundingClientRect().bottom + 8 - bar.getBoundingClientRect().top;
+  const last = el.nextElementSibling && el.nextElementSibling.matches(".count") ? el.nextElementSibling : el;
+  const under = last.getBoundingClientRect().bottom + 8 - bar.getBoundingClientRect().top;
   if(under > 0) dlg.scrollTop += under;
 }
-// One row open at a time: the one opened fades in, nothing moves (js/ui/motion.js, reshape).
-export function openRow(dlg, head){
+// A row opened stays open until it is tapped again, but for the ones left above, out of sight: they close, and the row
+// tapped stays under the finger. What opens and does not fit slides up until it is read, its name never past the title.
+export function openRow(dlg, head, on = true){
+  const body = h => dlg.querySelector("#" + h.getAttribute("aria-controls")), box = e => e.getBoundingClientRect(), title = box(dlg.querySelector(".sheet-head")).bottom;
+  const set = (h, is) => { h.setAttribute("aria-expanded", String(is)); body(h).hidden = !is; };
   reshape(dlg, () => {
-    let shown = null;
-    dlg.querySelectorAll(".dhead[aria-controls]").forEach(h => {
-      const on = h === head, body = dlg.querySelector("#" + h.getAttribute("aria-controls"));
-      if(on && body.hidden) shown = body;
-      h.setAttribute("aria-expanded", String(on));
-      body.hidden = !on;
-    });
-    fitTexts(dlg);
-    return shown;
-  });
+    if(on) for(const h of dlg.querySelectorAll('.dhead[aria-controls][aria-expanded="true"]')) if(box(body(h)).bottom <= title) set(h, false);
+    set(head, on);
+    fitTexts(dlg);   // as tall as they are before what opens is measured
+    return on ? body(head) : null;
+  }, head);
+  if(!on) return;
+  const bar = dlg.querySelector(".sheet-form > .sheet-actions:last-child"), under = box(body(head)).bottom + 8 - (bar ? box(bar).top : box(dlg).bottom), free = box(head).top - title - 8;
+  if(under > 0 && free > 0) glideTo(dlg, {top: dlg.scrollTop + Math.min(under, free)});
 }
 export function rowValue(dlg, k, text){
   const el = dlg.querySelector(`[data-v="${k}"]`);

@@ -1,6 +1,6 @@
 # Informativa sulla privacy
 
-Versione del 27 dicembre 2026: elencati gli inviti che dai e ciò che si annota di una chat collegata. Tascavia si chiamava TIMP fino al 29 novembre 2026. [In English](privacy.md).
+Versione del 1° gennaio 2027: un po' di mappa resta sul telefono per il viaggio aperto. Tascavia si chiamava TIMP fino al 29 novembre 2026. [In English](privacy.md).
 
 ## Chi è responsabile
 
@@ -21,7 +21,7 @@ europea.
   Google.
 - Il telefono chiede ad altri servizi solo ciò che serve a una funzione, e loro vedono il
   tuo indirizzo IP: i riquadri della mappa (OpenFreeMap, OpenStreetMap o Google) per la zona
-  che guardi; il nome e l'indirizzo di una tappa per trovarne la posizione (Google con una
+  che guardi e per i giorni del viaggio aperto, di cui il telefono tiene poco, per quando manca la rete; il nome e l'indirizzo di una tappa per trovarne la posizione (Google con una
   chiave, altrimenti i servizi pubblici di indirizzi [elencati qui](address-services.md)); la tua posizione, solo quando tocchi "Sono qui" in una
   tappa, a Photon e Nominatim, per l'indirizzo e i posti intorno; un link breve di Google Maps al risolutore di link di
   Tascavia, che non conserva nulla; il mese di un cambio a Frankfurter, mai un importo o un

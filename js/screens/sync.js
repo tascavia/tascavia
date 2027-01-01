@@ -46,7 +46,9 @@ function syncedWhen(at){
 // synced (and when), waiting (offline, or changes to send), or not working. kind: busy,
 // ok, wait, err, idle (not synced yet since the app opened).
 function syncState(){
-  if(!hasService() || !S.account) return null;
+  // The offline maps on their way to this phone: something received, as a trip is; the sync's own words come first.
+  const maps = S.maps && S.online ? {kind: "busy", dir: "down", text: t("mapsComing", S.maps)} : null;
+  if(!hasService() || !S.account) return maps;
   const when = S.syncedAt ? syncedWhen(S.syncedAt) : t("syncNever"), waiting = S.records.some(unsent);
   if(S.sync === "busy"){
     const d = S.syncDir || {}, dir = d.up && d.down ? "both" : d.down ? "down" : d.up ? "up" : "";
@@ -57,6 +59,7 @@ function syncState(){
   if(S.sync === "partial") return {kind: "err", text: t("syncPartial", {n: S.syncErrors.size})};
   // Online, a change goes within seconds (syncSoon): said as on its way.
   if(waiting) return {kind: "busy", dir: "up", text: t("syncWaiting")};
+  if(maps) return maps;
   if(S.sync === "ok") return {kind: "ok", text: when};
   return {kind: "idle", text: when};
 }
@@ -285,7 +288,7 @@ export function syncNow(scope = "all"){
           if(!e || e.status === 0 || e.status === 401) throw e;   // offline, or signed out: all of it waits
           // The last place taken by another phone a moment ago: it stays here, as said (CL6).
           if((e.limit === "trips" || e.limit === "stops") && !rec.share){ await stayHere([{rec, why: e.limit}]); await freshLimits(); return; }
-          errors.set(rec.id, (e.limit ? accountError(e) : String(e.message || e)).slice(0, 160));
+          errors.set(rec.id, (e.limit || e.status === 413 ? accountError(e) : String(e.message || e)).slice(0, 160));
         }
       };
       // Four at a time: a sync of many trips no longer waits for each in turn.

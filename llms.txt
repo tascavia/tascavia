@@ -6,7 +6,7 @@
 > invent no fields. This page is complete: do not look for other files. The same format
 > as a JSON Schema: https://tascavia.com/trip.schema.json
 
-**Version 5.13.3.** Remember it: when a message from Tascavia names a newer version,
+**Version 5.14.0.** Remember it: when a message from Tascavia names a newer version,
 open this page again.
 
 **Linked to Tascavia?** If you have Tascavia's tools (`list_trips`, `get_trip`, `create_trip`,
@@ -56,7 +56,7 @@ day:
   city: text. Where the day is spent: a city or an area.
   title: text. What the day is about, in a few words.
   stay: text or stay. Where the night is spent: a name, or an object with name, address and note.
-  notes: list of text. Things to remember that day, shown at the top.
+  notes: list of texts, at most 2000 characters each. Things to remember that day, shown at the top.
   stops: list of stop. The stops, in order. A day has `stops` or `plans`.
   plans: list of plan. Alternative plans for the day, each with its own stops.
 plan:
@@ -69,7 +69,7 @@ stop:
   time: "HH:MM" or sunrise|morning|midday|afternoon|sunset|evening|night. When: a clock time, or a part of the day (sunrise and sunset at their real time where the day is). For all day, no time.
   type: sight|museum|food|park|view|shop|walk|hotel. What kind of place it is; it gives the stop its icon and pin.
   travel: walk|metro|bus|train|plane|boat. How you get there from the stop before. On foot when it says nothing.
-  text: text. What to know: what to see, what to order, tickets. **bold** is allowed.
+  text: text, at most 2000 characters. What to know: what to see, what to order, tickets. **bold** is allowed.
   tag: text. A short label shown on the stop, like "Booked 19:30" or "Optional".
   booking: required|advised|booked. "required": no entry without it (the app warns); "advised": better booked; "booked": done.
   cost: number, 0 or more. What the traveller pays. 0: free.
@@ -94,13 +94,13 @@ private:
 stay:
   name (required): text. The name of the hotel or flat.
   address: text. Its address.
-  note: text. Check-in, booking, how to get in.
+  note: text, at most 2000 characters. Check-in, booking, how to get in.
 section:
   title (required): text. The title of the section.
   items (required): list of item. Its lines.
 item:
   label (required): text. What the line is about.
-  text (required): text. The line itself. Phone numbers become a link to call.
+  text (required): text, at most 2000 characters. The line itself. Phone numbers become a link to call.
 
 Rules: days in date order, one per date. A day has stops or plans (two or more), never both. Plans only when the whole day changes; for one meal, a choice. lat and lng go together. No colours, icons, ids or versions: the app adds them. Do not invent bookings, hotels or prices. A cost is what the traveller pays: their share if split. Every place has its full address: the app can find it on the map from that. lat/lng only when looked up or sure of, never guessed.
 

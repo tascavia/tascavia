@@ -1,6 +1,6 @@
 # Privacy policy
 
-Version of 27 December 2026: the invitations you give, and what is noted of a linked chat, are listed. Tascavia was called TIMP until 29 November 2026. [In italiano](privacy.it.md).
+Version of 1 January 2027: a little of the map is kept on the phone for the trip you have open. Tascavia was called TIMP until 29 November 2026. [In italiano](privacy.it.md).
 
 ## Who is responsible
 
@@ -18,7 +18,8 @@ trips are encrypted where they are kept, in the European Union.
   and no third-party scripts at startup; what it keeps on the phone is only what it needs
   to work. Google's map code loads only if you choose Google Maps, under Google's terms.
 - Your phone asks other services only for what a feature needs, and they see your IP
-  address: the map tiles (OpenFreeMap, OpenStreetMap or Google) for the area you look at;
+  address: the map tiles (OpenFreeMap, OpenStreetMap or Google) for the area you look at, and for
+  the days of the trip you have open, of which a little is kept on the phone for when there is no connection;
   a stop's name and address to find its position (Google with a key, otherwise the public
   address services [listed here](address-services.md)); your position, only when you tap "I'm here" on a new
   stop, to Photon and Nominatim, for its address and the places around; a Google Maps short link to Tascavia's link resolver, which keeps nothing;

@@ -9,25 +9,27 @@ import { km } from "../context/geo.js";
 import { CHECK, DOTS, PLUS, TYPE_COLORS, icon, kindColor, partSign, signHTML } from "./icons.js";
 import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
-import { EASE, ms } from "../ui/motion.js";
+import { EASE, glideTo, ms } from "../ui/motion.js";
 import { TRAVEL, TYPES, placeQuery, mapQuery, stayOf } from "../trip/trip.js";
-import { painter, zoneSVG } from "./mapsketch.js";
+import { painter } from "./mapsketch.js";
+import { markPins, refit, sketchHTML, sketchHeld, sketchPin } from "./sketch.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf } from "../context/sun.js";
-import { lightOf, spentIn, stretchAt, stretchesOf } from "../trip/stretches.js";
+import { lightOf, spentIn, stretchAt, stretchesOf, zoneNames } from "../trip/stretches.js";
 import { journeysOf } from "../trip/journeys.js";
 import { closeSearch, openSearch, searching } from "./search-sheet.js";
 import { closedOn, localLang, regionOf } from "../trip/places/places.js";
 import { pagesOf } from "../trip/links/links.js";
 import { costCurrency, costItems, costRow, costShort, dayTotal, money, tripToday } from "./costs.js";
-import { createLiveMap } from "./livemap.js";
-import { dirUrl, esc, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
+import { createLiveMap, mapBack } from "./livemap.js";
+import { wayText } from "./hour.js";
+import { dirUrl, esc, hhmm, mapsUrl, namesShort, rich, weekdayName } from "../context/util.js";
 import { getLang, t } from "../context/i18n.js";
 import { tickOf } from "../program/marks.js";
 import { clockMinutes, lasting, partOf, partsOfDay } from "../program/parts.js";
 import { nextOf } from "../program/days.js";
-import { routeUrl, zonesOf } from "../trip/geo.js";
+import { zonesOf } from "../trip/geo.js";
 import { searchTrip } from "../trip/search.js";
 
 import { toast } from "../ui/message.js";
@@ -50,40 +52,45 @@ export let live = null;          // {key, handle} — the interactive map surviv
 // The opened stops drawn, by key, and the day drawn: what their menus and About need (SM7–SM10).
 export const stopCtx = new Map();
 export let dayCtx = null;
-// Live when there is a connection, the sketch when not (M6): no choice to make.
+// Live when there is a connection, the sketch when not (M6): no choice to make. A phone may say it is connected and have nothing (a hotel's
+// Wi-Fi, no data abroad): the map that does not come leaves its place to the sketch too, and takes it back as soon as it can be had.
 function effectiveView(){
-  return S.online ? "live" : "schema";
+  return S.online && !S.noMap ? "live" : "schema";
+}
+let tryMap = 0;
+function mapMissing(){
+  if(live) live.handle.destroy();
+  live = null;
+  S.noMap = true;
+  render();
+  askForMap();
+}
+function askForMap(){
+  clearTimeout(tryMap);
+  const later = () => { tryMap = setTimeout(askForMap, 15000); };
+  if(!S.noMap || !S.online) return;   // "online" brings it back by itself (js/screens/app.js)
+  if(!S.ui.mapSize || document.visibilityState === "hidden") return later();
+  mapBack(googleKey()).then(() => { if(S.noMap){ S.noMap = false; render(); } }, e => { if(e.message !== "webgl") later(); });   // a phone that cannot draw it keeps the sketch
 }
 
 // The day as a map (M2–M7): a stage on top of the list, which scrolls under it. The lines
 // always (M4); two controls, you and the whole day (M5); a row of zones on a day with
-// more than one. Offline, the sketch, in scale.
-function mapStage(zs, color, view, gone, paint){
-  const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
-  const zoneLink = z => `<a class="maplink" href="${esc(z.pts.length < 2 ? mapsUrl(z.pts[0].map) : routeUrl(z))}" target="_blank" rel="noopener">${esc(z.pts.length < 2 ? t("mapLink") : t("openInMaps"))}</a>`;
+// more than one. Without a connection the sketch, in scale, in the same drawer: the same sizes, moved the same way.
+function mapStage(zs, names, color, view, gone, paint){
+  const zoneTitle = z => zs.length > 1 ? names[zs.indexOf(z)] : t("stopsOfDay");
+  const chips = at => zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}"${at === undefined ? "" : ` aria-pressed="${i === at}"`}>${esc(zoneTitle(z))}</button>`).join("")}</div>` : "";
+  // One of three sizes (TM3), the map inside at its own height: changing size moves a
+  // box, not the map, which is resized once at the end, its top kept.
+  // Never drawn while the drawer moves (render waits): at its size.
+  const h = mapHeight(S.ui.mapSize), stage = (cls, inside) => `<section class="mapstage${cls}" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${h}px">${inside}</div>${mapLip(LIP_H)}</section>`;
   if(view === "live"){
-    // One of three sizes (TM3), the map inside at its own height: changing size moves a
-    // box, not the map, which is resized once at the end, its top kept.
-    // Never drawn while the drawer moves (render waits): at its size.
-    const h = mapHeight(S.ui.mapSize), at = h + LIP_H;
-    return `<section class="mapstage" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><div class="mapbox" style="--mh:${Math.max(0, at - LIP_H)}px"><div id="live-slot" data-own style="height:${h}px"></div>` +
+    return stage("", `<div id="live-slot" data-own style="height:${h}px"></div>` +
       // Top left, the whole day framed again (M5); top right, my position.
       `<div class="mctl l"><button type="button" class="mbtn" data-fit="" aria-label="${esc(t("mapAll"))}" title="${esc(t("mapAll"))}">${FRAME}</button></div>` +
       `<div class="mctl" role="group" aria-label="${esc(t("mapControls"))}"><button type="button" class="mbtn" data-locate aria-label="${esc(t("mapMe"))}" title="${esc(t("mapMe"))}">${LOCATE}</button></div>` +
-      (zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}">${esc(zoneTitle(z))}</button>`).join("")}</div>` : "") + `</div>${mapLip(Math.min(LIP_H, at))}</section>`;
+      chips());
   }
-  let o = `<section class="mapstage sketch" style="--c:${color}" aria-label="${esc(t("dayMap"))}"><p class="off">${esc(t("offlineMap"))}</p>`;
-  zs.forEach(z => {
-    if(z.enter && z.enter.travel){
-      o += `<p class="off move${gone(z.enter.idx) ? " gone" : ""}">${signHTML("travel", z.enter.travel)}<span>${esc(t("travel_" + z.enter.travel))} · ${esc(z.enter.from.name)} → ${esc(zoneTitle(z))}</span></p>`;
-    }
-    if(z.pts.length < 2){
-      o += `<p class="off"><span class="mb" style="--pf:${paint.pin(z.pts[0])}">${z.pts[0].nums.join("·")}</span><span>${esc(z.pts[0].name)} · ${esc(t("offSketch"))}</span>${zoneLink(z)}</p>`;
-      return;
-    }
-    o += `<div class="zone"><div class="zhead"><span class="zname">${esc(zoneTitle(z))}</span>${zoneLink(z)}</div>${zoneSVG(z, zoneTitle(z), gone, true, paint)}</div>`;
-  });
-  return o + `</section>`;
+  return stage(" sketch", sketchHTML(zs, zoneTitle, chips, gone, paint));
 }
 
 // The day's row (TM10), fixed under the days: its hours of light; "Map" with a dash under
@@ -123,7 +130,7 @@ function screenH(){
   }
   return steady.h;
 }
-function mapHeight(n){
+export function mapHeight(n){
   const h = screenH(), most = Math.max(240, Math.min(Math.round(h * .7), h - barBottom() - ROW_H - LIP_H - 120));
   return [0, Math.min(Math.round(h * .28), most - 120), Math.min(Math.round(h * .45), most - 60), most][n];
 }
@@ -142,7 +149,7 @@ function markSize(){
 export function setMapSize(n, at){
   n = Math.max(0, Math.min(3, n));
   if(n === S.ui.mapSize || moving) return;
-  if(!S.ui.mapSize && !openDrawer(at)) return;
+  if(!S.ui.mapSize) openDrawer(at);
   settle(n, at || (!n && chosenInSight()) || undefined);
 }
 // "Map" or "List" in the row: changed as the drawer starts to move, not when it ends, and
@@ -155,7 +162,7 @@ function markLabel(open){
   if(ms("state")) el.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
 }
 const sizeIs = n => { S.ui.mapSize = n; S.ui.mapOpen = n > 0; saveUi(); markSize(); };
-export const box = () => $app.querySelector(".mapstage:not(.sketch) .mapbox");
+export const box = () => $app.querySelector(".mapstage .mapbox");
 const stageOf = n => n ? mapHeight(n) + LIP_H : 0;
 // The drawer at height `t`: the box above, the lip under it (the lip comes first, from 0).
 // While it moves, only what shows moves (freeze, below).
@@ -187,7 +194,7 @@ export const stageH = () => { if(frozen) return stageAt; const b = box(), l = $a
 // nothing seen moving. On a phone drawing 30 frames a second, none is missed.
 export let frozen = null;
 function freeze(top, t, at){
-  const st = $app.querySelector(".mapstage:not(.sketch)");
+  const st = $app.querySelector(".mapstage");
   if(frozen || !st) return;
   lay(top, at);
   // Where what is under it would be with the drawer laid out at `k`: its room in the page (its
@@ -235,10 +242,10 @@ function sizeCanvas(h){
 }
 // Opened: drawn with the drawer shut (nothing moves). The row's tab is the same element
 // before and after: a finger on it keeps its gesture (Safari sends a finger's moves to the
-// element it touched, which must stay on the page), the keyboard its focus. The sketch
-// (offline) has no drawer: it is there at once.
+// element it touched, which must stay on the page), the keyboard its focus.
 function openDrawer(at){
   const tab = $app.querySelector(".dr-tab");
+  if(S.noMap) askForMap();
   keepReading(() => {
     S.ui.mapSize = 1;
     render();
@@ -248,17 +255,17 @@ function openDrawer(at){
     // "List" comes in as the drawer starts, as "Map" does as it closes.
     const label = $app.querySelector(".dayrow .dr-map > span:first-child");
     if(label && ms("state")) label.animate([{opacity: 0}, {opacity: 1}], {duration: ms("state"), easing: EASE});
-    if(box()) setStage(0);
+    setStage(0);
   }, at);
-  if(!box()){ sizeIs(1); return false; }
-  return true;
 }
 // To size `n` (0: shut), gliding from where the drawer is. The map inside is resized only
 // when it must grow, before the glide, and when it shrinks, after it: never while moving.
 export let moving = false, renderAfter = false;
 // A page drawn again while the drawer moves (a finger on it, or gliding) waits for it to
 // be still, then is drawn once (TM10).
-export function drawerHolds(){ if((drag && drag.moved) || frozen){ renderAfter = true; return true; } return false; }
+export function drawerHolds(){ if((drag && drag.moved) || frozen || sketchHeld){ renderAfter = true; return true; } return false; }
+/** The offline map let go: what was to be drawn meanwhile is, unless the drawer moves. */
+export function drawnLate(){ if(renderAfter && !moving && !(drag && drag.moved)){ renderAfter = false; keepReading(render); } }
 // While the drawer moves, what is pinned to its bottom (the zones' names) is hidden: it
 // would ride up and down over the map, which stays still.
 export const busy = on => { const b = box(); if(b) b.parentElement.classList.toggle("moving", on); };
@@ -268,6 +275,7 @@ async function settle(n, at = reading()){
   markLabel(n > 0);
   const slot = document.getElementById("live-slot");
   if(n && slot && slot.offsetHeight < mapHeight(n)) sizeCanvas(mapHeight(n));
+  if(n) refit(n);
   const from = stageH(), to = stageOf(n);
   freeze(Math.max(from, to), from, at);
   await glide(from, to, at);
@@ -312,7 +320,7 @@ document.addEventListener("pointermove", e => {
   drag.dy = e.clientY - drag.y;
   if(!drag.moved){
     if(Math.abs(drag.dy) < 10) return;
-    if($app.querySelector(".mapstage.sketch") || (!S.ui.mapSize && !openDrawer())){ drag = null; return; }
+    if(!S.ui.mapSize) openDrawer();
     drag.moved = true;
     drag.t0 = stageH(); drag.base = drag.dy; drag.at = reading();
     busy(true);
@@ -360,7 +368,7 @@ document.addEventListener("keydown", e => {
 // map, or under the bar without it; measured before `change`, put back after it.
 // The drawer's line is inside its edge: at nothing it is the row's bottom, as without it.
 function readLine(){
-  const st = $app.querySelector(".mapstage:not(.sketch)"), el = st || $app.querySelector(".dayrow");
+  const st = $app.querySelector(".mapstage"), el = st || $app.querySelector(".dayrow");
   return el ? el.getBoundingClientRect().bottom - (st ? st.offsetHeight - st.clientHeight : 0) : barBottom();
 }
 // The stop read first and how far under the line it is. A motion of the drawer takes it once,
@@ -393,10 +401,11 @@ export function markPicked(key){
   $app.querySelectorAll(".stops .picked").forEach(c => c.classList.toggle("picked", c.dataset.key === key));
   const card = key && cardOfKey(key);
   if(card) card.classList.add("picked");
+  markPins();
 }
 // The stop chosen, if it is on the screen: shut, the map leaves it where it is.
 const chosenInSight = () => { const c = S.picked && cardOfKey(S.picked), y = c ? c.getBoundingClientRect().top : -1; return c && y >= readLine() - 1 && y < innerHeight ? {key: S.picked, y} : null; };
-const pickedPin = () => { const c = S.picked && cardOfKey(S.picked), nb = c && c.querySelector(".nb[data-pin]"); return nb ? +nb.dataset.pin : null; };
+export const pickedPin = () => { const c = S.picked && cardOfKey(S.picked), nb = c && c.querySelector(".nb[data-pin]"); return nb ? +nb.dataset.pin : null; };
 // Chosen on the map: its card comes up just under it.
 export function pickStop(idx){
   const nb = $app.querySelector(`.stops .nb[data-pin="${idx}"]`), card = nb && nb.closest(".stop");
@@ -415,6 +424,7 @@ export function stopOnMap(idx){
   if(!S.ui.mapSize) setMapSize(at.y >= readLine() + stageOf(2) + UNDER ? 2 : 1, at);
   else keepReading(() => {}, at);
   if(live && document.getElementById("live-slot")) live.handle.focus(idx);
+  sketchPin(idx);
 }
 
 export const stopKey = (day, planId, s, i) => `${day.date}|${planId || ""}|${s.id || "#" + i}`;
@@ -514,7 +524,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     // An option's mark ("✓ Chosen", "Only you") on this line, which an option always has:
     // looking at another adds or takes away no line (TM12).
     const when = s.time || kind || night || s.travel || (hasCost && !compact) || opt.choose !== undefined
-      ? `<p class="when">${s.time ? timeHTML(s.time) : ""}${kind}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
+      ? `<p class="when">${open && s.id && !ro ? timeChip(s, id) : s.time ? timeHTML(s.time) : ""}${kind}${night}${chip("travel", s.travel)}${hasCost && !compact ? `<span class="cost">${esc(costShort(s, paid))}</span>` : ""}${opt.mark || ""}</p>` : "";
     const name = `<h2 class="tt"><button type="button" class="tap" data-open="${esc(id)}" aria-expanded="${open}" aria-controls="${mid}">${esc(s.title)}</button></h2>`;
     const lang = s.local ? localLang(s.local, regionOf(s, trip().timezone)) : "";
     const local = s.local && !compact ? `<p class="local"${lang ? ` lang="${lang}"` : ""}>${esc(s.local)}</p>` : "";
@@ -552,7 +562,7 @@ function stopsHTML(day, planId, list, parts, all, now, stretches, hoursOf, ways)
     // Opened: its ⋯ under the circle, for what it holds (SM7): kept for the tap.
     let dots = "";
     if(open){
-      stopCtx.set(id, {s, day, pin: i, can: {map: s.lat !== undefined && i >= 0, edit: !ro && !!s.id, skip: !ro && !isDone && !quiet && opt.choose === undefined, alt: !!(s.id && change && !opt.group)}, skipped: isSkipped,
+      stopCtx.set(id, {s, day, pin: i, can: {map: s.lat !== undefined && i >= 0, edit: !ro && !!s.id, skip: !ro && !isDone && !quiet && opt.choose === undefined, alt: !!(s.id && change && !opt.group), out: !!(s.id && change && !ro && opt.group)}, skipped: isSkipped,
         cost: typeof s.cost === "number" ? money(s.cost, costCurrency(s)) : ""});
       dots = `<button type="button" class="more-at" data-stop-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("actionsOf", {s: s.title}))}">${DOTS}</button>`;
     }
@@ -663,9 +673,8 @@ function bookAct(s){
 function wayOf(s, ways){
   const leg = ways && ways.legs.get(s);
   if(!leg) return null;
-  const no = leg.kind === "impossible", said = {km: new Intl.NumberFormat(getLang(), {maximumFractionDigits: 0, useGrouping: true}).format(leg.km), d: leg.minutes === null ? "" : lasting(leg.minutes), s: leg.from.title};
-  return {level: no ? "warn" : "info", kind: "time", text: t(!no ? leg.airport ? "wayAirport" : "wayTight" : ways.wrong.has(s) || !said.d ? "wayFar" : "wayNo", said),
-    short: t(!no ? "wayLittle" : ways.wrong.has(s) || !said.d ? "wayAway" : "wayIn", said), act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
+  const {no, text, short} = wayText(leg, ways.wrong.has(s));
+  return {level: no ? "warn" : "info", kind: "time", text, short, act: s.id ? `<button type="button" class="sigact" data-edit="${esc(s.id)}">${esc(t("editStop"))}</button>` : ""};
 }
 function signalsOf(s, day, ended, hours, way){
   if(ended) return [];
@@ -709,7 +718,6 @@ function nowOf(day, planId, list){
   const next = nextOf(list, min, ended, dayLight), at = next < 0 ? null : clockMinutes(list[next].time);
   return {today: true, next, min, wait: at !== null && at >= min ? at - min : null};
 }
-const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
 // Welcome's headline on one line in every language (WL1): smaller when it is longer.
 export function fitHeadline(){
@@ -810,7 +818,7 @@ export function renderDay(i){
   // The day's map (M2, TM11): a drawer between the day's row and the heading, which it
   // pushes down with the list; the same map for every day (M11), only what it shows changes.
   const mapOpen = S.ui.mapSize > 0 && zs.length > 0;
-  html = dayRow(light, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, color, view, gone, paint()) : "") + html + dayLine(notes.filter(urgent), "urgent");
+  html = dayRow(light, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, zoneNames(zs, stretches), color, view, gone, paint()) : "") + html + dayLine(notes.filter(urgent), "urgent");
   if(mapOpen && view === "live"){
     // Skipping a stop changes the route: what it shows is drawn again (the lines' visibility
     // is not in it: hiding them keeps everything else). Another day, plan or trip: framed.
@@ -903,6 +911,7 @@ function dayLine(items, id){
 
 export function syncLive(wanted){
   const slot = document.getElementById("live-slot");
+  markPins();
   // Closed, the map is kept as it is, and nothing is drawn on it until it shows again.
   if(!wanted || !slot) return;
   // A key that changed in another way (a trip loaded, an update) is caught here.
@@ -911,7 +920,7 @@ export function syncLive(wanted){
   // language of its names); with Google each one made is a billed load.
   if(!live || live.key !== wanted.map){
     if(live) live.handle.destroy();
-    live = {key: wanted.map, handle: createLiveMap({googleKey: googleKey(), onNotice: k => toast(t(k)), onPick: pickStop, seen: () => { const b = box(); return b ? mapHeight(Math.max(1, S.ui.mapSize)) : 0; }})};
+    live = {key: wanted.map, handle: createLiveMap({googleKey: googleKey(), onNotice: k => toast(t(k)), onPick: pickStop, onMissing: mapMissing, seen: () => { const b = box(); return b ? mapHeight(Math.max(1, S.ui.mapSize)) : 0; }})};
   }
   slot.appendChild(live.handle.el);
   live.handle.refresh();
@@ -1021,7 +1030,7 @@ export function goToNow(smooth = false){
   const mark = $app.querySelector(".stops .now") || $app.querySelector(".stops .next");
   if(!mark) return false;
   const y = scrollTop() + mark.getBoundingClientRect().top - barBottom() - 56;
-  if(smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches) (scroller || window).scrollTo({top: Math.max(0, y), behavior: "smooth"});
+  if(smooth) glideTo(scroller || window, {top: Math.max(0, y)});
   else scrollToY(Math.max(0, y));
   return true;
 }
@@ -1041,6 +1050,10 @@ function timeHTML(time, light = dayLight){
   const p = partOf(time);
   return p ? `<span class="tm part">${partSign(p)}<span>${esc(timeText(time, light))}</span></span>` : `<span class="tm">${esc(time)}</span>`;
 }
+
+// On an opened stop its time is a button (TI7): the same words in the same place, something behind them. Without a time, and with something
+// on its line already, it asks for one: a line never comes as a stop opens.
+const timeChip = (s, id) => `<button type="button" class="tchip" data-stop-time="${esc(id)}" aria-haspopup="dialog" aria-label="${esc(s.time ? t("timeChange", {t: timeText(s.time)}) : t("timeAdd"))}">${s.time ? timeHTML(s.time) : `<span class="tm">${esc(t("timeAdd"))}</span>`}</button>`;
 
 // The weather (design/README.md, WX1–WX7), kept on the phone by place: asked again after
 // an hour, trusted 12 hours (WX5). When it arrives, the day is drawn again.

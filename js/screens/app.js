@@ -25,6 +25,7 @@ import { limitsOnYou, loadShown } from "./cloud.js";
 import { renderTrips } from "./trips.js";
 import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
 import { $next, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
+import { groundSoon } from "./sketch.js";
 import { renderWelcome } from "./me.js";
 import { checkStamps, showSync, syncNow, syncing } from "./sync.js";
 import { renderMe } from "./me.js";
@@ -98,7 +99,7 @@ function renderPage(){
     else { const out = renderDay(r.i); draw($app, out.html); wanted = out.wanted; bar = out.bar; }
   }, e => cannotDraw(r, e));
   $next.innerHTML = bar;
-  alone(() => { watchNext(); syncLive(wanted); markTail(); markPlans(true); fitHeadline(); });
+  alone(() => { watchNext(); syncLive(wanted); groundSoon(); markTail(); markPlans(true); fitHeadline(); });
   $app.style.minHeight = room;
   if(scrollTop() !== y) roomIsHeld() ? PAGE.to(y) : scrollToY(y);
   askRates();
@@ -276,11 +277,13 @@ function slideIn(from, to){
 // A tap outside the app's content (the strip of days, the + button) closes the menu.
 // The path is the one at the time of the tap: the page may have been redrawn since.
 window.addEventListener("resize", () => { markTail(); fitHeadline(); });
-window.addEventListener("online", () => { S.online = true; retryRates(); render(); setTimeout(checkStamps, 200); });
+window.addEventListener("online", () => { S.online = true; S.noMap = false; retryRates(); render(); setTimeout(checkStamps, 200); });
 // Back in the app after a while, on the day itself: the list goes to now again (R14).
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "hidden"){ hiddenAt = Date.now(); return; }
+  // Lost or found while the phone was asleep: nobody may have said so.
+  if(S.online !== (navigator.onLine !== false)) window.dispatchEvent(new Event(S.online ? "offline" : "online"));
   checkStamps();
   if(hiddenAt && Date.now() - hiddenAt > 5 * 60000){ render(); goToNow(); }
 });

@@ -248,6 +248,9 @@ only a phone number becomes a link to call it.
 Texts are plain text. The only formatting is `**bold**`, in a stop's `text`, in
 `notes`, in a stay's `note` and in info items. HTML is shown as written, never run.
 
+Each of those holds 2,000 characters at most, about a page. A longer one in a file is kept, with
+a warning; the app's forms take no more.
+
 <!-- llms.txt: skip -->
 ## How the app draws the map
 
