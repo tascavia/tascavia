@@ -24,7 +24,8 @@ import { takeJoin } from "./joining.js";
 import { limitsOnYou, loadShown } from "./cloud.js";
 import { renderTrips } from "./trips.js";
 import { $app, $file, S, scrollToY, scrollTop, render, renderKeepingFocus, refocus, versions, setVersions, onRender } from "./shell.js";
-import { $next, drawerHolds, fitHeadline, goToNow, live, markPlans, markTail, renderDay, reveal, syncLive, watchNext } from "./day.js";
+import { $next, fitHeadline, goToNow, markPlans, markTail, renderDay, reveal, watchNext } from "./day.js";
+import { live, syncLive } from "./drawer.js";
 import { groundSoon } from "./sketch.js";
 import { renderWelcome } from "./me.js";
 import { checkStamps, showSync, syncNow, syncing } from "./sync.js";
@@ -73,9 +74,6 @@ function cannotDraw(r, e){
 }
 
 function renderPage(){
-  // A finger dragging the map's drawer: the page is drawn again once it lets go (the
-  // element it touched must stay, TM10); the drawer moving: once it is still.
-  if(drawerHolds()) return;
   releaseRoom();
   const r = route();
   alone(() => renderStrip(r));

@@ -116,8 +116,22 @@ export const byCalendar = () => !(S.rec && S.rec.public && S.rec.public.dates ==
 // starts: any screen asks for it without depending on the router.
 let drawPage = () => {}, drawKeeping = () => {};
 export function onRender(page, keeping){ drawPage = page; drawKeeping = keeping; }
-export const render = () => drawPage();
+export const render = () => { if(holders.size) late = true; else drawPage(); };
 export const renderKeepingFocus = () => drawKeeping();
+
+// A part of the page moved by a finger, or going on by itself, holds the page: nothing is drawn again meanwhile, since the element the finger touched must
+// stay (Safari sends a finger's moves to it alone): the map's drawer (TM10), the offline map (M13). What was to be drawn waits, and is drawn once, by
+// who lets go last, its own way.
+const holders = new Set();
+let late = false;
+export const holdPage = who => { holders.add(who); };
+/** Let go by `who`; true: a drawing was waiting, and is theirs to do now. */
+export function releasePage(who){
+  holders.delete(who);
+  if(holders.size || !late) return false;
+  late = false;
+  return true;
+}
 
 // The focus back on what was tapped, once the page is drawn again (without scrolling to it).
 export function refocus(selector){

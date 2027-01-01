@@ -1,8 +1,8 @@
 // The offline map in the day's drawer (M6, M13, M14): a zone of the day at a time, as large as the drawer, moved and made larger with the fingers as the
 // map is, its pins as large at every scale. What it draws is js/screens/mapsketch.js's; what lies under the pins, js/screens/ground.js's.
 
-import { $app, S } from "./shell.js";
-import { drawnLate, mapHeight, pickStop, pickedPin } from "./day.js";
+import { $app, S, holdPage, releasePage, render } from "./shell.js";
+import { keepReading, mapHeight, pickStop, pickedPin } from "./drawer.js";
 import { NEAR, footSVG, zoneSVG } from "./mapsketch.js";
 import { groundHere, groundSays, makeGround } from "./ground.js";
 import { fitZone, groundKey, moveView } from "../trip/ground.js";
@@ -15,8 +15,6 @@ import { FRAME } from "./icons.js";
 // The day's zones, the one shown, and how it is looked at: `view` {k, x, y} (js/trip/ground.js) once moved by hand, null while it is all there as
 // large as it can be; `drawn` the view it was last drawn for, `at` the one on the screen: others only while a finger moves it.
 const sketch = {key: "", zone: 0, zones: [], view: null, drawn: null, at: null, draw: null};
-/** Whether a finger is moving it, or it goes on by itself: the page is not drawn again meanwhile. */
-export let sketchHeld = false;
 
 const boxOf = (n, z, many = sketch.zones.length > 1) => ({w: Math.min(innerWidth, 672), h: mapHeight(n), full: mapHeight(3), top: 30, under: many ? 44 : 0, least: z && z.pts.length < 2 ? 1.6 : .6});
 const boxesOf = (z, many) => [1, 2, 3].map(n => boxOf(n, z, many));
@@ -115,7 +113,7 @@ function place(){
   foot.innerHTML = footSVG({...fitZone(z, boxOf(S.ui.mapSize, z)), k: at.k}, !!b.querySelector(".ground"));
 }
 pinchable($app, ".sketchbox", {
-  start(){ sketchHeld = true; },
+  start(){ holdPage("sketch"); },
   move(step){
     const z = sketch.zones[sketch.zone];
     sketch.view = sketch.at = moveView(z, boxesOf(z), boxOf(S.ui.mapSize, z), sketch.at, step);
@@ -123,9 +121,8 @@ pinchable($app, ".sketchbox", {
   },
   end(){
     cancelAnimationFrame(frame); place();
-    sketchHeld = false;
     if(here() && S.ui.mapSize) redraw(S.ui.mapSize);
-    drawnLate();
+    if(releasePage("sketch")) keepReading(render);
   },
 });
 
