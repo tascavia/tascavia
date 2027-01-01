@@ -30,6 +30,7 @@ await fingers([0, "up"]); await wait(1200);
 await check("let go, its time's window", $("dialog.clock [data-yes]")?.textContent === "Alternative 14:00", $("dialog.clock [data-yes]")?.textContent || "none"); await shot("its-hour");
 $("dialog.clock [data-yes]")?.click(); await wait(1200);
 await check("set, they are two of one choice", !!$(".stops > .group") && !line() && !$(".room, .lifted, .holding"), `a group ${!!$(".group")}, nothing left of the finger ${!$(".room, .lifted, .holding")}`);
+$("#toast .act")?.click(); await wait(900); scrollTo(0, 0); await wait(300);   // undone: the day as it was, for what follows
 await down("Praça", .5, 100); await fingers([0, "up"]); await wait(700);
 await check("a tap opens a stop, as before", !!row("Praça").matches(".open") && !line(), `open ${row("Praça").matches(".open")}`);
 
@@ -40,7 +41,7 @@ const wide = () => { const b = pins(); return Math.round(Math.hypot(b.at(-1).lef
 const larger = async (what, ...steps) => { const was = wide(); await fingers(...steps); await wait(1200); const now = wide(); await check(what, now / was > 1.8 && still(), `the pins ${was} → ${now} px apart, the page at ${Math.round(scrollY)}, zoom ${visualViewport.scale}`); };
 await larger("two taps", [0, "down", [x, y]], [50, "up"], [120, "down", [x, y]], [50, "up"]);
 await shot("two-taps"); await whole();
-await larger("two fingers", [0, "down", [x - 30, y], [x + 30, y]], ...glide([[x - 30, y], [x + 30, y]], [[x - 90, y], [x + 90, y]], 300), [0, "up"]);
+await larger("two fingers", [0, "down", [x - 30, y], [x + 30, y]], ...glide([[x - 30, y], [x + 30, y]], [[x - 90, y], [x + 90, y]], 300), [150, "up"]);
 const top = pins()[0].top;
 await fingers([0, "down", [x, y]], ...glide([[x, y]], [[x, y - 60]], 200), [150, "up"]); await wait(900);
 await check("one finger, 60 px up", Math.abs(pins()[0].top - top + 60) < 14 && still(), `the pins ${Math.round(pins()[0].top - top)} px, the page at ${Math.round(scrollY)}`);
