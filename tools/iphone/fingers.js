@@ -2,7 +2,8 @@
 // so these are the phone's own (tools/iphone/finger.m). It fails if the offline map (M13) or a stop carried (DR1–DR5) does not do as design/README.md says.
 import { apart, example, fingers, glide, say, shot, wait } from "/look.js";
 
-// Without the live map: with it, on GitHub's Macs, which have no graphics chip, the page was seen to stop for minutes.
+// Without the live map: on GitHub's Macs its library stops the page for minutes, also with nothing of the app around it (a WebGL program, however small,
+// takes a second to be made ready there).
 const $ = s => document.querySelector(s), x = Math.round(innerWidth / 2), wrong = [];
 const check = async (what, ok, seen) => { await say(`${ok ? "ok   " : "WRONG"} ${what}: ${seen}`); if(!ok) wrong.push(what); };
 await example();
