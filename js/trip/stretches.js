@@ -78,6 +78,21 @@ export function nightsOf(trip){
 export const stretchAt = (stretches, k) => stretches.findLast(x => x.from <= k) || stretches[0];
 
 /**
+ * What the zones of a day's map (js/trip/geo.js) are called, as the list calls its parts: each by the city most of its stops are in.
+ * Of more in one city, the one with the most stops; the others (an airport, a place out of town), and a place nothing names, by their first stop.
+ */
+export function zoneNames(zones, stretches){
+  const all = zones.map(z => {
+    const count = new Map();
+    for(const p of z.pts) for(const {idx} of p.items){ const {city} = stretchAt(stretches, idx); count.set(city, (count.get(city) || 0) + 1); }
+    const [city, n] = [...count].reduce((a, b) => b[1] > a[1] ? b : a);
+    return {city, n, first: z.pts[0].name};
+  });
+  const main = city => all.filter(z => z.city === city).reduce((a, b) => b.n > a.n ? b : a);
+  return all.map(z => z.city && main(z.city) === z ? z.city : z.first);
+}
+
+/**
  * The light of the day, each end where one is: sunrise where one wakes, sunset in the last
  * place reached before the sun sets there (an evening flight changes nothing). null: unknown.
  */

@@ -38,7 +38,8 @@ export function zoneSVG(z, label, gone = () => false, route = true, paint = null
     fit = fitZone(z, {w: 340, h: Math.max(120, Math.round((Math.max(...ys) - Math.min(...ys)) * k + 2 * PAD)) + FOOT, foot: FOOT, side: PAD, edge: PAD});
   }
   const {W, H, k} = fit, P = fit.xy.map(fit.at);
-  const B = P.map(p => [p[0], p[1]]);
+  // Side by side where they would cover each other, and never under what lies at the bottom (the zones' names).
+  const B = P.map(p => [p[0], p[1]]), low = H - (box && box.under || 0) - 13;
   for(let it = 0; it < 80; it++){
     for(let i = 0; i < B.length; i++) for(let j = i + 1; j < B.length; j++){
       let dx = B[j][0] - B[i][0], dy = B[j][1] - B[i][1], dd = Math.hypot(dx, dy);
@@ -48,7 +49,7 @@ export function zoneSVG(z, label, gone = () => false, route = true, paint = null
         B[i][0] -= dx / dd * m; B[i][1] -= dy / dd * m; B[j][0] += dx / dd * m; B[j][1] += dy / dd * m;
       }
     }
-    B.forEach(b => { b[0] = Math.min(W - 16, Math.max(16, b[0])); b[1] = Math.min(H - 13, Math.max(13, b[1])); });
+    B.forEach(b => { b[0] = Math.min(W - 16, Math.max(16, b[0])); b[1] = Math.min(low, Math.max(13, b[1])); });
   }
   const tall = box && box.full || H + FOOT;
   let o = `<svg class="mapsvg" viewBox="0 0 ${W} ${tall}" role="img" aria-label="${esc(label)}"><g class="all">`;

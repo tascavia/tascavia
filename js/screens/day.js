@@ -15,7 +15,7 @@ import { painter, zoneSVG } from "./mapsketch.js";
 import { atStop } from "../trip/private.js";
 import { chosenIn, chosenPlan, groupOf, groupsIn, programOf, withMine } from "../program/choices.js";
 import { clockOf } from "../context/sun.js";
-import { lightOf, spentIn, stretchAt, stretchesOf } from "../trip/stretches.js";
+import { lightOf, spentIn, stretchAt, stretchesOf, zoneNames } from "../trip/stretches.js";
 import { journeysOf } from "../trip/journeys.js";
 import { closeSearch, openSearch, searching } from "./search-sheet.js";
 import { closedOn, localLang, regionOf } from "../trip/places/places.js";
@@ -77,8 +77,8 @@ function askForMap(){
 // The day as a map (M2–M7): a stage on top of the list, which scrolls under it. The lines
 // always (M4); two controls, you and the whole day (M5); a row of zones on a day with
 // more than one. Without a connection the sketch, in scale, in the same drawer: the same sizes, moved the same way.
-function mapStage(zs, color, view, gone, paint){
-  const zoneTitle = z => zs.length > 1 ? z.pts[0].name : t("stopsOfDay");
+function mapStage(zs, names, color, view, gone, paint){
+  const zoneTitle = z => zs.length > 1 ? names[zs.indexOf(z)] : t("stopsOfDay");
   const chips = at => zs.length > 1 ? `<div class="zchips">${zs.map((z, i) => `<button type="button" class="zchip" data-fit="${i}"${at === undefined ? "" : ` aria-pressed="${i === at}"`}>${esc(zoneTitle(z))}</button>`).join("")}</div>` : "";
   // One of three sizes (TM3), the map inside at its own height: changing size moves a
   // box, not the map, which is resized once at the end, its top kept.
@@ -872,7 +872,7 @@ export function renderDay(i){
   // The day's map (M2, TM11): a drawer between the day's row and the heading, which it
   // pushes down with the list; the same map for every day (M11), only what it shows changes.
   const mapOpen = S.ui.mapSize > 0 && zs.length > 0;
-  html = dayRow(light, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, color, view, gone, paint()) : "") + html + dayLine(notes.filter(urgent), "urgent");
+  html = dayRow(light, doneCount, list.length, zs.length > 0) + (mapOpen ? mapStage(zs, zoneNames(zs, stretches), color, view, gone, paint()) : "") + html + dayLine(notes.filter(urgent), "urgent");
   if(mapOpen && view === "live"){
     // Skipping a stop changes the route: what it shows is drawn again (the lines' visibility
     // is not in it: hiding them keeps everything else). Another day, plan or trip: framed.
