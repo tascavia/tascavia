@@ -13,7 +13,7 @@ import { EASE, glideRows, ms } from "../ui/motion.js";
 import { liftable } from "../ui/lift.js";
 
 const LINE = 56, ABOVE = 18;            // px: how tall the line under the finger is, and its room; how far over the finger its middle is, to be read
-const STILL = 500, TREMBLE = 8;         // ms held still over a stop for an alternative to it; px that are still "still"
+const STILL = 700, TREMBLE = 8;         // ms held still over the middle half of a stop for an alternative to it: at its edge one reads the hour of the room; px that are still "still"
 
 // What is carried: `li` its card, which stays where it was; `others` the stops and groups around it, {el, stop, group}, in order; `home`, its place among
 // them; `at`, the place it would take; `beside`, the one it would be an alternative to, and until where the finger is still on it; `line`, what
@@ -61,10 +61,10 @@ function carry(y, now){
   const top = readLine() + 8, mid = Math.max(top + LINE / 2, Math.min(innerHeight - 8 - LINE / 2, y - ABOVE));
   c.line.style.transform = `translateY(${mid - LINE / 2}px)`;
   // Where the line is in the list, as the list is laid out: what is still gliding is taken where it will be.
-  const at = mid - c.list.getBoundingClientRect().top, from = ({el}) => el.offsetTop - c.list.offsetTop, to = o => from(o) + o.el.offsetHeight;
+  const at = mid - c.list.getBoundingClientRect().top, from = ({el}) => el.offsetTop - c.list.offsetTop, to = o => from(o) + o.el.offsetHeight, middle = o => (from(o) + to(o)) / 2;
   if(!(Math.abs(at - c.still.at) <= TREMBLE)) c.still = {at, since: now};
   if(c.beside && at > c.beside.from && at < c.beside.to) return;
-  const over = !c.group && !c.beside && now - c.still.since > STILL && c.others.find(o => at > from(o) && at < to(o));
+  const over = !c.group && !c.beside && now - c.still.since > STILL && c.others.find(o => Math.abs(at - middle(o)) < o.el.offsetHeight / 4);
   if(over){
     // The room shuts, and the card may come up by as much: the finger is still on it, wherever of the two places it is.
     const was = [from(over), to(over)];
@@ -72,7 +72,7 @@ function carry(y, now){
     c.beside.from = Math.min(was[0], from(over)); c.beside.to = Math.max(was[1], to(over));
     return;
   }
-  const place = c.others.filter(o => (from(o) + to(o)) / 2 < at).length;
+  const place = c.others.filter(o => middle(o) < at).length;
   if(place === c.at && !c.beside) return;
   c.at = place; c.beside = null;
   arrange();
