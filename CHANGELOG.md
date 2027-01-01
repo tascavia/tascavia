@@ -4,6 +4,20 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## Unreleased
+
+- **The time of an opened stop is a button**: it changes the time without opening the form, and the stop goes where its hour is. With Undo.
+- **The window of the time**: the day is a bar, to tap or to drag a finger along, with the stops and their numbers. Under it the stop before and the one after, how far and how long from them,
+  and what does not add up: no time to get there, another stop at that hour, closed that day, booked at another hour, in the dark.
+- **Without a connection the map works again**: the day's sketch opened out of sight on a page scrolled down, and shutting it blocked the map until the app was opened again. It is in the
+  map's drawer now: the same sizes, the same gestures, fixed under the day's row.
+- A phone that says it is connected and has nothing (a hotel's Wi-Fi, no data abroad) had no map at all: it gets the sketch within three seconds, and the map as soon as it can be had.
+- **A description or a note holds 2,000 characters**, about a page: near the end the form counts them, past it says how many there are and does not save until it is shorter. Nothing is cut;
+  one that was longer already stays, and may get shorter. A trip file with longer ones still loads, with a warning.
+- A trip too big for the cloud says so in the app's language.
+- **The rows of a window stay where they are when one is opened**: the one opened before no longer closes in sight, moving the others. It closes when it is
+  above, out of sight. What opens is brought up until it is all read, and no empty room is left at the end.
+
 ## 5.13.3
 
 - A text being written stays above the buttons of its window: on an iPhone a new line went under them.

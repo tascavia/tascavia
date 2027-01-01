@@ -4,19 +4,20 @@
 // the + button, the Edit link, and a place shared from Google Maps.
 
 import { t, getLang } from "../context/i18n.js";
-import { esc, dateParts, dayName, newMonth, weekdayName } from "../context/util.js";
+import { esc, dateParts, dayName, hhmm, newMonth, weekdayName } from "../context/util.js";
 import { parseMapsInput } from "../trip/places/gmaps.js";
 import { findStop, searchPlaces, areaAround, resolveLink } from "../trip/places/geocode.js";
 import { newMap } from "./livemap.js";
 import { placeResults } from "./place-results.js";
 import { TYPE_COLORS, signHTML } from "./icons.js";
-import { TRAVEL, TYPES } from "../trip/trip.js";
+import { LINE_MAX, TEXT_MAX, TRAVEL, TYPES } from "../trip/trip.js";
 import { mayBeIn } from "../trip/areas.js";
 import { copyOf, dayAfter, moveWarnings } from "../trip/edit.js";
 import { PARTS, partOf, atTime, clockMinutes, minutesOf } from "../program/parts.js";
 import { groupOf, groupsIn, programOf } from "../program/choices.js";
 import { cityVar } from "./shell.js";
 import { askTime } from "../ui/clock.js";
+import { hourOf } from "./hour.js";
 import { ask } from "../ui/ask.js";
 import { CLOCK, EDIT, LOCATE } from "./icons.js";
 import { around } from "../trip/places/around.js";
@@ -123,7 +124,6 @@ export function openStopEditor(o){
   const keep0 = clock0 === null && !part0 ? time0 : "";
   const parts = [...(keep0 ? [[keep0, keep0]] : []), ...PARTS.map(p => [p, t("part_" + p)])];
   let timePart = part0 || keep0 || null;   // null: the clock time
-  const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   // The days of the trip, and one more after the last: a stop put there makes it (a
   // day cannot be empty). It is in the same city as the last day, until changed.
@@ -162,7 +162,7 @@ export function openStopEditor(o){
     <div class="field">
       <label for="stop-title">${esc(t("fWhat"))}</label>
       <div class="row">
-        <textarea id="stop-title" rows="1" required autocomplete="off" spellcheck="false" placeholder="${esc(t("fWhatPh"))}">${esc(s0.title || "")}</textarea>
+        <textarea id="stop-title" rows="1" maxlength="${TEXT_MAX}" required autocomplete="off" spellcheck="false" placeholder="${esc(t("fWhatPh"))}">${esc(s0.title || "")}</textarea>
         <button type="button" class="btn small find" data-search>${esc(t("search"))}</button>
       </div>
       <p class="foot" data-src-note role="status" hidden></p>
@@ -170,7 +170,7 @@ export function openStopEditor(o){
       <button type="button" class="tbtn quiet" data-local-add${local0 ? " hidden" : ""}>+ ${esc(t("fLocalAdd"))}</button>
       <div class="field" data-local-field hidden>
         <label for="stop-local">${esc(t("fLocal"))}</label>
-        <input id="stop-local" type="text" autocomplete="off" placeholder="${esc(t("fLocalPh"))}" value="${esc(local0)}">
+        <input id="stop-local" type="text" maxlength="${LINE_MAX}" autocomplete="off" placeholder="${esc(t("fLocalPh"))}" value="${esc(local0)}">
       </div>
       <div class="hits" data-hits hidden></div>
       <div class="live mini" data-hit-map hidden><div class="msg">${esc(t("mapLoading"))}</div></div>
@@ -205,10 +205,10 @@ export function openStopEditor(o){
       ${row("travel", t("fTravel"), tiles("travel", TRAVEL, t("fTravel")))}
       ${row("booking", t("fBooking"), choice("booking", ["advised", "required", "booked"], t("fBooking")))}
       ${row("page", t("fPage"), `<div class="field">${Array.from({length: Math.max(PAGES, pages0.length)}, (_, i) =>
-        `<input type="url" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
+        `<input type="url" maxlength="${TEXT_MAX}" data-page autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(t("fPage"))}" placeholder="https://" value="${esc(pages0[i] ? pages0[i].url : "")}">`).join("")}<p class="foot">${esc(t("fPageHelp"))}</p></div>`)}
       ${row("cost", t("fCost"), `${money.kindHtml}${money.html}${money2.kindHtml}${money2.html}<div class="addcost"${both ? " hidden" : ""}><button type="button" class="tbtn" data-add-cost>${esc(t(first === "trip" ? "addPrivateCost" : "addTripCost"))}</button></div>`)}
       ${row("closed", t("fClosed"), `<div class="picks seven" role="group" aria-label="${esc(t("fClosed"))}">${WEEK.map(d => `<button type="button" data-closed="${d}" aria-pressed="${closed0.includes(d)}">${esc(weekdayName(d, lang, "short"))}</button>`).join("")}</div>`)}
-      ${row("text", t("fText"), `<textarea id="stop-text" class="grows" rows="3" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
+      ${row("text", t("fText"), `<textarea id="stop-text" class="grows" rows="3" data-max="${TEXT_MAX}" aria-label="${esc(t("fText"))}">${esc(s0.text || "")}</textarea>`)}
       ${row("pos", t("fPosition"), `<p class="pos" data-pos></p>
         <div class="actions">
           <button type="button" class="btn small" data-find>${esc(t("posSearch"))}</button>
@@ -425,15 +425,13 @@ export function openStopEditor(o){
 
   // The time as written in the form: hours and minutes, or a part of the day.
   const timeValue = () => timePart || $("#stop-time").value;
-  // What the day has already, for the line under the clock (TI4): what the day goes through,
-  // without this stop nor its group's other options.
-  function pointsOf(day){
-    const near = besideStop();
-    return programOf(listNow(day)).filter(s => s.time && s !== near && !(editing && s.id === o.stop.id) && !(named && groupOf(s) === named.group))
-      .map(s => ({at: minutesOf(s.time), name: s.title, when: atTime(s.time), exact: clockMinutes(s.time) !== null, color: TYPE_COLORS[s.type]})).filter(p => p.at !== null);
-  }
+  // The day as it goes through, for the clock (TI4, TI8): without this stop nor its group's other options.
   async function pickTime(){
-    const day = days[+$("#stop-day").value], time = await askTime({value: $("#stop-time").value, points: pointsOf(day), line: cityVar(day.city)});
+    const k = +$("#stop-day").value, day = days[k], near = besideStop();
+    const list = programOf(listNow(day)).filter(s => s !== near && !(named && groupOf(s) === named.group && !(editing && s.id === o.stop.id)));
+    const stop = {...s0, title: $("#stop-title").value.trim() || s0.title, type: st.type, travel: st.travel, booking: st.booking, lat: st.lat, lng: st.lng, closed: closedNow()};
+    const time = await askTime({value: $("#stop-time").value, title: stop.title, line: cityVar(day.city),
+      ...hourOf({trip: {...o.trip, days}, dayIndex: k, plan: day.plans ? day.plans.find(p => p.id === (o.forPlan || $("#stop-plan").value)) || null : null, list, stop, me: s => editing && s.id === o.stop.id})});
     if(time && dlg.open){ $("#stop-time").value = time; setPart(null); refresh(); }
     $("#stop-time").focus({preventScroll: true});
   }
@@ -809,7 +807,7 @@ export function openMoveDay(o){
 let noteN = 0;
 function noteRow(text){
   const id = "note-" + (++noteN);
-  return `<li><label class="sr" for="${id}">${esc(t("fNote"))}</label><textarea id="${id}" class="grows" rows="2">${esc(text)}</textarea>` +
+  return `<li><label class="sr" for="${id}">${esc(t("fNote"))}</label><textarea id="${id}" class="grows" rows="2" data-max="${TEXT_MAX}">${esc(text)}</textarea>` +
     `<button type="button" class="iconbtn" data-note-remove aria-label="${esc(t("fNoteRemove"))}" title="${esc(t("fNoteRemove"))}">×</button></li>`;
 }
 const stayOf = s => typeof s === "string" ? {name: s} : (s || {});
@@ -822,24 +820,24 @@ export function openDayEditor(o){
   const stay = stayOf(d.stay), before = stayOf(o.before);
   const p = dateParts(d.date, lang);
   const cities = (o.cities || []).length > 1 ? o.cities.slice(0, 5) : [];
-  const field = (id, label, value, ph = "") => `<label class="sr" for="${id}">${esc(label)}</label><input id="${id}" type="text" autocomplete="off" placeholder="${esc(ph)}" value="${esc(value || "")}">`;
+  const field = (id, label, value, ph = "") => `<label class="sr" for="${id}">${esc(label)}</label><input id="${id}" type="text" maxlength="${LINE_MAX}" autocomplete="off" placeholder="${esc(ph)}" value="${esc(value || "")}">`;
   dlg = openSheet({title: p.long, form: true, body: `
     <p class="foot">${esc(t("dayOf", {i: o.number, n: o.total}))}</p>
     <div class="field">
       <label for="day-title">${esc(t("fDayTitle"))}</label>
-      <input id="day-title" type="text" autocomplete="off" value="${esc(d.title || "")}">
+      <input id="day-title" type="text" maxlength="${LINE_MAX}" autocomplete="off" value="${esc(d.title || "")}">
     </div>
     <section>
       <div class="field">
         <label for="day-city">${esc(t("fCity"))}</label>
-        <input id="day-city" type="text" autocomplete="off" value="${esc(d.city || "")}">
+        <input id="day-city" type="text" maxlength="${LINE_MAX}" autocomplete="off" value="${esc(d.city || "")}">
       </div>
       ${cities.length ? `<div class="daychips" role="group" aria-label="${esc(t("tripCities"))}">${cities.map(c => `<button type="button" data-city="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join("")}</div>` : ""}
     </section>
     <div class="srows">
       ${row("stay", t("fStay"), `${field("day-stay", t("fStayName"), stay.name, t("fStayPh"))}
         ${field("day-stay-address", t("fStayAddress"), stay.address, t("fStayAddress"))}
-        <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" class="grows" rows="2" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
+        <label class="sr" for="day-stay-note">${esc(t("fStayNote"))}</label><textarea id="day-stay-note" class="grows" rows="2" data-max="${TEXT_MAX}" placeholder="${esc(t("fStayNotePh"))}">${esc(stay.note || "")}</textarea>
         ${before.name ? `<button type="button" class="tbtn" data-same-night>${esc(t("sameNight", {d: o.beforeName, s: before.name}))}</button>` : ""}`)}
       ${d.plans ? row("plans", t("fPlans"), d.plans.map((pl, i) => `<div class="field" data-plan-row="${esc(pl.id)}"><label for="day-plan-${i}">${esc(t("fPlanN", {n: i + 1}))}</label><div class="row"><input id="day-plan-${i}" data-plan-name="${esc(pl.id)}" type="text" maxlength="60" autocomplete="off" value="${esc(pl.name)}"><button type="button" class="iconbtn" data-plan-remove="${esc(pl.id)}" aria-label="${esc(t("planRemove", {p: pl.name}))}">×</button></div></div>`).join("") +
         `<p class="foot" data-plan-last hidden>${esc(t("planLast"))}</p><button type="button" class="tbtn" data-plan-more>+ ${esc(t("addPlan"))}</button>`) : ""}
@@ -1071,7 +1069,7 @@ export function openExpenseEditor(o){
     ${money.kindHtml}
     <div class="field">
       <label for="exp-title">${esc(t("fExpense"))}</label>
-      <input id="exp-title" type="text" autocomplete="off" placeholder="${esc(t("fExpensePh"))}" value="${esc(x.title || "")}">
+      <input id="exp-title" type="text" maxlength="${LINE_MAX}" autocomplete="off" placeholder="${esc(t("fExpensePh"))}" value="${esc(x.title || "")}">
     </div>
     ${money.html}
     <section>

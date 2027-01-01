@@ -24,6 +24,7 @@ export const S = {
   useGoogle: true,        // false: always OpenStreetMap, even with a key (saves Google map loads)
   importError: null,      // {title, items, all}: items shown, all copied for an assistant
   online: navigator.onLine !== false,
+  noMap: false,           // connected, they say, but the map does not come: the sketch meanwhile (day.js)
   wxLog: {},              // the last forecast of each day of the open trip (WX6)
   version: "",
   home: homeOf(navigator.language),   // the traveller's own currency

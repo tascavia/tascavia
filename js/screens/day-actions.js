@@ -9,12 +9,15 @@ import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, 
 import { addPlanHere, applyEdit, currentPlace, deleteDay, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
 import { ask } from "../ui/ask.js";
 import { canChange, dayCtx, isUnplaced, lookOf, planOf, stopCtx } from "./day.js";
-import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, tidyGroups } from "../program/choices.js";
+import { chosenIn, chosenPlan, groupName, groupOf, groupsIn, programOf, tidyGroups } from "../program/choices.js";
+import { minutesOf } from "../program/parts.js";
+import { askTime } from "../ui/clock.js";
+import { hourOf } from "./hour.js";
 import { listsOf } from "../program/days.js";
 import { dayFacts, stopFacts } from "../trip/facts.js";
 import { EDIT } from "./icons.js";
 import { dayMenuItems, showDayAbout, showStopAbout, stopMenuItems, tickMenu } from "./actions.js";
-import { esc, namesShort } from "../context/util.js";
+import { esc, hhmm, namesShort } from "../context/util.js";
 import { keepPlace } from "../ui/motion.js";
 import { localCurrency, money, moneyOptions, shortDay, tripToday } from "./costs.js";
 import { openExpenseEditor, openStopEditor } from "./editor.js";
@@ -24,7 +27,8 @@ import { tripMembers } from "../context/share.js";
 import { setDone, setSkipped, tickOf, withGroupMark } from "../program/marks.js";
 import * as store from "../context/store.js";
 import { syncSoon } from "./sync.js";
-import { nameOf } from "./shell.js";
+import { cityVar, nameOf } from "./shell.js";
+import { barBottom } from "./strip.js";
 import { showOnMap } from "./day-taps.js";
 import { t } from "../context/i18n.js";
 
@@ -405,6 +409,26 @@ export function editStop(stopId){
         return {trip: trip1, marks, priv};
       }, "stopSaved", {}, "privSaved", {form: true, on}).catch(err => toast(String(err.message || err)));
     }});
+}
+
+// A stop's time, from the stop itself (TI7): asked in its window, saved with Undo. The stop goes where its hour is, and stays in sight.
+export async function timeHere(key){
+  const c = stopCtx.get(key);
+  if(!c || !c.can.edit) return;
+  const {here, d, ref, list} = hereList(), on = S.rec.trip, stop = list.find(s => s.id === c.s.id);
+  if(!stop) return;
+  // Without an hour yet: an hour after the stop before it.
+  const program = programOf(list), before = program.slice(0, Math.max(0, program.indexOf(stop))).map(s => minutesOf(s.time)).filter(m => m !== null).pop();
+  const now = minutesOf(stop.time) ?? Math.min(23 * 60, (before ?? 9 * 60) + 60);
+  const time = await askTime({value: hhmm(now), title: stop.title, line: cityVar(d.city),
+    ...hourOf({trip: trip(), dayIndex: here.dayIndex, plan: here.planId ? d.plans.find(p => p.id === here.planId) : null, list: program.includes(stop) ? program : [...program, stop], stop, me: s => s.id === stop.id})});
+  const chip = () => $app.querySelector(`[data-stop-time="${CSS.escape(key)}"]`);
+  if(time && time !== stop.time) await applyEdit(tr => ({trip: updateStop(tr, {...ref, id: stop.id}, {...stop, time}).trip}), "timeSaved", {s: stop.title, t: time}, undefined, {undo: true, on}).catch(err => toast(String(err.message || err)));
+  const b = chip(), card = b && b.closest(".stop");
+  if(!card) return;
+  const r = card.getBoundingClientRect();
+  if(r.top < barBottom() || r.top > innerHeight - 120) scrollToY(Math.max(0, scrollTop() + r.top - barBottom() - 12));
+  b.focus({preventScroll: true});
 }
 
 // A stop out of the trip, asking first; what was paid there privately stays, under its own name.
