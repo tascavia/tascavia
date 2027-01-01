@@ -5,7 +5,7 @@
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, nightMenu, stopMenu, tickMenuAt, timeHere } from "./day-actions.js";
-import { dragged, isOpen, live, planOf, setMapSize, stopOnMap } from "./day.js";
+import { dragged, isOpen, live, planOf, setMapSize, sketchTo, stopOnMap, tapSketch } from "./day.js";
 import { addPlanHere, findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
 
@@ -129,7 +129,8 @@ export function dayTap(e){
     return true;
   }
   const fit = e.target.closest("[data-fit]");
-  if(fit){ if(live) live.handle.fit(fit.dataset.fit === "" ? null : +fit.dataset.fit); return true; }
+  if(fit){ const zone = fit.dataset.fit === "" ? null : +fit.dataset.fit; if(!sketchTo(zone) && live) live.handle.fit(zone); return true; }
+  if(e.target.closest(".sketchbox")){ tapSketch(e.clientX, e.clientY); return true; }
   if(e.target.closest("[data-locate]")){ if(live) live.handle.locate(); return true; }
   if(e.target.closest("[data-add-plan]")){ addPlanHere(); return; }
   const plan = e.target.closest("[data-plan]");

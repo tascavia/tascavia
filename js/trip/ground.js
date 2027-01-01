@@ -13,14 +13,16 @@ const MOST = 60_000;   // characters a zone may take: past it, its smaller stree
 export const groundKey = z => z.pts.map(p => p.ll.map(v => (+v).toFixed(4)).join()).sort().join(";");
 
 /**
- * Where a zone falls in a box {w, h, top}, `top` of it written over and `foot` under: {W, H, k, at, back}. k: points of the screen to a km;
- * at: km → the box; back: the ground the box shows, [west, north, east, south] in km.
+ * Where a zone falls in a box {w, h, top}, `top` of it written over and `foot` under: {W, H, k, at, shows}. k: points of the screen to a km;
+ * at: km → the box; shows: the ground the box shows, [west, north, east, south] in km, down to `full` if it can be pulled taller.
+ * One place alone, or two next to each other, are not looked at from too near: `least`, the km the box shows between its edges. `under`: room left
+ * free at the bottom, for what lies over it.
  */
-export function fitZone(z, {w: W, h, top = 0, foot = 26, side = 30, edge = 18}){
+export function fitZone(z, {w: W, h, top = 0, foot = 26, side = 30, edge = 18, full = h, least = 0.3, under = 0}){
   const lat0 = z.pts.reduce((a, p) => a + p.ll[0], 0) / z.pts.length, xy = z.pts.map(p => kmXY(p.ll, lat0));
   const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]), minX = Math.min(...xs), minY = Math.min(...ys), w = Math.max(...xs) - minX, t = Math.max(...ys) - minY, H = h - foot;
-  const k = Math.min((W - 2 * side) / Math.max(w, 0.3), Math.max(40, H - top - 2 * edge) / Math.max(t, 0.3)), ox = (W - w * k) / 2, oy = top + (H - top - t * k) / 2;
-  return {lat0, xy, W, H, k, at: p => [ox + (p[0] - minX) * k, oy + (p[1] - minY) * k], shows: [minX - ox / k, minY - oy / k, minX + (W - ox) / k, minY + (h - oy) / k]};
+  const k = Math.min((W - 2 * side) / Math.max(w, least), Math.max(40, H - under - top - 2 * edge) / Math.max(t, least * .6)), ox = (W - w * k) / 2, oy = top + (H - under - top - t * k) / 2;
+  return {lat0, xy, W, H, k, at: p => [ox + (p[0] - minX) * k, oy + (p[1] - minY) * k], shows: [minX - ox / k, minY - oy / k, minX + (W - ox) / k, minY + (full - oy) / k]};
 }
 
 const X = (lng, z) => (lng + 180) / 360 * 2 ** z, Y = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;

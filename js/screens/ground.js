@@ -59,10 +59,10 @@ async function ask(url){
 const rest = () => new Promise(r => globalThis.requestIdleCallback ? requestIdleCallback(r, {timeout: 2000}) : setTimeout(r, 60));
 
 /**
- * Makes what is missing, `boxes` being those a zone may be drawn in. Called at every drawing of a day: it does nothing when all is there,
+ * Makes what is missing, `boxesOf` a zone being those it may be drawn in. Called at every drawing of a day: it does nothing when all is there,
  * when the phone saves data, or for a while after something did not come.
  */
-export async function makeGround(boxes){
+export async function makeGround(boxesOf){
   const id = S.rec && S.rec.id;
   if(!id) return;
   await open(id);
@@ -71,7 +71,7 @@ export async function makeGround(boxes){
   try{
     // The days to come, today's first. The places of a day that changed: its old ground goes.
     const today = tripToday(), all = new Set(), wanted = new Map();
-    for(const d of trip().days) for(const z of zonesOf(programOf((chosenPlan(d) || d).stops))) if(z.pts.length > 1){ const k = groundKey(z); all.add(k); if(d.date >= today) wanted.set(k, z); }
+    for(const d of trip().days) for(const z of zonesOf(programOf((chosenPlan(d) || d).stops))) { const k = groundKey(z); all.add(k); if(d.date >= today) wanted.set(k, z); }
     const old = [...has].filter(k => !all.has(k));
     for(const k of old) has.delete(k);
     if(old.length) await store.delKV(old.map(k => name(id, k)));
@@ -80,7 +80,7 @@ export async function makeGround(boxes){
       if(of !== id || !S.online || S.noMap || document.visibilityState === "hidden") return;
       tiles ||= JSON.parse(new TextDecoder().decode(await ask(PLANET))).tiles[0];
       await rest();
-      const kept = await pack(await groundOf(z, boxes, (zoom, x, y) => ask(tiles.replace("{z}", zoom).replace("{x}", x).replace("{y}", y)), getLang(), rest));
+      const kept = await pack(await groundOf(z, boxesOf(z), (zoom, x, y) => ask(tiles.replace("{z}", zoom).replace("{x}", x).replace("{y}", y)), getLang(), rest));
       if(of !== id) return;
       await store.setKV(name(id, key), kept);
       has.add(key);
