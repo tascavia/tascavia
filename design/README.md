@@ -246,7 +246,7 @@ the system's clock, whose Set button falls off narrow screens, and a page cannot
   wheels, and only Set takes it. With a part chosen, the first chip says "Time". The chosen one comes in
   sight by itself; the line fades at its edges as the days' (ST2).
 - **TI7** An opened stop's time is a button, for who can change the trip: the same words in the same place,
-  something light behind them, which takes no room: nothing on the line moves as it comes; its touch is 44 px, more than it looks. It opens the window; Set
+  something light behind them, which takes no room (what follows leaves it, closed too): nothing on the line moves as it comes; its touch is 44 px, more than it looks. It opens the window; Set
   saves, with Undo, and the stop goes where its hour is and stays in sight. Without a time, "Add a time".
   Not on a closed stop: there a tap opens it.
 - **TI8** Under the bar, what the time means, as it changes: the stop before and the one after, with their
@@ -493,17 +493,18 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   it stays still.
 - **M6** Without a connection, the sketch by itself, in scale, in the map's drawer: opened, pulled and
   shut the same way, fixed under the row, edge to edge, its pins as large as the map's. Pulled, its scale is
-  still and more of the ground is seen, as on the map; let go, the pins go to their places for that size. A pin
-  tapped is its stop (M3). Of more zones one at a time, by their names, one with a single stop too. It says "Offline map". A phone may
+  still and more of the ground is seen, as on the map; let go, the pins go to their places for that size, as large all the way. A pin
+  tapped is its stop (M3). Of more zones one at a time, by their names (the chosen one filled, as a day's plans), one with a single stop too. It says "Offline map". A phone may
   say it is connected and have nothing (a hotel's Wi-Fi, no data abroad): a map that does not come
   in three seconds, or whose tiles stop coming, leaves its place to the sketch, and takes it back
   when something answers.
 - **M12** Under the sketch, the ground: green, water, the main streets, the rails and the quarters' names,
   out of the map's own tiles, quiet under the pins, with who made them. To know where one is, not to find a
-  street: 5 to 25 KB a day, compressed, where the map itself is one or two MB. Read only for the day that
-  shows it. By day and not by map tile, shared between the days of a city: a tile is kept whole, and weighs more. Made by itself while there is a
-  connection, once the page is still, for the open trip's days to come, one at a time; not for who saves
-  data. Kept for the open trip only: another one opened, or this one taken away, and it goes.
+  street: 5 to 30 KB a place, compressed, where the map itself is one or two MB. It reaches the drawer's edges at
+  every size. Read only for the day that shows it. By day and not by map tile, shared between the days of a city: a tile is kept whole, and weighs more. Made by itself while there is a
+  connection, once the page is still, for the open trip, one at a time, its days to come before those gone; not for who saves
+  data. While it is made the circle of you has the arrow of something received (SY5), and You says "Offline
+  maps: 3 of 15"; a day whose ground did not come in time says "Offline map, not downloaded yet". Kept for the open trip only: another one opened, or this one taken away, and it goes.
 - **M7** Always light (R11), with its attribution.
 - **M8** At once (R6): the stage has its size before the tiles come.
 - **M9** Choosing a point (the stop form): the sign stays in the middle, the map moves.

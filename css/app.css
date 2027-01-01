@@ -925,6 +925,9 @@ button.nb{padding:0;border:0;cursor:pointer}
 .when .tchip::before{content:"";position:absolute;z-index:-1;inset:-4px -5px -1px -7px;border-radius:var(--r-s);background:var(--chip)}
 .when .tchip::after{content:"";position:absolute;inset:-17px -8px -10px -12px}
 .when .cost{font-weight:500;color:var(--muted)}
+/* Room after the time for what makes it a button once the stop is opened (TI7): there before too, so that nothing moves. */
+.when > :is(.tm,.tchip) + *{margin-inline-start:var(--sp-2)}
+.stop.in-group .when > :is(.tm,.tchip) + *{margin-inline-start:var(--sp-3)}
 .when .nightmark{margin:0}
 .tt{margin:0;font:600 var(--fs-base)/1.3 var(--f-body);letter-spacing:-.006em}
 .tt .tap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
@@ -1169,7 +1172,10 @@ mark{background:var(--warn-bg);background:color-mix(in srgb,var(--accent) 22%,tr
 .sketchbox .mapsvg{max-width:none;border-radius:0;background:none}
 .sketch .off{position:absolute;top:var(--sp-3);left:max(16px,env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
 .mapstage.sketch .zchips{bottom:30px;right:var(--sp-4)}
-.sketch .zchip[aria-pressed="true"]{background:var(--map-ink);color:var(--map-card)}
+/* One of them chosen, as a day's plans: in the app's colours, the chosen one the strong one. */
+.mapstage.sketch .zchip{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line-strong)}
+.mapstage.sketch .zchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.mapsvg .all path{vector-effect:non-scaling-stroke}
 .mapsvg .badge.sel{stroke:var(--ink);stroke-width:3}
 /* What is around the stops (js/trip/ground.js), quiet under them: green, water, streets by their weight, rails, names. */
 .ground path{fill:none;stroke:color-mix(in srgb,var(--line-strong) 40%,var(--surface));stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}

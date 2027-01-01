@@ -540,12 +540,24 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     const [lx, ly] = await run(`const r = document.querySelector("[data-lip]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 12];`), lip = (type, y, o = {}) => page("Input.dispatchMouseEvent", {type, x: lx, y, button: "left", clickCount: 1, ...o});
     await lip("mousePressed", ly);
     for(const by of [15, 40, 90]){ await lip("mouseMoved", ly + by, {buttons: 1}); await run(`await new Promise(r => setTimeout(r, 80));`); assert.equal(await pins(), small, `pulled by ${by} px`); }
+    // At every frame once let go: how far apart the pins are, and how wide each one is.
+    const frames = () => run(`const k = [], b = document.querySelector(".sketchbox"); for(let i = 0; i < 24; i++){ const r = [...b.querySelectorAll(".badge")].map(x => x.getBoundingClientRect()), y = r.map(x => x.top); k.push([Math.round(Math.max(...y) - Math.min(...y)), Math.round(Math.max(...r.map(x => x.height)))]); await new Promise(r => requestAnimationFrame(r)); } return k;`);
     await lip("mouseReleased", ly + 90);
-    const seenOn = await run(`const k = [], b = document.querySelector(".sketchbox"); for(let i = 0; i < 24; i++){ await new Promise(r => requestAnimationFrame(r)); const r = [...b.querySelectorAll(".badge")].map(x => x.getBoundingClientRect().top); k.push(Math.round(Math.max(...r) - Math.min(...r))); } return k;`);
+    const grown = await frames();
     await run(`await new Promise(r => setTimeout(r, 500));`);
     assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "2");
-    const wide = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].map(x => x.getBoundingClientRect().top); return Math.round(Math.max(...r) - Math.min(...r));`);
-    assert.ok(seenOn.every((v, i) => v <= wide + 2 && (!i || v >= seenOn[i - 1] - 2)), `from the small one to the middle one, never larger: ${seenOn.join()} → ${wide}`);
+    const wide = (await frames()).at(-1)[0];
+    assert.ok(grown.every(([v, tall], i) => v <= wide + 2 && (!i || v >= grown[i - 1][0] - 2) && tall === 20), `from the small one to the middle one, the pins as large all the way: ${grown.join(" ")} → ${wide}`);
+    // And back, pulled up: the same the other way.
+    const [ux, uy] = await run(`const r = document.querySelector("[data-lip]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 12];`), up = (type, y, o = {}) => page("Input.dispatchMouseEvent", {type, x: ux, y, button: "left", clickCount: 1, ...o});
+    await up("mousePressed", uy);
+    for(const by of [15, 60, 110]){ await up("mouseMoved", uy - by, {buttons: 1}); await run(`await new Promise(r => setTimeout(r, 60));`); }
+    await up("mouseReleased", uy - 110);
+    const shrunk = await frames();
+    await run(`await new Promise(r => setTimeout(r, 500));`);
+    assert.ok(shrunk.every(([v, tall], i) => v <= wide + 2 && (!i || v <= shrunk[i - 1][0] + 2) && tall === 20), `and back: ${shrunk.join(" ")}`);
+    assert.equal(await pins(), small, "where they were at first");
+    await mapTo(2); await run(`await new Promise(r => setTimeout(r, 500));`);
     // A finger a little off a pin: its stop, marked in the list and on the map.
     const [px, py] = await run(`const r = [...document.querySelectorAll(".sketchbox .badge")].find(b => b.dataset.idx === "3").getBoundingClientRect(); return [r.left + r.width / 2 + 12, r.top + 20];`);
     for(const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", {type, x: px, y: py, button: "left", clickCount: 1});
@@ -2828,15 +2840,19 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await run(`document.querySelector(".group [data-stop-more]")?.click();`); await wait(300);
     await run(`[...document.querySelectorAll(".smenu button")].find(b => b.textContent.includes("alternatives"))?.click();`); await wait(500);
   });
-  await step("the ground under the sketch (M12): made while there is a connection, for the days to come of the open trip only, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
+  await step("the ground under the sketch (M12): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; another trip opened, or this one taken away, and it goes", async () => {
     // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
-    const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `2099-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
+    const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `${id === "only-florence" ? "2019" : "2099"}-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});
     const open = async t => { await run(`const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(t))}], "trip.json", {type: "application/json"})); const f = document.getElementById("file"); f.files = dt.files; f.dispatchEvent(new Event("change"));`); await until(t.title, `document.title.includes(${JSON.stringify(t.title)})`); await run(`location.hash = "#day-1"; await new Promise(r => setTimeout(r, 300));`); };
     const kept = () => run(`const db = await new Promise(r => { const q = indexedDB.open("travel-in-my-pocket"); q.onsuccess = () => r(q.result); }), ask = f => new Promise(r => { const q = f(db.transaction("kv").objectStore("kv")); q.onsuccess = () => r(q.result); });
-      const keys = (await ask(k => k.getAllKeys())).filter(k => String(k).startsWith("ground:")), out = []; for(const k of keys){ const v = await ask(s => s.get(k)); out.push([k.slice(7, k.indexOf("/")), v.z ? v.z.length : -1]); } db.close(); return out;`);
+      const keys = (await ask(k => k.getAllKeys())).filter(k => String(k).startsWith("ground:")), out = []; for(const k of keys){ const v = await ask(s => s.get(k)); if(v) out.push([k.slice(7, k.indexOf("/")), v.z ? v.z.length : -1]); } db.close(); return out;`);
     const made = async (id, n) => { for(let i = 0; i < 150; i++){ const k = await kept(); if(k.length === n && k.every(x => x[0] === id)) return k; await new Promise(r => setTimeout(r, 200)); } throw new Error(`the ground of ${id}: ${JSON.stringify(await kept())}`); };
+    // What the circle says while they are made.
+    await run(`window.__said = new Set(); const b = document.getElementById("me-btn"); new MutationObserver(() => { if(b.dataset.dir) __said.add(b.dataset.dir + " " + b.title.split(" · ").at(-1)); }).observe(b, {attributes: true});`);
     await open(trip("rome-and-porto", [["Colosseo", 41.8902, 12.4922], ["Pantheon", 41.8986, 12.4769]], [["Livraria Lello", 41.1469, -8.6148], ["Ponte Luís I", 41.1399, -8.6094]]));
     const two = await made("rome-and-porto", 2);
+    await until("the arrow gone", `!document.getElementById("me-btn").dataset.dir`);
+    assert.deepEqual(await run(`return [...window.__said];`), ["down Offline maps: 1 of 2", "down Offline maps: 2 of 2"]);
     assert.ok(two.every(([, size]) => size > 800 && size < 30000), two.join(" "));
     await unreachable(["*openfreemap*", "*openstreetmap*"]);
     await run(`window.dispatchEvent(new Event("offline")); document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
@@ -2845,13 +2861,28 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await run(`location.hash = "#day-2"; await new Promise(r => setTimeout(r, 500));`);
     assert.deepEqual(await seen(), [true, true, true, 2], "the other day too, never opened before");
     assert.ok(await run(`const w = document.querySelector(".ground .water"), b = w.getBBox(); return b.width > 100;`), "the Douro");
+    // A day of two zones, each drawn over the row of their names: the ground reaches the drawer's edges, at every size.
+    await unreachable([]); await run(`window.dispatchEvent(new Event("online"));`);
+    await open(trip("rome-and-naples", [["Colosseo", 41.8902, 12.4922], ["Pantheon", 41.8986, 12.4769], ["Spaccanapoli", 40.8484, 14.2552]]));
+    const naples = await made("rome-and-naples", 2);
+    assert.ok(naples.every(([, size]) => size > 800 && size < 30000), naples.join(" "));
+    await unreachable(["*openfreemap*", "*openstreetmap*"]); await run(`window.dispatchEvent(new Event("offline")); await new Promise(r => setTimeout(r, 500)); if(document.querySelector("[data-map]").dataset.size === "0") document.querySelector("[data-map]").click(); await new Promise(r => setTimeout(r, 700));`);
+    for(const size of [1, 2, 3]) for(const zone of [0, 1]){
+      await run(`document.querySelectorAll(".sketch .zchip")[${zone}].click(); await new Promise(r => setTimeout(r, 600));`);
+      const short = await run(`const b = document.querySelector(".mapbox").getBoundingClientRect(), g = [...document.querySelectorAll(".sketchbox .ground path")].map(p => p.getBoundingClientRect()).filter(r => r.width);
+        return [Math.min(...g.map(r => r.left)) - b.left, Math.min(...g.map(r => r.top)) - b.top, b.right - Math.max(...g.map(r => r.right)), b.bottom - Math.max(...g.map(r => r.bottom))].map(Math.round);`);
+      assert.ok(short.every(v => v <= 12), `size ${size}, zone ${zone}: the ground ends before the edge, by (left, top, right, bottom) ${short}`);
+      if(zone && size < 3) await run(`document.querySelector(".dr-tab").dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true})); await new Promise(r => setTimeout(r, 900));`);
+    }
+    assert.equal(await run(`return document.querySelector("[data-map]").dataset.size;`), "3");
     // Another trip: what the first had goes, at once; its own comes with the connection.
     await open(trip("only-florence", [["Duomo", 43.7731, 11.256], ["Ponte Vecchio", 43.768, 11.2531]]));
     for(let i = 0; i < 40 && (await kept()).length; i++) await new Promise(r => setTimeout(r, 200));
     assert.deepEqual(await kept(), [], "without a connection: nothing in its place");
+    assert.deepEqual(await run(`return [document.querySelector(".sketch .off").textContent, document.querySelector(".ground")];`), ["Offline map, not downloaded yet", null], "and it says so");
     await unreachable([]);
     await run(`window.dispatchEvent(new Event("online"));`);
-    await made("only-florence", 1);
+    await made("only-florence", 1);   // a trip gone by: its days too
     // Taken off the phone.
     await run(`location.hash = "#trips"; await new Promise(r => setTimeout(r, 400)); document.querySelector('[data-act="trip-menu"][data-id="only-florence"]').click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog[open] button, .smenu button")].find(b => /Delete|Remove/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 400)); [...document.querySelectorAll("dialog.ask[open] button")].at(-1).click(); await new Promise(r => setTimeout(r, 500));`);
     assert.ok((await kept()).every(([id]) => id !== "only-florence"), "gone with it");

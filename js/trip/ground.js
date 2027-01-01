@@ -1,5 +1,5 @@
 // The ground of a day's sketch: water, green, the main streets, the rails and the quarters' names around its stops, taken out of the map's own tiles
-// and made small (a few KB a day, where the map weighs one or two MB). Where one is, without a connection; not a map to find a street on. No DOM here.
+// and made small (a few KB a place, where the map weighs one or two MB). Where one is, without a connection; not a map to find a street on. No DOM here.
 
 import { kmXY } from "./geo.js";
 import { readTile } from "../context/vectortile.js";

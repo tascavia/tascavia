@@ -58,25 +58,29 @@ export function zoneSVG(z, label, gone = () => false, route = true, paint = null
     const a = P[pts.indexOf(leg.from)], b = P[pts.indexOf(leg.to)];
     o += `<path class="route${legGone(leg, gone) ? " gone" : ""}"${paint ? ` style="stroke:${paint.leg(leg)}"` : ""} d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}"/>`;
   });
+  // What is drawn to scale ends here (.all); what follows has a size of its own, whatever the scale.
+  o += `</g>`;
   // How a leg is travelled: an icon in the middle of it, under the numbered badges.
   legs.filter(leg => leg.travel).forEach(leg => {
     const a = P[pts.indexOf(leg.from)], b = P[pts.indexOf(leg.to)];
     const [x, y] = midpoint(a, b), g = legGone(leg, gone) ? " gone" : "";
-    o += `<g class="tv${g}"><circle class="tvbg"${paint ? ` style="stroke:${paint.leg(leg)}"` : ""} cx="${f1(x)}" cy="${f1(y)}" r="9"/>${glyph(leg.travel, x, y, 12)}</g>`;
+    o += `<g class="tv${g}" data-k="leg ${leg.idx}"><circle class="tvbg"${paint ? ` style="stroke:${paint.leg(leg)}"` : ""} cx="${f1(x)}" cy="${f1(y)}" r="9"/>${glyph(leg.travel, x, y, 12)}</g>`;
   });
+  o += `<g class="leads">`;
   pts.forEach((p, i) => {
     const c = P[i];
     if(Math.hypot(B[i][0] - c[0], B[i][1] - c[1]) > 4) o += `<line class="lead" x1="${f1(c[0])}" y1="${f1(c[1])}" x2="${f1(B[i][0])}" y2="${f1(B[i][1])}"/><circle class="pt" cx="${f1(c[0])}" cy="${f1(c[1])}" r="3"/>`;
   });
+  o += `</g>`;
   pts.forEach((p, i) => {
     const lab = p.nums.join("·"), bw = Math.max(20, 9 + lab.length * 6.5), g = pinGone(p, gone) ? " gone" : "";
     const fill = paint ? ` style="fill:${paint.pin(p)}"` : "", painted = paint ? " painted" : "";
-    o += `<rect class="badge${painted}${g}"${fill} data-idx="${p.items.map(it => it.idx).join(" ")}" x="${f1(B[i][0] - bw / 2)}" y="${f1(B[i][1] - 10)}" width="${f1(bw)}" height="20" rx="10"/><text class="bt${painted}${g}" x="${f1(B[i][0])}" y="${f1(B[i][1])}" dy="0.35em">${lab}</text>`;
+    o += `<g class="num" data-k="pin ${p.items.map(it => it.idx).join(" ")}"><rect class="badge${painted}${g}"${fill} data-idx="${p.items.map(it => it.idx).join(" ")}" x="${f1(B[i][0] - bw / 2)}" y="${f1(B[i][1] - 10)}" width="${f1(bw)}" height="20" rx="10"/><text class="bt${painted}${g}" x="${f1(B[i][0])}" y="${f1(B[i][1])}" dy="0.35em">${lab}</text></g>`;
   });
   const nice = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
   let sb = nice[0];
   nice.forEach(v => { if(v * k <= 100) sb = v; });
   const x2 = W - 14, x1 = x2 - sb * k, y = H + 12;
-  o += `</g>${ground ? `<text class="sbt" x="46" y="${H + 15.5}">© OpenStreetMap</text>` : ""}<path class="sb" d="M${f1(x1)} ${y - 4}V${y + 4}M${f1(x1)} ${y}H${x2}M${x2} ${y - 4}V${y + 4}"/><text class="sbt" x="${f1(x1 - 6)}" y="${y + 3.5}" text-anchor="end">${sb < 1 ? sb * 1000 + " m" : sb + " km"}</text><text class="sbt" x="14" y="${y + 3.5}">N ↑</text>`;
+  o += `${ground ? `<text class="sbt" x="46" y="${H + 15.5}">© OpenStreetMap</text>` : ""}<path class="sb" d="M${f1(x1)} ${y - 4}V${y + 4}M${f1(x1)} ${y}H${x2}M${x2} ${y - 4}V${y + 4}"/><text class="sbt" x="${f1(x1 - 6)}" y="${y + 3.5}" text-anchor="end">${sb < 1 ? sb * 1000 + " m" : sb + " km"}</text><text class="sbt" x="14" y="${y + 3.5}">N ↑</text>`;
   return o + `</svg>`;
 }

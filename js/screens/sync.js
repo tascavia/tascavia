@@ -46,7 +46,9 @@ function syncedWhen(at){
 // synced (and when), waiting (offline, or changes to send), or not working. kind: busy,
 // ok, wait, err, idle (not synced yet since the app opened).
 function syncState(){
-  if(!hasService() || !S.account) return null;
+  // The offline maps on their way to this phone: something received, as a trip is; the sync's own words come first.
+  const maps = S.maps && S.online ? {kind: "busy", dir: "down", text: t("mapsComing", S.maps)} : null;
+  if(!hasService() || !S.account) return maps;
   const when = S.syncedAt ? syncedWhen(S.syncedAt) : t("syncNever"), waiting = S.records.some(unsent);
   if(S.sync === "busy"){
     const d = S.syncDir || {}, dir = d.up && d.down ? "both" : d.down ? "down" : d.up ? "up" : "";
@@ -57,6 +59,7 @@ function syncState(){
   if(S.sync === "partial") return {kind: "err", text: t("syncPartial", {n: S.syncErrors.size})};
   // Online, a change goes within seconds (syncSoon): said as on its way.
   if(waiting) return {kind: "busy", dir: "up", text: t("syncWaiting")};
+  if(maps) return maps;
   if(S.sync === "ok") return {kind: "ok", text: when};
   return {kind: "idle", text: when};
 }
