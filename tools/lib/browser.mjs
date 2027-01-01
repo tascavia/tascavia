@@ -18,8 +18,9 @@ const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 // share: the address of a sharing service, put in js/context/config.js and in the page's
 // Content-Security-Policy the way tools/build.mjs does it; "self" for `api`, a fake of
 // the service answering /v1/ on this very server: (method, path, body) → {status, body}.
-// first: (req, res) → true when it answered by itself (tools/webkit-look.mjs).
-export function serve({share, api, moved = "", first} = {}){
+// first: (req, res) → true when it answered by itself (tools/lib/look-server.mjs).
+// root: the app in another folder, another version of it.
+export function serve({share, api, moved = "", first, root = ROOT} = {}){
   const server = createServer(async (req, res) => {
     if(first && await first(req, res)) return;
     if(api && req.url.startsWith("/v1/")){
@@ -32,9 +33,9 @@ export function serve({share, api, moved = "", first} = {}){
     share = share === "self" ? "" : share;
     const address = share || (api ? `http://${req.headers.host}` : "");
     const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
-    const file = join(ROOT, path === "" || path.endsWith("/") ? path + "index.html" : path);
+    const file = join(root, path === "" || path.endsWith("/") ? path + "index.html" : path);
     // Never serve the folders that hold real trips.
-    if(!file.startsWith(ROOT) || /^(private|originale)([/\\]|$)/.test(path)){ res.writeHead(404).end(); return; }
+    if(!file.startsWith(root) || /^(private|originale)([/\\]|$)/.test(path)){ res.writeHead(404).end(); return; }
     try{
       let data = await readFile(file);
       if(address && path === "js/context/config.js") data = Buffer.from(data.toString("utf8").replace('export const SHARE_URL = "";', `export const SHARE_URL = ${JSON.stringify(address)};`));
