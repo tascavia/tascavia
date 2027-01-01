@@ -557,6 +557,9 @@ A signal like the others (W1–W5), worked out from the hours and the positions 
   missed frames, 5.2.4). The page is drawn again only once it is still. Resized or put back on
   the page, the map is drawn again at once (an emptied canvas shows black for a frame on an
   iPhone otherwise).
+- **TM13** A scroll in motion is the app's own (`glideTo`, js/ui/motion.js), a frame at a time, never the browser's
+  smooth scroll: after one an iPhone's screen no longer follows what the page says, and a line being written ended
+  under the buttons. A finger, a wheel or a key takes it over. Where the two stand is looked at by `npm run iphone`.
 - **TM12** What the traveller looks at keeps its place on the screen while the page is drawn
   again around it: an option looked at or chosen stays where it was, the focus on it, its
   group changing above or below it (the page scrolls by as much as it moved); an option

@@ -32,11 +32,18 @@ final class Page: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
     if let ask = m.body as? [String: String], let field = ask["focus"] {
       do { _ = try await web.callAsyncJavaScript("document.querySelector(field).focus()", arguments: ["field": field], in: nil, contentWorld: .page); return (true, nil) } catch { return (nil, "\(error)") }
     }
+    if let ask = m.body as? [String: String], ask["shown"] != nil {
+      let of = { (s: UIScrollView) in [s.contentOffset.x, s.contentOffset.y, s.bounds.width, s.bounds.height] }
+      return (["page": of(web.scrollView), "boxes": boxes(web.scrollView).map(of)], nil)
+    }
     guard let ask = m.body as? [String: String], let text = ask["type"], let keys = web.scrollView.subviews.first(where: { String(describing: type(of: $0)) == "WKContentView" }) as? UIKeyInput else { return (nil, "nothing to write in") }
     for letter in text { keys.insertText(String(letter)); try? await Task.sleep(nanoseconds: 80_000_000) }
     return (true, nil)
   }
 }
+
+// What scrolls inside the page, as the screen has it: WebKit gives each such box a view of its own, and the two may come apart.
+func boxes(_ view: UIView) -> [UIScrollView] { view.subviews.flatMap { v in ((v as? UIScrollView).map { [$0] } ?? []) + boxes(v) } }
 
 final class Delegate: UIResponder, UIApplicationDelegate {
   var window: UIWindow?

@@ -440,6 +440,18 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await framesOf(0);
   });
 
+  await step("a scroll in motion is the app's own (TM13): it gets there, through what is between; a finger takes it over, and so does whoever else scrolls; a box that rests on its rows rests on one again", async () => {
+    const got = await run(`const {glideTo} = await import("/js/ui/motion.js"), b = document.createElement("div"); b.style.cssText = "position:fixed;inset:0;height:200px;overflow:auto;scroll-snap-type:y mandatory;background:#fff"; b.innerHTML = Array.from({length: 60}, (_, i) => '<p style="height:40px;margin:0;scroll-snap-align:start">' + i + "</p>").join(""); document.body.append(b);
+      const wait = ms => new Promise(r => setTimeout(r, ms)), way = async (to, meanwhile) => { const seen = []; glideTo(b, {top: to}, 280); const t0 = performance.now(); let did = false; while(performance.now() - t0 < 600){ await new Promise(r => requestAnimationFrame(r)); seen.push(Math.round(b.scrollTop)); if(meanwhile && !did && performance.now() - t0 > 110){ did = true; meanwhile(); } } return seen; };
+      const whole = await way(800), end = b.scrollTop, snap = getComputedStyle(b).scrollSnapType; b.scrollTop = 0; await wait(60);
+      const finger = await way(800, () => b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}))), left = b.scrollTop; b.scrollTop = 0; await wait(60);
+      const other = await way(800, () => { b.scrollTop = 1600; }), theirs = b.scrollTop; glideTo(b, {top: 400}, 0); const at = b.scrollTop; b.remove();
+      return {between: whole.filter(y => y > 20 && y < 780).length, back: whole.some((y, i) => i && y < whole[i - 1]), end, snap, left, rested: left % 40, theirs, at};`);
+    assert.ok(got.between >= 3 && !got.back && got.end === 800 && got.snap === "y mandatory", JSON.stringify(got));
+    assert.ok(got.left > 0 && got.left < 800 && got.rested === 0, `the finger's: ${JSON.stringify(got)}`);
+    assert.deepEqual([got.theirs, got.at], [1600, 400]);
+  });
+
   await step("the map's drawer dragged with the list scrolled a little: its box stays opaque, only the map fades (the day's title showed through)", async () => {
     assert.deepEqual(await run(`const was = location.hash; location.hash = "#day-2"; await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0); window.scrollBy(0, 60); await new Promise(r => setTimeout(r, 300));
       const tab = document.querySelector(".dr-tab"); if(!tab) return "no tab"; const r = tab.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;

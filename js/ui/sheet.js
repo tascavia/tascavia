@@ -4,7 +4,7 @@
 
 import { getLang, t } from "../context/i18n.js";
 import { esc } from "../context/util.js";
-import { calm, reshape, trimRoom } from "./motion.js";
+import { glideTo, reshape, trimRoom } from "./motion.js";
 
 let n = 0;
 
@@ -135,7 +135,7 @@ export function openRow(dlg, head, on = true){
   }, head);
   if(!on) return;
   const bar = dlg.querySelector(".sheet-form > .sheet-actions:last-child"), under = box(body(head)).bottom + 8 - (bar ? box(bar).top : box(dlg).bottom), free = box(head).top - title - 8;
-  if(under > 0 && free > 0) dlg.scrollBy({top: Math.min(under, free), behavior: calm() ? "auto" : "smooth"});
+  if(under > 0 && free > 0) glideTo(dlg, {top: dlg.scrollTop + Math.min(under, free)});
 }
 export function rowValue(dlg, k, text){
   const el = dlg.querySelector(`[data-v="${k}"]`);

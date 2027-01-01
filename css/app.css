@@ -35,7 +35,7 @@ button,.btn,.seg,summary,.dchip{-webkit-user-select:none;user-select:none}
 /* Some browsers (Samsung Internet) draw a scroll bar under the list of days whatever
    the styles say: the list gets room below for it, and its box cuts that room off. */
 .strip .gutter{overflow:hidden}
-#days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;padding:2px 0 26px;margin-bottom:-24px}
+#days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 26px;margin-bottom:-24px}
 /* the list of days fades out on a side when there is more to scroll that way */
 #days.more-l,.plans .seg.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
 #days.more-r,.plans .seg.more-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
@@ -830,7 +830,7 @@ h2.part{font:700 1.35rem var(--f-display);color:var(--ink);margin:14px 0 -6px}
 }
 
 @media (max-width:380px){ .stop{grid-template-columns:3.4rem 1fr auto;gap:10px;padding-left:12px} }
-@media (prefers-reduced-motion: reduce){ #days{scroll-behavior:auto} :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
+@media (prefers-reduced-motion: reduce){ :is(.btn,.seg button,.chipbtn,.zchip,.tick,.more,.iconbtn,.smenu button,#toast .act){transition:none} .chev{transition:none} .mapsvg .badge.hit{animation:none;stroke:var(--ink);stroke-width:4} }
 
 /* ---------- The day (design/README.md: R1–R15, V, W, A). Tokens only. ---------- */
 main.gutter{gap:var(--sp-4);align-content:start}

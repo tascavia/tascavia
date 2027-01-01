@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT } from "../tools/lib/app-files.mjs";
+import { ROOT, appFiles } from "../tools/lib/app-files.mjs";
 import { readTokens, values, tokensCss, contrast, TOKENS_CSS } from "../tools/lib/tokens.mjs";
 import { TYPE_COLORS } from "../js/screens/icons.js";
 
@@ -57,6 +57,11 @@ test("the page loads the tokens before its styles, and the fonts are the app's o
   assert.ok(html.indexOf("css/tokens.css") > 0 && html.indexOf("css/tokens.css") < html.indexOf("css/app.css"));
   for(const f of ["inter-latin.woff2", "inter-latin-ext.woff2", "LICENSE"]) readFileSync(join(ROOT, "css", "fonts", f));
   assert.doesNotMatch(css, /fonts\.googleapis|fonts\.gstatic/);
+});
+
+test("no scroll in motion is left to the browser (TM13): an iPhone's screen stays where it ended, whatever the page says after", () => {
+  const asked = appFiles().filter(f => /^(js|css)\//.test(f)).filter(f => /behavior:[^,;})]*"smooth"|scroll-behavior\s*:\s*smooth/.test(readFileSync(join(ROOT, f), "utf8")));
+  assert.deepEqual(asked, [], "glideTo (js/ui/motion.js) instead");
 });
 
 test("colours are defined only in the tokens", () => {

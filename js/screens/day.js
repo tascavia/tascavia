@@ -9,7 +9,7 @@ import { km } from "../context/geo.js";
 import { CHECK, DOTS, PLUS, TYPE_COLORS, icon, kindColor, partSign, signHTML } from "./icons.js";
 import { tickHTML } from "../ui/tick.js";
 import { cardHTML, sideHTML } from "../ui/card.js";
-import { EASE, ms } from "../ui/motion.js";
+import { EASE, glideTo, ms } from "../ui/motion.js";
 import { TRAVEL, TYPES, placeQuery, mapQuery, stayOf } from "../trip/trip.js";
 import { painter, zoneSVG } from "./mapsketch.js";
 import { atStop } from "../trip/private.js";
@@ -1040,7 +1040,7 @@ export function goToNow(smooth = false){
   const mark = $app.querySelector(".stops .now") || $app.querySelector(".stops .next");
   if(!mark) return false;
   const y = scrollTop() + mark.getBoundingClientRect().top - barBottom() - 56;
-  if(smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches) (scroller || window).scrollTo({top: Math.max(0, y), behavior: "smooth"});
+  if(smooth) glideTo(scroller || window, {top: Math.max(0, y)});
   else scrollToY(Math.max(0, y));
   return true;
 }

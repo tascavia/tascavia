@@ -12,7 +12,7 @@
 
 import { esc } from "../context/util.js";
 import { t } from "../context/i18n.js";
-import { calm } from "./motion.js";
+import { glideTo, ms, stopGlide } from "./motion.js";
 
 const ROW = 44, SHOWN = 5;                     // a row's height (css: .clock), and how many are seen
 const two = n => String(n).padStart(2, "0");
@@ -45,8 +45,8 @@ function wheel(el, {values, value, label, onChange}){
     onChange(v);
   }
   const home = () => { const c = Math.round(at()), h = mid + mod(c, n); if(h !== c) el.scrollTop += (h - c) * ROW; };
-  const by = k => el.scrollTo({top: (Math.round(at()) + k) * ROW, behavior: calm() ? "auto" : "smooth"});
-  const to = v => { el.scrollTop = (mid + values.indexOf(v)) * ROW; paint(); };
+  const by = k => glideTo(el, {top: (Math.round(at()) + k) * ROW}, ms("expand"));
+  const to = v => { stopGlide(el); el.scrollTop = (mid + values.indexOf(v)) * ROW; paint(); };
   el.addEventListener("scroll", () => { frame = frame || requestAnimationFrame(paint); clearTimeout(rest); rest = setTimeout(home, 160); }, {passive: true});
   // A number above or below, tapped, comes to the middle.
   el.addEventListener("click", e => { const r = el.getBoundingClientRect(), k = Math.round((e.clientY - r.top - r.height / 2) / ROW); if(k) by(k); });
