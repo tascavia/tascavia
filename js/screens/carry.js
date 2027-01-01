@@ -78,7 +78,8 @@ function carry(y, now){
   arrange();
 }
 
-// The list as it would be: a room where it would go, none where it was; the one it would be an alternative to, lit, and called so.
+// The list as it would be: a room where it would go, none where it was; the one it would be an alternative to, lit, and named:
+// the line is over its name.
 function arrange(){
   const {list, others, at, home, room, beside} = c;
   glideRows([...list.children], () => {
@@ -86,7 +87,7 @@ function arrange(){
     room.remove();
     if(beside){
       beside.el.classList.add("beside");
-      beside.el.insertAdjacentHTML("beforeend", `<span class="beside-t">${esc(t("altWord"))}</span>`);
+      beside.el.insertAdjacentHTML("beforeend", `<span class="beside-t">${esc(beside.group ? t("altFormTitle", {g: beside.group}) : t("altFormTitleNew", {s: beside.stop.title}))}</span>`);
     }else if(at !== home){
       // Next to the one just gone past, with that one's line.
       const near = others[at > home ? at - 1 : at].el;

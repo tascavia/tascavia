@@ -2997,7 +2997,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     // On another stop: lit only once the finger is still, and its room shut; a little further, still lit; away, a room again.
     await run(`scrollTo(0, 60);`); await wait(200);
     await hand.down("Cathedral"); await hand.over("Lunch", .4); assert.equal((await day()).some(x => x.startsWith("LIT")), false);
-    await wait(850); assert.deepEqual([await day(), await line(), await run(`return document.querySelector(".beside-t").textContent;`)], [[...DAY.slice(0, 4), "LIT " + DAY[4], DAY[5]], "2|14:00|Lisbon Cathedral", "Alternative"]);
+    await wait(850); assert.deepEqual([await day(), await line(), await run(`return document.querySelector(".beside-t").textContent;`)], [[...DAY.slice(0, 4), "LIT " + DAY[4], DAY[5]], "2|14:00|Lisbon Cathedral", "An alternative to Lunch in Alfama"]);
     await hand.over("Lunch", .7); assert.equal((await day())[4], "LIT " + DAY[4]);
     await hand.over("Santa Luzia", .8); assert.deepEqual(await day(), [...DAY.slice(0, 3), "ROOM", ...DAY.slice(3)]);
     await hand.over("Lunch", .4); await wait(850); await hand.up();
@@ -3013,7 +3013,7 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     assert.deepEqual([(await day())[1].startsWith("[10:55 Lunch in Alfama"), await run(`const {S} = await import(new URL("js/screens/shell.js", location.href)); return S.rec.trip.days[0].stops.filter(s => s.choice).map(s => s.time + " " + s.title);`)], [true, ["10:55 Lunch in Alfama", "10:55 Lisbon Cathedral"]], "both");
     await undo(); assert.deepEqual(await day(), two);
     await run(`document.querySelector("[data-group]").click();`); await wait(400); await hand.down("Castelo"); await hand.over("Lunch in Alfama", .3); await wait(850);
-    assert.ok((await day()).some(x => x.startsWith("LIT [")), "on a group: one more of its alternatives"); await hand.send("touchCancel"); await wait(400);
+    assert.ok((await day()).some(x => x.startsWith("LIT [")), "on a group: one more of its alternatives"); assert.equal(await run(`return document.querySelector(".beside-t").textContent;`), "An alternative for “Lunch”"); await hand.send("touchCancel"); await wait(400);
     await run(`document.querySelector("[data-group]").click();`); await wait(400);
     await run(`const {S, render} = await import(new URL("js/screens/shell.js", location.href)), {applyEdit} = await import(new URL("js/screens/session.js", location.href)), {leaveAlternatives, timeGroup} = await import(new URL("js/trip/edit.js", location.href)); const d = S.rec.trip.days[0], s = d.stops.find(x => x.title === "Lisbon Cathedral"); const {updateStop} = await import(new URL("js/trip/edit.js", location.href)); await applyEdit(tr => { const out = leaveAlternatives(tr, {date: d.date, plan: null, id: s.id}), x = out.days[0].stops.find(y => y.id === s.id); return {trip: updateStop(out, {date: d.date, plan: null, id: s.id}, {...x, time: "11:00"}).trip}; }, "undone");`);
     await wait(400); assert.deepEqual([await day(), await left()], [DAY, NOTHING]);

@@ -270,8 +270,8 @@ changes are those of the stop's time (TI7): whoever cannot carry has that, and e
   it, an hour from the only one. Over its own place, no room and its own hour. The list keeps its order: at the same hour as another, it is where it was put.
 - **DR4** Let go, the window of its time opens with that hour and what it would mean (TI8); the hour can still be changed. Set saves, with Undo. Cancel, or a
   call, Escape, another page while it is carried: as it was, and the line goes back to its card.
-- **DR5** Held still over the middle of another stop, a little longer than to read an hour, that one is lit and called "Alternative", and its hour is on the line: let go, the same window, with that one
-  taken already (P10). Near its edge it is the room beside it one looks at, and nothing is lit.
+- **DR5** Held still over the middle of another stop, a little longer than to read an hour, that one is lit, and over it "An alternative to …" with its name, which the line covers;
+  its hour is on the line. Let go, the same window, with that one taken already (P10). Near its edge it is the room beside it one looks at, and nothing is lit.
   A little further it is still lit; away from it, a room again.
 - **DR6** A group of alternatives goes whole, from any of its options: each as far from the others as it was. It is no alternative to another stop; a stop put on a group
   is one more of its options.

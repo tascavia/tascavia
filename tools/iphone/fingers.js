@@ -25,7 +25,7 @@ await check("near the end the page goes by itself", scrollY > 250 && await apart
 held = await move(held, Math.round(innerHeight / 2), 200); const was = scrollY; await wait(500);
 await check("away from it, it stops", scrollY === was, `${Math.round(was)} → ${Math.round(scrollY)}`);
 held = await move(held, middle("Lunch", .5) + 18); held = await move(held, middle("Lunch", .5) + 18); await wait(1200);
-await check("still on a stop, an alternative to it", $(".beside .tt")?.textContent.startsWith("Lunch") && line().includes("14:00"), `"${$(".beside")?.textContent.slice(-11) || "none"}", "${line()}"`); await shot("beside");
+await check("still on a stop, an alternative to it", $(".beside .tt")?.textContent.startsWith("Lunch") && line().includes("14:00"), `"${$(".beside-t")?.textContent || "none"}", "${line()}"`); await shot("beside");
 await fingers([0, "up"]); await wait(1200);
 await check("let go, its time's window", $("dialog.clock [data-yes]")?.textContent === "Alternative 14:00", $("dialog.clock [data-yes]")?.textContent || "none"); await shot("its-hour");
 $("dialog.clock [data-yes]")?.click(); await wait(1200);
