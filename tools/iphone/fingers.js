@@ -36,8 +36,6 @@ await check("let go, its time's window", $("dialog.clock [data-yes]")?.textConte
 $("dialog.clock [data-yes]")?.click(); await wait(1200);
 await check("set, they are two of one choice", !!$(".stops > .group") && !line() && !$(".room, .lifted, .holding"), `a group ${!!$(".group")}, nothing left of the finger ${!$(".room, .lifted, .holding")}`);
 $("#toast .act")?.click(); await wait(900); await put(0);   // undone: the day as it was, for what follows
-// A phone just started stands still for seconds after a picture of it, its page going on all the same, and a tap waits: first the screen alive for a while.
-for(let calm = 0, k = 0; calm < 3 && k < 60; k++){ let n = 0, on = true; (function look(){ n++; if(on) requestAnimationFrame(look); })(); await wait(500); on = false; calm = n > 15 ? calm + 1 : 0; }
 await fingers([0, "down", [x, middle("Praça")]], [80, "up"]); await wait(700);   // in one go: between two messages a finger may stay down for as long as a hold
 await check("a tap opens a stop, as before", !!row("Praça").matches(".open") && !line(), `open ${row("Praça").matches(".open")}`);
 const said = $(".stop.open .xpand .desc").getBoundingClientRect(), word = [Math.round(said.left + 60), Math.round(said.top + 10)];
