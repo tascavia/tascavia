@@ -1,11 +1,13 @@
 // What a tap does on a day (design/README.md R1, M3–M5, TM6, G3, P1, T1–T3, SM7, SM9): a
-// stop opened or closed, ticked, its number held to show it on the map, a group opened, an
-// option or a plan looked at and chosen, the map's controls, the menus. A screen module.
+// stop opened or closed, ticked, shown on the map, a group opened, an option or a plan looked
+// at and chosen, the map's controls, the menus. Held, a stop comes off: js/screens/carry.js. A
+// screen module.
 
 import { $app, S, route, saveUi, trip, refocus, render } from "./shell.js";
 import { EASE, fold, keepPlace, light, ms } from "../ui/motion.js";
 import { PAGE, cardOf, chooseHere, chooseLooked, choosePlanHere, dayMenu, groupMarks, lookAt, nightMenu, stopMenu, tickMenuAt, timeHere } from "./day-actions.js";
-import { dragged, isOpen, live, planOf, setMapSize, stopOnMap } from "./day.js";
+import { isOpen, planOf } from "./day.js";
+import { dragged, live, setMapSize, stopOnMap } from "./drawer.js";
 import { sketchTo, tapSketch } from "./sketch.js";
 import { addPlanHere, findPositions, newStop, saveState } from "./session.js";
 import { isDone, setDone } from "../program/marks.js";
@@ -145,43 +147,9 @@ export function dayTap(e){
   }
   return false;
 }
-// Holding a stop's name, or its number, shows it on the day's map, as a tap on its number does
-// (M3): a shortcut, for who knows it. While the finger is down nothing on the page can
-// be selected: a long press would otherwise select the words near the number, and
-// leave them selected once the map is open.
-export let hold = null;
-export const $root = document.documentElement;
 // What opens with a tap: a stop, or the night at the end of the line.
 const CARD = ".stop, .night";
-const clearSelection = () => { try{ const sel = getSelection(); if(sel && sel.rangeCount) sel.removeAllRanges(); }catch(e){} };
-function endHold(){
-  if(!hold) return;
-  clearTimeout(hold.timer);
-  const fired = hold.fired;
-  hold = null;
-  // Only the click that comes as the finger lifts is the hold's: not a later one.
-  if(fired) setTimeout(() => { held = false; }, 350);
-  // The phone may still select or open its menu as the finger lifts: wait a moment.
-  setTimeout(() => { $root.classList.remove("holding"); if(fired) clearSelection(); }, fired ? 400 : 0);
-}
-$app.addEventListener("pointerdown", e => {
-  // The number, or the stop's name: held, the stop on the map.
-  const title = e.target.closest(".stops .tt .tap");
-  const nb = e.target.closest("[data-pin]") || (title && title.closest(CARD).querySelector(".nb[data-pin]"));
-  endHold();
-  if(!nb || (e.pointerType === "mouse" && e.button !== 0)) return;
-  $root.classList.add("holding");
-  hold = {x: e.clientX, y: e.clientY, fired: false};
-  hold.timer = setTimeout(() => { if(!hold) return; hold.fired = true; held = true; clearSelection(); try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} showOnMap(+nb.dataset.pin); }, 450);
-});
-// The tap that ends a hold does not also open or close the stop.
-export let held = false;
-$app.addEventListener("click", e => { if(held){ held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-document.addEventListener("pointermove", e => { if(hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); });
-for(const type of ["pointerup", "pointercancel"]) document.addEventListener(type, endHold);
-// The phone's own menu for a long press (copy, select) would open on top of the map.
-document.addEventListener("contextmenu", e => { if($root.classList.contains("holding")) e.preventDefault(); });
-document.addEventListener("selectionchange", () => { if(hold && hold.fired) clearSelection(); });
+// A stop on the day's map (M3), from its number, or from its menu.
 export function showOnMap(idx){
   stopOnMap(idx);
   const box = document.querySelector(".mapstage.sketch");

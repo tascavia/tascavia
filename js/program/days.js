@@ -28,16 +28,38 @@ export const placedStops = trip => listsOf(trip).flatMap(l => l.stops.map(stop =
 /**
  * Where a stop at `time` goes in a list: after the last stop with a time not later than
  * it (a clock time, or the start of its part of the day: js/program/parts.js). Stops with
- * words that name no part keep their place.
+ * words that name no part keep their place. `want`: the place asked for (an index), taken
+ * when the hour agrees with the stops around it: among some at the same hour, or without one.
  */
-export function insertIndex(stops, time){
+export function insertIndex(stops, time, want = -1){
   const t = minutesOf(time);
+  if(want >= 0){
+    const [before, after] = hoursAround(stops, want);
+    if(t === null || ((before === null || before <= t) && (after === null || t <= after))) return Math.min(want, stops.length);
+  }
   if(t === null) return stops.length;
   let at = -1;
   stops.forEach((s, i) => { const c = minutesOf(s.time); if(c !== null && c <= t) at = i; });
   if(at >= 0) return at + 1;
   const firstLater = stops.findIndex(s => { const c = minutesOf(s.time); return c !== null && c > t; });
   return firstLater >= 0 ? firstLater : stops.length;
+}
+
+/** The hours around a place of a list (an index), in minutes: of the last stop with one before it, and of the first after it; null where there is none. */
+export function hoursAround(stops, at){
+  const m = stops.map(s => minutesOf(s.time)), some = x => x !== null;
+  return [m.slice(0, at).findLast(some) ?? null, m.slice(at).find(some) ?? null];
+}
+
+/**
+ * An hour for a stop put between two others, in minutes: halfway between theirs, by five minutes where there is room for it; an hour
+ * from the only one there is, or less where the day ends. Null for one that is not there, or has no hour.
+ */
+export function hourBetween(before, after){
+  if(before === null && after === null) return 10 * 60;
+  const from = before ?? Math.max(0, after - 120), to = after !== null && after >= from ? after : Math.min(24 * 60, from + 120);
+  const half = (from + to) / 2, five = Math.round(half / 5) * 5;
+  return five > from && five < to ? five : Math.floor(half);
 }
 
 // How long after its hour a stop is still the next one: one is late, or just there.

@@ -5,9 +5,10 @@
 // A stop is found by the day (its date), the plan (its id, or null) and its own id.
 // ref: {date, plan, id}
 
-import { clockMinutes } from "../program/parts.js";
+import { clockMinutes, minutesOf } from "../program/parts.js";
 import { insertIndex } from "../program/days.js";
 import { FIELDS, slug, tripId } from "./trip.js";
+import { hhmm } from "../context/util.js";
 import { newStopId, uniqueStopIds } from "./ids.js";
 import { written } from "./words.js";
 import { groupOf, groupsIn, choose, tidyGroups } from "../program/choices.js";
@@ -100,7 +101,10 @@ export function copyOf(stop, {sameDay = false} = {}){
   return rest;
 }
 
-// Replaces a stop with `stop`, possibly on another day or plan (`to`). The id stays
+// A stop into a list, where its hour is; `before`, the place wanted among those the hour allows: before the stop with this id, or the last (null).
+const put = (list, stop, before) => { list.splice(insertIndex(list, stop.time, before === undefined ? -1 : before === null ? list.length : list.findIndex(s => s.id === before)), 0, stop); };
+
+// Replaces a stop with `stop`, possibly on another day or plan (`to`), or in another place of its own (`to.before`, as `put` has it). The id stays
 // (unless a trip from before has it where the stop goes: then a new one). Returns {trip, ref}.
 export function updateStop(trip, ref, stop, to = ref){
   const out = clone(trip);
@@ -110,14 +114,14 @@ export function updateStop(trip, ref, stop, to = ref){
   const old = from[i];
   const moved = to.date !== ref.date || (to.plan || null) !== (ref.plan || null);
   const next = {...clean(stop), id: old.id};
-  if(!moved && clockMinutes(next.time) === clockMinutes(old.time) && next.time === old.time){
+  if(!moved && to.before === undefined && clockMinutes(next.time) === clockMinutes(old.time) && next.time === old.time){
     from[i] = orderLike(old, next);
     return {trip: out, ref};
   }
   from.splice(i, 1);
   const dest = listIn(out, to.date, to.plan);
   if(moved && dest.some(s => s.id === next.id)) next.id = newStopId();
-  dest.splice(insertIndex(dest, next.time), 0, orderLike(old, next));
+  put(dest, orderLike(old, next), to.before);
   return {trip: out, ref: {date: to.date, plan: to.plan || null, id: next.id}};
 }
 
@@ -183,6 +187,20 @@ export function leaveAlternatives(trip, ref){
   if(k < 0 || !groupOf(list[k])) throw new Error(`no option ${ref.id}`);
   list[k] = leaveGroup(list[k]);
   list.splice(0, list.length, ...tidyGroups(list));
+  return out;
+}
+
+// The group of the option `ref.id` at another hour of its day, all of it: that option at `time`, each of the others as far from it as it was; one
+// without an hour, or all when that one had none, at `time` too. `ref.before`: the place wanted, as `put` has it.
+export function timeGroup(trip, ref, time){
+  const out = clone(trip), list = listIn(out, ref.date, ref.plan), s = list.find(x => x.id === ref.id), options = groupsIn(list).get(groupOf(s));
+  if(!options) throw new Error(`no option ${ref.id}`);
+  const from = minutesOf(s.time), to = minutesOf(time), last = 24 * 60 - 5;
+  list.splice(0, list.length, ...list.filter(x => !options.includes(x)));
+  for(const o of options){
+    const was = o === s || from === null ? null : minutesOf(o.time);
+    put(list, orderLike(o, {...o, time: was === null ? time : hhmm(Math.max(0, Math.min(last, was + to - from)))}), ref.before);
+  }
   return out;
 }
 

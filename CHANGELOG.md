@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
+## 5.15.0
+
+- **A stop is carried with a finger to another hour of its day.** Held for half a second it comes off; where it would go the list makes room and says the hour, halfway between the stops around it. Let go,
+  the window of its time opens with that hour and what it would mean, to set or to change. With Undo. Near the top and the end of the screen the page goes by itself.
+- **Held still over another stop, it becomes an alternative to it.** A group of alternatives is carried whole, each as far from the others as it was.
+- Holding a stop's name or its number no longer opens the map: a tap on the number does, and "Show on the map" in its menu.
+- A stop put among others at the same hour stays where it was put.
+
 ## 5.14.0
 
 - **An offline map**: without a connection a day's stops have water, green, the main streets, the rails and the quarters' names under them, one place at a time. It is made by itself while there is

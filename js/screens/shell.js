@@ -56,6 +56,8 @@ export const $days = document.getElementById("days");
 export const scroller = document.documentElement.classList.contains("own-scroll") ? document.body : null;
 export const scrollTop = () => scroller ? scroller.scrollTop : window.scrollY;
 export const scrollToY = y => { if(scroller) scroller.scrollTop = y; else window.scrollTo(0, y); };
+/** As far as the page scrolls. */
+export const scrollEnd = () => scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
 export const $file = document.getElementById("file");
 export const $toast = document.getElementById("toast");
 
@@ -116,8 +118,23 @@ export const byCalendar = () => !(S.rec && S.rec.public && S.rec.public.dates ==
 // starts: any screen asks for it without depending on the router.
 let drawPage = () => {}, drawKeeping = () => {};
 export function onRender(page, keeping){ drawPage = page; drawKeeping = keeping; }
-export const render = () => drawPage();
+export const render = () => { if(holders.size) late = true; else drawPage(); };
 export const renderKeepingFocus = () => drawKeeping();
+
+// A part of the page moved by a finger, or going on by itself, holds the page: nothing is drawn again meanwhile, since the element the finger touched must
+// stay (Safari sends a finger's moves to it alone): the map's drawer (TM10), the offline map (M13), a stop carried (DR1). What was to be drawn waits, and is drawn once, by
+// who lets go last, its own way.
+const holders = new Set();
+let late = false;
+export const holdPage = who => { holders.add(who); };
+export const pageHeld = () => holders.size > 0;
+/** Let go by `who`; true: a drawing was waiting, and is theirs to do now. */
+export function releasePage(who){
+  holders.delete(who);
+  if(holders.size || !late) return false;
+  late = false;
+  return true;
+}
 
 // The focus back on what was tapped, once the page is drawn again (without scrolling to it).
 export function refocus(selector){

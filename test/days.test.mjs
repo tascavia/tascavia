@@ -1,11 +1,11 @@
 // Moving days (js/trip/edit.js, design/README.md MV1–MV6): two days swapped, a day's stops
 // joined to another; what follows them; what to know first.
-import { dayName } from "../js/context/util.js";
+import { dayName, hhmm } from "../js/context/util.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { swapDays, moveDayStops, moveWarnings } from "../js/trip/edit.js";
 import { moveMarks } from "../js/program/marks.js";
-import { nextOf } from "../js/program/days.js";
+import { hourBetween, hoursAround, insertIndex, nextOf } from "../js/program/days.js";
 import { lasting, minutesOf } from "../js/program/parts.js";
 import { validateTrip } from "../js/trip/trip.js";
 
@@ -82,3 +82,27 @@ test("as the hours go by, with nothing ticked, the next stop never goes back", (
 });
 
 test("how long, as one says it", () => assert.deepEqual([5, 59, 60, 299].map(lasting), ["5 min", "59 min", "1 h", "4 h 59 min"]));
+
+test("an hour for a stop put between two others (DR3): halfway, by five minutes where there is room; an hour from the only one, less where the day ends", () => {
+  const at = (h, m = 0) => h * 60 + m, say = (a, b) => hhmm(hourBetween(a, b));
+  assert.deepEqual([say(at(11, 45), at(12, 30)), say(at(10), at(11)), say(at(14), at(20, 15))], ["12:10", "10:30", "17:10"]);
+  assert.deepEqual([say(at(11), at(11, 5)), say(at(11, 3), at(11, 6)), say(at(11), at(11, 1))], ["11:02", "11:05", "11:00"], "no room for five minutes: between them all the same, never after the next");
+  assert.equal(say(at(11), at(11)), "11:00", "two at the same hour: that one");
+  assert.deepEqual([say(at(18), null), say(at(22, 30), null), say(at(23, 55), null)], ["19:00", "23:15", "23:57"], "after the last one");
+  assert.deepEqual([say(null, at(10)), say(null, at(1)), say(null, 0)], ["09:00", "00:30", "00:00"], "before the first one");
+  assert.equal(say(null, null), "10:00");
+  // Whatever the two hours are: a minute of the day, never outside them.
+  for(let a = 0; a < 1440; a += 7) for(let b = a; b < 1440; b += 11){ const m = hourBetween(a, b); assert.ok(Number.isInteger(m) && m >= a && m <= b && m < 1440, `${a} ${b}: ${m}`); }
+  for(let a = 0; a < 1440; a++) for(const m of [hourBetween(a, null), hourBetween(null, a)]) assert.ok(Number.isInteger(m) && m >= 0 && m < 1440, `${a}: ${m}`);
+});
+
+test("the place asked for in a list is taken when the hour agrees with the stops around it; else the hour says where", () => {
+  const list = ["09:00", "", "11:00", "11:00", "evening"].map(time => ({time}));
+  assert.deepEqual([0, 1, 2, 3, 5].map(k => hoursAround(list, k)), [[null, 540], [540, 660], [540, 660], [660, 660], [minutesOf("evening"), null]], "one without an hour has none to say");
+  assert.deepEqual([1, 2].map(k => insertIndex(list, "10:00", k)), [1, 2], "before or after the one without an hour");
+  assert.equal(insertIndex(list, "10:00"), 1);
+  assert.deepEqual([2, 3, 4].map(k => insertIndex(list, "11:00", k)), [2, 3, 4], "among those at the same hour");
+  assert.equal(insertIndex(list, "11:00"), 4);
+  assert.deepEqual([0, 3, 5].map(k => insertIndex(list, "10:00", k)), [1, 1, 1], "not there: where its hour is");
+  assert.deepEqual([insertIndex(list, "", 1), insertIndex(list, ""), insertIndex([], "10:00", 0)], [1, 5, 0]);
+});

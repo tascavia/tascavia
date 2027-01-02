@@ -32,6 +32,16 @@ final class Page: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
     if let ask = m.body as? [String: String], let field = ask["focus"] {
       do { _ = try await web.callAsyncJavaScript("document.querySelector(field).focus()", arguments: ["field": field], in: nil, contentWorld: .page); return (true, nil) } catch { return (nil, "\(error)") }
     }
+    // fingers("down", [x, y], …): the page's own points are the window's, which it fills.
+    // Steps one after the other, [ms to wait before it, phase, points]: in the time a hand takes, which the page could not keep.
+    if let ask = m.body as? [String: Any], let steps = ask["fingers"] as? [[Any]] {
+      for step in steps {
+        // Never sooner than asked, also when the phone was late with the one before: given all at once, the moves in between are lost.
+        try? await Task.sleep(nanoseconds: UInt64(max(1, step[0] as? Double ?? 0) * 1e6))
+        if let wrong = fingers(step[1] as? String ?? "", (step[2] as? [[Double]] ?? []).map { NSValue(cgPoint: CGPoint(x: $0[0], y: $0[1])) }, view.window!) { return (nil, wrong) }
+      }
+      return (true, nil)
+    }
     if let ask = m.body as? [String: String], ask["shown"] != nil {
       let of = { (s: UIScrollView) in [s.contentOffset.x, s.contentOffset.y, s.bounds.width, s.bounds.height] }
       return (["page": of(web.scrollView), "boxes": boxes(web.scrollView).map(of)], nil)

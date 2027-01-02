@@ -3,16 +3,18 @@
 // shows. To measure and to take pictures, by hand, after a change to the windows, to what is written in them, to what sticks to the screen.
 //
 //   npm run iphone                                     a description written with the keyboard open, in dist/iphone/
+//   npm run iphone -- tools/iphone/fingers.js          what fingers do: two taps, two fingers, one
 //   npm run iphone -- my-script.js                     a script of yours, run in the page (tools/iphone/keyboard.js to start from)
 //   npm run iphone -- my-script.js --out some/folder
 //   npm run iphone -- my-script.js --app ../before     the app in another folder, to compare (git worktree add ../before v5.13.2)
 //   npm run iphone -- --phone "iPhone 17 Pro"          a phone among those of Xcode (the latest without)
 //
 // On a Mac with Xcode, one minute or two (on GitHub's, slower, up to five). Without a Mac: on GitHub, Actions, "iPhone", Run workflow (.github/workflows/iphone.yml); a fork has it too.
-// Safari's own bars are not there, nor a finger: what a tap does is the script's click().
+// Safari's own bars are not there. A tap is the script's click(), or its fingers() when the phone's own touches matter: to scroll, hold, select, zoom.
 
 import { spawn, execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync } from "node:fs";
+import { cpus, loadavg } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "./lib/app-files.mjs";
 import { lookServer, options } from "./lib/look-server.mjs";
@@ -33,7 +35,9 @@ console.log(`${phone.name}, iOS ${phone.os}`);
 const bundle = join(ROOT, "dist/iphone-look.app"), name = "org.example.look";
 mkdirSync(bundle, {recursive: true}); mkdirSync(out, {recursive: true});
 cpSync(join(ROOT, "tools/iphone/Info.plist"), join(bundle, "Info.plist"));
-sh("xcrun", "-sdk", "iphonesimulator", "swiftc", "-swift-version", "5", "-target", `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-ios17.0-simulator`, join(ROOT, "tools/iphone/main.swift"), "-o", join(bundle, "Page"));
+const target = `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-ios17.0-simulator`, source = f => join(ROOT, "tools/iphone", f), finger = join(ROOT, "dist/finger.o");
+sh("xcrun", "-sdk", "iphonesimulator", "clang", "-target", target, "-fobjc-arc", "-c", source("finger.m"), "-o", finger);
+sh("xcrun", "-sdk", "iphonesimulator", "swiftc", "-swift-version", "5", "-target", target, "-import-objc-header", source("finger.h"), source("main.swift"), finger, "-o", join(bundle, "Page"));
 // The keyboard is on the screen only when the Mac's own is not lent to the phone.
 sh("defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", "-bool", "false");
 sh("xcrun", "simctl", "bootstatus", phone.udid, "-b");
@@ -42,6 +46,11 @@ sh("xcrun", "simctl", "ui", phone.udid, "appearance", "dark");
 // A phone just made covers its first keyboard with a welcome: said already.
 for(const seen of ["DidShowContinuousPathIntroduction", "DidShowGestureKeyboardIntroduction"]) sh("xcrun", "simctl", "spawn", phone.udid, "defaults", "write", "com.apple.keyboard.preferences", seen, "-bool", "true");
 sh("xcrun", "simctl", "install", phone.udid, bundle);
+
+// A phone just started keeps the Mac at work for minutes: with 250 things waiting for 4 processors a tap came after 19 seconds, whatever the app. Some calm first.
+const load = () => loadavg()[0] / cpus().length;
+for(let k = 0; k < 36 && load() > 3; k++){ if(!k) console.log(`the Mac is busy, ${Math.round(load())} things a processor: waiting for it`); await new Promise(r => setTimeout(r, 10000)); }
+if(load() > 3) console.log(`still ${Math.round(load())}: what is late may be its doing`);
 
 let page = null;
 const end = code => { page?.kill(); try{ execFileSync("xcrun", ["simctl", "terminate", phone.udid, name], {stdio: "ignore"}); }catch(e){ /* closed already */ } process.exit(code); };

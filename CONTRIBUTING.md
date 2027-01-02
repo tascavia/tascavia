@@ -74,7 +74,9 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `design/` | The design system: `tokens.json` (colours, type, space, shapes, motion) and the rules every screen follows (`README.md`). `css/tokens.css` and the fonts in `css/fonts/` (Inter, SIL Open Font License) go with it. |
 | `js/screens/app.js` | The start: drawing the page for the route, moving between pages, the service worker. |
 | `js/screens/shell.js` | What every screen shares: the app's state, the page's elements, the route, `render` (the router's hook). Depends on no screen. |
-| `js/screens/day.js`, `day-taps.js`, `day-actions.js` | The day: its stops, groups, the map's drawer; what a tap does there; choosing, the small menus, About. |
+| `js/screens/day.js`, `day-taps.js`, `day-actions.js` | The day: its stops and groups; what a tap does there; choosing, the small menus, About. |
+| `js/screens/carry.js` | A stop, or a group of alternatives, carried with a finger to another place of its day. |
+| `js/screens/drawer.js`, `sketch.js`, `mapsketch.js`, `ground.js` | The day's map: its drawer; the offline map, what it draws, what lies under its pins. |
 | `js/screens/trips.js`, `info.js`, `me.js`, `strip.js` | Trips, Info, You and Welcome, the bar at the top. |
 | `js/screens/session.js`, `sync.js`, `files.js`, `arrive.js` | The open trip and its changes; syncing with the account; the trip as a file; what comes from outside (a published page, a shared trip, a chat's request, a place shared by another app). |
 | `js/screens/costs.js`, `assistant.js`, `acts.js`, `actions.js` | What the trip costs; your AI; the `[data-act]` buttons; what menus and About say. |
@@ -97,6 +99,7 @@ holds it. The components are seen and measured in `tools/gallery/`.
 | `js/screens/google.js` | Loads Google's script once per page, shared by the map and the address search. |
 | `js/screens/editor.js` | The form to add or change a stop. |
 | `js/ui/ask.js` | A question with buttons in a dialog: confirmations and choices. Use it instead of `confirm()`. |
+| `js/ui/lift.js` | A thing of a list held until it comes off and carried up and down: the gesture, and what an iPhone asks of it. |
 | `js/ui/clock.js` | A time of the day, asked in a dialog: two wheels and the day as a line. Use it instead of `<input type="time">`. |
 | `js/trip/edit.js` | Adds, changes, moves and removes stops, in time order. No DOM. |
 | `js/trip/changes.js` | Changes written by an AI assistant: an outline of the trip to send, the changes format it answers with (`travel-in-my-pocket/changes`), and applying it as one version. No DOM. |
