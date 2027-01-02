@@ -6,6 +6,7 @@
 // leaves it, or its moves are lost; nothing can be selected from the moment it is touched, or a magnifier comes. It does not vibrate for a page.
 
 const HOLD = 450, SLOP = 10;            // ms held still before it comes off; px a finger may tremble
+const HEARD = 200;                      // ms, at the least, from when the page hears of the finger: its moves may be on their way, and it a swipe
 const EDGE = 72, FAST = 800;            // px from an end where the page begins to go by itself, slowly; px a second, at the end
 
 /**
@@ -64,7 +65,7 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
     if(!thing) return;
     // Held for as long as the finger was, not as the page saw it: a page busy for a moment hears of it late.
     const late = Math.max(0, Math.min(HOLD, performance.now() - e.timeStamp));
-    held = {thing, id: e.pointerId, t0: e.timeStamp, x0: e.clientX, y0: e.clientY, y: e.clientY, up: false, gone: false, owed: 0, now: performance.now(), frame: 0, timer: setTimeout(rise, HOLD - late)};
+    held = {thing, id: e.pointerId, t0: e.timeStamp, x0: e.clientX, y0: e.clientY, y: e.clientY, up: false, gone: false, owed: 0, now: performance.now(), frame: 0, timer: setTimeout(rise, Math.max(HEARD, HOLD - late))};
     if(e.pointerType !== "mouse") html.classList.add("holding");   // a mouse held still selects nothing
   });
   // Where the finger has got to. Told all at once by a page that was busy, its moves say themselves when it first went away: still until then for as long

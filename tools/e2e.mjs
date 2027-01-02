@@ -3052,6 +3052,9 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
       const down = new PointerEvent("pointerdown", {...on, clientY: 400}); Object.defineProperty(down, "timeStamp", {value: t}); el.dispatchEvent(down);
       const last = at(700, 560), all = ${still} === null ? [] : [at(${still} ?? 0, 430), last]; last.getCoalescedEvents = () => all; el.dispatchEvent(last); await new Promise(r => setTimeout(r, 60)); el.dispatchEvent(new PointerEvent("pointercancel", on)); await new Promise(r => setTimeout(r, 500)); return __taken;`);
     assert.deepEqual([await one(620), await one(120), await one(null)], [true, false, false], "waited, then went; went at once; not known: the page scrolls");
+    // Heard of long after it came down, its moves a little later still: not taken before they say what it is.
+    assert.equal(await run(`scrollTo(0, 0); __taken = false; const el = ${rowOf("Cathedral")}.querySelector(".tt"), t = performance.now() - 700, on = {bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: "touch", clientX: 200}, event = (type, ms, clientY) => { const e = new PointerEvent(type, {...on, clientY}); Object.defineProperty(e, "timeStamp", {value: t + ms}); return e; };
+      el.dispatchEvent(event("pointerdown", 0, 400)); await new Promise(r => setTimeout(r, 90)); const move = event("pointermove", 160, 300); move.getCoalescedEvents = () => [event("pointermove", 40, 370), move]; el.dispatchEvent(move); await new Promise(r => setTimeout(r, 500)); el.dispatchEvent(event("pointerup", 170, 300)); await new Promise(r => setTimeout(r, 400)); return __taken;`), false, "a swipe heard of late");
     await run(`__see.disconnect();`); assert.deepEqual([await day(), await left()], [DAY, NOTHING]);
     await page("Emulation.setTouchEmulationEnabled", {enabled: false});
   });

@@ -49,7 +49,8 @@ sh("xcrun", "simctl", "install", phone.udid, bundle);
 
 // A phone just started keeps the Mac at work for minutes: with 250 things waiting for 4 processors a tap came after 19 seconds, whatever the app. Some calm first.
 const load = () => loadavg()[0] / cpus().length;
-for(let k = 0; k < 24 && load() > 3; k++){ if(!k) console.log(`the Mac is busy, ${Math.round(load())} things a processor: waiting for it`); await new Promise(r => setTimeout(r, 10000)); }
+for(let k = 0; k < 36 && load() > 3; k++){ if(!k) console.log(`the Mac is busy, ${Math.round(load())} things a processor: waiting for it`); await new Promise(r => setTimeout(r, 10000)); }
+if(load() > 3) console.log(`still ${Math.round(load())}: what is late may be its doing`);
 
 let page = null;
 const end = code => { page?.kill(); try{ execFileSync("xcrun", ["simctl", "terminate", phone.udid, name], {stdio: "ignore"}); }catch(e){ /* closed already */ } process.exit(code); };
