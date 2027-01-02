@@ -16,8 +16,8 @@ export async function type(text){
 }
 /**
  * Fingers on the glass of a simulated iPhone, for what a page's made-up touches do not do: scroll, hold, zoom, select. Steps one after the other, in
- * the time a hand takes: [ms before it, "down" | "move" | "up", [x, y], …], the points on the screen, a finger each, in the same order all along
- * ("up" needs none). Elsewhere there are no fingers.
+ * the time a hand takes: [ms before it, "down" | "move" | "up" | "cancel", [x, y], …], the points on the screen, a finger each, in the same order all along
+ * ("up" needs none, nor "cancel", the phone taking them away). Elsewhere there are no fingers.
  */
 export async function fingers(...steps){
   if(!phone) throw new Error("no finger here: npm run iphone has one");

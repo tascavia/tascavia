@@ -38,6 +38,17 @@ await check("set, they are two of one choice", !!$(".stops > .group") && !line()
 $("#toast .act")?.click(); await wait(900); await put(0);   // undone: the day as it was, for what follows
 await fingers([0, "down", [x, middle("Praça")]], [80, "up"]); await wait(700);   // in one go: between two messages a finger may stay down for as long as a hold
 await check("a tap opens a stop, as before", !!row("Praça").matches(".open") && !line(), `open ${row("Praça").matches(".open")}`);
+const said = $(".stop.open .xpand .desc").getBoundingClientRect(), word = [Math.round(said.left + 60), Math.round(said.top + 10)];
+await fingers([0, "down", word], [1100, "up"]); await wait(600);
+await check("held, what an open stop says can be selected, and nothing comes off", words().trim().length > 0 && !line() && !$(".lifted"), `selected "${words()}"`); await shot("selected");
+getSelection().removeAllRanges(); row("Praça").querySelector("[data-open]").click(); await wait(500);
+// The phone takes the finger away, as a call does: all as it was, and the page alive.
+const names = () => [...document.querySelectorAll(".stops .tt")].map(t => t.textContent).join(), day = names();
+held = await down("Lisbon Cathedral", .5); held = await move(held, middle("Castelo", .9) + 18); const there = !!$(".room"); await fingers([0, "cancel"]); await wait(700);
+await check("taken away by the phone, as it was", there && names() === day && !line() && !$(".room, .lifted, .holding, dialog[open]"), `carried ${there}, the day ${names() === day ? "as it was" : names()}, left ${document.querySelectorAll(".room, .lifted, .carried").length}`);
+await fingers([0, "down", [x, middle("Praça")]], [80, "up"]); await wait(700);
+await check("and a tap after it opens", row("Praça").matches(".open"), `open ${row("Praça").matches(".open")}`);
+$("[data-open][aria-expanded=true]")?.click(); await wait(500);
 
 // The offline map: two taps, two fingers, one. The page itself neither moves nor zooms.
 await put(0); dispatchEvent(new Event("offline")); await wait(500); $("[data-map]").click(); await wait(1500);
