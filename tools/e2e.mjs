@@ -3031,6 +3031,33 @@ await withApp(async ({run, until, reload, blocked, page, newerApp, touch, unreac
     await wait(400); assert.deepEqual([await day(), await left()], [DAY, NOTHING]);
     await page("Emulation.setTouchEmulationEnabled", {enabled: false});
   });
+  await step("the page busy while a finger is on it (DR1): held as long as the hand held it, and put where it let go; a swipe is a swipe", async () => {
+    await page("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 2});
+    await run(`location.hash = "#day-1"; window.__taken = false; window.__see = new MutationObserver(() => { if(document.querySelector(".carried")) __taken = true; }); __see.observe(document.body, {childList: true});`);
+    const nap = ms => new Promise(r => setTimeout(r, ms)), busy = ms => ms && run(`setTimeout(() => { const t = performance.now(); while(performance.now() - t < ${ms}); }, 0);`);
+    const place = async name => run(`scrollTo(0, 0); document.querySelector("#toast")?.hidePopover?.(); const r = ${rowOf(name)}.getBoundingClientRect(); return [Math.round(r.top + r.height / 2), Math.round(r.bottom)];`);
+    for(const ms of [0, 400, 1100]){
+      const [a] = await place("Cathedral"), [, b] = await place("Santa Luzia"); await busy(ms);
+      const all = [hand.send("touchStart", [200, a])]; await nap(620); for(let i = 1; i <= 10; i++){ all.push(hand.send("touchMove", [200, a + (b + 8 - a) * i / 10])); await nap(12); } all.push(hand.send("touchEnd")); await Promise.all(all);
+      assert.deepEqual(await clock(), ["Lisbon Cathedral", "Set 12:10", "", 2], `busy for ${ms} ms`); await answer("no");
+    }
+    await run(`__taken = false;`);
+    for(const ms of [0, 400, 1100]){
+      const [a] = await place("Lunch"); await busy(ms);
+      const all = [hand.send("touchStart", [200, a])]; for(let i = 1; i <= 40; i++){ await nap(16); all.push(hand.send("touchMove", [200, a - i * 5])); } all.push(hand.send("touchEnd")); await Promise.all(all); await wait(700);
+      assert.deepEqual(await run(`return [__taken, scrollY > 100];`), [false, true], `a slow swipe, busy for ${ms} ms`);
+    }
+    // All its moves told as one, as a phone may: first away at once, or after the hold.
+    const one = (still, from) => run(`scrollTo(0, 0); __taken = false; const el = ${rowOf("Cathedral")}.querySelector(".tt"), t = performance.now(), on = {bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: "touch", clientX: 200}, at = (ms, clientY) => { const e = new PointerEvent("pointermove", {...on, clientY}); Object.defineProperty(e, "timeStamp", {value: t + ms}); return e; };
+      const down = new PointerEvent("pointerdown", {...on, clientY: 400}); Object.defineProperty(down, "timeStamp", {value: t}); el.dispatchEvent(down);
+      const last = at(700, 560), all = ${still} === null ? [] : [at(${still} ?? 0, 430), last]; last.getCoalescedEvents = () => all; el.dispatchEvent(last); await new Promise(r => setTimeout(r, 60)); el.dispatchEvent(new PointerEvent("pointercancel", on)); await new Promise(r => setTimeout(r, 500)); return __taken;`);
+    assert.deepEqual([await one(620), await one(120), await one(null)], [true, false, false], "waited, then went; went at once; not known: the page scrolls");
+    // Heard of long after it came down, its moves a little later still: not taken before they say what it is.
+    assert.equal(await run(`scrollTo(0, 0); __taken = false; const el = ${rowOf("Cathedral")}.querySelector(".tt"), t = performance.now() - 700, on = {bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: "touch", clientX: 200}, event = (type, ms, clientY) => { const e = new PointerEvent(type, {...on, clientY}); Object.defineProperty(e, "timeStamp", {value: t + ms}); return e; };
+      el.dispatchEvent(event("pointerdown", 0, 400)); await new Promise(r => setTimeout(r, 90)); const move = event("pointermove", 160, 300); move.getCoalescedEvents = () => [event("pointermove", 40, 370), move]; el.dispatchEvent(move); await new Promise(r => setTimeout(r, 500)); el.dispatchEvent(event("pointerup", 170, 300)); await new Promise(r => setTimeout(r, 400)); return __taken;`), false, "a swipe heard of late");
+    await run(`__see.disconnect();`); assert.deepEqual([await day(), await left()], [DAY, NOTHING]);
+    await page("Emulation.setTouchEmulationEnabled", {enabled: false});
+  });
   await step("the ground under the sketch (M14): made while there is a connection, for the open trip only, its days to come before those gone, the arrow on the circle meanwhile, compressed; there without one, read for the day opened; a stop changed without a connection, that of before, and it says so; another trip opened, or this one taken away, and it goes", async () => {
     // A trip of two days, far enough in time to be always to come (the second in another city); a file as one is opened.
     const trip = (id, ...days) => ({format: "travel-in-my-pocket/2", title: id, id, days: days.map((stops, i) => ({date: `${id === "only-florence" ? "2019" : "2099"}-05-0${i + 1}`, stops: stops.map(([title, lat, lng]) => ({title, type: "sight", lat, lng}))}))});

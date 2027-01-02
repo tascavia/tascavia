@@ -56,6 +56,8 @@ export const $days = document.getElementById("days");
 export const scroller = document.documentElement.classList.contains("own-scroll") ? document.body : null;
 export const scrollTop = () => scroller ? scroller.scrollTop : window.scrollY;
 export const scrollToY = y => { if(scroller) scroller.scrollTop = y; else window.scrollTo(0, y); };
+/** As far as the page scrolls. */
+export const scrollEnd = () => scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
 export const $file = document.getElementById("file");
 export const $toast = document.getElementById("toast");
 

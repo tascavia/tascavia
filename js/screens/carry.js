@@ -1,7 +1,7 @@
 // A stop of the day, or a whole group of alternatives, carried with a finger to another place of its day (design/README.md DR1–DR8). The gesture is
 // js/ui/lift.js's; the hour is asked, and the trip changed, by js/screens/day-actions.js, as from the stop's own time (TI7). A screen module.
 
-import { $app, holdPage, pageHeld, releasePage, render, scrollToY, scrollTop } from "./shell.js";
+import { $app, holdPage, pageHeld, releasePage, render, scrollEnd, scrollToY, scrollTop } from "./shell.js";
 import { canChange, rowCtx, signOf, timeText } from "./day.js";
 import { askHour, inSight } from "./day-actions.js";
 import { readLine } from "./drawer.js";
@@ -142,4 +142,4 @@ function rest(back){
   if(back && li.isConnected) glide(line, li.getBoundingClientRect().top, true); else line.remove();
 }
 
-liftable($app, pick, {lift, carry, drop, ends: () => [readLine(), innerHeight], page: {top: scrollTop, to: scrollToY}});
+liftable($app, pick, {lift, carry, drop, ends: () => [readLine(), innerHeight], page: {top: scrollTop, to: scrollToY, end: scrollEnd}});

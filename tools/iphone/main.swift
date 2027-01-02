@@ -35,11 +35,9 @@ final class Page: UIViewController, WKNavigationDelegate, WKScriptMessageHandler
     // fingers("down", [x, y], …): the page's own points are the window's, which it fills.
     // Steps one after the other, [ms to wait before it, phase, points]: in the time a hand takes, which the page could not keep.
     if let ask = m.body as? [String: Any], let steps = ask["fingers"] as? [[Any]] {
-      var next = ProcessInfo.processInfo.systemUptime
       for step in steps {
-        next += (step[0] as? Double ?? 0) / 1000
-        let left = next - ProcessInfo.processInfo.systemUptime
-        if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1e9)) }
+        // Never sooner than asked, also when the phone was late with the one before: given all at once, the moves in between are lost.
+        try? await Task.sleep(nanoseconds: UInt64(max(1, step[0] as? Double ?? 0) * 1e6))
         if let wrong = fingers(step[1] as? String ?? "", (step[2] as? [[Double]] ?? []).map { NSValue(cgPoint: CGPoint(x: $0[0], y: $0[1])) }, view.window!) { return (nil, wrong) }
       }
       return (true, nil)

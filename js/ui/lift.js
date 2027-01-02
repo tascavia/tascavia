@@ -6,12 +6,13 @@
 // leaves it, or its moves are lost; nothing can be selected from the moment it is touched, or a magnifier comes. It does not vibrate for a page.
 
 const HOLD = 450, SLOP = 10;            // ms held still before it comes off; px a finger may tremble
+const HEARD = 200;                      // ms, at the least, from when the page hears of the finger: its moves may be on their way, and it a swipe
 const EDGE = 72, FAST = 800;            // px from an end where the page begins to go by itself, slowly; px a second, at the end
 
 /**
  * @param root  what stays on the page, with the things in it
  * @param pick  (element touched) => the thing to take, or null
- * @param on    {ends() => [top, bottom] of what is seen, on the screen; page: {top(), to(y)}, its scroll;
+ * @param on    {ends() => [top, bottom] of what is seen, on the screen; page: {top(), to(y), end()}, its scroll;
  *              lift(thing): it comes off, or false when it may not now; carry(y, now): at each frame, where the finger is on the screen and the time;
  *              drop(done): let go there, or (`done` false) taken away: a call, Escape, another page}
  */
@@ -32,6 +33,7 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
     drop(done);
   }
   function rise(){
+    clearTimeout(held.timer);
     unselect();
     if(lift(held.thing) === false) return end(false);
     held.up = quiet = true;
@@ -46,7 +48,9 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
       const near = Math.max(-1, Math.min(1, past / edge));
       held.owed += near * Math.abs(near) * FAST * Math.min(50, now - held.now) / 1000;
       const px = Math.trunc(held.owed);   // whole ones: a page may not keep a part of one
-      if(px){ held.owed -= px; page.to(page.top() + px); }
+      // Never past its ends: an iPhone says for a moment that it is there, and what is measured then is wrong by as much.
+      const to = Math.max(0, Math.min(page.end(), page.top() + px));
+      if(px){ held.owed -= px; if(to !== page.top()) page.to(to); }
     }
     held.now = now;
     carry(held.y, now);
@@ -59,16 +63,24 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
     quiet = false;
     const thing = e.isPrimary && e.button <= 0 && pick(e.target);
     if(!thing) return;
-    held = {thing, id: e.pointerId, x0: e.clientX, y0: e.clientY, y: e.clientY, up: false, gone: false, owed: 0, now: performance.now(), frame: 0, timer: setTimeout(rise, HOLD)};
+    // Held for as long as the finger was, not as the page saw it: a page busy for a moment hears of it late.
+    const late = Math.max(0, Math.min(HOLD, performance.now() - e.timeStamp));
+    held = {thing, id: e.pointerId, t0: e.timeStamp, x0: e.clientX, y0: e.clientY, y: e.clientY, up: false, gone: false, owed: 0, now: performance.now(), frame: 0, timer: setTimeout(rise, Math.max(HEARD, HOLD - late))};
     if(e.pointerType !== "mouse") html.classList.add("holding");   // a mouse held still selects nothing
   });
-  document.addEventListener("pointermove", e => {
-    if(!held || e.pointerId !== held.id) return;
+  // Where the finger has got to. Told all at once by a page that was busy, its moves say themselves when it first went away: still until then for as long
+  // as a hold, it takes the thing along; sooner, or not known, it scrolls the page.
+  const away = e => Math.hypot(e.clientX - held.x0, e.clientY - held.y0) > SLOP;
+  const waited = e => { const first = (e.getCoalescedEvents ? e.getCoalescedEvents() : []).find(away); return !!first && first.timeStamp - held.t0 >= HOLD; };
+  const moved = e => {
     held.y = e.clientY;
-    if(Math.hypot(e.clientX - held.x0, e.clientY - held.y0) <= SLOP) return;
-    if(held.up) held.gone = true; else end(false);
-  });
-  for(const type of ["pointerup", "pointercancel"]) document.addEventListener(type, e => { if(held && e.pointerId === held.id) end(type === "pointerup"); });
+    if(!away(e)) return;
+    if(!held.up && waited(e)) rise();
+    if(held && held.up) held.gone = true; else end(false);
+  };
+  document.addEventListener("pointermove", e => { if(held && e.pointerId === held.id) moved(e); });
+  document.addEventListener("pointerup", e => { if(!held || e.pointerId !== held.id) return; moved(e); end(true); });   // its last move may not have been told apart
+  document.addEventListener("pointercancel", e => { if(held && e.pointerId === held.id) end(false); });
   root.addEventListener("touchmove", e => { if(held && held.up && e.cancelable) e.preventDefault(); }, {passive: false});
   document.addEventListener("click", e => { if(quiet){ quiet = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   document.addEventListener("contextmenu", e => { if(html.classList.contains("holding")) e.preventDefault(); });
