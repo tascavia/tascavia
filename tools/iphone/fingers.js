@@ -1,6 +1,6 @@
 // What fingers do on a simulated iPhone: `npm run iphone -- tools/iphone/fingers.js`. A page's made-up touches neither scroll nor select nor zoom there,
 // so these are the phone's own (tools/iphone/finger.m). It fails if the offline map (M13) or a stop carried (DR1–DR5) does not do as design/README.md says.
-import { apart, example, fingers, glide, say, shot, wait } from "/look.js";
+import { apart, example, fingers, glide, hand, say, shot, wait } from "/look.js";
 
 // Without the live map: on GitHub's Macs its library stops the page for minutes, also with nothing of the app around it (a WebGL program, however small,
 // takes a second to be made ready there).
@@ -55,12 +55,15 @@ $("[data-open][aria-expanded=true]")?.click(); await wait(500);
 // The page busy for a moment while the finger is on it, as on a phone that does something else: held as long as the hand held it, put where it let go.
 const busy = ms => setTimeout(() => { const t = performance.now(); while(performance.now() - t < ms); }, 30);
 let taken = false; new MutationObserver(() => { taken ||= !!$(".carried"); }).observe(document.body, {childList: true});
-for(const ms of [400, 1100]){
+const carried = async (ms, how) => {
   await put(0); const from = middle("Lisbon Cathedral"), to = Math.round(row("Santa Luzia").getBoundingClientRect().bottom) + 8;
-  busy(ms); await fingers([60, "down", [x, from]], [600, "move", [x, from]], ...glide([[x, from]], [[x, to]], 250), [30, "up"]);
-  for(let k = 0; k < 40 && !$("dialog.clock[open]"); k++) await wait(100);
-  await check(`carried with the page busy for ${ms} ms`, $("dialog.clock [data-yes]")?.textContent === "Set 12:10", $("dialog.clock [data-yes]")?.textContent || "nothing"); await wait(400); $("dialog.clock [data-no]")?.click(); await wait(700);
-}
+  if(ms) busy(ms); await fingers(...hand(x, from, to, how)); for(let k = 0; k < 50 && !$("dialog.clock[open]"); k++) await wait(100);
+  const said = $("dialog.clock [data-yes]")?.textContent || "nothing"; await wait(300); $("dialog.clock [data-no]")?.click(); await wait(500); return said;
+};
+for(const ms of [400, 1100]){ const said = await carried(ms); await check(`carried with the page busy for ${ms} ms`, said === "Set 12:10", said); }
+// Again and again, each time as a hand may: none lost to the phone's scrolling.
+const all = []; for(let k = 0; k < 10; k++) all.push(await carried(0, {hold: 550 + k * 60, go: 300 + k % 4 * 100, rest: 100 + k % 3 * 100}));
+await check("carried ten times, none lost", all.every(a => a === "Set 12:10"), all.join(", "));
 for(const ms of [400, 1100]){
   await put(0); taken = false; const from = middle("Lunch"); busy(ms); await fingers([60, "down", [x, from]], ...glide([[x, from]], [[x, from - 200]], 700), [0, "up"]); await wait(1800);
   await check(`a slow swipe with the page busy for ${ms} ms`, !taken && !$("dialog[open]") && scrollY > 60, `${taken ? "TAKEN" : "the list"}, the page at ${Math.round(scrollY)}`); $("dialog.clock [data-no]")?.click(); await wait(300);
