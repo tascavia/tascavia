@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The trip file format
 its own version: `travel-in-my-pocket/2` since 3.0. Files in `travel-in-my-pocket/1`
 (1.0 to 2.4) still load: the app converts them.
 
-## Unreleased
+## 5.15.0
 
 - **A stop is carried with a finger to another hour of its day.** Held for half a second it comes off; where it would go the list makes room and says the hour, halfway between the stops around it. Let go,
   the window of its time opens with that hour and what it would mean, to set or to change. With Undo. Near the top and the end of the screen the page goes by itself.
