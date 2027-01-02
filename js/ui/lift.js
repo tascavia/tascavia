@@ -11,7 +11,7 @@ const EDGE = 72, FAST = 800;            // px from an end where the page begins 
 /**
  * @param root  what stays on the page, with the things in it
  * @param pick  (element touched) => the thing to take, or null
- * @param on    {ends() => [top, bottom] of what is seen, on the screen; page: {top(), to(y)}, its scroll;
+ * @param on    {ends() => [top, bottom] of what is seen, on the screen; page: {top(), to(y), end()}, its scroll;
  *              lift(thing): it comes off, or false when it may not now; carry(y, now): at each frame, where the finger is on the screen and the time;
  *              drop(done): let go there, or (`done` false) taken away: a call, Escape, another page}
  */
@@ -46,7 +46,9 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
       const near = Math.max(-1, Math.min(1, past / edge));
       held.owed += near * Math.abs(near) * FAST * Math.min(50, now - held.now) / 1000;
       const px = Math.trunc(held.owed);   // whole ones: a page may not keep a part of one
-      if(px){ held.owed -= px; page.to(page.top() + px); }
+      // Never past its ends: an iPhone says for a moment that it is there, and what is measured then is wrong by as much.
+      const to = Math.max(0, Math.min(page.end(), page.top() + px));
+      if(px){ held.owed -= px; if(to !== page.top()) page.to(to); }
     }
     held.now = now;
     carry(held.y, now);

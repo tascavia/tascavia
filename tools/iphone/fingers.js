@@ -23,7 +23,9 @@ let held = await down("Lisbon Cathedral", .8);
 await check("held, it comes off", line() === "2 11:00 Lisbon Cathedral" && !words(), `"${line()}", selected "${words()}"`); await shot("held");
 held = await move(held, middle("Santa Luzia", .9) + 18);
 await check("carried, the page under it stays still", scrollY === 120 && room().startsWith("Miradouro") && line().includes("12:10"), `the page at ${scrollY}, the room after "${room()}", "${line()}"`); await shot("carried");
-held = await move(held, innerHeight - 10); await wait(1500);
+let far = 0, seen = requestAnimationFrame(function look(){ far = Math.max(far, scrollY); seen = requestAnimationFrame(look); });
+held = await move(held, innerHeight - 10); await wait(1500); cancelAnimationFrame(seen); const end = document.documentElement.scrollHeight - innerHeight;
+await check("its end is never gone past", far <= end + .5, `at most ${Math.round(far)}, its end ${end}`);
 await check("near the end the page goes by itself", scrollY > 250 && await apart(window) < 2, `the page at ${Math.round(scrollY)}, the screen ${await apart(window)} px from it, the room after "${room()}"`);
 held = await move(held, Math.round(innerHeight / 2), 200); const was = scrollY; await wait(500);
 await check("away from it, it stops", scrollY === was, `${Math.round(was)} → ${Math.round(scrollY)}`);
@@ -34,15 +36,15 @@ await check("let go, its time's window", $("dialog.clock [data-yes]")?.textConte
 $("dialog.clock [data-yes]")?.click(); await wait(1200);
 await check("set, they are two of one choice", !!$(".stops > .group") && !line() && !$(".room, .lifted, .holding"), `a group ${!!$(".group")}, nothing left of the finger ${!$(".room, .lifted, .holding")}`);
 $("#toast .act")?.click(); await wait(900); await put(0);   // undone: the day as it was, for what follows
-await down("Praça", .5, 100); await fingers([0, "up"]); await wait(700);
+await fingers([0, "down", [x, middle("Praça")]], [80, "up"]); await wait(700);   // in one go: between two messages a finger may stay down for as long as a hold
 await check("a tap opens a stop, as before", !!row("Praça").matches(".open") && !line(), `open ${row("Praça").matches(".open")}`);
 
 // The offline map: two taps, two fingers, one. The page itself neither moves nor zooms.
 await put(0); dispatchEvent(new Event("offline")); await wait(500); $("[data-map]").click(); await wait(1500);
 const at = $(".mapbox").getBoundingClientRect(), y = Math.round(at.top + at.height / 2), pins = () => [...document.querySelectorAll(".sketchbox .badge")].map(b => b.getBoundingClientRect());
-const wide = () => { const b = pins(); return Math.round(Math.hypot(b.at(-1).left - b[0].left, b.at(-1).top - b[0].top)); }, still = () => scrollY === 0 && visualViewport.scale === 1, far = 60, whole = async () => { $(".sketch .mctl:not([hidden]) button")?.click(); await wait(800); };
+const wide = () => { const b = pins(); return Math.round(Math.hypot(b.at(-1).left - b[0].left, b.at(-1).top - b[0].top)); }, still = () => scrollY === 0 && visualViewport.scale === 1, left = 60, whole = async () => { $(".sketch .mctl:not([hidden]) button")?.click(); await wait(800); };
 const larger = async (what, ...steps) => { const was = wide(); await fingers(...steps); await wait(1200); const now = wide(); await check(what, now / was > 1.8 && still(), `the pins ${was} → ${now} px apart, the page at ${Math.round(scrollY)}, zoom ${visualViewport.scale}`); };
-await larger("two taps", [0, "down", [far, y]], [50, "up"], [120, "down", [far, y]], [50, "up"]);   // far from the pins: a tap on one is its stop's
+await larger("two taps", [0, "down", [left, y]], [50, "up"], [120, "down", [left, y]], [50, "up"]);   // far from the pins: a tap on one is its stop's
 await shot("two-taps"); await whole();
 await larger("two fingers", [0, "down", [x - 30, y], [x + 30, y]], ...glide([[x - 30, y], [x + 30, y]], [[x - 90, y], [x + 90, y]], 300), [150, "up"]);
 const top = pins()[0].top;

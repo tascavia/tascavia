@@ -3,7 +3,7 @@
 // tick, of a stop and of the day, the group's marks, About this stop and this day, the
 // forms of a stop and of an expense. A screen module.
 
-import { $app, S, scrollToY, scrollTop, scroller, refocus, render, versions } from "./shell.js";
+import { $app, S, scrollEnd, scrollToY, scrollTop, refocus, render, versions } from "./shell.js";
 import { addAlternative, addExpense, addStop, chooseOption, choosePlan, joinAlternatives, leaveAlternatives, leaveGroup, moveGroup, removeExpense, removeStop, renameGroup, timeGroup, updateExpense, updateStop } from "../trip/edit.js";
 import { addPrivate, atStop, followStops, removePrivate, setAtStop, unlinkStop, updatePrivate } from "../trip/private.js";
 import { addPlanHere, applyEdit, currentPlace, deleteDay, editDay, editable, editorBase, findPositions, goToDay, isLocked, moveDay, ownerNow, privOf, readOnly, stopsOfDay, withDay } from "./session.js";
@@ -299,7 +299,7 @@ export function chooseLooked(fn, id, sel, anchor){
 // needs while this day is shown; another page or day lets it go.
 let roomHeld = null;
 export const PAGE = {top: () => scrollTop(), to: y => {
-  const max = scroller ? scroller.scrollHeight - scroller.clientHeight : document.documentElement.scrollHeight - innerHeight;
+  const max = scrollEnd();
   if(y > max + 0.5){ $app.style.minHeight = Math.ceil($app.offsetHeight + y - max) + "px"; roomHeld = location.hash; }
   scrollToY(y);
 }, free: () => {
