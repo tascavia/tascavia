@@ -32,6 +32,7 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
     drop(done);
   }
   function rise(){
+    clearTimeout(held.timer);
     unselect();
     if(lift(held.thing) === false) return end(false);
     held.up = quiet = true;
@@ -61,16 +62,24 @@ export function liftable(root, pick, {ends, page, lift, carry, drop}){
     quiet = false;
     const thing = e.isPrimary && e.button <= 0 && pick(e.target);
     if(!thing) return;
-    held = {thing, id: e.pointerId, x0: e.clientX, y0: e.clientY, y: e.clientY, up: false, gone: false, owed: 0, now: performance.now(), frame: 0, timer: setTimeout(rise, HOLD)};
+    // Held for as long as the finger was, not as the page saw it: a page busy for a moment hears of it late.
+    const late = Math.max(0, Math.min(HOLD, performance.now() - e.timeStamp));
+    held = {thing, id: e.pointerId, t0: e.timeStamp, x0: e.clientX, y0: e.clientY, y: e.clientY, up: false, gone: false, owed: 0, now: performance.now(), frame: 0, timer: setTimeout(rise, HOLD - late)};
     if(e.pointerType !== "mouse") html.classList.add("holding");   // a mouse held still selects nothing
   });
-  document.addEventListener("pointermove", e => {
-    if(!held || e.pointerId !== held.id) return;
+  // Where the finger has got to. Told all at once by a page that was busy, its moves say themselves when it first went away: still until then for as long
+  // as a hold, it takes the thing along; sooner, or not known, it scrolls the page.
+  const away = e => Math.hypot(e.clientX - held.x0, e.clientY - held.y0) > SLOP;
+  const waited = e => { const first = (e.getCoalescedEvents ? e.getCoalescedEvents() : []).find(away); return !!first && first.timeStamp - held.t0 >= HOLD; };
+  const moved = e => {
     held.y = e.clientY;
-    if(Math.hypot(e.clientX - held.x0, e.clientY - held.y0) <= SLOP) return;
-    if(held.up) held.gone = true; else end(false);
-  });
-  for(const type of ["pointerup", "pointercancel"]) document.addEventListener(type, e => { if(held && e.pointerId === held.id) end(type === "pointerup"); });
+    if(!away(e)) return;
+    if(!held.up && waited(e)) rise();
+    if(held && held.up) held.gone = true; else end(false);
+  };
+  document.addEventListener("pointermove", e => { if(held && e.pointerId === held.id) moved(e); });
+  document.addEventListener("pointerup", e => { if(!held || e.pointerId !== held.id) return; moved(e); end(true); });   // its last move may not have been told apart
+  document.addEventListener("pointercancel", e => { if(held && e.pointerId === held.id) end(false); });
   root.addEventListener("touchmove", e => { if(held && held.up && e.cancelable) e.preventDefault(); }, {passive: false});
   document.addEventListener("click", e => { if(quiet){ quiet = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   document.addEventListener("contextmenu", e => { if(html.classList.contains("holding")) e.preventDefault(); });

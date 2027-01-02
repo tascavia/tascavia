@@ -50,6 +50,20 @@ await fingers([0, "down", [x, middle("Praça")]], [80, "up"]); await wait(700);
 await check("and a tap after it opens", row("Praça").matches(".open"), `open ${row("Praça").matches(".open")}`);
 $("[data-open][aria-expanded=true]")?.click(); await wait(500);
 
+// The page busy for a moment while the finger is on it, as on a phone that does something else: held as long as the hand held it, put where it let go.
+const busy = ms => setTimeout(() => { const t = performance.now(); while(performance.now() - t < ms); }, 30);
+let taken = false; new MutationObserver(() => { taken ||= !!$(".carried"); }).observe(document.body, {childList: true});
+for(const ms of [400, 1100]){
+  await put(0); const from = middle("Lisbon Cathedral"), to = Math.round(row("Santa Luzia").getBoundingClientRect().bottom) + 8;
+  busy(ms); await fingers([60, "down", [x, from]], [600, "move", [x, from]], ...glide([[x, from]], [[x, to]], 250), [30, "up"]);
+  for(let k = 0; k < 40 && !$("dialog.clock[open]"); k++) await wait(100);
+  await check(`carried with the page busy for ${ms} ms`, $("dialog.clock [data-yes]")?.textContent === "Set 12:10", $("dialog.clock [data-yes]")?.textContent || "nothing"); await wait(400); $("dialog.clock [data-no]")?.click(); await wait(700);
+}
+for(const ms of [400, 1100]){
+  await put(0); taken = false; const from = middle("Lunch"); busy(ms); await fingers([60, "down", [x, from]], ...glide([[x, from]], [[x, from - 200]], 700), [0, "up"]); await wait(1800);
+  await check(`a slow swipe with the page busy for ${ms} ms`, !taken && !$("dialog[open]") && scrollY > 60, `${taken ? "TAKEN" : "the list"}, the page at ${Math.round(scrollY)}`); $("dialog.clock [data-no]")?.click(); await wait(300);
+}
+
 // The offline map: two taps, two fingers, one. The page itself neither moves nor zooms.
 await put(0); dispatchEvent(new Event("offline")); await wait(500); $("[data-map]").click(); await wait(1500);
 const at = $(".mapbox").getBoundingClientRect(), y = Math.round(at.top + at.height / 2), pins = () => [...document.querySelectorAll(".sketchbox .badge")].map(b => b.getBoundingClientRect());
